@@ -8,6 +8,7 @@ import {
   builderV2BrandVars,
   builderV2ThemeStyle,
   contrastRatio,
+  deltaE76,
   type Rgb,
 } from './appearance'
 
@@ -43,7 +44,8 @@ function expectLightReadable(map: Record<string, string>) {
 function expectDarkReadable(map: Record<string, string>) {
   const get = vars(map)
   const soft = get('--sc-brand-night-soft')
-  expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
+  // Dark fill: UI contrast ≥3:1 (keep the brand when it already clears); label still AA.
+  expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
   expect(contrastRatio(get('--sc-on-brand-night'), get('--sc-brand-night'))).toBeGreaterThanOrEqual(TEXT_MIN)
   expect(contrastRatio(get('--sc-brand-night-text'), PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
   expect(contrastRatio(get('--sc-brand-night-text'), SURFACE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
@@ -77,12 +79,27 @@ describe('client brand contract', () => {
   })
 
   it('lightens a very dark brand on dark so the button and badge stay readable', () => {
-    const map = builderV2BrandVars([11, 15, 26])
+    const brand: Rgb = [11, 15, 26]
+    const map = builderV2BrandVars(brand)
     const get = vars(map)
     expect(contrastRatio(get('--sc-on-brand-night'), get('--sc-brand-night'))).toBeGreaterThanOrEqual(TEXT_MIN)
-    expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
+    expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
     expect(contrastRatio(get('--sc-brand-night-soft'), PAGE_NIGHT)).toBeGreaterThanOrEqual(SOFT_MIN)
     expect(get('--sc-brand-night')).not.toEqual(get('--sc-on-brand-night'))
+    // Minimal lift keeps a bluish cast instead of collapsing to neutral gray.
+    expect(get('--sc-brand-night')[2]!).toBeGreaterThan(get('--sc-brand-night')[0]!)
+  })
+
+  it('keeps a saturated yellow and a pale yellow distinct in dark', () => {
+    const yellow = vars(builderV2AccentBrandVars('yellow'))
+    const pale = vars(builderV2BrandVars([255, 241, 168]))
+    const yellowFill = yellow('--sc-brand-night')
+    const paleFill = pale('--sc-brand-night')
+    expect(yellowFill).not.toEqual(paleFill)
+    expect(deltaE76(yellowFill, paleFill)).toBeGreaterThan(20)
+    // Yellow may be lightened to clear 3:1, but must stay far from the pale sample.
+    expect(yellowFill).not.toEqual([255, 241, 168])
+    expect(paleFill).toEqual([255, 241, 168])
   })
 
   it('darkens a very light brand text and focus without changing the button fill', () => {

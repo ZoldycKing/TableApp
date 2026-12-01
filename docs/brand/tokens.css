@@ -109,7 +109,10 @@
   --sc-brand-focus: var(--sc-p-blue-500);
   --sc-on-brand: var(--sc-p-paper-0);
 
-  /* 3. Brand inputs, dark. Derived from the same accent, lightened for dark surfaces. */
+  /* 3. Brand inputs, dark — Scatta hand-tuned defaults on :root.
+   * Client brands override these via builderV2BrandVars: same primary hue, keep as-is when
+   * fill ≥3:1 on the night page, otherwise raise HSL lightness just to the threshold
+   * (docs/design-system.md §1.8). Do not paste a shared pale target here. */
   --sc-brand-night: var(--sc-p-blue-300);
   --sc-brand-night-hover: var(--sc-p-blue-200);
   --sc-brand-night-pressed: var(--sc-p-blue-400);

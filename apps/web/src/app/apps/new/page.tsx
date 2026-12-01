@@ -8,7 +8,7 @@ import { PRIVATE_PAGE } from '@/lib/seo'
 import { builderV2Enabled } from '@/lib/builder-v2'
 import { CreateBuilderV2App } from '@/components/builder/v2/create'
 import { NewAppMode } from '@/components/new-app-mode'
-import { Button, EmptyState } from '@/components/ui'
+import { Button } from '@/components/ui'
 import css from '@/components/apps-workspace.module.css'
 
 export const metadata = { ...PRIVATE_PAGE, title: 'Создать приложение' }
@@ -27,7 +27,7 @@ export default async function NewAppPage({ searchParams }: { searchParams: Promi
       memberships={memberships}
       activeWorkspaceId={member.workspaceId}
     >
-      <main className={css.narrow}>
+      <main className={css.root}>
         <div className={css.back}>
           <Button href={query.table ? `/t/${encodeURIComponent(query.table)}` : '/apps'} variant="ghost" size="sm">
             ← Назад
@@ -39,22 +39,18 @@ export default async function NewAppPage({ searchParams }: { searchParams: Promi
             <p className={css.sub}>Из своих таблиц или с нуля в конструкторе.</p>
           </div>
         </header>
-        {builderV2Enabled() ? <NewAppMode mode={blank ? 'blank' : 'tables'} /> : null}
-        {blank ? (
-          <CreateBuilderV2App />
-        ) : tables.length ? (
-          <PrepareApp
-            tables={tables.map(({ id, name }) => ({ id, name }))}
-            initialSelected={query.table ? [query.table] : undefined}
-            showTitle={false}
-          />
-        ) : (
-          <EmptyState
-            title="Сначала нужны таблицы"
-            hint="Загрузите или создайте таблицу — потом соберёте из неё приложение."
-            action={<Button href="/tables" variant="secondary" size="sm">К таблицам</Button>}
-          />
-        )}
+        <div className={css.form}>
+          {builderV2Enabled() ? <NewAppMode mode={blank ? 'blank' : 'tables'} /> : null}
+          {blank ? (
+            <CreateBuilderV2App />
+          ) : (
+            <PrepareApp
+              tables={tables.map(({ id, name, rowCount }) => ({ id, name, rowCount }))}
+              initialSelected={query.table ? [query.table] : undefined}
+              showTitle={false}
+            />
+          )}
+        </div>
       </main>
     </AppChrome>
   )

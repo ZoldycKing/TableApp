@@ -39,7 +39,7 @@ export function CreateBuilderV2App() {
 
   return (
     <form onSubmit={submit} className={css.panel} aria-busy={pending || undefined}>
-      <h2 className={css.rowTitle}>Своё приложение с нуля</h2>
+      <h2 className={css.groupLabel} style={{ fontSize: 15 }}>Своё приложение с нуля</h2>
       <p className={css.hint}>Добавьте экраны и элементы. Таблицы можно выбрать позже.</p>
       <p className={css.hint}>Предварительная версия: можно собрать экраны и посмотреть свои данные. Действия и публикация будут доступны позже.</p>
       <TextField

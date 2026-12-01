@@ -1,80 +1,61 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { appSchema } from '@tableapp/schema'
 import { AppsManager } from './apps-manager'
 
-const mocks = vi.hoisted(() => ({ change: vi.fn(), update: vi.fn(), publish: vi.fn(), refresh: vi.fn() }))
-vi.mock('@/app/app-actions', () => ({ changeAppSlugAction: mocks.change, updateAppDraftAction: mocks.update, publishAppAction: mocks.publish, deleteAppAction: vi.fn(), unpublishAppAction: vi.fn() }))
+const mocks = vi.hoisted(() => ({ deleteApp: vi.fn(), refresh: vi.fn() }))
+vi.mock('@/app/app-actions', () => ({ deleteAppAction: mocks.deleteApp }))
 vi.mock('next/navigation', () => ({ useRouter: () => mocks }))
-vi.mock('./app-access-settings', () => ({ AppAccessSettings: () => <label>Тест прав<input aria-label="Рабочие права" /></label> }))
 afterEach(() => { cleanup(); vi.resetAllMocks() })
-const app = appSchema.parse({ id: 'app-1', workspaceId: 'space', name: 'Shop', slug: 'shop', theme: {}, screens: [] })
-const row = { app, publishedAt: null, origin: 'https://example.invalid' }
 
-describe('application settings permissions and address policy', () => {
-  it('distinguishes the published application from pending draft changes', () => {
-    const ui = render(<AppsManager apps={[{ ...row, publishedAt: '2026-10-19T10:00:00Z', hasUnpublishedChanges: true }]} tables={[]} />)
+const draft = {
+  id: 'app-1',
+  name: 'Shop',
+  screens: 5,
+  updatedAt: '2026-11-24T10:00:00Z',
+  published: false,
+}
+const published = {
+  ...draft,
+  id: 'app-2',
+  name: 'Продажи с очень длинным названием для проверки обрезки',
+  published: true,
+  hasUnpublishedChanges: true,
+  updatedAt: '2026-11-24T12:00:00Z',
+}
+
+describe('apps card grid', () => {
+  it('renders cards with status, screen plural and updated date', () => {
+    const ui = render(<AppsManager apps={[draft, published]} canCreate />)
+    expect(ui.getByText('Черновик')).toBeTruthy()
     expect(ui.getByText('Есть изменения')).toBeTruthy()
-    expect(ui.getByText(/Пользователи видят предыдущую опубликованную версию/)).toBeTruthy()
-    expect(ui.getByText(/Опубликовано 19\.10\.2026/)).toBeTruthy()
-    expect(ui.getByRole('link', { name: 'Открыть' }).getAttribute('href')).toBe('/a/shop')
-    expect(ui.getByRole('link', { name: 'Проверить' }).getAttribute('href')).toBe('/apps/app-1')
-    expect(ui.getByRole('button', { name: 'Удалить' }).closest('details')!.hasAttribute('open')).toBe(false)
-    expect(mocks.publish).not.toHaveBeenCalled()
+    expect(ui.getAllByText(/5 экранов/).length).toBeGreaterThan(0)
+    expect(ui.getAllByText(/24\.11\.2026/).length).toBeGreaterThan(0)
+    expect(ui.getByRole('link', { name: 'Открыть «Shop»' }).getAttribute('href')).toBe('/apps/app-1')
+    expect(ui.getByRole('link', { name: /Новое приложение/ }).getAttribute('href')).toBe('/apps/new')
   })
-  it('uses the published snapshot even when the publication date is absent', () => {
-    const ui = render(<AppsManager apps={[{ ...row, published: true }]} tables={[]} />)
-    expect(ui.getByText('Опубликовано')).toBeTruthy()
-    expect(ui.getByRole('link', { name: 'Открыть' })).toBeTruthy()
-    fireEvent.click(ui.getByText('Публикация, ссылка и доступ'))
-    expect(ui.getByRole('button', { name: 'Снять с публикации' })).toBeTruthy()
-    expect(ui.getByRole('textbox', { name: 'Адрес' }).matches(':disabled')).toBe(true)
-  })
-  it('does not change the address on blur and requires the explicit save action', async () => {
-    mocks.change.mockResolvedValue({ ok: true })
-    const ui = render(<AppsManager apps={[row]} tables={[]} />)
-    fireEvent.click(ui.getByText('Публикация, ссылка и доступ'))
-    const address = ui.getByRole('textbox', { name: 'Адрес' })
-    fireEvent.change(address, { target: { value: 'new-shop' } })
-    fireEvent.blur(address)
-    expect(mocks.update).not.toHaveBeenCalled()
-    expect(mocks.change).not.toHaveBeenCalled()
-    expect(ui.getByText('После публикации: https://example.invalid/a/new-shop')).toBeTruthy()
-    fireEvent.click(ui.getByRole('button', { name: 'Сохранить адрес' }))
-    await waitFor(() => expect(mocks.change).toHaveBeenCalledWith('app-1', 'new-shop', 'shop'))
-  })
-  it('keeps a formerly published address disabled even after unpublishing', () => {
-    const ui = render(<AppsManager apps={[{ ...row, addressLocked: true }]} tables={[]} />)
-    fireEvent.click(ui.getByText('Публикация, ссылка и доступ'))
-    expect(ui.getByRole('textbox', { name: 'Адрес' }).matches(':disabled')).toBe(true)
-    expect(ui.queryByRole('button', { name: 'Сохранить адрес' })).toBeNull()
-    expect(ui.getByText(/Адрес закреплён после первой публикации/)).toBeTruthy()
-  })
-  it('renders viewing controls without active publication, deletion or access editing', () => {
-    const ui = render(<AppsManager apps={[{ ...row, publishedAt: '2026-10-16T10:00:00Z' }]} tables={[]} canEdit={false} />)
-    expect(ui.queryByRole('button', { name: /Опубликовать|Удалить|Снять с публикации/ })).toBeNull()
-    fireEvent.click(ui.getByText('Публикация, ссылка и доступ'))
-    expect(ui.getByRole('textbox', { name: 'Название' }).matches(':disabled')).toBe(true)
-    expect(ui.getByRole('textbox', { name: 'Рабочие права' }).matches(':disabled')).toBe(true)
-    expect(ui.getByRole('link', { name: 'Смотреть' })).toBeTruthy()
-    expect(mocks.publish).not.toHaveBeenCalled()
-  })
-  it('shows a connection error without crashing or discarding the proposed address', async () => {
-    mocks.change.mockRejectedValue(new Error('offline'))
-    const ui = render(<AppsManager apps={[row]} tables={[]} />)
-    fireEvent.click(ui.getByText('Публикация, ссылка и доступ'))
-    const address = ui.getByRole('textbox', { name: 'Адрес' }) as HTMLInputElement
-    fireEvent.change(address, { target: { value: 'new-shop' } })
-    fireEvent.click(ui.getByRole('button', { name: 'Сохранить адрес' }))
-    expect(await ui.findByText(/Не удалось связаться с сервером/)).toBeTruthy()
-    expect(address.value).toBe('new-shop')
-  })
-  it('asks for delete confirmation in a centered modal instead of window.confirm', async () => {
-    const ui = render(<AppsManager apps={[row]} tables={[]} />)
-    fireEvent.click(ui.getByText('Публикация, ссылка и доступ'))
-    fireEvent.click(ui.getByRole('button', { name: 'Удалить' }))
+
+  it('keeps delete behind the card menu and confirms in a centered modal', async () => {
+    mocks.deleteApp.mockResolvedValue({ ok: true })
+    const ui = render(<AppsManager apps={[draft]} canCreate />)
+    expect(ui.queryByRole('button', { name: 'Удалить' })).toBeNull()
+    fireEvent.click(ui.getByRole('button', { name: 'Действия с «Shop»' }))
+    fireEvent.click(ui.getByRole('menuitem', { name: 'Удалить' }))
     expect(ui.getByRole('dialog', { name: /Удалить «Shop»/ })).toBeTruthy()
-    expect(ui.getByRole('button', { name: 'Оставить' })).toBeTruthy()
+    fireEvent.click(ui.getByRole('button', { name: 'Удалить' }))
+    await waitFor(() => expect(mocks.deleteApp).toHaveBeenCalledWith('app-1'))
+  })
+
+  it('shows an empty state with a create CTA', () => {
+    const ui = render(<AppsManager apps={[]} canEdit canCreate />)
+    expect(ui.getByText('Приложений пока нет')).toBeTruthy()
+    expect(ui.getByRole('link', { name: 'Создать приложение' }).getAttribute('href')).toBe('/apps/new')
+  })
+
+  it('hides delete and create when the member can only view', () => {
+    const ui = render(<AppsManager apps={[draft]} canEdit={false} canCreate={false} />)
+    expect(ui.queryByRole('button', { name: /Действия/ })).toBeNull()
+    expect(ui.queryByRole('link', { name: /Новое приложение/ })).toBeNull()
+    expect(ui.getByRole('status').textContent).toMatch(/только для просмотра/)
   })
 })

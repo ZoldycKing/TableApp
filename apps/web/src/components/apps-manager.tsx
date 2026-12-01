@@ -1,212 +1,161 @@
 'use client'
 
-import type { App } from '@tableapp/schema'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, useTransition } from 'react'
-import { AppAccessSettings } from './app-access-settings'
-import type { TableSummary } from '@/lib/queries'
-import { Badge, Button, EmptyState, Modal, TextField, formatRuDate } from '@/components/ui'
-import {
-  deleteAppAction,
-  changeAppSlugAction,
-  publishAppAction,
-  unpublishAppAction,
-  updateAppDraftAction,
-} from '@/app/app-actions'
+import { useRef, useState, useTransition } from 'react'
+import { deleteAppAction } from '@/app/app-actions'
+import { Avatar, Badge, Button, EmptyState, Modal, Skeleton, formatRuDate, ruCount } from '@/components/ui'
+import { useDismiss } from '@/components/ui/dismiss'
 import css from './apps-workspace.module.css'
 
-export type AppRow = { app: App; publishedAt: string | null; published?: boolean; origin: string; addressLocked?: boolean; hasUnpublishedChanges?: boolean; stockAutomation?: boolean }
+export type AppCardItem = {
+  id: string
+  name: string
+  screens: number
+  updatedAt: string
+  published: boolean
+  hasUnpublishedChanges?: boolean
+}
 
-function appStatus(published: boolean, hasChanges?: boolean) {
+function statusBadge(published: boolean, hasChanges?: boolean) {
   if (!published) return <Badge tone="wait">Черновик</Badge>
   if (hasChanges) return <Badge tone="info">Есть изменения</Badge>
   return <Badge tone="ok">Опубликовано</Badge>
 }
 
-function publishedLabel(publishedAt: string | null) {
-  if (!publishedAt) return null
-  const day = formatRuDate(publishedAt.slice(0, 10))
-  return day ? `Опубликовано ${day}` : null
+function updatedLabel(iso: string) {
+  return formatRuDate(iso.slice(0, 10)) || null
 }
 
-export function AppsManager({ apps, tables, canEdit = true }: { apps: AppRow[]; tables: TableSummary[]; canEdit?: boolean }) {
-  const [error, setError] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
-  const [removing, setRemoving] = useState<AppRow | null>(null)
-  const [deleteError, setDeleteError] = useState('')
-  const router = useRouter()
+export function AppsGridSkeleton() {
+  return (
+    <div className={css.skeletonGrid} aria-hidden>
+      {[0, 1, 2].map(index => (
+        <div key={index} className={css.skeletonCard}>
+          <Skeleton height={32} width={32} shape="pill" />
+          <Skeleton height={16} width="62%" />
+          <Skeleton height={12} width="44%" />
+        </div>
+      ))}
+    </div>
+  )
+}
 
-  const run = (work: () => Promise<{ ok: boolean; error?: string }>) => {
-    setError(null)
-    startTransition(async () => {
-      try {
-        const result = await work()
-        if (!result.ok) return setError(result.error ?? 'Не удалось выполнить действие')
-        router.refresh()
-      } catch { setError('Не удалось связаться с сервером. Проверьте соединение и повторите действие.') }
-    })
-  }
+export function AppsManager({
+  apps,
+  canEdit = true,
+  canCreate = false,
+}: {
+  apps: readonly AppCardItem[]
+  canEdit?: boolean
+  canCreate?: boolean
+}) {
+  const [removing, setRemoving] = useState<AppCardItem | null>(null)
+  const [menuId, setMenuId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [pending, startTransition] = useTransition()
+  const menuRoot = useRef<HTMLDivElement>(null)
+  const router = useRouter()
+  useDismiss(Boolean(menuId), menuRoot, () => setMenuId(null))
 
   const confirmDelete = () => {
     if (!removing) return
-    setDeleteError('')
+    setError('')
     startTransition(async () => {
       try {
-        const result = await deleteAppAction(removing.app.id)
+        const result = await deleteAppAction(removing.id)
         if (!result.ok) {
-          setDeleteError(result.error ?? 'Не удалось удалить приложение')
+          setError(result.error ?? 'Не удалось удалить приложение')
           return
         }
         setRemoving(null)
         router.refresh()
       } catch {
-        setDeleteError('Не удалось связаться с сервером. Проверьте соединение и повторите действие.')
+        setError('Не удалось связаться с сервером. Проверьте соединение и повторите действие.')
       }
     })
   }
 
-  if (apps.length === 0) {
+  if (!apps.length) {
     return (
       <EmptyState
         title="Приложений пока нет"
         hint={canEdit
-          ? 'Начните с таблицы: выберите данные, подготовьте экраны и доступ, затем опубликуйте приложение.'
+          ? 'Соберите приложение из таблиц или с нуля в конструкторе.'
           : 'Когда владелец подготовит приложение, оно появится здесь.'}
-        action={canEdit ? (
-          <div className={css.rowActs}>
-            <Button href="/tables" variant="secondary" size="sm">Выбрать таблицу</Button>
-            <Button href="/templates" variant="ghost" size="sm">Шаблоны</Button>
-          </div>
-        ) : undefined}
+        action={canCreate ? <Button href="/apps/new" size="sm">Создать приложение</Button> : undefined}
       />
     )
   }
 
   return (
     <div aria-busy={pending || undefined}>
-      {error ? <p role="alert" className={css.alert}>{error}</p> : null}
-      {!canEdit ? <p role="status" className={css.status}>У вас доступ только для просмотра. Изменение настроек и публикация недоступны.</p> : null}
-      <ul className={css.list}>
-        {apps.map((row) => {
-          const { app, publishedAt, published, origin, addressLocked, hasUnpublishedChanges, stockAutomation } = row
-          const url = `${origin}/a/${app.slug}`
-          const isPublished = published ?? Boolean(publishedAt)
-          const publishedDay = publishedLabel(publishedAt)
+      {!canEdit ? <p role="status" className={css.status}>У вас доступ только для просмотра.</p> : null}
+      <ul className={css.grid} aria-label="Приложения">
+        {apps.map(app => {
+          const updated = updatedLabel(app.updatedAt)
+          const open = menuId === app.id
           return (
-            <li key={app.id} className={css.row}>
-              <div className={css.rowBody}>
-                <h2 className={css.rowTitle}>
-                  {app.name}
-                  {appStatus(isPublished, hasUnpublishedChanges)}
-                </h2>
-                <p className={css.rowMeta}>
-                  {!isPublished
-                    ? 'Рабочая ссылка появится после публикации.'
-                    : hasUnpublishedChanges
-                      ? 'Пользователи видят предыдущую опубликованную версию.'
-                      : 'Приложение доступно по рабочей ссылке.'}
-                  {publishedDay ? ` · ${publishedDay}` : ''}
-                </p>
-                {isPublished ? (
-                  <a href={`/a/${app.slug}`} target="_blank" rel="noreferrer" className={css.rowLink}>{url}</a>
-                ) : null}
-                <div className={css.rowActs}>
-                  <Button
-                    href={`/apps/${app.id}`}
-                    variant={hasUnpublishedChanges || !isPublished ? 'primary' : 'secondary'}
-                    size="sm"
-                  >
-                    {canEdit ? hasUnpublishedChanges ? 'Проверить' : 'Настроить' : 'Смотреть'}
-                  </Button>
-                  {isPublished ? (
-                    <Button href={`/a/${app.slug}`} variant={hasUnpublishedChanges ? 'secondary' : 'primary'} size="sm">
-                      Открыть
-                    </Button>
-                  ) : null}
-                  {stockAutomation ? (
-                    <Button href={`/apps/${encodeURIComponent(app.id)}/automations`} variant="ghost" size="sm">
-                      Автоматизация
-                    </Button>
-                  ) : null}
+            <li key={app.id}>
+              <article className={css.card}>
+                <Link href={`/apps/${app.id}`} className={css.cardHit} aria-label={`Открыть «${app.name}»`} />
+                <Avatar id={app.id} size={36} label={`Значок ${app.name}`} />
+                <div className={css.cardBody}>
+                  <div className={css.cardTitle}>
+                    <h2 className={css.cardName} title={app.name}>{app.name}</h2>
+                    {statusBadge(app.published, app.hasUnpublishedChanges)}
+                  </div>
+                  <p className={css.cardMeta}>
+                    {ruCount(app.screens, 'экран', 'экрана', 'экранов')}
+                    {updated ? ` · ${updated}` : ''}
+                  </p>
                 </div>
-
-                <details className={css.details}>
-                  <summary>Публикация, ссылка и доступ</summary>
-                  <div className={css.detailsBody}>
-                    <p className={css.hint}>Настройки сохраняются в черновике. Пользователи увидят их после публикации.</p>
-                    {canEdit ? (
-                      <div className={css.rowActs}>
-                        <Button
+                {canEdit ? (
+                  <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
+                    <button
+                      type="button"
+                      className={css.menuTrigger}
+                      aria-label={`Действия с «${app.name}»`}
+                      aria-haspopup="menu"
+                      aria-expanded={open}
+                      onClick={() => setMenuId(current => current === app.id ? null : app.id)}
+                    >
+                      …
+                    </button>
+                    {open ? (
+                      <div className={css.menu} role="menu">
+                        <button
                           type="button"
-                          size="sm"
-                          loading={pending}
-                          onClick={() => run(() => publishAppAction(app.id, app))}
-                        >
-                          {isPublished ? 'Опубликовать снова' : 'Опубликовать'}
-                        </Button>
-                        {isPublished ? (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            loading={pending}
-                            onClick={() => run(() => unpublishAppAction(app.id))}
-                          >
-                            Снять с публикации
-                          </Button>
-                        ) : null}
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="sm"
-                          disabled={pending}
-                          onClick={() => { setRemoving(row); setDeleteError('') }}
+                          role="menuitem"
+                          className={css.menuItem}
+                          onClick={() => {
+                            setMenuId(null)
+                            setRemoving(app)
+                            setError('')
+                          }}
                         >
                           Удалить
-                        </Button>
+                        </button>
                       </div>
                     ) : null}
-
-                    <div className={css.fields}>
-                      <TextField
-                        label="Название"
-                        disabled={!canEdit || pending}
-                        defaultValue={app.name}
-                        onBlur={(event) => {
-                          if (event.target.value.trim() === app.name) return
-                          run(() => updateAppDraftAction(app.id, { ...app, name: event.target.value.trim() }))
-                        }}
-                      />
-                      <AppAddress
-                        app={app}
-                        origin={origin}
-                        locked={addressLocked ?? isPublished}
-                        disabled={!canEdit || pending}
-                        onSave={slug => run(() => changeAppSlugAction(app.id, slug, app.slug))}
-                      />
-                    </div>
-
-                    <fieldset disabled={!canEdit || pending} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-                      <AppAccessSettings
-                        app={app}
-                        tables={tables}
-                        onChange={(next) => run(() => updateAppDraftAction(app.id, next))}
-                      />
-                    </fieldset>
-
-                    <p className={css.hint}>
-                      Публикация делает снимок: правки видны пользователям только после следующей публикации.
-                    </p>
                   </div>
-                </details>
-              </div>
+                ) : <span aria-hidden />}
+              </article>
             </li>
           )
         })}
+        {canCreate ? (
+          <li>
+            <Link href="/apps/new" className={css.addTile}>
+              <span aria-hidden>+</span>
+              Новое приложение
+            </Link>
+          </li>
+        ) : null}
       </ul>
 
       <Modal
-        title={removing ? `Удалить «${removing.app.name}»?` : 'Удалить приложение?'}
+        title={removing ? `Удалить «${removing.name}»?` : 'Удалить приложение?'}
         open={Boolean(removing)}
         onClose={() => { if (!pending) setRemoving(null) }}
         footer={
@@ -221,35 +170,8 @@ export function AppsManager({ apps, tables, canEdit = true }: { apps: AppRow[]; 
         }
       >
         <p className={css.hint}>Экраны и настройки будут удалены. Таблицы и записи останутся.</p>
-        {deleteError ? <p role="alert" className={css.alert} style={{ marginTop: 12 }}>{deleteError}</p> : null}
+        {error ? <p role="alert" className={css.alert} style={{ marginTop: 12 }}>{error}</p> : null}
       </Modal>
-    </div>
-  )
-}
-
-function AppAddress({ app, origin, locked, disabled, onSave }: { app: App; origin: string; locked: boolean; disabled: boolean; onSave: (slug: string) => void }) {
-  const [slug, setSlug] = useState(app.slug)
-  useEffect(() => setSlug(app.slug), [app.slug])
-  return (
-    <div className={css.stack}>
-      <TextField
-        label="Адрес"
-        mono
-        value={slug}
-        disabled={disabled || locked}
-        onChange={event => setSlug(event.target.value)}
-      />
-      {locked ? (
-        <p className={css.hint}>Адрес закреплён после первой публикации, чтобы ссылки клиентов продолжали работать.</p>
-      ) : (
-        <>
-          <p className={css.hint}>После публикации: {origin}/a/{slug}</p>
-          <Button type="button" variant="secondary" size="sm" disabled={disabled || slug === app.slug} onClick={() => onSave(slug.trim())}>
-            Сохранить адрес
-          </Button>
-          <p className={css.hint}>Адрес можно выбрать до первой публикации. После неё он останется постоянным.</p>
-        </>
-      )}
     </div>
   )
 }

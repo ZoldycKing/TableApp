@@ -1,0 +1,393 @@
+{
+  "shots": [
+    "tables-390",
+    "team-390",
+    "tables-1440",
+    "team-1440",
+    "tables-dark-1440",
+    "team-dark-1440"
+  ],
+  "checks": {
+    "tables-360": {
+      "path": "/tables",
+      "h1": "Таблицы",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "Новая таблица",
+          "width": 332,
+          "nowrap": true
+        }
+      ],
+      "clipped": true,
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 10,
+      "emptyBox": false
+    },
+    "team-360": {
+      "path": "/team",
+      "h1": "Команда и доступ",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "К обзору пространства",
+          "width": 332,
+          "nowrap": true
+        },
+        {
+          "text": "Пригласить участника",
+          "width": 332,
+          "nowrap": true
+        }
+      ],
+      "clipped": true,
+      "dates": [],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 1,
+      "emptyBox": false
+    },
+    "tables-390": {
+      "path": "/tables",
+      "h1": "Таблицы",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "Новая таблица",
+          "width": 350,
+          "nowrap": true
+        }
+      ],
+      "clipped": true,
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 10,
+      "emptyBox": false
+    },
+    "team-390": {
+      "path": "/team",
+      "h1": "Команда и доступ",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "К обзору пространства",
+          "width": 350,
+          "nowrap": true
+        },
+        {
+          "text": "Пригласить участника",
+          "width": 350,
+          "nowrap": true
+        }
+      ],
+      "clipped": true,
+      "dates": [],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 1,
+      "emptyBox": false
+    },
+    "tables-768": {
+      "path": "/tables",
+      "h1": "Таблицы",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "Новая таблица",
+          "width": 129,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 10,
+      "emptyBox": false
+    },
+    "team-768": {
+      "path": "/team",
+      "h1": "Команда и доступ",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "К обзору пространства",
+          "width": 181,
+          "nowrap": true
+        },
+        {
+          "text": "Пригласить участника",
+          "width": 178,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 1,
+      "emptyBox": false
+    },
+    "tables-1440": {
+      "path": "/tables",
+      "h1": "Таблицы",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "Новая таблица",
+          "width": 129,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 10,
+      "emptyBox": false
+    },
+    "team-1440": {
+      "path": "/team",
+      "h1": "Команда и доступ",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "К обзору пространства",
+          "width": 181,
+          "nowrap": true
+        },
+        {
+          "text": "Пригласить участника",
+          "width": 178,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 1,
+      "emptyBox": false
+    },
+    "tables-1920": {
+      "path": "/tables",
+      "h1": "Таблицы",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "Новая таблица",
+          "width": 129,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 10,
+      "emptyBox": false
+    },
+    "team-1920": {
+      "path": "/team",
+      "h1": "Команда и доступ",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "К обзору пространства",
+          "width": 181,
+          "nowrap": true
+        },
+        {
+          "text": "Пригласить участника",
+          "width": 178,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "sage": "#3f6b5c",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "light",
+      "panelRows": 1,
+      "emptyBox": false
+    },
+    "tables-dark-1440": {
+      "path": "/tables",
+      "h1": "Таблицы",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "Новая таблица",
+          "width": 129,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "sage": "#7fae97",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "dark",
+      "panelRows": 10,
+      "emptyBox": false
+    },
+    "team-dark-1440": {
+      "path": "/team",
+      "h1": "Команда и доступ",
+      "natives": 0,
+      "wraps": [],
+      "cards": 0,
+      "buttons": [
+        {
+          "text": "К обзору пространства",
+          "width": 181,
+          "nowrap": true
+        },
+        {
+          "text": "Пригласить участника",
+          "width": 178,
+          "nowrap": true
+        }
+      ],
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "sage": "#7fae97",
+      "accent": "#266df0",
+      "hexHits": 0,
+      "theme": "dark",
+      "panelRows": 1,
+      "emptyBox": false
+    },
+    "team-button-widths": [
+      {
+        "text": "К обзору пространства",
+        "width": 181,
+        "height": 36,
+        "nowrap": true
+      },
+      {
+        "text": "Пригласить участника",
+        "width": 178,
+        "height": 36,
+        "nowrap": true
+      }
+    ],
+    "tables-row-geometry": {
+      "rowHeight": 82,
+      "iconCentered": true,
+      "date": "01.12.2026"
+    }
+  },
+  "failures": [],
+  "ok": true
+}

@@ -15,12 +15,14 @@ export type { DirectoryTable } from '@/lib/table-directory-data'
 
 export function TablesGridSkeleton() {
   return (
-    <div className={css.skeletonGrid} aria-hidden>
+    <div className={css.skeletonList} aria-hidden>
       {[0, 1, 2].map(index => (
-        <div key={index} className={css.skeletonCard}>
+        <div key={index} className={css.skeletonRow}>
           <Skeleton height={32} width={32} shape="pill" />
-          <Skeleton height={16} width="62%" />
-          <Skeleton height={12} width="44%" />
+          <div className={css.skeletonCopy}>
+            <Skeleton height={16} width="42%" />
+            <Skeleton height={12} width="28%" />
+          </div>
         </div>
       ))}
     </div>
@@ -201,10 +203,7 @@ export function TableDirectory({ tables, canCreate }: {
   )
 
   const headerActions = canCreate && tables.length > 0 ? (
-    <>
-      <Button href="/import" variant="secondary" size="sm">Импорт</Button>
-      <Button type="button" size="sm" onClick={openCreate}>Новая таблица</Button>
-    </>
+    <Button type="button" size="sm" onClick={openCreate}>Новая таблица</Button>
   ) : null
 
   return (
@@ -216,22 +215,20 @@ export function TableDirectory({ tables, canCreate }: {
       />
 
       {!tables.length ? (
-        <div className={css.emptyBox}>
-          <EmptyState
-            icon={<ShellIcon name="table" className="size-[18px]" />}
-            title={canCreate ? 'Таблиц пока нет' : 'Нет доступных таблиц'}
-            hint={canCreate
-              ? 'Создайте свою таблицу, загрузите файл или начните с готового шаблона.'
-              : 'Таблицы появятся здесь, когда владелец откроет к ним доступ.'}
-            action={canCreate ? (
-              <div className={css.emptyActions}>
-                <Button type="button" size="sm" onClick={openCreate}>Новая таблица</Button>
-                <Button href="/import" variant="secondary" size="sm">Импорт</Button>
-                <Button href="/templates" variant="secondary" size="sm">Выбрать шаблон</Button>
-              </div>
-            ) : undefined}
-          />
-        </div>
+        <EmptyState
+          icon={<ShellIcon name="table" className="size-[18px]" />}
+          title={canCreate ? 'Таблиц пока нет' : 'Нет доступных таблиц'}
+          hint={canCreate
+            ? 'Создайте свою таблицу, загрузите файл или начните с готового шаблона.'
+            : 'Таблицы появятся здесь, когда владелец откроет к ним доступ.'}
+          action={canCreate ? (
+            <div className={css.emptyActions}>
+              <Button type="button" size="sm" onClick={openCreate}>Новая таблица</Button>
+              <Button href="/import" variant="secondary" size="sm">Импорт</Button>
+              <Button href="/templates" variant="secondary" size="sm">Выбрать шаблон</Button>
+            </div>
+          ) : undefined}
+        />
       ) : (
         <div>
           <div className={css.toolbar}>
@@ -252,90 +249,88 @@ export function TableDirectory({ tables, canCreate }: {
             ) : null}
           </div>
 
-          <ul className={css.grid} aria-label="Таблицы">
+          <ul className={css.panelList} aria-label="Таблицы">
             {visible.map(table => {
               const updated = formatRuDate(table.updatedAt.slice(0, 10))
               const open = menuId === table.id
               const editable = table.access ? table.access === 'edit' : canCreate
               const workHref = tableWorkLink(table.id, editable)
               return (
-                <li key={table.id}>
-                  <article className={css.card}>
-                    <Link
-                      href={workHref}
-                      className={css.cardHit}
-                      aria-label={table.name}
-                    />
-                    <AppIcon name={table.name} templateId={table.templateId} size="md" />
-                    <div className={css.cardBody}>
-                      <div className={css.cardTop}>
-                        <h2 className={css.cardName} title={table.name}>{table.name}</h2>
-                        <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
-                          <button
-                            type="button"
-                            className={css.menuTrigger}
-                            aria-label={`Действия с «${table.name}»`}
-                            aria-haspopup="menu"
-                            aria-expanded={open}
-                            onClick={() => setMenuId(current => current === table.id ? null : table.id)}
-                          >
-                            …
-                          </button>
-                          {open ? (
-                            <div className={css.menu} role="menu">
-                              <Link
-                                href={workHref}
+                <li key={table.id} className={css.panelRow}>
+                  <Link
+                    href={workHref}
+                    className={css.panelHit}
+                    aria-label={table.name}
+                  />
+                  <AppIcon name={table.name} templateId={table.templateId} size="sm" />
+                  <div className={css.panelBody}>
+                    <div className={css.panelTop}>
+                      <h2 className={css.panelName} title={table.name}>{table.name}</h2>
+                      {table.access === 'view' ? <Badge tone="wait">Просмотр</Badge> : null}
+                      <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
+                        <button
+                          type="button"
+                          className={css.menuTrigger}
+                          aria-label={`Действия с «${table.name}»`}
+                          aria-haspopup="menu"
+                          aria-expanded={open}
+                          onClick={() => setMenuId(current => current === table.id ? null : table.id)}
+                        >
+                          …
+                        </button>
+                        {open ? (
+                          <div className={css.menu} role="menu">
+                            <Link
+                              href={workHref}
+                              role="menuitem"
+                              className={css.menuItemNeutral}
+                              onClick={() => setMenuId(null)}
+                            >
+                              Открыть
+                            </Link>
+                            {editable ? (
+                              <button
+                                type="button"
                                 role="menuitem"
                                 className={css.menuItemNeutral}
-                                onClick={() => setMenuId(null)}
+                                onClick={() => openRename(table)}
                               >
-                                Открыть
-                              </Link>
-                              {editable ? (
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  className={css.menuItemNeutral}
-                                  onClick={() => openRename(table)}
-                                >
-                                  Переименовать
-                                </button>
-                              ) : null}
-                              <Link
-                                href={`/tables/${encodeURIComponent(table.id)}`}
+                                Переименовать
+                              </button>
+                            ) : null}
+                            <Link
+                              href={`/tables/${encodeURIComponent(table.id)}`}
+                              role="menuitem"
+                              className={css.menuItemNeutral}
+                              onClick={() => setMenuId(null)}
+                            >
+                              Настройки
+                            </Link>
+                            {editable && canCreate ? (
+                              <button
+                                type="button"
                                 role="menuitem"
-                                className={css.menuItemNeutral}
-                                onClick={() => setMenuId(null)}
+                                className={css.menuItem}
+                                onClick={() => {
+                                  setMenuId(null)
+                                  setRemoving(table)
+                                  setError(null)
+                                }}
                               >
-                                Настройки
-                              </Link>
-                              {editable && canCreate ? (
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  className={css.menuItem}
-                                  onClick={() => {
-                                    setMenuId(null)
-                                    setRemoving(table)
-                                    setError(null)
-                                  }}
-                                >
-                                  Удалить
-                                </button>
-                              ) : null}
-                            </div>
-                          ) : null}
-                        </div>
+                                Удалить
+                              </button>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
-                      {table.access === 'view' ? <div><Badge tone="wait">Просмотр</Badge></div> : null}
-                      <p className={css.cardMeta}>
-                        {ruCount(table.rowCount, 'запись', 'записи', 'записей')}
-                        {' · '}
-                        {ruCount(table.fieldCount, 'поле', 'поля', 'полей')}
-                        {updated ? ` · ${updated}` : ''}
-                      </p>
                     </div>
-                  </article>
+                    <p className={css.panelMeta}>
+                      {ruCount(table.rowCount, 'запись', 'записи', 'записей')}
+                      {' · '}
+                      {ruCount(table.fieldCount, 'поле', 'поля', 'полей')}
+                    </p>
+                  </div>
+                  {updated ? <span className={css.panelDate}>{updated}</span> : null}
                 </li>
               )
             })}
@@ -345,6 +340,13 @@ export function TableDirectory({ tables, canCreate }: {
             <p role="status" className={css.status} style={{ marginTop: 16 }}>
               По запросу «{search}» таблиц нет. Попробуйте другое название.
             </p>
+          ) : null}
+
+          {canCreate ? (
+            <div className={css.secondaryLinks}>
+              <Link href="/import" className={css.textLink}>Загрузить Excel или CSV</Link>
+              <Link href="/templates" className={css.textLink}>Выбрать шаблон</Link>
+            </div>
           ) : null}
         </div>
       )}

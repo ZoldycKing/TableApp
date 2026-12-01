@@ -1,0 +1,192 @@
+{
+  "shots": [
+    "business-390",
+    "business-1440",
+    "data-390",
+    "data-1440",
+    "work-390",
+    "work-1440",
+    "data-dark-1440"
+  ],
+  "checks": {
+    "setup-business-360": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-business-390": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-business-768": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-business-1440": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-business-1920": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-data-360": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-data-390": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-data-768": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-data-1440": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-data-1920": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-work-360": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-work-390": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-work-768": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-work-1440": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-work-1920": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "light"
+    },
+    "setup-data-dark-1440": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 0,
+      "wraps": [],
+      "platform": 0,
+      "cards": 0,
+      "editor": false,
+      "theme": "dark"
+    }
+  },
+  "failures": [],
+  "appId": "app_27rnh0nsa6ykuppl",
+  "ok": true
+}

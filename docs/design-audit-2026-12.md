@@ -73,7 +73,7 @@
 | `/team` | по макету | Kit: участники/роли без platform-форм | `team-*` + `artifacts/tables-team-kit/` |
 | `/usage` | по макету | Лимиты без progress-декора; mono-цифры; даты DD.MM.YYYY | `usage-*` + `artifacts/messages-usage-kit/` |
 | `/import` | старый стиль | Dropzone на пустом поле, platform chrome | `import-*` |
-| `/setup` | старый стиль | Каталог/подготовка в legacy-плотности | `setup-*` |
+| `/setup` | по макету | Kit: PageHeader, шаги, плоские ряды таблиц, Badge; booking без native time/confirm | `setup-*` + `artifacts/setup-kit/` |
 | `/my` (владелец) | по макету | Владелец/сотрудник отдельно от «Где вы клиент» (ссылки-only); kit EmptyState; без KPI-карточек | `my-*` + `artifacts/app-my-kit/` |
 | `/help` без сессии | служебный | Показ `/login` | `help-*` |
 | `/security` без сессии | служебный | Показ `/login` | `security-public-*` |

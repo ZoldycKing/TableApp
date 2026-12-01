@@ -90,7 +90,7 @@ function NavLink({
    * содержимого страницы, ради которого человек сюда и пришёл.
    */
   const tone = active
-    ? 'bg-accent-50 font-medium text-ink'
+    ? 'bg-accent-50 font-medium text-ink [&_svg]:text-[color:var(--sc-accent-text)]'
     : 'text-ink-soft hover:bg-hover hover:text-ink'
 
   return (
@@ -113,7 +113,7 @@ function NavLink({
       title={item.label}
       className={`flex h-10 items-center gap-2.5 rounded-xl text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]} ${tone}`}
     >
-      <ShellIcon name={item.icon} className={`size-[18px] shrink-0 ${active ? 'text-accent-700' : ''}`} />
+      <ShellIcon name={item.icon} className={`size-[18px] shrink-0 ${active ? 'text-[color:var(--sc-accent-text)]' : ''}`} />
       {/* Подпись сжимается до нуля вместе с панелью, но из разметки
           не исчезает: читающим с экрана она нужна в любом виде. */}
       <span className={`${LABEL_MOTION} ${LABEL[variant]}`}>{item.label}</span>

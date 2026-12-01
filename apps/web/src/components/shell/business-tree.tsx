@@ -228,7 +228,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
                     onClick={() => void go(business.workspaceId, { kind: 'home' })}
                     className={`${ROW} min-h-10 flex-1 font-medium ${active ? 'text-ink' : 'text-ink-soft'} hover:bg-hover`}
                   >
-                    <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${active ? 'bg-accent-50 text-accent-700' : 'bg-sand-100 text-ink-muted'}`}>
+                    <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${active ? 'bg-accent-50 text-[color:var(--sc-accent-text)]' : 'bg-sand-100 text-ink-muted'}`}>
                       {(business.workspaceName.trim()[0] ?? 'Б').toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{business.workspaceName}</span>

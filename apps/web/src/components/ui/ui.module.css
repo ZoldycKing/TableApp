@@ -702,8 +702,9 @@
   user-select: none;
 }
 .appTile[data-tint] { background: var(--tile-soft); color: var(--tile-text); }
-/* В dark тонкие штрихи на soft выглядят бледнее solid-текста: чуть осветляем знак, контраст к плашке остаётся ≥3:1. */
+/* Dark: синий тинт на графите (не светлая плашка), знак чуть светлее soft-текста. */
 :is([data-theme='dark'], [data-scheme='dark']) .appTile {
+  background: var(--sc-accent-soft);
   color: color-mix(in srgb, var(--sc-accent-text) 58%, white);
 }
 :is([data-theme='dark'], [data-scheme='dark']) .appTile[data-tint] {

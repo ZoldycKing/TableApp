@@ -39,6 +39,9 @@ const DATE_INPUT_RE = /<\s*input\b[^>]*\btype\s*=\s*['"](?:date|time|datetime-lo
 const DIALOG_RE = /\bwindow\s*\.\s*(confirm|alert)\s*\(/g
 /** Tailwind raw white as surface — stays white in dark theme. Prefer bg-surface / tokens. */
 const HARD_LIGHT_BG_RE = /\bbg-white\b/g
+/** Light fill on active/selected/primary chrome — invisible text in dark. Prefer accent-soft / accent. */
+const LIGHT_ACTIVE_BG_RE =
+  /(?:aria-current|aria-pressed|aria-selected|\[data-active\]|\[data-on\]|\.primary\b|\.publishButton\b)[^{\n]{0,120}\{[^}]{0,240}?(?:background(?:-color)?\s*:\s*(?:#fff(?:fff)?\b|#ffffff\b|white\b|#[fF][0-9a-fA-F]{5}\b)|background:\s*var\(--(?:pn-elevated|v2-surface))/g
 
 const SCAN_EXT = new Set(['.css', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs'])
 const IGNORE_DIR = new Set(['node_modules', '.next', 'dist', 'coverage', 'artifacts'])
@@ -102,6 +105,15 @@ function collectFromText(fileRel, source) {
       for (const match of source.matchAll(HARD_LIGHT_BG_RE)) {
         hits.push({ rule: 'no-hardcoded-light-surface', line: lineOf(source, match.index), snippet: 'bg-white' })
       }
+    }
+  }
+  if (!fileRel.includes('/marketing/') && /\.(css|module\.css|tsx|jsx)$/.test(fileRel)) {
+    for (const match of source.matchAll(LIGHT_ACTIVE_BG_RE)) {
+      hits.push({
+        rule: 'no-light-active-surface',
+        line: lineOf(source, match.index),
+        snippet: match[0].replace(/\s+/g, ' ').slice(0, 72),
+      })
     }
   }
   return hits

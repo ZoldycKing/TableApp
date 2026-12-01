@@ -15,8 +15,7 @@ import { builderCatalogImageField, builderV2CardLayout, builderV2CatalogCollecti
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import ui from './view.module.css'
-import { Checkbox } from '@/components/ui/choice'
-import { Select } from '@/components/ui/select'
+import { Button, Checkbox, Select, TextField } from '@/components/ui'
 import { SettingSwitch } from './setting-switch'
 import { BuilderV2InputSettings } from './form-settings'
 import { BuilderV2FormActionSettings } from './form-action-settings'
@@ -39,14 +38,29 @@ function CatalogScreenSettings({ screen, table, onScreen }: {
     ['descriptionFieldId', 'Описание'],
   ] as const
   return <>
-    <label>Вид карточки<select value={catalog ? 'catalog' : 'default'} onChange={event => onScreen({ catalog: event.target.value === 'catalog' ? builderV2CatalogDefaults(table) : undefined })}>
-      <option value="default">Обычная запись</option>
-      <option value="catalog">Товар или услуга</option>
-    </select></label>
-    {catalog && bindings.map(([key, label]) => <label key={key}>{label}<select value={catalog[key] ?? ''} onChange={event => onScreen({ catalog: { ...catalog, [key]: event.target.value || undefined } })}>
-      {key !== 'titleFieldId' && <option value="">Не показывать</option>}
-      {table.fields.filter(field => key !== 'imageFieldId' || builderCatalogImageField(field)).map(field => <option value={field.id} key={field.id}>{field.name}</option>)}
-    </select></label>)}
+    <Select
+      label="Вид карточки"
+      value={catalog ? 'catalog' : 'default'}
+      onValue={value => onScreen({ catalog: value === 'catalog' ? builderV2CatalogDefaults(table) : undefined })}
+      options={[
+        { value: 'default', label: 'Обычная запись' },
+        { value: 'catalog', label: 'Товар или услуга' },
+      ]}
+    />
+    {catalog && bindings.map(([key, label]) => (
+      <Select
+        key={key}
+        label={label}
+        value={catalog[key] ?? ''}
+        onValue={value => onScreen({ catalog: { ...catalog, [key]: value || undefined } })}
+        options={[
+          ...(key !== 'titleFieldId' ? [{ value: '', label: 'Не показывать' }] : []),
+          ...table.fields
+            .filter(field => key !== 'imageFieldId' || builderCatalogImageField(field))
+            .map(field => ({ value: field.id, label: field.name })),
+        ]}
+      />
+    ))}
   </>
 }
 
@@ -60,15 +74,56 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
   const [tab, setTab] = useState<'element' | 'data'>('element'), panelId = useId()
   const screen = app.screens.find(screen => screen.id === screenId)!
   if (!selected) return <div className={styles.inspectorContent}><div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name={screen.icon} /></span><div><span>Экран</span><h2>{screen.name}</h2></div></div>
-    <label>Название экрана<input value={screen.name} maxLength={120} onChange={event => onScreen({ name: event.target.value })} /></label>
-    <BuilderV2IconPicker label="Иконка" value={screen.icon} onChange={icon=>onScreen({icon})}/>
-    {!screen.contextTableId&&<label>Название в меню<input value={screen.menuLabel??''} placeholder={screen.name} maxLength={120} onChange={event=>onScreen({menuLabel:event.target.value})}/></label>}
-    <label>Тип экрана<select value={screen.contextTableId ?? ''} onChange={event => onScreen({ contextTableId: event.target.value || null, catalog: undefined, recordTitleFieldId: undefined, ...(event.target.value ? { navigation: false } : {}) })}><option value="">Обычный экран</option>{tables.map(table => <option value={table.id} key={table.id}>Карточка: {table.name}</option>)}</select></label>
-    {screen.contextTableId && !screen.catalog && <label>Заголовок карточки<select value={screen.recordTitleFieldId ?? ''} onChange={event => onScreen({ recordTitleFieldId: event.target.value || undefined })}><option value="">Главная колонка таблицы</option>{tables.find(table => table.id === screen.contextTableId)?.fields.map(field => <option value={field.id} key={field.id}>{field.name}</option>)}</select></label>}
+    <TextField label="Название экрана" value={screen.name} maxLength={120} onChange={event => onScreen({ name: event.target.value })} />
+    <BuilderV2IconPicker label="Иконка" value={screen.icon} onChange={icon => onScreen({ icon })} />
+    {!screen.contextTableId ? (
+      <TextField
+        label="Название в меню"
+        value={screen.menuLabel ?? ''}
+        placeholder={screen.name}
+        maxLength={120}
+        onChange={event => onScreen({ menuLabel: event.target.value })}
+      />
+    ) : null}
+    <Select
+      label="Тип экрана"
+      value={screen.contextTableId ?? ''}
+      onValue={value => onScreen({
+        contextTableId: value || null,
+        catalog: undefined,
+        recordTitleFieldId: undefined,
+        ...(value ? { navigation: false } : {}),
+      })}
+      options={[
+        { value: '', label: 'Обычный экран' },
+        ...tables.map(table => ({ value: table.id, label: `Карточка: ${table.name}` })),
+      ]}
+    />
+    {screen.contextTableId && !screen.catalog ? (
+      <Select
+        label="Заголовок карточки"
+        value={screen.recordTitleFieldId ?? ''}
+        onValue={value => onScreen({ recordTitleFieldId: value || undefined })}
+        options={[
+          { value: '', label: 'Главная колонка таблицы' },
+          ...(tables.find(table => table.id === screen.contextTableId)?.fields.map(field => ({ value: field.id, label: field.name })) ?? []),
+        ]}
+      />
+    ) : null}
     {screen.contextTableId && <CatalogScreenSettings screen={screen} table={tables.find(table => table.id === screen.contextTableId)} onScreen={onScreen} />}
     {screen.contextTableId ? <p className={ui.hint}>Карточка открывается для выбранной записи из списка.</p> : <SettingSwitch label="Показывать в меню" checked={screen.navigation} onChange={navigation => onScreen({ navigation })} />}
-    <button type="button" className={styles.secondary} disabled={app.homeScreenId === screen.id || Boolean(screen.contextTableId)} onClick={onHome}><ProtoIcon name="home" />{app.homeScreenId === screen.id ? 'Стартовый экран' : 'Сделать стартовым'}</button>
-    {onEnterConfigure&&onEnterWorkflow&&onOpenEnter&&<BuilderV2EnterSettings app={app} screenId={screenId} tables={tables} onConfigure={onEnterConfigure} onWorkflow={onEnterWorkflow} onOpen={onOpenEnter} canOpen={Boolean(canOpenEnter)}/>}
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      className="inline-flex items-center justify-center gap-1.5"
+      disabled={app.homeScreenId === screen.id || Boolean(screen.contextTableId)}
+      onClick={onHome}
+    >
+      <ProtoIcon name="home" size={16} />
+      {app.homeScreenId === screen.id ? 'Стартовый экран' : 'Сделать стартовым'}
+    </Button>
+    {onEnterConfigure && onEnterWorkflow && onOpenEnter && <BuilderV2EnterSettings app={app} screenId={screenId} tables={tables} onConfigure={onEnterConfigure} onWorkflow={onEnterWorkflow} onOpen={onOpenEnter} canOpen={Boolean(canOpenEnter)} />}
     <div className={ui.screenActions}><button type="button" className={styles.iconButton} aria-label="Экран выше" onClick={() => onMoveScreen(-1)} disabled={app.screens[0]?.id === screen.id}><ProtoIcon name="up" /></button><button type="button" className={styles.iconButton} aria-label="Экран ниже" onClick={() => onMoveScreen(1)} disabled={app.screens.at(-1)?.id === screen.id}><ProtoIcon name="down" /></button><button type="button" className={styles.iconButton} aria-label="Удалить экран" onClick={onDeleteScreen} disabled={app.screens.length < 2}><ProtoIcon name="trash" /></button></div>
   </div>
   const source = 'sourceId' in selected ? app.sources.find(source => source.id === selected.sourceId) : undefined
@@ -144,10 +199,18 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
     {selected.type === 'metric' && <label>Формат числа<select value={selected.format ?? 'number'} onChange={event => onNode({ ...selected, format: event.target.value as 'number'|'currency' })}><option value="number">Число</option><option value="currency">Рубли</option></select></label>}
     {selected.type === 'columns' && <label>Колонок на компьютере<select value={selected.columns} onChange={event => onNode({ ...selected, columns: Number(event.target.value) })}>{[1, 2, 3, 4].map(value => <option key={value}>{value}</option>)}</select></label>}
     {selected.type === 'group' && <label>Оформление<select value={selected.appearance} onChange={event => onNode({ ...selected, appearance: event.target.value as typeof selected.appearance })}><option value="plain">Без оформления</option><option value="card">Карточка</option></select></label>}
-    {selected.type === 'form' && <><p className={ui.hint}>Таблица: {tables.find(table => table.id === selected.tableId)?.name ?? 'Недоступна'}.</p><label>Что делает форма<select value={selected.mode} onChange={event => onFormMode ? onFormMode(event.target.value as 'create' | 'edit') : onNode({ ...selected, mode: event.target.value as 'create' | 'edit' })}><option value="create">Добавляет запись</option><option value="edit" disabled={context.rowTableId !== selected.tableId || screen.contextTableId !== selected.tableId}>Изменяет открытую запись</option></select></label><label>Надпись на кнопке<input maxLength={100} value={selected.submitLabel ?? 'Сохранить'} onChange={event => onNode({ ...selected, submitLabel: event.target.value || 'Сохранить' })} /></label></>}
+    {selected.type === 'form' && <><p className={ui.hint}>Таблица: {tables.find(table => table.id === selected.tableId)?.name ?? 'Недоступна'}.</p><Select label="Что делает форма" value={selected.mode} onValue={value => { const mode = value as 'create' | 'edit'; if (mode === 'edit' && (context.rowTableId !== selected.tableId || screen.contextTableId !== selected.tableId)) return; onFormMode ? onFormMode(mode) : onNode({ ...selected, mode }) }} options={[{ value: 'create', label: 'Добавляет запись' }, ...((context.rowTableId === selected.tableId && screen.contextTableId === selected.tableId) || selected.mode === 'edit' ? [{ value: 'edit', label: 'Изменяет открытую запись' }] : [])]} /><TextField label="Надпись на кнопке" maxLength={100} value={selected.submitLabel ?? 'Сохранить'} onChange={event => onNode({ ...selected, submitLabel: event.target.value || 'Сохранить' })} /></>}
     {selected.type === 'form' && onFormAction && onOpenForm && <BuilderV2FormActionSettings app={app} form={selected} tables={tables} onWorkflow={onFormWorkflow} onConfigure={onFormAction} onOpen={onOpenForm} />}
-    {selected.type === 'input' && <><label>Подпись поля<input value={selected.label} onChange={event => onNode({ ...selected, label: event.target.value, name: event.target.value })} /></label><Checkbox label="Обязательное поле" checked={selected.required} onChecked={required => onNode({ ...selected, required })} /><BuilderV2InputSettings app={app} input={selected} screenId={screenId} tables={tables} onChange={onNode} /></>}
-    <label>Расположение<select value={parent?.id ?? ''} onChange={event => onPlace(event.target.value || null)}><option value="">На экране</option>{containers.map(node => <option key={node.id} value={node.id}>{node.name || NODE_KINDS[node.type][0]}</option>)}</select></label>
+    {selected.type === 'input' && <><TextField label="Подпись поля" value={selected.label} onChange={event => onNode({ ...selected, label: event.target.value, name: event.target.value })} /><Checkbox label="Обязательное поле" checked={selected.required} onChecked={required => onNode({ ...selected, required })} /><BuilderV2InputSettings app={app} input={selected} screenId={screenId} tables={tables} onChange={onNode} /></>}
+    <Select
+      label="Расположение"
+      value={parent?.id ?? ''}
+      onValue={value => onPlace(value || null)}
+      options={[
+        { value: '', label: 'На экране' },
+        ...containers.map(node => ({ value: node.id, label: node.name || NODE_KINDS[node.type][0] })),
+      ]}
+    />
     </>}
     {tab === 'data' && (selected.type === 'collection' || selected.type === 'metric' || selected.type==='chart') && <>
     {(selected.type === 'metric' || selected.type === 'collection' || selected.type==='chart') && <label>Таблица<select value={source?.tableId ?? ''} onChange={event => onSource(event.target.value)}><option value="" disabled>Выберите таблицу</option>{tables.map(table => <option key={table.id} value={table.id}>{table.name}</option>)}</select></label>}

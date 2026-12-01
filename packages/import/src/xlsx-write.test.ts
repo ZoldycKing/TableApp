@@ -77,7 +77,7 @@ describe('книга', () => {
     // Строк данных нет — создаётся пустая таблица с этими колонками.
     expect(read!.info.rows).toBe(0)
     expect(read!.info.blockers).toEqual([])
-    expect(read!.info.notes).toContainEqual({ kind: 'header_only', columns: 1 })
+    expect(read!.info.notes).toContainEqual({ kind: 'header_only', columns: 1, names: ['Клиент'] })
     expect(read!.grid).toEqual([['Клиент']])
   })
 

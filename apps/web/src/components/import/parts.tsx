@@ -19,6 +19,7 @@ import {
   isImportable,
   noteText,
   rowsWord,
+  sheetsWord,
   type PlanIssue,
   type SheetSetup,
 } from '@/lib/import-plan'
@@ -123,26 +124,49 @@ export function SheetPicker({
 
                 {formulaNote ? (
                   <div className={css.sheetFix} style={{ marginTop: 10 }}>
-                    <p className={css.hint}>{noteText(formulaNote)}</p>
-                    <div className={css.fixActions}>
-                      <Button type="button" size="sm" variant="secondary" disabled={busy || !ok} onClick={() => onCompute(sheet.name)}>
-                        Посчитать
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy || !ok}
-                        aria-expanded={repair?.manualFormulas || undefined}
-                        onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
-                      >
-                        Ввести вручную
-                      </Button>
-                    </div>
-                    {repair?.computeNote ? <p className={css.hint}>{repair.computeNote}</p> : null}
-                    <p className={css.sectionMeta}>
-                      Исправлено {formulaStatus.fixed} из {formulaStatus.total}.
-                    </p>
+                    {formulaStatus.total > 0 && formulaStatus.fixed === formulaStatus.total ? (
+                      <>
+                        <p className={css.hint} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <Tag tone="good">готово</Tag>
+                          <span>Все формулы заполнены.</span>
+                        </p>
+                        <div className={css.fixActions}>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy || !ok}
+                            aria-expanded={repair?.manualFormulas || undefined}
+                            onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
+                          >
+                            {repair?.manualFormulas ? 'Свернуть' : 'Изменить'}
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className={css.hint}>{noteText(formulaNote)}</p>
+                        <div className={css.fixActions}>
+                          <Button type="button" size="sm" variant="secondary" disabled={busy || !ok} onClick={() => onCompute(sheet.name)}>
+                            Посчитать
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy || !ok}
+                            aria-expanded={repair?.manualFormulas || undefined}
+                            onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
+                          >
+                            Ввести вручную
+                          </Button>
+                        </div>
+                        {repair?.computeNote ? <p className={css.hint}>{repair.computeNote}</p> : null}
+                        <p className={css.sectionMeta}>
+                          Исправлено {formulaStatus.fixed} из {formulaStatus.total}.
+                        </p>
+                      </>
+                    )}
                     {repair?.manualFormulas ? (
                       <ul className={css.fixList}>
                         {sheet.pendingFormulas.map((cell) => (
@@ -152,8 +176,9 @@ export function SheetPicker({
                               <span className={css.fixFormula}>{cell.formula ? `=${cell.formula.replace(/^=/, '')}` : ''}</span>
                             </div>
                             <TextField
-                              label={`Значение ${cell.address}`}
+                              label={`Значение для ${cell.address}`}
                               labelHidden
+                              placeholder={`Значение для ${cell.address}`}
                               value={
                                 repair.fixes.formulaValues[normalizeAddress(cell.address)]
                                 ?? repair.fixes.formulaValues[cell.address]
@@ -188,8 +213,9 @@ export function SheetPicker({
                               <span className={css.fixFormula}>{cell.error}</span>
                             </div>
                             <TextField
-                              label={`Значение ${cell.address}`}
+                              label={`Значение для ${cell.address}`}
                               labelHidden
+                              placeholder={`Значение для ${cell.address}`}
                               value={
                                 repair.fixes.errorValues[normalizeAddress(cell.address)]
                                 ?? repair.fixes.errorValues[cell.address]
@@ -544,7 +570,7 @@ export function Results({
           </Button>
         ) : null}
         <Button type="button" variant="ghost" onClick={more > 0 ? onMore : onReset} disabled={busy || preparing}>
-          {more > 0 ? `Загрузить остальные листы: ${more}` : 'Загрузить ещё'}
+          {more > 0 ? `Загрузить ещё ${more} ${sheetsWord(more)}` : 'Загрузить ещё'}
         </Button>
         {failed.length > 0 ? (
           <Button type="button" variant="secondary" onClick={onRetry} disabled={busy || preparing} loading={busy}>

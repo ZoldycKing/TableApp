@@ -412,12 +412,13 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
       const computed = Object.values(results).filter((item) => item.ok).length
       patchRepair(name, {
         fixes: { ...current.fixes, formulaValues: values },
-        manualFormulas: failed > 0 ? true : current.manualFormulas,
+        // Полный успех — сворачиваем редактор; UI покажет «Все формулы заполнены».
+        manualFormulas: failed > 0,
         computeNote:
           failed > 0
             ? `Не удалось посчитать ${failed} из ${sheet.info.pendingFormulas.length}. Введите значение.`
             : computed > 0
-              ? `Посчитано ${computed} из ${sheet.info.pendingFormulas.length}.`
+              ? null
               : 'Нечего считать.',
       })
       // Актуальные формулы/адреса после чтения — на случай расхождения с осмотром.

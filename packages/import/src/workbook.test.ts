@@ -113,7 +113,11 @@ describe('осмотр книги', () => {
     // «Шапка» — заголовки без данных: создаётся пустая таблица с колонками.
     expect(by(sheets, 'Шапка').blockers).toEqual([])
     expect(by(sheets, 'Шапка').rows).toBe(0)
-    expect(by(sheets, 'Шапка').notes).toContainEqual({ kind: 'header_only', columns: 3 })
+    expect(by(sheets, 'Шапка').notes).toContainEqual({
+      kind: 'header_only',
+      columns: 3,
+      names: ['Наименование', 'Артикул', 'Цена'],
+    })
     expect(by(sheets, 'Шапка').header).toEqual(['Наименование', 'Артикул', 'Цена'])
   })
 })
@@ -146,7 +150,7 @@ describe('формулы', () => {
     const oshibki = by(sheets, 'Ошибки')
 
     expect(oshibki.blockers).toEqual([])
-    expect(oshibki.notes).toEqual([{ kind: 'errors', count: 1, cells: ['B2'] }])
+    expect(oshibki.notes).toEqual([{ kind: 'errors', count: 1, cells: ['B2: #DIV/0!'] }])
     expect(oshibki.errorCells[0]?.error).toBe('#DIV/0!')
 
     const [read] = await readSheets(await kniga(), ['Ошибки'])

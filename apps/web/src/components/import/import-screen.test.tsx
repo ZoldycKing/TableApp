@@ -153,7 +153,7 @@ describe('continue from saved data', () => {
     const more = vi.fn()
     const ui = render(<Results setups={[setup]} busy={false} more={1} onMore={more} onRetry={() => {}} onReset={() => {}} />)
     fireEvent.click(ui.getByRole('button', { name: 'Создать приложение' }))
-    const next = ui.getByRole('button', { name: 'Загрузить остальные листы: 1' }) as HTMLButtonElement
+    const next = ui.getByRole('button', { name: 'Загрузить ещё 1 лист' }) as HTMLButtonElement
     expect(next.disabled).toBe(true)
     fireEvent.click(next)
     expect(more).not.toHaveBeenCalled()

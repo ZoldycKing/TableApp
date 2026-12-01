@@ -226,8 +226,13 @@ export function blockerText(blocker: SheetBlocker): string {
 /** Что стоит знать, но импорту не мешает. */
 export function noteText(note: SheetNote): string {
   switch (note.kind) {
-    case 'header_only':
-      return `Данных нет, есть ${note.columns} ${columnsWord(note.columns)}.`
+    case 'header_only': {
+      const names = note.names.map((name) => name.trim()).filter(Boolean)
+      if (names.length > 0) {
+        return `Данных нет. Создастся пустая таблица с колонками: ${names.join(', ')}.`
+      }
+      return `Данных нет. Создастся пустая таблица с ${note.columns} ${columnsWord(note.columns)}.`
+    }
     case 'formulas': {
       const cells = note.cells.join(', ')
       const extra = note.count > note.cells.length ? ' и другие' : ''
@@ -236,11 +241,12 @@ export function noteText(note: SheetNote): string {
       return `В ${note.count} ${where} (${cells}${extra}) ${what}.`
     }
     case 'errors': {
-      const cells = note.cells.join(', ')
-      const extra = note.count > note.cells.length ? ' и другие' : ''
-      const where = note.count === 1 ? 'ячейке' : 'ячейках'
-      const what = note.count === 1 ? 'ошибка вычисления' : 'ошибки вычисления'
-      return `В ${note.count} ${where} (${cells}${extra}) ${what}.`
+      // cells уже в виде «B2: #DIV/0!»; больше трёх — «ещё N».
+      const shown = note.cells
+      const more = note.count > shown.length ? note.count - shown.length : 0
+      const list = shown.join(', ')
+      if (more > 0) return `${list}, ещё ${more}.`
+      return `${list}.`
     }
   }
 }

@@ -48,7 +48,7 @@ export type SheetBlocker =
 export type SheetNote =
   | { kind: 'errors'; count: number; cells: string[] }
   | { kind: 'formulas'; count: number; cells: string[] }
-  | { kind: 'header_only'; columns: number }
+  | { kind: 'header_only'; columns: number; names: string[] }
 
 export type SheetInfo = {
   name: string
@@ -187,7 +187,7 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
 
   const notes: SheetNote[] = []
   if (!fullyEmpty && rows === 0 && hasHeader) {
-    notes.push({ kind: 'header_only', columns: scan.columns })
+    notes.push({ kind: 'header_only', columns: scan.columns, names: first })
   }
   if (scan.formulas.length > 0) {
     notes.push({
@@ -200,7 +200,7 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
     notes.push({
       kind: 'errors',
       count: scan.errors.length,
-      cells: scan.errors.slice(0, SAMPLE).map((cell) => cell.address),
+      cells: scan.errors.slice(0, 3).map((cell) => `${cell.address}: ${cell.error}`),
     })
   }
 

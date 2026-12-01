@@ -108,13 +108,18 @@ describe('причина отказа называет числа', () => {
     expect(blockerText({ kind: 'empty' })).toMatch(/^На листе нет данных\./)
   })
 
-  it('ошибка вычисления описана коротко: политику выбирают отдельно', () => {
-    expect(noteText({ kind: 'errors', count: 1, cells: ['B2'] })).toMatch(/^В 1 ячейке/)
-    expect(noteText({ kind: 'errors', count: 1, cells: ['B2'] })).toContain('B2')
+  it('ошибка вычисления называет ячейку и код', () => {
+    expect(noteText({ kind: 'errors', count: 1, cells: ['B2: #DIV/0!'] })).toBe('B2: #DIV/0!.')
+    expect(noteText({
+      kind: 'errors',
+      count: 5,
+      cells: ['B2: #DIV/0!', 'C3: #N/A', 'D4: #REF!'],
+    })).toBe('B2: #DIV/0!, C3: #N/A, D4: #REF!, ещё 2.')
   })
 
-  it('шапка без строк — нейтральная подсказка про колонки', () => {
-    expect(noteText({ kind: 'header_only', columns: 3 })).toBe('Данных нет, есть 3 колонки.')
+  it('шапка без строк — подсказка про пустую таблицу с колонками', () => {
+    expect(noteText({ kind: 'header_only', columns: 3, names: ['Наименование', 'Артикул', 'Цена'] }))
+      .toBe('Данных нет. Создастся пустая таблица с колонками: Наименование, Артикул, Цена.')
   })
 })
 

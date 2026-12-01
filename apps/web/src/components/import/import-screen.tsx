@@ -1,6 +1,16 @@
 'use client'
 
-import { buildFromRows, parseCsv, type ImportPreview, type SheetInfo } from '@tableapp/import'
+import {
+  applyImportFixes,
+  buildFromRows,
+  computePendingFormulas,
+  normalizeAddress,
+  parseCsv,
+  type ErrorPolicy,
+  type ImportFixes,
+  type ImportPreview,
+  type SheetInfo,
+} from '@tableapp/import'
 import { isComputed, newId, type Field, type FieldType } from '@tableapp/schema'
 import { useCallback, useMemo, useRef, useState, useTransition } from 'react'
 import {
@@ -13,9 +23,9 @@ import {
 import {
   blocked,
   blockerText,
-  byFieldId,
   columnsWord,
   defaultSelection,
+  emptyFixes,
   guessMapping,
   isImportable,
   planIssues,
@@ -35,6 +45,7 @@ import {
   SheetPicker,
   SheetTabs,
   Summary,
+  type SheetRepairUi,
 } from './parts'
 import { ImportGuideLink } from '@/components/marketing/import-guide'
 import { Button, PageHeader, Select } from '@/components/ui'
@@ -111,6 +122,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
   const [stage, setStage] = useState<'file' | 'sheets' | 'plan' | 'result'>('file')
   const [sheets, setSheets] = useState<SheetInfo[]>([])
   const [selected, setSelected] = useState<string[]>([])
+  const [repairs, setRepairs] = useState<Record<string, SheetRepairUi>>({})
   const [setups, setSetups] = useState<SheetSetup[]>([])
   const [active, setActive] = useState<string>('')
   const [quota, setQuota] = useState<Quota | null>(null)
@@ -128,6 +140,24 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
       try { await work() } catch { setError(message) }
       finally { operation.current = false }
     })
+  }
+
+  const repairOf = (name: string): SheetRepairUi =>
+    repairs[name] ?? { fixes: emptyFixes(), manualFormulas: false, computeNote: null }
+
+  const patchRepair = (name: string, change: Partial<SheetRepairUi> | ((current: SheetRepairUi) => SheetRepairUi)) => {
+    setRepairs((previous) => {
+      const current = previous[name] ?? { fixes: emptyFixes(), manualFormulas: false, computeNote: null }
+      const next = typeof change === 'function' ? change(current) : { ...current, ...change }
+      return { ...previous, [name]: next }
+    })
+  }
+
+  const patchFixes = (name: string, change: Partial<ImportFixes> | ((fixes: ImportFixes) => ImportFixes)) => {
+    patchRepair(name, (current) => ({
+      ...current,
+      fixes: typeof change === 'function' ? change(current.fixes) : { ...current.fixes, ...change },
+    }))
   }
 
   const tableById = useMemo(() => new Map(tables.map((table) => [table.id, table])), [tables])
@@ -154,6 +184,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
     setStage('file')
     setSheets([])
     setSelected([])
+    setRepairs({})
     setSetups([])
     setActive('')
     setError(null)
@@ -165,11 +196,27 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
 
   /** Заготовка настроек листа: куда положить и как назвать. */
   const makeSetup = useCallback(
-    (name: string, grid: string[][], info: SheetInfo, taken: string[], firstFree: boolean): SheetSetup => {
+    (
+      name: string,
+      sourceGrid: string[][],
+      info: SheetInfo,
+      taken: string[],
+      firstFree: boolean,
+      fixes: ImportFixes = emptyFixes(),
+    ): SheetSetup => {
+      const applied = applyImportFixes({
+        grid: sourceGrid,
+        pendingFormulas: info.pendingFormulas ?? [],
+        errorCells: info.errorCells ?? [],
+        fixes,
+      })
+      const grid = applied.ok ? applied.grid : sourceGrid.map((row) => [...row])
       const base: SheetSetup = {
         name,
         grid,
+        sourceGrid: sourceGrid.map((row) => [...row]),
         info,
+        fixes,
         typeOverrides: {},
         nameOverrides: {},
         destination: { kind: 'new', name: uniqueName(name, taken) },
@@ -261,6 +308,8 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
           header: built.fields.map((field) => field.name),
           blockers: [],
           notes: [],
+          pendingFormulas: [],
+          errorCells: [],
         }
         setQuota(await quotaAction())
         setSetups([makeSetup(name, grid, info, [], true)])
@@ -323,7 +372,8 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             continue
           }
           const free = target ? !next.some((item) => item.destination.kind === 'existing' && item.destination.tableId === target.id) : false
-          const made = makeSetup(sheet.name, sheet.grid, sheet.info, taken, free)
+          const fixes = repairs[sheet.name]?.fixes ?? emptyFixes()
+          const made = makeSetup(sheet.name, sheet.grid, sheet.info, taken, free, fixes)
           taken.push(made.destination.kind === 'new' ? made.destination.name : '')
           next.push(made)
         }
@@ -335,6 +385,48 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
       if (accepted.length) setStage('plan')
   }
   const loadSelected = () => { if (file && selected.length) perform(() => loadWorkbookSelection(file, selected), 'Не удалось прочитать листы. Попробуйте ещё раз.') }
+
+  const computeSheet = (name: string) => {
+    if (!file) return
+    perform(async () => {
+      const form = new FormData()
+      form.set('file', file)
+      form.set('sheets', JSON.stringify([name]))
+      const result = await readSheetsAction(form)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      const sheet = result.sheets[0]
+      if (!sheet) {
+        setError('Не удалось прочитать лист')
+        return
+      }
+      const current = repairOf(name)
+      const { values, results } = computePendingFormulas(
+        sheet.grid,
+        sheet.info.pendingFormulas,
+        current.fixes.formulaValues,
+      )
+      const failed = Object.values(results).filter((item) => !item.ok).length
+      const computed = Object.values(results).filter((item) => item.ok).length
+      patchRepair(name, {
+        fixes: { ...current.fixes, formulaValues: values },
+        // Полный успех — сворачиваем редактор; UI покажет «Все формулы заполнены».
+        manualFormulas: failed > 0,
+        computeNote:
+          failed > 0
+            ? `Не удалось посчитать ${failed} из ${sheet.info.pendingFormulas.length}. Введите значение.`
+            : computed > 0
+              ? null
+              : 'Нечего считать.',
+      })
+      // Актуальные формулы/адреса после чтения — на случай расхождения с осмотром.
+      setSheets((previous) =>
+        previous.map((item) => (item.name === name ? { ...item, ...sheet.info, name: item.name } : item)),
+      )
+    }, 'Не удалось посчитать формулы. Попробуйте ещё раз.')
+  }
 
   const patch = (name: string, change: Partial<SheetSetup>) => {
     setSetups((previous) => previous.map((item) => (item.name === name ? { ...item, ...change } : item)))
@@ -388,11 +480,12 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
     existingTables: tables.map((table) => table.name),
   })
 
-  const lines = plans.map((plan) =>
-    plan.destination.kind === 'new'
-      ? `Лист «${plan.sheet}» станет новой таблицей «${plan.destination.name}» (${plan.rows} ${rowsWord(plan.rows)}).`
-      : `Строки листа «${plan.sheet}» добавятся в таблицу «${plan.destination.tableName}» (${plan.rows} ${rowsWord(plan.rows)}).`,
-  )
+  const lines = plans.map((plan) => {
+    const rowsLabel = plan.rows === 0 ? 'без записей' : `${plan.rows} ${rowsWord(plan.rows)}`
+    return plan.destination.kind === 'new'
+      ? `Лист «${plan.sheet}» станет новой таблицей «${plan.destination.name}» (${rowsLabel}).`
+      : `Строки листа «${plan.sheet}» добавятся в таблицу «${plan.destination.tableName}» (${rowsLabel}).`
+  })
 
   /**
    * Запуск.
@@ -420,13 +513,20 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
           sheet: item.name,
           fields: built.fields,
           rows: built.rows,
+          sourceGrid: item.sourceGrid,
+          fixes: item.fixes,
+          pendingFormulas: item.info.pendingFormulas,
+          errorCells: item.info.errorCells,
+          typeOverrides: item.typeOverrides,
+          nameOverrides: item.nameOverrides,
+          columnMapping: item.destination.kind === 'existing' ? item.mapping : undefined,
           destination:
             item.destination.kind === 'new'
               ? { kind: 'new', name: item.destination.name }
               : {
                   kind: 'existing',
                   tableId: item.destination.tableId,
-                  mapping: byFieldId(item.mapping, built),
+                  mapping: {},
                 },
         }) } catch { result = { ok: false, error: 'Не удалось получить ответ. Повторите загрузку: строки, уже сохранённые этим запуском, не добавятся второй раз.' } }
         if (result.ok) confirmed.set(item.name, result.tableId)
@@ -441,7 +541,9 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
                   added: result.added,
                   text: result.repeat
                     ? `Уже импортирован в этом запуске.`
-                    : `${result.added} ${rowsWord(result.added)}`,
+                    : result.added === 0
+                      ? 'без записей'
+                      : `${result.added} ${rowsWord(result.added)}`,
                   tableName: result.tableName,
                 },
               }
@@ -585,10 +687,27 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
           <SheetPicker
             sheets={sheets}
             selected={selected}
+            repairs={repairs}
+            busy={busy}
             onToggle={(name, next) =>
               setSelected((previous) =>
                 next ? [...previous, name] : previous.filter((item) => item !== name),
               )
+            }
+            onCompute={computeSheet}
+            onToggleManual={(name, open) => patchRepair(name, { manualFormulas: open })}
+            onFormulaValue={(name, address, value) =>
+              patchFixes(name, (fixes) => ({
+                ...fixes,
+                formulaValues: { ...fixes.formulaValues, [normalizeAddress(address)]: value },
+              }))
+            }
+            onErrorPolicy={(name, policy: ErrorPolicy) => patchFixes(name, { errorPolicy: policy })}
+            onErrorValue={(name, address, value) =>
+              patchFixes(name, (fixes) => ({
+                ...fixes,
+                errorValues: { ...fixes.errorValues, [normalizeAddress(address)]: value },
+              }))
             }
           />
 
@@ -649,12 +768,16 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
               ))}
             </ul>
           ) : null}
-          {setup.info.notes.length > 0 ? (
-            <ul className={css.warn} style={{ listStyle: 'none', paddingLeft: 12 }}>
-              {setup.info.notes.map((note) => (
-                <li key={note.kind}>В листе есть ошибки в формулах. Они загрузятся как значения и не будут пересчитаны.</li>
-              ))}
-            </ul>
+          {setup.info.errorCells.length > 0 ? (
+            <p className={css.hint}>
+              {setup.fixes.errorPolicy === 'blank'
+                ? 'Ошибки вычисления будут оставлены пустыми.'
+                : setup.fixes.errorPolicy === 'zero'
+                  ? 'Ошибки вычисления будут заменены на 0.'
+                  : setup.fixes.errorPolicy === 'text'
+                    ? 'Ошибки вычисления останутся текстом, как в файле.'
+                    : 'Ошибки вычисления заменены значениями, которые вы ввели.'}
+            </p>
           ) : null}
 
           <div className={css.stack}>

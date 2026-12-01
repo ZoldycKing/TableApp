@@ -1,4 +1,12 @@
-import type { ImportPreview, SheetBlocker, SheetInfo, SheetNote } from '@tableapp/import'
+import type {
+  ErrorPolicy,
+  ImportFixes,
+  ImportPreview,
+  SheetBlocker,
+  SheetInfo,
+  SheetNote,
+} from '@tableapp/import'
+import { defaultFixes } from '@tableapp/import'
 import { isComputed, type Field, type FieldType } from '@tableapp/schema'
 
 /**
@@ -47,8 +55,12 @@ export type SheetOutcomeView = {
  */
 export type SheetSetup = {
   name: string
+  /** Решётка уже с применёнными правками — её видит предпросмотр и запись. */
   grid: string[][]
+  /** Сырая решётка из файла до правок. */
+  sourceGrid: string[][]
   info: SheetInfo
+  fixes: ImportFixes
   typeOverrides: Record<number, FieldType>
   nameOverrides: Record<number, string>
   destination: { kind: 'new'; name: string } | { kind: 'existing'; tableId: string }
@@ -63,6 +75,8 @@ export type SheetSetup = {
   mapping: Record<number, string>
   outcome: SheetOutcomeView | null
 }
+
+export type { ErrorPolicy, ImportFixes }
 
 export type PlanContext = {
   /** Сколько строк ещё помещается в тариф. `null` — неизвестно. */
@@ -158,6 +172,16 @@ export function columnsWord(count: number): string {
   return 'колонок'
 }
 
+/** «1 пустой лист», «2 пустых листа», «5 пустых листов». */
+export function emptySheetsPhrase(count: number): string {
+  const tens = count % 100
+  const ones = count % 10
+  if (tens >= 11 && tens <= 14) return `${count} пустых листов`
+  if (ones === 1) return `${count} пустой лист`
+  if (ones >= 2 && ones <= 4) return `${count} пустых листа`
+  return `${count} пустых листов`
+}
+
 const number = new Intl.NumberFormat('ru-RU')
 
 /** Подпись кнопки: она должна называть действие, а не «Готово». */
@@ -192,13 +216,6 @@ export function blockerText(blocker: SheetBlocker): string {
       return `На листе ${number.format(blocker.found)} ${rowsWord(blocker.found)} — больше предела ${number.format(blocker.limit)}.`
     case 'columns':
       return `На листе ${blocker.found} ${columnsWord(blocker.found)} — больше предела ${blocker.limit}.`
-    case 'formulas': {
-      const cells = blocker.cells.join(', ')
-      const extra = blocker.count > blocker.cells.length ? ' и другие' : ''
-      const where = blocker.count === 1 ? 'ячейке' : 'ячейках'
-      const what = blocker.count === 1 ? 'формула без значения' : 'формулы без значений'
-      return `В ${blocker.count} ${where} (${cells}${extra}) ${what}.`
-    }
     case 'missing':
       return 'Этого листа нет в книге.'
     case 'unreadable':
@@ -208,11 +225,30 @@ export function blockerText(blocker: SheetBlocker): string {
 
 /** Что стоит знать, но импорту не мешает. */
 export function noteText(note: SheetNote): string {
-  const cells = note.cells.join(', ')
-  const extra = note.count > note.cells.length ? ' и другие' : ''
-  const where = note.count === 1 ? 'ячейке' : 'ячейках'
-  const what = note.count === 1 ? 'ошибка вычисления' : 'ошибки вычисления'
-  return `В ${note.count} ${where} (${cells}${extra}) ${what}. Значения приедут как есть: «#DIV/0!» останется текстом.`
+  switch (note.kind) {
+    case 'header_only': {
+      const names = note.names.map((name) => name.trim()).filter(Boolean)
+      if (names.length > 0) {
+        return `Данных нет. Создастся пустая таблица с колонками: ${names.join(', ')}.`
+      }
+      return `Данных нет. Создастся пустая таблица с ${note.columns} ${columnsWord(note.columns)}.`
+    }
+    case 'formulas': {
+      const cells = note.cells.join(', ')
+      const extra = note.count > note.cells.length ? ' и другие' : ''
+      const where = note.count === 1 ? 'ячейке' : 'ячейках'
+      const what = note.count === 1 ? 'формула без значения' : 'формулы без значений'
+      return `В ${note.count} ${where} (${cells}${extra}) ${what}.`
+    }
+    case 'errors': {
+      // cells уже в виде «B2: #DIV/0!»; больше трёх — «ещё N».
+      const shown = note.cells
+      const more = note.count > shown.length ? note.count - shown.length : 0
+      const list = shown.join(', ')
+      if (more > 0) return `${list}, ещё ${more}.`
+      return `${list}.`
+    }
+  }
 }
 
 /** Что делать с листом, который не берём. */
@@ -222,14 +258,23 @@ export function blockerAdvice(blocker: SheetBlocker): string | null {
       return 'Разделите лист на части или выгрузите его отдельным файлом CSV.'
     case 'columns':
       return 'Уберите лишние колонки или разнесите лист на несколько.'
-    case 'formulas':
-      return 'Откройте файл в Excel, сохраните и загрузите снова.'
     case 'empty':
-      return 'Снимите с него выбор.'
+      return null
     default:
       return null
   }
 }
+
+export function emptyFixes(): ImportFixes {
+  return defaultFixes()
+}
+
+export const ERROR_POLICY_OPTIONS: { value: ErrorPolicy; label: string }[] = [
+  { value: 'blank', label: 'Оставить пустым' },
+  { value: 'zero', label: 'Поставить 0' },
+  { value: 'text', label: 'Оставить текстом' },
+  { value: 'manual', label: 'Исправить вручную' },
+]
 
 /** Название таблицы по листу: уникальное в пределах одного запуска импорта. */
 export function uniqueName(base: string, taken: readonly string[]): string {

@@ -257,7 +257,7 @@
 .badge:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge[data-tone='info'] { background: var(--sc-accent-soft); color: var(--sc-accent); }
 .badge[data-tone='wait'] { background: var(--sc-warning-soft); color: var(--sc-warning); }
-.badge[data-tone='ok'] { background: var(--sc-success-soft); color: var(--sc-success); }
+.badge[data-tone='ok'] { background: var(--sc-success-soft); color: var(--sc-success-text, var(--sc-success)); }
 .badge[data-tone='bad'] { background: var(--sc-danger-soft); color: var(--sc-danger); }
 
 .avatar {

@@ -96,11 +96,11 @@ await writeFile(
 
 /** Книга со структурными проблемами каталога B. */
 const wb = new ExcelJS.Workbook()
-const sheet = wb.addWorksheet('Структура')
+const sheet = wb.addWorksheet('Отчёт за март')
 
 // Многострочные / пустые / дублирующиеся заголовки + объединённые ячейки.
 sheet.mergeCells('A1:B1')
-sheet.getCell('A1').value = 'Отчёт за март'
+sheet.getCell('A1').value = 'Сводка'
 sheet.addRow(['', '', '']) // пустая
 sheet.addRow(['Товар', 'Кол-во', 'Товар', '']) // дубликат + пустой заголовок
 sheet.addRow(['Гвозди', 10, 'Шурупы', 5])
@@ -120,7 +120,7 @@ sheet.getRow(5).hidden = true // «Болты»
 sheet.getColumn(4).hidden = true
 
 // Второй лист: обычные данные для контраста.
-const clean = wb.addWorksheet('Чисто')
+const clean = wb.addWorksheet('Клиенты')
 clean.addRow(['Имя', 'Город'])
 clean.addRow(['Анна', 'Казань'])
 clean.addRow(['Борис', 'Тула'])

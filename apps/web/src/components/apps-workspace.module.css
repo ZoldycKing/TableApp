@@ -1294,6 +1294,21 @@
   min-width: 0;
 }
 
+.sheetTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sheetTitleIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--sc-text-3);
+}
+
 .sectionName {
   margin: 0;
   font-size: 14px;

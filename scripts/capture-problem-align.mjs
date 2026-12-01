@@ -35,7 +35,8 @@ async function dismissHelp(page) {
 
 async function openStructure(page) {
   await page.locator('input[type="file"]').setInputFiles(STRUCTURE)
-  await page.getByText(/проблем/i).first().waitFor({ timeout: 60_000 })
+  await page.getByRole('checkbox', { name: 'Отчёт за март' }).waitFor({ timeout: 60_000 })
+  await page.getByText('Без проблем').first().waitFor({ timeout: 30_000 })
   await page.locator('[class*="problemBlock"]').first().waitFor({ timeout: 30_000 })
 }
 

@@ -34,6 +34,8 @@ const sheet = (patch: Partial<SheetInfo> & { name: string }): SheetInfo => ({
   header: [],
   blockers: [],
   notes: [],
+  pendingFormulas: [],
+  errorCells: [],
   ...patch,
 })
 
@@ -64,9 +66,24 @@ describe('выбор листов по умолчанию', () => {
   })
 
   it('когда пригодных листов нет, не выбирается ничего', () => {
-    const sheets = [sheet({ name: 'Итоги', blockers: [{ kind: 'formulas', count: 2, cells: ['B2', 'B3'] }] })]
+    const sheets = [sheet({ name: 'Пусто', rows: 0, blockers: [{ kind: 'empty' }] })]
     expect(defaultSelection(sheets)).toEqual([])
     expect(isImportable(sheets[0]!)).toBe(false)
+  })
+
+  it('лист с формулами без значения выбирается: его чинят в интерфейсе', () => {
+    const sheets = [
+      sheet({
+        name: 'Итоги',
+        notes: [{ kind: 'formulas', count: 2, cells: ['B2', 'B3'] }],
+        pendingFormulas: [
+          { address: 'B2', formula: 'A2+1', row: 2, col: 2 },
+          { address: 'B3', formula: 'A3+1', row: 3, col: 2 },
+        ],
+      }),
+    ]
+    expect(isImportable(sheets[0]!)).toBe(true)
+    expect(defaultSelection(sheets)).toEqual(['Итоги'])
   })
 })
 
@@ -77,7 +94,7 @@ describe('причина отказа называет числа', () => {
   })
 
   it('формулы: сколько ячеек и какие именно', () => {
-    const text = blockerText({ kind: 'formulas', count: 7, cells: ['B2', 'B3', 'B4', 'B5', 'B6'] })
+    const text = noteText({ kind: 'formulas', count: 7, cells: ['B2', 'B3', 'B4', 'B5', 'B6'] })
     expect(text).toMatch(/^В 7 ячейках/)
     expect(text).toContain('B2')
     // Показали пять из семи — об остальных надо сказать, а не умолчать.
@@ -87,13 +104,17 @@ describe('причина отказа называет числа', () => {
   it('у каждой поправимой причины есть совет, что сделать', () => {
     expect(blockerAdvice({ kind: 'rows', found: 30_000, limit: 20_000 })).toBeTruthy()
     expect(blockerAdvice({ kind: 'columns', found: 300, limit: 200 })).toBeTruthy()
-    expect(blockerAdvice({ kind: 'formulas', count: 1, cells: ['B2'] })).toContain('Excel')
+    expect(blockerAdvice({ kind: 'empty' })).toBeNull()
     expect(blockerText({ kind: 'empty' })).toMatch(/^На листе нет данных\./)
   })
 
-  it('ошибка вычисления описана как то, что приедет, а не пропадёт', () => {
-    expect(noteText({ kind: 'errors', count: 1, cells: ['B2'] })).toContain('#DIV/0!')
+  it('ошибка вычисления описана коротко: политику выбирают отдельно', () => {
     expect(noteText({ kind: 'errors', count: 1, cells: ['B2'] })).toMatch(/^В 1 ячейке/)
+    expect(noteText({ kind: 'errors', count: 1, cells: ['B2'] })).toContain('B2')
+  })
+
+  it('шапка без строк — нейтральная подсказка про колонки', () => {
+    expect(noteText({ kind: 'header_only', columns: 3 })).toBe('Данных нет, есть 3 колонки.')
   })
 })
 

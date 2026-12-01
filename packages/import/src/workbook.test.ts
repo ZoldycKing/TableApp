@@ -105,14 +105,16 @@ describe('осмотр книги', () => {
     expect(arhiv.blockers).toEqual([])
   })
 
-  it('пустой лист и лист из одних заголовков не пойдут в таблицу случайно', async () => {
+  it('пустой лист пропускается, шапка без строк — выбирается', async () => {
     const sheets = await inspectWorkbook(await kniga())
 
     expect(by(sheets, 'Пусто').blockers).toEqual([{ kind: 'empty' }])
     expect(by(sheets, 'Пусто').rows).toBe(0)
-    // «Шапка» — заголовки без данных: таблица из неё вышла бы пустой.
-    expect(by(sheets, 'Шапка').blockers).toEqual([{ kind: 'empty' }])
+    // «Шапка» — заголовки без данных: создаётся пустая таблица с колонками.
+    expect(by(sheets, 'Шапка').blockers).toEqual([])
     expect(by(sheets, 'Шапка').rows).toBe(0)
+    expect(by(sheets, 'Шапка').notes).toContainEqual({ kind: 'header_only', columns: 3 })
+    expect(by(sheets, 'Шапка').header).toEqual(['Наименование', 'Артикул', 'Цена'])
   })
 })
 
@@ -122,16 +124,20 @@ describe('формулы', () => {
     expect(sheet!.grid[1]).toEqual(['ООО «Вектор»', '14.03.2026', '3', '1200', '3600'])
   })
 
-  it('формула без сохранённого значения блокирует лист и называет ячейки', async () => {
+  it('формула без сохранённого значения не блокирует лист и отдаёт решётку', async () => {
     const sheets = await inspectWorkbook(await kniga())
     const itogi = by(sheets, 'Итоги')
 
-    expect(itogi.blockers).toEqual([{ kind: 'formulas', count: 2, cells: ['B2', 'B3'] }])
+    expect(itogi.blockers).toEqual([])
+    expect(itogi.notes).toContainEqual({ kind: 'formulas', count: 2, cells: ['B2', 'B3'] })
+    expect(itogi.pendingFormulas).toHaveLength(2)
+    expect(itogi.pendingFormulas[0]?.formula).toMatch(/SUM/i)
 
-    // И главное: строк такого листа импорт не отдаёт вообще. Иначе колонка
-    // «Выручка» приехала бы пустой, и это заметили бы через месяц.
     const [read] = await readSheets(await kniga(), ['Итоги'])
-    expect(read!.grid).toEqual([])
+    expect(read!.grid[0]).toEqual(['Месяц', 'Выручка'])
+    expect(read!.grid[1]?.[0]).toBe('Март')
+    expect(read!.grid[1]?.[1]).toBe('')
+    expect(read!.info.pendingFormulas.map((cell) => cell.address)).toEqual(['B2', 'B3'])
   })
 
   it('ошибка вычисления видна, но импорту не мешает: значение в файле есть', async () => {
@@ -140,6 +146,7 @@ describe('формулы', () => {
 
     expect(oshibki.blockers).toEqual([])
     expect(oshibki.notes).toEqual([{ kind: 'errors', count: 1, cells: ['B2'] }])
+    expect(oshibki.errorCells[0]?.error).toBe('#DIV/0!')
 
     const [read] = await readSheets(await kniga(), ['Ошибки'])
     expect(read!.grid[1]).toEqual(['Перфоратор', '#DIV/0!'])

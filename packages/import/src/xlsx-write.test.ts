@@ -74,10 +74,11 @@ describe('книга', () => {
     const bytes = await writeXlsx({ name: 'Пусто', header: ['Клиент'], rows: [] })
     const [read] = await readSheets(bytes)
     expect(read!.info.header).toEqual(['Клиент'])
-    // Строк данных в таком листе нет, и обратно импорт его не возьмёт:
-    // таблица из одних заголовков — это случайно созданная пустая таблица.
+    // Строк данных нет — создаётся пустая таблица с этими колонками.
     expect(read!.info.rows).toBe(0)
-    expect(read!.info.blockers).toEqual([{ kind: 'empty' }])
+    expect(read!.info.blockers).toEqual([])
+    expect(read!.info.notes).toContainEqual({ kind: 'header_only', columns: 1 })
+    expect(read!.grid).toEqual([['Клиент']])
   })
 
   it('таблица без колонок не роняет запись', async () => {

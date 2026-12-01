@@ -7,8 +7,16 @@ import {
   tables,
   views as viewsTable,
 } from '@tableapp/db'
-import { SHEET_LIMITS } from '@tableapp/import'
-import type { Field, UsageKind } from '@tableapp/schema'
+import {
+  applyImportFixes,
+  buildFromRows,
+  defaultFixes,
+  SHEET_LIMITS,
+  type ErrorCell,
+  type ImportFixes,
+  type PendingFormulaCell,
+} from '@tableapp/import'
+import type { Field, FieldType, UsageKind } from '@tableapp/schema'
 import {
   defaultViewConfig,
   newId,
@@ -61,6 +69,18 @@ export type ImportSheetInput = {
   fields: Field[]
   rows: Record<string, unknown>[]
   destination: Destination
+  /**
+   * Сырая решётка и правки с шага «Листы». Если переданы — сервер применяет
+   * правки сам и заново собирает поля/строки. Клиентский разбор — только превью.
+   */
+  sourceGrid?: string[][]
+  fixes?: ImportFixes
+  pendingFormulas?: PendingFormulaCell[]
+  errorCells?: ErrorCell[]
+  typeOverrides?: Record<number, FieldType>
+  nameOverrides?: Record<number, string>
+  /** Колонка файла → поле таблицы. Для добавления в существующую. */
+  columnMapping?: Record<number, string>
 }
 
 /** Кто пишет. Права проверены уровнем выше, здесь они уже факт. */
@@ -79,23 +99,84 @@ export async function runSheetImport(input: ImportSheetInput, by: Importer): Pro
   const sheet = input.sheet?.trim()
   if (!runId || !sheet) return { ok: false, error: 'Не хватает ключа запуска импорта' }
 
+  const prepared = materializeImport(input)
+  if (!prepared.ok) return prepared
+  const ready = prepared.value
+
   /*
    * Потолки листа проверяются и здесь, а не только при чтении книги: строки
    * приходят из браузера, и между чтением и записью с ними могло случиться
    * что угодно. Предпросмотр — не разрешение.
    */
-  if (input.fields.length === 0) return { ok: false, error: 'В листе нет колонок' }
-  if (input.rows.length === 0) return { ok: false, error: 'В листе нет строк' }
-  if (input.fields.length > SHEET_LIMITS.columns) {
-    return { ok: false, error: `Колонок больше предела: ${input.fields.length} из ${SHEET_LIMITS.columns}` }
+  if (ready.fields.length === 0) return { ok: false, error: 'В листе нет колонок' }
+  // Пустая таблица из одной шапки — допустима при создании. В существующую
+  // без строк добавлять нечего.
+  if (ready.rows.length === 0 && ready.destination.kind === 'existing') {
+    return { ok: false, error: 'В листе нет строк' }
   }
-  if (input.rows.length > SHEET_LIMITS.rows) {
-    return { ok: false, error: `Строк больше предела: ${input.rows.length} из ${SHEET_LIMITS.rows}` }
+  if (ready.fields.length > SHEET_LIMITS.columns) {
+    return { ok: false, error: `Колонок больше предела: ${ready.fields.length} из ${SHEET_LIMITS.columns}` }
+  }
+  if (ready.rows.length > SHEET_LIMITS.rows) {
+    return { ok: false, error: `Строк больше предела: ${ready.rows.length} из ${SHEET_LIMITS.rows}` }
   }
 
-  return input.destination.kind === 'new'
-    ? createTable({ ...input, runId, sheet, name: input.destination.name }, by)
-    : appendRows({ ...input, runId, sheet, ...input.destination }, by)
+  return ready.destination.kind === 'new'
+    ? createTable({ ...ready, runId, sheet, name: ready.destination.name }, by)
+    : appendRows({ ...ready, runId, sheet, ...ready.destination }, by)
+}
+
+/**
+ * Применить правки на сервере и собрать поля/строки.
+ *
+ * Без `sourceGrid` остаётся прежний путь (CSV и старые клиенты): поля и строки
+ * уже пришли готовыми. С решёткой сервер не доверяет клиентскому разбору.
+ */
+function materializeImport(
+  input: ImportSheetInput,
+): { ok: true; value: ImportSheetInput } | { ok: false; error: string } {
+  if (!input.sourceGrid) return { ok: true, value: input }
+
+  const applied = applyImportFixes({
+    grid: input.sourceGrid,
+    pendingFormulas: input.pendingFormulas ?? [],
+    errorCells: input.errorCells ?? [],
+    fixes: input.fixes ?? defaultFixes(),
+  })
+  if (!applied.ok) return applied
+
+  try {
+    const built = buildFromRows(applied.grid, {
+      typeOverrides: input.typeOverrides,
+      nameOverrides: input.nameOverrides,
+    })
+    if (built.fields.length === 0) return { ok: false, error: 'В листе нет колонок' }
+
+    let destination = input.destination
+    if (destination.kind === 'existing') {
+      const mapping: Record<string, string> = {}
+      for (const [column, targetId] of Object.entries(input.columnMapping ?? {})) {
+        const field = built.fields[Number(column)]
+        if (field && targetId) mapping[field.id] = targetId
+      }
+      destination = { kind: 'existing', tableId: destination.tableId, mapping }
+    }
+
+    return {
+      ok: true,
+      value: {
+        ...input,
+        fields: built.fields,
+        rows: built.rows,
+        destination,
+      },
+    }
+  } catch (cause) {
+    return {
+      ok: false,
+      error: cause instanceof Error ? cause.message : 'Не удалось разобрать лист после правок',
+    }
+  }
 }
 
 /**
@@ -264,7 +345,7 @@ async function createTable(
         primaryFieldId: preparedFields[0]?.id ?? null,
       })
       await tx.insert(fieldsTable).values(preparedFields)
-      await tx.insert(rowsTable).values(preparedRows)
+      if (preparedRows.length > 0) await tx.insert(rowsTable).values(preparedRows)
       await tx.insert(viewsTable).values({
         id: newId('view'),
         tableId,

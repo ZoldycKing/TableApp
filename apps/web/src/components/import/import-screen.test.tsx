@@ -12,7 +12,18 @@ vi.mock('@/app/app-actions', () => ({ createTablesAppAction: mocks.create }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
 
 const grid = [['Товар', 'Категория', 'Цена', 'Остаток'], ['Ежедневник А5', 'Ежедневники', '1200', '8'], ['Блокнот', 'Блокноты', '680', '15']]
-const sheet = (name = 'Товары', hidden = false) => ({ name, hidden, rows: 2, columns: 4, header: grid[0]!, blockers: [], notes: [] })
+const sheet = (name = 'Товары', hidden = false) => ({ name, hidden, rows: 2, columns: 4, header: grid[0]!, blockers: [], notes: [], pendingFormulas: [], errorCells: [] })
+const blankFixes = { formulaValues: {}, errorPolicy: 'blank' as const, errorValues: {} }
+const setupOf = (patch: Partial<SheetSetup> & Pick<SheetSetup, 'name' | 'destination' | 'outcome'>): SheetSetup => ({
+  grid,
+  sourceGrid: grid,
+  info: sheet(patch.name),
+  fixes: blankFixes,
+  typeOverrides: {},
+  nameOverrides: {},
+  mapping: {},
+  ...patch,
+})
 const quota = { rowsLeft: 2000, tablesLeft: 10 }
 const upload = (ui: ReturnType<typeof render>) => fireEvent.change(ui.getByLabelText('Файл Excel или CSV'), { target: { files: [new File(['sample'], 'Товары.xlsx')] } })
 beforeEach(() => {
@@ -138,7 +149,7 @@ describe('continue from saved data', () => {
   it('keeps the imported result in place while an app is being prepared', async () => {
     let finish!: (value: unknown) => void
     mocks.create.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-    const setup: SheetSetup = { name: 'Товары', grid, info: sheet(), typeOverrides: {}, nameOverrides: {}, destination: { kind: 'new', name: 'Товары' }, mapping: {}, outcome: { status: 'done', tableId: 'tbl_imported', added: 2, text: 'Добавлено 2 строки' } }
+    const setup = setupOf({ name: 'Товары', destination: { kind: 'new', name: 'Товары' }, outcome: { status: 'done', tableId: 'tbl_imported', added: 2, text: 'Добавлено 2 строки' } })
     const more = vi.fn()
     const ui = render(<Results setups={[setup]} busy={false} more={1} onMore={more} onRetry={() => {}} onReset={() => {}} />)
     fireEvent.click(ui.getByRole('button', { name: 'Создать приложение' }))
@@ -180,7 +191,7 @@ describe('continue from saved data', () => {
   })
 
   it('returns to the existing app after importing from its setup and opens the data editor directly', () => {
-    const setup: SheetSetup = { name: 'Товары', grid, info: sheet(), typeOverrides: {}, nameOverrides: {}, destination: { kind: 'existing', tableId: 'tbl_existing' }, mapping: {}, outcome: { status: 'done', tableId: 'tbl_existing', added: 2, text: 'Добавлено 2 строки' } }
+    const setup = setupOf({ name: 'Товары', destination: { kind: 'existing', tableId: 'tbl_existing' }, outcome: { status: 'done', tableId: 'tbl_existing', added: 2, text: 'Добавлено 2 строки' } })
     const ui = render(<Results setups={[setup]} busy={false} more={0} onMore={() => {}} onRetry={() => {}} onReset={() => {}} returnAppId="existing-app" />)
     expect(ui.getByRole('link', { name: 'Вернуться к настройке приложения' }).getAttribute('href')).toBe('/setup?app=existing-app&step=data')
     expect(ui.getByRole('link', { name: 'Открыть таблицу «Товары»' }).getAttribute('href')).toBe('/t/tbl_existing')

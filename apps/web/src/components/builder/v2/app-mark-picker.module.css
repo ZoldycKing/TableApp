@@ -51,6 +51,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
+  grid-auto-rows: 1fr;
 }
 @media (min-width: 720px) {
   .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -60,8 +61,10 @@
   display: grid;
   justify-items: center;
   align-content: start;
+  align-self: stretch;
   gap: 6px;
   min-width: 0;
+  height: 100%;
   padding: 10px 6px 8px;
   border: 2px solid var(--sc-border-control);
   border-radius: var(--sc-radius-md);
@@ -87,11 +90,14 @@
   width: 100%;
 }
 .optionLabel > span {
-  display: block;
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .optionLabel small {
   display: block;

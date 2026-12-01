@@ -1,5 +1,13 @@
-export function PublicationStatus({ published, hasChanges = false }: { published: boolean; hasChanges?: boolean }) {
-  return <span className="platform-status" data-state={!published ? 'draft' : hasChanges ? 'changes' : 'published'}>
-    {!published ? 'Черновик' : hasChanges ? 'Опубликовано · есть изменения' : 'Опубликовано'}
-  </span>
+import { Badge } from '@/components/ui'
+
+export function PublicationStatus({
+  published,
+  hasChanges = false,
+}: {
+  published: boolean
+  hasChanges?: boolean
+}) {
+  if (!published) return <Badge tone="wait">Черновик</Badge>
+  if (hasChanges) return <Badge tone="info">Опубликовано · есть изменения</Badge>
+  return <Badge tone="ok">Опубликовано</Badge>
 }

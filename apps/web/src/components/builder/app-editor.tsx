@@ -33,6 +33,7 @@ import { DashboardEditor } from './dashboard-editor'
 import { ScreenSettings } from './screen-settings'
 import { GuidedEditor } from './guided-editor'
 import { ShellIcon } from '@/components/shell/icons'
+import { Button, EmptyState, Select, Segmented } from '@/components/ui'
 
 const SAVE_DELAY_MS = 700
 
@@ -107,6 +108,9 @@ type Props = {
   initialSection?: 'content' | 'access'
   previewInstruction?: string
   helpLinks?: Record<'content' | 'appearance' | 'access', string>
+  /** Compact kit chrome for /setup review: one publish CTA, no native selects. */
+  setupWizard?: boolean
+  backHref?: string
   canEdit?: boolean
   business?: import('@tableapp/schema').BusinessProfile | null
   portalUpgradeTableId?: string | null
@@ -150,7 +154,7 @@ function PreviewChip({
   )
 }
 
-export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTitles, remotePreview = false, publishedAt, inventoryUpgradeTableId, dispatchUpgradeTableId, portalUpgradeTableId, business, canEdit = true, advanced = false, initialSection = 'content', previewInstruction, helpLinks }: Props) {
+export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTitles, remotePreview = false, publishedAt, inventoryUpgradeTableId, dispatchUpgradeTableId, portalUpgradeTableId, business, canEdit = true, advanced = false, initialSection = 'content', previewInstruction, helpLinks, setupWizard = false, backHref }: Props) {
   const router = useRouter()
   const { openPlans } = usePlansUpgrade()
   const [app, setApp] = useState<App>(initialApp)
@@ -437,14 +441,46 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
    */
   const preview = useMemo(() => ({ ...(remotePreview && remoteData ? remoteData.runtime : previewRuntime({ ...app, screens: shown }, views, runtimeTables, relatedTitles, previewVisitor)), business: app.purpose === 'personal' ? null : business ?? null }),
     [app, shown, views, runtimeTables, relatedTitles, previewVisitor, business, remotePreview, remoteData])
-  const previewNotice = remotePreview ? <div className="mb-3 text-sm leading-6 text-ink-soft" role="status">{remoteError ? <><p>{remoteError}</p><button type="button" className="mt-2 min-h-11 rounded-lg border border-sand-200 px-3 py-2" onClick={() => setPreviewRetry(value => value + 1)}>Повторить предпросмотр</button></> : previewBusy ? 'Обновляем предпросмотр…' : remoteData?.truncated ? 'В списках — до 100 строк. Итоги рассчитаны по всем данным.' : null}</div> : null
+  const previewNotice = remotePreview && !remoteError ? (
+    <div className="mb-3 text-sm leading-6 text-ink-soft" role="status">
+      {previewBusy ? 'Обновляем предпросмотр…' : remoteData?.truncated ? 'В списках — до 100 строк. Итоги рассчитаны по всем данным.' : null}
+    </div>
+  ) : null
 
   // Открытый в редакторе экран может быть закрыт выбранной роли: тогда
   // предпросмотр начинается с того, что ей доступно, а не с ошибки.
   const previewScreenId = shown.some((item) => item.id === screen?.id) ? screen?.id : shown[0]?.id
   // A newly added screen is absent from the previous server preview. Mounting
   // it against that stale app makes AppShell keep the old fallback screen.
-  const previewScreenReady = !remotePreview || Boolean(remoteData && (!previewScreenId || remoteData.runtime.app.screens.some(item => item.id === previewScreenId)))
+  const previewScreenReady = !remotePreview || Boolean(remoteError) || Boolean(remoteData && (!previewScreenId || remoteData.runtime.app.screens.some(item => item.id === previewScreenId)))
+  const retryPreview = () => setPreviewRetry(value => value + 1)
+  const previewBody = remoteError ? (
+    <EmptyState
+      title="Предпросмотр недоступен"
+      hint={remoteError}
+      action={<Button type="button" variant="secondary" size="sm" onClick={retryPreview}>Повторить</Button>}
+    />
+  ) : remotePreview && !previewScreenReady ? (
+    <p className="p-6 text-sm text-ink-soft">Загружаем предпросмотр…</p>
+  ) : shown.length ? (
+    <div className="origin-top-left overflow-hidden" style={{ width: deviceWidth, height: FRAME_HEIGHT / scale, transform: `scale(${scale})` }}>
+      <AppShell
+        key={`${previewAs}-${previewScreenId}-${device}`}
+        runtime={preview}
+        viewer={null}
+        initialScreenId={previewScreenId}
+        editing
+        demoBookingData={bookingData}
+        initialFormValues={checkoutPreview && checkoutPreview.screenId === previewScreenId ? checkoutPreview.values : undefined}
+        onPreviewCheckout={(id, rowId) => {
+          const checkout = previewCheckout(app, id, rowId)
+          if (checkout) { setCheckoutPreview(checkout); setPreviewAs(checkout.roleId); setScreenId(id) }
+        }}
+      />
+    </div>
+  ) : (
+    <p className="p-6 text-sm leading-6 text-ink-soft">Этой роли не открыт ни один экран. Выберите другую роль или настройте доступ.</p>
+  )
 
   const publish = () => {
     if (!canEdit || publicationLock.current) return
@@ -468,24 +504,53 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
     })
   }
 
+  const roleOptions = [
+    ...(app.screens.some(item => item.access.public) ? [{ value: 'anonymous', label: 'Посетитель' }] : []),
+    ...app.roles.filter(role => visibleScreensFor(app, asRole(role.id)).length > 0).map(role => ({ value: role.id, label: role.name })),
+  ]
+  const roleControls = (
+    <div className="space-y-3 max-w-sm">
+      <Select
+        label="Смотреть как"
+        value={previewAs}
+        options={roleOptions}
+        onValue={value => setPreviewAs(value as typeof previewAs)}
+      />
+      {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'email') ? (
+        <label className="block text-sm text-ink-soft">Почта для проверки личных записей<input type="email" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label>
+      ) : null}
+      {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'company') ? (
+        <label className="block text-sm text-ink-soft">Организация пользователя<input value={previewCompany} onChange={event => setPreviewCompany(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label>
+      ) : null}
+    </div>
+  )
+  const deviceControls = setupWizard ? (
+    <Segmented
+      label="Устройство предпросмотра"
+      value={device === 'tablet' ? 'desktop' : device}
+      onValue={value => setDevice(value as Device)}
+      options={DEVICES.filter(item => item !== 'tablet').map(item => ({ value: item, label: DEVICE_WORDS[item] }))}
+    />
+  ) : (
+    <div className="flex flex-wrap gap-1">{DEVICES.filter(item => item !== 'tablet').map(item => <PreviewChip key={item} label={DEVICE_WORDS[item]} active={device === item} onClick={() => setDevice(item)}><span className="flex items-center lg:hidden"><ShellIcon name={item === 'mobile' ? 'phone' : 'desktop'} /></span><span className="hidden lg:inline">{DEVICE_WORDS[item]}</span></PreviewChip>)}</div>
+  )
+
   if (!advanced) return <GuidedEditor
     initialSection={initialSection}
     previewInstruction={previewInstruction}
     helpLinks={helpLinks}
+    setupWizard={setupWizard}
+    backHref={backHref}
     app={app} tables={tables} views={views} screens={shown} screen={shown.find(item => item.id === screenId) ?? shown.find(item => item.tab) ?? shown[0]}
     onSectionUpdate={(next, id) => { update(next); setScreenId(id); const target = next.screens.find(screen => screen.id === id); if (target && previewAs !== 'editor' && !target.access.roles.includes(previewAs)) setPreviewAs(target.access.roles[0] ?? 'anonymous') }}
     fields={(() => { const current = shown.find(item => item.id === screenId) ?? shown.find(item => item.tab) ?? shown[0]; return tables.find(table => table.id === tableOfScreen(current))?.fields ?? [] })()}
     canEdit={canEdit} publishing={publishing} pending={pending} published={Boolean(publishedAt) || publicationVersion > 0} publicationVersion={publicationVersion}
     status={save.kind === 'error' || save.kind === 'note' ? save.text : SAVE_WORDS[save.kind]} error={save.kind === 'error'}
     onScreen={setScreenId} onUpdate={update} onSave={() => startTransition(async () => { try { await saveDraft() } catch { setSave({ kind: 'error', text: 'Не удалось сохранить черновик. Повторите сохранение.' }) } })} onPublish={publish}
-    roleControls={<div className="space-y-3">
-      <label className="block max-w-sm text-sm text-ink-soft">Смотреть как<select aria-label="Роль в предпросмотре" value={previewAs} onChange={event => setPreviewAs(event.target.value as typeof previewAs)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 bg-surface px-3 py-2 text-base">{app.screens.some(item => item.access.public) ? <option value="anonymous">Посетитель</option> : null}{app.roles.filter(role => visibleScreensFor(app, asRole(role.id)).length > 0).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
-      {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'email') ? <label className="block max-w-sm text-sm text-ink-soft">Почта для проверки личных записей<input type="email" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label> : null}
-      {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'company') ? <label className="block max-w-sm text-sm text-ink-soft">Организация пользователя<input value={previewCompany} onChange={event => setPreviewCompany(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label> : null}
-    </div>}
-    deviceControls={<div className="flex flex-wrap gap-1">{DEVICES.filter(item => item !== 'tablet').map(item => <PreviewChip key={item} label={DEVICE_WORDS[item]} active={device === item} onClick={() => setDevice(item)}><span className="flex items-center lg:hidden"><ShellIcon name={item === 'mobile' ? 'phone' : 'desktop'} /></span><span className="hidden lg:inline">{DEVICE_WORDS[item]}</span></PreviewChip>)}</div>}
-    preview={<div>{previewNotice}<div ref={setFrame} inert={previewBusy || Boolean(remoteError)} aria-busy={previewBusy} className={`mx-auto h-[36rem] w-full max-w-full overflow-hidden rounded-2xl border border-sand-300 bg-surface ${previewBusy ? 'opacity-60' : ''}`} style={{ maxWidth: DEVICE_WIDTHS[device] }}>
-      {remotePreview && !previewScreenReady ? <p className="p-6 text-sm text-ink-soft">Загружаем предпросмотр…</p> : shown.length ? <div className="origin-top-left overflow-hidden" style={{ width: deviceWidth, height: FRAME_HEIGHT / scale, transform: `scale(${scale})` }}><AppShell key={`${previewAs}-${previewScreenId}-${device}`} runtime={preview} viewer={null} initialScreenId={previewScreenId} editing demoBookingData={bookingData} initialFormValues={checkoutPreview && checkoutPreview.screenId === previewScreenId ? checkoutPreview.values : undefined} onPreviewCheckout={(id, rowId) => { const checkout = previewCheckout(app, id, rowId); if (checkout) { setCheckoutPreview(checkout); setPreviewAs(checkout.roleId); setScreenId(id) } }} /></div> : <p className="p-6 text-sm leading-6 text-ink-soft">Этой роли не открыт ни один экран. Выберите другую роль или настройте доступ.</p>}
+    roleControls={roleControls}
+    deviceControls={deviceControls}
+    preview={<div>{previewNotice}<div ref={setFrame} inert={previewBusy || Boolean(remoteError) || undefined} aria-busy={previewBusy || undefined} className={`mx-auto h-[36rem] w-full max-w-full overflow-hidden rounded-2xl border border-sand-300 bg-surface ${previewBusy && !remoteError ? 'opacity-60' : ''}`} style={{ maxWidth: DEVICE_WIDTHS[device] }}>
+      {previewBody}
     </div></div>}
   />
 
@@ -750,12 +815,18 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
 
         <div
           ref={setFrame}
-          inert={previewBusy || Boolean(remoteError)}
-          aria-busy={previewBusy}
+          inert={previewBusy || Boolean(remoteError) || undefined}
+          aria-busy={previewBusy || undefined}
           className="mx-auto h-[36rem] w-full overflow-hidden rounded-2xl border border-[var(--color-border-subtle)]"
           style={{ maxWidth: device === 'mobile' ? DEVICE_WIDTHS.mobile : undefined }}
         >
-          {remotePreview && !previewScreenReady ? <p className="p-6 text-sm text-ink-soft">Загружаем предпросмотр…</p> : shown.length === 0 ? (
+          {remoteError ? (
+            <EmptyState
+              title="Предпросмотр недоступен"
+              hint={remoteError}
+              action={<Button type="button" variant="secondary" size="sm" onClick={retryPreview}>Повторить</Button>}
+            />
+          ) : remotePreview && !previewScreenReady ? <p className="p-6 text-sm text-ink-soft">Загружаем предпросмотр…</p> : shown.length === 0 ? (
             <p className="p-6 text-sm text-[var(--color-ink-muted)]">
               Этой роли не открыт ни один экран — в приложение она не попадёт.
             </p>

@@ -73,7 +73,7 @@
 | `/team` | по макету | Kit: участники/роли без platform-форм | `team-*` + `artifacts/tables-team-kit/` |
 | `/usage` | по макету | Лимиты без progress-декора; tabular-nums; даты DD.MM.YYYY | `usage-*` + `artifacts/messages-usage-kit/` |
 | `/import` | по макету | Kit: мастер импорта (#67) + каталоги A–D (#73/#77/#79) | `import-*` + `artifacts/import-catalog-*` |
-| `/setup` | старый стиль | Каталог/подготовка в legacy-плотности | `setup-*` |
+| `/setup` | по макету | Kit: единая wide-колонка, футер/Опубликовать, степпер, review без native select, рабочий предпросмотр | `setup-*` + `artifacts/setup-kit/` |
 | `/my` (владелец) | по макету | Владелец/сотрудник отдельно от «Где вы клиент» (ссылки-only); kit EmptyState; без KPI-карточек | `my-*` + `artifacts/app-my-kit/` |
 | `/help` без сессии | служебный | Показ `/login` (кроме `?article=import` — маркетинговый гайд) | `help-*` |
 | `/security` без сессии | служебный | Показ `/login` | `security-public-*` |

@@ -2042,9 +2042,13 @@
   font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.textLinkButton:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-  white-space: nowrap;
 }
 
 .textLinkButton:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -3727,4 +3731,444 @@
 
 .helpGuideActs > * {
   white-space: nowrap;
+}
+
+/* —— /setup wizard —— */
+
+.setupColumn {
+  max-width: 720px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.setupWide {
+  max-width: min(1500px, 100%);
+  width: 100%;
+  margin-inline: auto;
+}
+
+.setupHeaderMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.setupHeaderIcon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.setupHeaderCopy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.setupHelp {
+  margin-left: auto;
+  flex: none;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.setupSteps {
+  margin: 4px 0 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.setupStepsMobile {
+  display: grid;
+  gap: 8px;
+}
+
+.setupStepsMobileLabel {
+  margin: 0;
+  color: var(--sc-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.setupProgress {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--sc-border);
+  overflow: hidden;
+}
+
+.setupProgressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sc-accent);
+}
+
+.setupStepList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: none;
+  align-items: center;
+  gap: 0;
+}
+
+.setupStepItem {
+  display: contents;
+}
+
+.setupStepLine {
+  flex: 1 1 12px;
+  min-width: 12px;
+  height: 1px;
+  margin: 0 4px;
+  background: var(--sc-border);
+  align-self: center;
+}
+
+.setupStepLine[data-done] {
+  background: var(--sc-accent);
+}
+
+.setupStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 0;
+  color: var(--sc-text-2);
+  font-size: 13.5px;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.setupStep:hover {
+  color: var(--sc-text);
+}
+
+.setupStep:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+  border-radius: 4px;
+}
+
+.setupStep[data-current] {
+  color: var(--sc-accent-text);
+  font-weight: 600;
+}
+
+.setupStep[data-done] {
+  color: var(--sc-text);
+}
+
+.setupStepMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--sc-border);
+  background: var(--sc-bg-elevated);
+  color: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.setupStep[data-current] .setupStepMark {
+  border-color: var(--sc-accent);
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+}
+
+.setupStep[data-done] .setupStepMark {
+  border-color: var(--sc-accent);
+  background: var(--sc-accent);
+  color: var(--sc-on-accent);
+}
+
+.setupStepName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.setupStepNum {
+  flex: none;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+@media (min-width: 768px) {
+  .setupStepsMobile {
+    display: none;
+  }
+
+  .setupStepList {
+    display: flex;
+  }
+}
+
+.setupTask {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.setupTaskHead {
+  display: grid;
+  gap: 6px;
+}
+
+.setupNarrow {
+  display: grid;
+  gap: 14px;
+  max-width: 100%;
+}
+
+.setupWork {
+  display: grid;
+  gap: 20px;
+  max-width: 100%;
+}
+
+.setupPanel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-elevated);
+}
+
+.setupPanelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.setupCallout {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.setupActs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.setupLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.setupTableList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.setupTableCard {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-elevated);
+}
+
+.setupTableCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setupTableActs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+
+.setupTableActs > :only-child {
+  grid-column: 1 / -1;
+}
+
+.setupTableBtn {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+}
+
+.setupForm {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.setupFormGrid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .setupFormGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.setupFieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.setupLegend {
+  padding: 0;
+  color: var(--sc-text);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.setupChecks {
+  display: grid;
+  gap: 8px;
+}
+
+.setupDayChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.setupDetails {
+  display: grid;
+  gap: 10px;
+}
+
+.setupDetails > summary {
+  cursor: pointer;
+  color: var(--sc-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  width: fit-content;
+}
+
+.setupDetails > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+  border-radius: 4px;
+}
+
+.setupReviewTools {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.setupReviewTabsMobile {
+  display: block;
+}
+
+.setupReviewTabsDesktop {
+  display: none;
+}
+
+.setupReviewPreviewBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+
+.setupReviewRole {
+  min-width: 0;
+  flex: 1 1 11rem;
+  max-width: 16rem;
+}
+
+.setupReviewDevice {
+  flex: none;
+}
+
+.setupReviewCtor {
+  flex: none;
+  align-self: center;
+}
+
+.setupReviewLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+@media (min-width: 768px) {
+  .setupReviewTabsMobile {
+    display: none;
+  }
+
+  .setupReviewTabsDesktop {
+    display: block;
+  }
+
+  .setupReviewPreviewBar {
+    align-items: flex-end;
+  }
+
+  .setupReviewCtor {
+    margin-left: auto;
+  }
+}
+
+.setupFoot {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sc-border);
+}
+
+.setupFoot > * {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+}
+
+@media (min-width: 640px) {
+  .setupFoot {
+    gap: 12px;
+  }
+
+  .setupFoot > * {
+    flex: 0 1 auto;
+    min-width: 9.5rem;
+  }
 }

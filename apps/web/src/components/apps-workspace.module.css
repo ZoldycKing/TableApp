@@ -3021,3 +3021,482 @@
 .usageHistory .usageTableRow {
   flex-wrap: wrap;
 }
+
+/* —— /security —— */
+
+.securitySectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.securitySectionCopy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.securityCard {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-elevated);
+  overflow: hidden;
+}
+
+.securityList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.securityListRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.securityListRow:last-child {
+  border-bottom: 0;
+}
+
+.securityDangerLink {
+  margin: 0;
+  padding: 10px 14px 12px;
+  border: 0;
+  border-top: 1px solid var(--sc-border);
+  background: transparent;
+  color: var(--sc-danger-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.securityDangerLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.securityDangerLink:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.securityDangerLink:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+}
+
+.securityEmptyCard {
+  display: grid;
+  place-items: center;
+  min-height: min(240px, 40vh);
+  padding: 36px 24px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-elevated);
+  text-align: center;
+}
+
+.securityEmptyCard > * {
+  justify-items: center;
+  width: 100%;
+  max-width: 36ch;
+  padding: 0;
+  text-align: center;
+}
+
+.securityStatusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px;
+}
+
+.securityStatusCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.securityActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.securityTotpRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.securityTotpRow > :first-child {
+  flex: 1 1 10rem;
+  max-width: 14rem;
+  min-width: 0;
+}
+
+.securityQr {
+  width: min(100%, 180px);
+  height: auto;
+  border-radius: var(--sc-radius-md);
+  background: var(--sc-bg-elevated);
+}
+
+.securitySecret {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-family: var(--font-scatta-mono), var(--sc-font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.securityRecovery {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.securityRecoveryCode {
+  padding: 8px 10px;
+  border-radius: var(--sc-radius-md);
+  background: var(--sc-bg-surface);
+  color: var(--sc-text);
+  font-family: var(--font-scatta-mono), var(--sc-font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* —— /help knowledge base —— */
+
+.helpGrid {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+@media (min-width: 768px) {
+  .helpGrid:not(.helpGridCompact) {
+    grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.helpGridCompact {
+  gap: 20px;
+}
+
+.helpNav {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.helpSearch {
+  position: relative;
+  min-width: 0;
+}
+
+.helpSearchIcon {
+  position: absolute;
+  /* label в srOnly + gap стека TextField: иконка по центру поля ввода */
+  top: calc(6px + 21px);
+  left: 12px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--sc-text-3);
+  pointer-events: none;
+}
+
+.helpSearchField {
+  padding-left: 38px;
+}
+
+.helpActionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--sc-accent-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.helpActionLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.helpActionLink:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+  border-radius: 4px;
+}
+
+.helpNavHidden {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .helpGrid:not(.helpGridCompact) .helpNavHidden {
+    display: grid;
+  }
+}
+
+.helpArticleList {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .helpGridCompact .helpArticleList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.helpArticle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--sc-radius-md);
+  background: transparent;
+  color: var(--sc-text-2);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.helpArticle:hover {
+  background: var(--sc-bg-surface);
+  color: var(--sc-text);
+}
+
+.helpArticle:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+}
+
+.helpArticleActive {
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+  font-weight: 500;
+}
+
+.helpArticleChevron {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
+  color: var(--sc-text-3);
+}
+
+.helpArticleChevronMobile {
+  display: inline-flex;
+}
+
+@media (min-width: 768px) {
+  .helpGrid:not(.helpGridCompact) .helpArticleChevronMobile {
+    display: none;
+  }
+}
+
+.helpArticleBody {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  align-content: start;
+}
+
+.helpArticleBodyHidden {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .helpGrid:not(.helpGridCompact) .helpArticleBodyHidden {
+    display: grid;
+  }
+}
+
+.helpBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sc-accent-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.helpBack:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+  border-radius: 4px;
+}
+
+.helpBackIcon {
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
+}
+
+@media (min-width: 768px) {
+  .helpGrid:not(.helpGridCompact) .helpBack {
+    display: none;
+  }
+}
+
+.helpTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.helpSteps {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.helpStep {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.helpStepNum {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: calc((21px - 24px) / 2);
+  border-radius: 999px;
+  background: var(--sc-bg-surface);
+  color: var(--sc-text-3);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.helpStepText {
+  margin: 0;
+  color: var(--sc-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.helpModalFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  width: 100%;
+}
+
+.helpGuide {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: grid;
+  gap: 10px;
+  width: calc(100% - 2rem);
+  max-width: 25rem;
+  padding: 16px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-elevated);
+  box-shadow: var(--sc-shadow-lift, 0 12px 32px color-mix(in srgb, var(--sc-text) 12%, transparent));
+}
+
+.helpGuideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.helpGuideClose {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sc-radius-md);
+  background: transparent;
+  color: var(--sc-text-3);
+  cursor: pointer;
+}
+
+.helpGuideClose:hover {
+  background: var(--sc-bg-surface);
+  color: var(--sc-text);
+}
+
+.helpGuideClose:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+}
+
+.helpGuideActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.helpGuideActs > * {
+  white-space: nowrap;
+}

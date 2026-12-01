@@ -1,0 +1,238 @@
+{
+  "shots": [
+    "security-390",
+    "help-390",
+    "security-1440",
+    "help-1440",
+    "security-dark-1440",
+    "help-dark-1440"
+  ],
+  "checks": {
+    "security-360": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "theme": "light"
+    },
+    "help-360": {
+      "path": "/help",
+      "h1": "Помощь",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "theme": "light"
+    },
+    "security-390": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "theme": "light"
+    },
+    "help-390": {
+      "path": "/help",
+      "h1": "Помощь",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "theme": "light"
+    },
+    "security-768": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "theme": "light"
+    },
+    "help-768": {
+      "path": "/help",
+      "h1": "Помощь",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "theme": "light"
+    },
+    "security-1440": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "theme": "light"
+    },
+    "help-1440": {
+      "path": "/help",
+      "h1": "Помощь",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "theme": "light"
+    },
+    "security-1920": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "theme": "light"
+    },
+    "help-1920": {
+      "path": "/help",
+      "h1": "Помощь",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "theme": "light"
+    },
+    "security-dark-1440": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "theme": "dark"
+    },
+    "help-dark-1440": {
+      "path": "/help",
+      "h1": "Помощь",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "theme": "dark"
+    },
+    "security-1440-detail": {
+      "h1": "Безопасность",
+      "subtitle": false,
+      "unknown": false,
+      "activeSince": true,
+      "logMeta": true,
+      "totpMeta": true,
+      "cards": 3,
+      "emptyCentered": true,
+      "revokeInCard": true,
+      "revokeNowrap": true,
+      "nativeDialog": false
+    },
+    "security-390-revoke": {
+      "ok": true,
+      "overlap": false,
+      "titleBottom": 194,
+      "revokeTop": 630
+    },
+    "help-1440-detail": {
+      "h1": "Помощь",
+      "subtitle": false,
+      "hasSearch": true,
+      "searchIcon": true,
+      "searchLabelVisible": false,
+      "hasNav": true,
+      "hasArticle": true,
+      "overview": false,
+      "actionArrow": true,
+      "nums": [
+        {
+          "numMid": 185,
+          "textTop": 175,
+          "textFirstMid": 185,
+          "round": "999px"
+        },
+        {
+          "numMid": 222,
+          "textTop": 211,
+          "textFirstMid": 222,
+          "round": "999px"
+        },
+        {
+          "numMid": 258,
+          "textTop": 248,
+          "textFirstMid": 258,
+          "round": "999px"
+        }
+      ]
+    }
+  },
+  "failures": [],
+  "ok": true
+}

@@ -17,7 +17,7 @@ export function PrototypeDialog({ title, children, onClose, closeDisabled = fals
     return () => { node.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus() }
   }, [mounted])
   if (!mounted) return null
-  return createPortal(<dialog ref={ref} className={`${styles.dialog} ${theme?.className??''}`} data-scheme={theme?.scheme} style={theme?.style} aria-label={title} onCancel={event => { event.preventDefault(); onClose() }} onClick={event => { if (event.target === event.currentTarget) onClose() }}><div className={styles.dialogInner}>
+  return createPortal(<dialog ref={ref} className={`${styles.dialog} ${theme?.className??''}`} data-scheme={theme?.scheme} data-brand-scope={theme?.brandScope ? '' : undefined} style={theme?.style} aria-label={title} onCancel={event => { event.preventDefault(); onClose() }} onClick={event => { if (event.target === event.currentTarget) onClose() }}><div className={styles.dialogInner}>
     <header><h2>{title}</h2><button type="button" className={styles.iconButton} aria-label="Закрыть окно" disabled={closeDisabled} onClick={onClose}><ProtoIcon name="close" /></button></header>{children}
   </div></dialog>, document.body)
 }

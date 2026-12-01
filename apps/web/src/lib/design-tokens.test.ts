@@ -22,22 +22,52 @@ function parseBlocks(source: string): Block[] {
 
 const blocks = parseBlocks(css)
 
-function contextResolver(selectors: string[]) {
+const LIGHT_DARK = 'light-dark('
+
+function pickScheme(value: string, scheme: 'light' | 'dark'): string {
+  const start = value.indexOf(LIGHT_DARK)
+  if (start < 0) return value
+  const args: string[] = []
+  let depth = 0
+  let current = ''
+  let i = start + LIGHT_DARK.length
+  for (; i < value.length; i++) {
+    const ch = value[i]!
+    if (ch === '(') depth++
+    if (ch === ')') {
+      if (depth === 0) break
+      depth--
+    }
+    if (ch === ',' && depth === 0) {
+      args.push(current.trim())
+      current = ''
+      continue
+    }
+    current += ch
+  }
+  args.push(current.trim())
+  const chosen = scheme === 'light' ? args[0]! : args[1]!
+  return pickScheme(value.slice(0, start) + chosen + value.slice(i + 1), scheme)
+}
+
+function contextResolver(selectors: string[], scheme: 'light' | 'dark') {
   const merged = new Map<string, string>()
   for (const block of blocks) {
     if (!block.selectors.some(s => selectors.includes(s))) continue
     for (const [name, value] of block.decls) merged.set(name, value)
   }
   const resolve = (name: string, depth = 0): string => {
-    const raw = merged.get(name)
-    if (raw === undefined) throw new Error(`undefined token ${name}`)
+    const declared = merged.get(name)
+    if (declared === undefined) throw new Error(`undefined token ${name}`)
     if (depth > 10) throw new Error(`cycle at ${name}`)
+    const raw = pickScheme(declared, scheme)
     return raw.replace(/var\((--[\w-]+)\)/g, (_, ref: string) => resolve(ref, depth + 1))
   }
   return resolve
 }
-const light = contextResolver([':root'])
-const dark = contextResolver([':root', '[data-theme="dark"]'])
+
+const light = contextResolver([':root'], 'light')
+const dark = contextResolver([':root', '[data-theme="dark"]'], 'dark')
 
 const LIGHT_EXPECTED: Record<string, string> = {
   '--sc-bg-page': '#F6F4EF', '--sc-bg-surface': '#EEEBE4', '--sc-bg-elevated': '#FFFFFF', '--sc-bg-blue': '#E7EEFA',

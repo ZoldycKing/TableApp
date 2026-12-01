@@ -336,7 +336,7 @@ export function ListFilterToolbar<V extends ListFilterValues>({
   }
 
   const panel = open && mounted ? createPortal(
-    <dialog ref={dialog} className={`${shell.filterPanel} ${theme?.className ?? ''}`} data-scheme={theme?.scheme} style={theme?.style} aria-modal="true" aria-labelledby={titleId}
+    <dialog ref={dialog} className={`${shell.filterPanel} ${theme?.className ?? ''}`} data-scheme={theme?.scheme} data-brand-scope={theme?.brandScope ? '' : undefined} style={theme?.style} aria-modal="true" aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); setOpen(false) }}
       onClick={event => { if (event.target === event.currentTarget) setOpen(false) }}>
       <div className={shell.filterPanelHead}>

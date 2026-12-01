@@ -100,10 +100,11 @@
   --sc-p-plum-500: #9A6B9E;
   --sc-p-gray-500: #7A8590;
 
-  /* 3. Brand inputs, light. Default = Scatta accent. */
+  /* 3. Brand, light. Default = Scatta accent. Derived values are set per brand root (docs §1.8). */
   --sc-brand: var(--sc-p-blue-500);
   --sc-brand-hover: var(--sc-p-blue-700);
   --sc-brand-soft: var(--sc-p-blue-50);
+  --sc-brand-text: var(--sc-p-blue-500);
   --sc-on-brand: var(--sc-p-paper-0);
 
   /* 3. Brand inputs, dark. Derived from the same accent, lightened for dark surfaces. */
@@ -174,17 +175,22 @@
 }
 
 /* Brand-dependent semantics. Re-declared on every brand scope, because a custom property
-   holds its already-resolved value for descendants. */
+   holds its already-resolved value for descendants. light-dark() picks the scheme of the
+   element itself, so one scope serves light, dark and auto roots. */
 :root,
 [data-brand-scope] {
-  --sc-accent: var(--sc-brand);
-  --sc-accent-hover: var(--sc-brand-hover);
-  --sc-accent-pressed: var(--sc-brand-hover);
-  --sc-accent-soft: var(--sc-brand-soft);
-  --sc-accent-text: var(--sc-brand);
-  --sc-on-accent: var(--sc-on-brand);
-  --sc-focus: var(--sc-brand);
-  --sc-focus-ring: 0 0 0 3px color-mix(in srgb, var(--sc-brand) 28%, transparent);
+  color-scheme: light;
+  --sc-accent: light-dark(var(--sc-brand), var(--sc-brand-night));
+  --sc-accent-hover: light-dark(var(--sc-brand-hover), var(--sc-brand-night-hover));
+  --sc-accent-pressed: light-dark(var(--sc-brand-hover), var(--sc-brand-night-pressed));
+  --sc-accent-soft: light-dark(var(--sc-brand-soft), var(--sc-brand-night-soft));
+  --sc-accent-text: light-dark(var(--sc-brand-text), var(--sc-brand-night));
+  --sc-on-accent: light-dark(var(--sc-on-brand), var(--sc-on-brand-night));
+  --sc-focus: light-dark(var(--sc-brand), var(--sc-brand-night));
+  --sc-focus-ring: light-dark(
+    0 0 0 3px color-mix(in srgb, var(--sc-brand) 28%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--sc-brand-night) 30%, transparent)
+  );
 }
 
 [data-theme="dark"],
@@ -199,14 +205,6 @@
   --sc-border-subtle: var(--sc-p-night-3);
   --sc-border: var(--sc-p-night-4);
   --sc-border-control: var(--sc-p-night-5);
-  --sc-accent: var(--sc-brand-night);
-  --sc-accent-hover: var(--sc-brand-night-hover);
-  --sc-accent-pressed: var(--sc-brand-night-pressed);
-  --sc-accent-soft: var(--sc-brand-night-soft);
-  --sc-accent-text: var(--sc-brand-night);
-  --sc-on-accent: var(--sc-on-brand-night);
-  --sc-focus: var(--sc-brand-night);
-  --sc-focus-ring: 0 0 0 3px color-mix(in srgb, var(--sc-brand-night) 30%, transparent);
   --sc-danger: var(--sc-p-red-400);
   --sc-danger-hover: var(--sc-p-red-300);
   --sc-danger-soft: var(--sc-p-red-900);

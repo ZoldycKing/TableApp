@@ -19,10 +19,91 @@ export const BUILDER_V2_ICONS = [
   ['wrench','Работы'],['heart','Личное'],['star','Избранное'],['action','Действия'],
   ['plus','Добавление'],['settings','Настройки'],
 ] as const
-export function builderV2ThemeStyle(theme: AppV2['theme'], appearance?: AppV2['appearance']): CSSProperties {
-  const color=BUILDER_V2_COLORS[theme.accent]??BUILDER_V2_COLORS.green
+export type Rgb = readonly [number, number, number]
+
+// Mirror of primitive tokens in docs/brand/tokens.css, used only for the AA math below.
+const INK: Rgb = [20, 21, 22]
+const WHITE: Rgb = [255, 255, 255]
+const PAPER: Rgb = [246, 244, 239]
+const NIGHT_PAGE: Rgb = [12, 12, 13]
+const NIGHT_SURFACE: Rgb = [21, 21, 23]
+const NIGHT_INK: Rgb = [15, 21, 18]
+const TEXT_MIN_CONTRAST = 4.5
+
+const toRgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
+const toHex = (color: Rgb) => `#${color.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`
+const mix = (from: Rgb, to: Rgb, amount: number) => [0, 1, 2].map(i => from[i]! + (to[i]! - from[i]!) * amount) as unknown as Rgb
+
+function luminance(color: Rgb) {
+  const [r, g, b] = color.map(v => {
+    const s = v / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+export function contrastRatio(a: Rgb, b: Rgb) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (light! + 0.05) / (dark! + 0.05)
+}
+
+function labelOn(fill: Rgb, options: readonly Rgb[]) {
+  return options.reduce((best, option) => (contrastRatio(fill, option) > contrastRatio(fill, best) ? option : best))
+}
+
+/** Moves a color toward `toward` in small steps until it reads on `against`; returns it unchanged when it already does. */
+function ensureContrast(color: Rgb, toward: Rgb, against: Rgb) {
+  for (let step = 0; step <= 50; step++) {
+    const candidate = mix(color, toward, step / 50)
+    if (contrastRatio(candidate, against) >= TEXT_MIN_CONTRAST) return candidate
+  }
+  return toward
+}
+
+/**
+ * The client brand contract (docs/design-system.md §1.8). One pair of inputs (light and night)
+ * yields every `--sc-brand*` value; components read only the semantic roles on top of them.
+ */
+export function builderV2BrandVars(light: Rgb, night: Rgb = light): Record<string, string> {
+  const soft = mix(light, WHITE, 0.9)
+  const nightSoft = mix(night, NIGHT_SURFACE, 0.85)
+  const nightText = ensureContrast(night, WHITE, nightSoft)
   return {
-    '--v2-brand': color[1], '--v2-brand-light': color[2],
+    '--sc-brand': toHex(light),
+    '--sc-brand-hover': toHex(mix(light, INK, 0.25)),
+    '--sc-brand-soft': toHex(soft),
+    '--sc-brand-text': toHex(ensureContrast(light, INK, soft)),
+    '--sc-on-brand': toHex(labelOn(light, [WHITE, INK])),
+    '--sc-brand-night': toHex(nightText),
+    '--sc-brand-night-hover': toHex(mix(nightText, WHITE, 0.25)),
+    '--sc-brand-night-pressed': toHex(mix(nightText, NIGHT_PAGE, 0.2)),
+    '--sc-brand-night-soft': toHex(nightSoft),
+    '--sc-on-brand-night': toHex(labelOn(nightText, [NIGHT_INK, WHITE])),
+  }
+}
+
+export function builderV2AccentBrandVars(accent: keyof typeof BUILDER_V2_COLORS): Record<string, string> {
+  const [, light, dark] = BUILDER_V2_COLORS[accent]
+  return builderV2BrandVars(toRgb(light), toRgb(dark))
+}
+
+/** Preview colors for /design-kit: the Scatta default and palette entries, plus two extremes. */
+export function builderV2BrandKitSamples(): { label: string; vars: Record<string, string> }[] {
+  return [
+    { label: 'Scatta (по умолчанию)', vars: {} },
+    { label: 'Зелёный', vars: builderV2AccentBrandVars('green') },
+    { label: 'Жёлтый', vars: builderV2AccentBrandVars('yellow') },
+    { label: 'Очень светлый жёлтый', vars: builderV2BrandVars([255, 241, 168]) },
+    { label: 'Очень тёмный', vars: builderV2BrandVars([11, 15, 26]) },
+  ]
+}
+
+export function builderV2ThemeStyle(theme: AppV2['theme'], appearance?: AppV2['appearance']): CSSProperties {
+  const color = BUILDER_V2_COLORS[theme.accent as keyof typeof BUILDER_V2_COLORS]
+  return {
+    ...(color ? builderV2AccentBrandVars(theme.accent as keyof typeof BUILDER_V2_COLORS) : {}),
+    /** @deprecated Read `--sc-brand` and the `--sc-accent*` roles. Kept for the transition period. */
+    ...(color ? { '--v2-brand': color[1] } : {}),
     ...(appearance?.density === 'compact' ? { '--v2-row-padding': '8px 12px', '--v2-list-gap': '8px' } : {}),
     ...(appearance?.corners === 'subtle' ? { '--v2-frame-radius': '8px', '--v2-card-radius': '4px', '--v2-control-radius': '4px' } : {}),
   } as CSSProperties

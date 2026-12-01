@@ -103,20 +103,20 @@
   cursor: pointer;
 }
 .slotChips button:focus { outline: none; }
-.slotChips button:focus-visible { outline: 2px solid var(--v2-primary, #3F6B5C); outline-offset: 2px; }
+.slotChips button:focus-visible { outline: 2px solid var(--v2-primary, var(--sc-accent)); outline-offset: 2px; }
 .slotChips button:hover:not([aria-pressed='true']):not(:disabled) {
-  border-color: var(--v2-primary, #3F6B5C);
+  border-color: var(--v2-primary, var(--sc-accent));
   background: var(--v2-soft, #e7efe4);
 }
 .slotChips button[aria-pressed='true'],
 .slotChips button[aria-pressed='true']:hover,
 .slotChips button[aria-pressed='true']:focus,
 .slotChips button[aria-pressed='true']:focus-visible {
-  background: var(--v2-primary, #3F6B5C);
-  border-color: var(--v2-primary, #3F6B5C);
+  background: var(--v2-primary, var(--sc-accent));
+  border-color: var(--v2-primary, var(--sc-accent));
   color: var(--v2-on-primary, #fff);
 }
-.slotChips button[aria-pressed='true']:focus-visible { outline: 2px solid var(--v2-primary, #3F6B5C); outline-offset: 2px; }
+.slotChips button[aria-pressed='true']:focus-visible { outline: 2px solid var(--v2-primary, var(--sc-accent)); outline-offset: 2px; }
 .profilePhoto { width: 88px; height: 88px; border-radius: 16px; overflow: hidden; background: var(--v2-soft); color: var(--v2-accent); font-size: 30px; font-weight: 700; display: grid; place-items: center; }
 .profilePhoto img { width: 100%; height: 100%; object-fit: cover; }
 .facts { display: grid; gap: 20px; margin: 0; }
@@ -170,7 +170,7 @@
   background: #fff;
   box-shadow: 0 1px 2px color-mix(in srgb, #122018 24%, transparent);
 }
-.scheduleCheck input:checked { background: var(--v2-accent, #3F6B5C); border-color: var(--v2-accent, #3F6B5C); }
+.scheduleCheck input:checked { background: var(--v2-accent, var(--sc-accent)); border-color: var(--v2-accent, var(--sc-accent)); }
 .scheduleCheck input:checked::after { transform: translateX(18px); }
 .scheduleCheck input:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 3px; }
 .scheduleSkeleton { display: grid; gap: 16px; min-height: 22rem; }

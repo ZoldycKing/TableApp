@@ -12,7 +12,7 @@ export type DirectoryRelation = {
   multiple: boolean
 }
 export type DirectoryTable = {
-  id: string; name: string; icon: string
+  id: string; name: string; icon: string; templateId?: string | null
   rowCount: number; fieldCount: number
   createdAt: string; updatedAt: string
   fields: DirectoryField[]; apps: DirectoryApp[]; relations: DirectoryRelation[]
@@ -80,7 +80,7 @@ export async function loadTableDirectory(workspaceId: string,member?:TableMember
   const outerTableId = sql`${sql.identifier('tables')}.${sql.identifier('id')}`
   const [tableRecords, fieldRecords, viewRecords, appRecords] = await Promise.all([
     db.select({
-      id: tables.id, name: tables.name, icon: tables.icon, createdAt: tables.createdAt,
+      id: tables.id, name: tables.name, icon: tables.icon, templateId: tables.templateId, createdAt: tables.createdAt,
       rowCount: sql<number>`(select count(*)::int from ${rows} where ${rows.tableId} = ${outerTableId} and ${rows.deletedAt} is null)`,
       fieldCount: sql<number>`(select count(*)::int from ${fields} where ${fields.tableId} = ${outerTableId})`,
       updatedAt: sql<Date>`greatest(${tables.updatedAt},

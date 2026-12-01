@@ -35,6 +35,7 @@ export default async function AppsPage() {
     const read = readAppDefinition(row.draft)
     if (!read.ok) return []
     const screens = Array.isArray(read.app.screens) ? read.app.screens.length : 0
+    const v2 = read.formatVersion === 2 ? read.app : null
     return [{
       id: row.id,
       name: row.name,
@@ -42,6 +43,8 @@ export default async function AppsPage() {
       updatedAt: row.updatedAt.toISOString(),
       published: Boolean(row.published),
       hasUnpublishedChanges: Boolean(row.published) && row.hasUnpublishedChanges,
+      mark: v2?.appearance?.mark ?? null,
+      accent: v2?.theme.accent,
     }]
   })
 

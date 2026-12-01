@@ -66,14 +66,20 @@ export function OwnerKnowledgeBase({
   return (
     <div className={`${css.helpGrid} ${compact ? css.helpGridCompact : ''}`}>
       <div className={`${css.helpNav} ${showList ? '' : css.helpNavHidden}`}>
-        <TextField
-          label="Найти ответ"
-          type="search"
-          role="searchbox"
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          placeholder="Таблицы, доступ, импорт…"
-        />
+        <div className={css.helpSearch}>
+          <ShellIcon name="search" className={css.helpSearchIcon} />
+          <TextField
+            label="Найти ответ"
+            labelHidden
+            type="search"
+            role="searchbox"
+            aria-label="Найти ответ"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Таблицы, доступ, импорт…"
+            className={css.helpSearchField}
+          />
+        </div>
         <p role="status" className={css.srOnly}>Найдено статей: {articles.length}</p>
         <nav aria-label="Инструкции" className={css.helpArticleList}>
           {articles.map(article => (
@@ -111,7 +117,10 @@ export function OwnerKnowledgeBase({
             </li>
           ))}
         </ol>
-        <Link href={action.href} onClick={onNavigate} className={css.textLink}>{action.label}</Link>
+        <Link href={action.href} onClick={onNavigate} className={css.helpActionLink}>
+          {action.label}
+          <ShellIcon name="arrow-right" className="size-4" />
+        </Link>
       </article>
     </div>
   )

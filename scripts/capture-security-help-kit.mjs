@@ -93,7 +93,6 @@ async function measure(page, route) {
       badDates: badDates.length,
       nativeDialog: Boolean(dialog),
       empty: Boolean(document.querySelector('[class*="empty"]')),
-      panelList: document.querySelectorAll('[class*="panelList"]').length,
       theme: document.documentElement.getAttribute('data-theme') || 'light',
     }
   }, route)
@@ -117,7 +116,7 @@ for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
     await page.goto(`${BASE}/help`, { waitUntil: 'networkidle' })
     await dismissHelp(page)
-    await page.getByRole('heading', { name: 'Как работать в Scatta' }).waitFor()
+    await page.getByRole('heading', { name: 'Помощь' }).waitFor()
     const metrics = await measure(page, '/help')
     report.checks[`help-${viewport.name}`] = metrics
     if (metrics.natives) fail(`help-${viewport.name}-native`, `native controls: ${metrics.natives}`)
@@ -148,27 +147,62 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (
   await page.goto(`${BASE}/security`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
   const detail = await page.evaluate(() => {
-    const dates = [...document.body.innerText.matchAll(/\b\d{2}\.\d{2}\.\d{4}\b/g)].map(m => m[0])
-    const buttons = [...document.querySelectorAll('[data-size="sm"]')].map(btn => ({
-      text: btn.textContent?.trim(),
-      height: Math.round(btn.getBoundingClientRect().height),
-      nowrap: getComputedStyle(btn).whiteSpace === 'nowrap',
-    }))
+    const text = document.body.innerText
+    const cards = document.querySelectorAll('[class*="securityCard"], [class*="securityEmptyCard"]').length
+    const emptyCard = document.querySelector('[class*="securityEmptyCard"]')
+    const emptyInner = emptyCard?.querySelector('[class*="empty"]')
+    const emptyBox = emptyCard?.getBoundingClientRect()
+    const emptyInnerBox = emptyInner?.getBoundingClientRect()
+    const revoke = [...document.querySelectorAll('button')].find(el => /Выйти на других устройствах/.test(el.textContent || ''))
     return {
       h1: document.querySelector('h1')?.textContent?.trim() || '',
-      emptyLog: /Пока пусто|Журнал входов/.test(document.body.innerText),
-      dates,
-      buttons,
-      panelLists: document.querySelectorAll('[class*="panelList"]').length,
+      subtitle: /Где открыт вход, что происходило/.test(text),
+      unknown: /Неизвестное устройство|адрес неизвестен/.test(text),
+      activeSince: /активен с \d{2}\.\d{2}\.\d{4}/.test(text),
+      logMeta: /Последние 30 событий/.test(text),
+      totpMeta: /Код из приложения-аутентификатора при входе в пространство/.test(text),
+      cards,
+      emptyCentered: Boolean(
+        emptyBox && emptyInnerBox
+        && Math.abs((emptyInnerBox.left + emptyInnerBox.right) / 2 - (emptyBox.left + emptyBox.right) / 2) < 24
+      ),
+      revokeInCard: Boolean(revoke?.closest('[class*="securityCard"]')),
+      revokeNowrap: revoke ? getComputedStyle(revoke).whiteSpace === 'nowrap' : true,
       nativeDialog: Boolean(document.querySelector('dialog')),
     }
   })
   report.checks['security-1440-detail'] = detail
   if (detail.h1 !== 'Безопасность') fail('security-h1', detail.h1)
+  if (detail.subtitle) fail('security-sub', 'page subtitle still present')
+  if (detail.unknown) fail('security-unknown', 'alarming unknown device/address copy')
+  if (!detail.activeSince) fail('security-active', 'активен с DATE missing')
+  if (!detail.logMeta) fail('security-log-meta', 'short log meta missing')
+  if (!detail.totpMeta) fail('security-totp-meta', 'short 2FA meta missing')
+  if (detail.cards < 3) fail('security-cards', `expected ≥3 section cards, got ${detail.cards}`)
+  if (!detail.emptyCentered) fail('security-empty-center', 'log EmptyState not centered')
+  if (!detail.revokeInCard) fail('security-revoke', 'revoke link not in devices card')
+  if (!detail.revokeNowrap) fail('security-revoke-wrap', 'revoke link wraps')
   if (detail.nativeDialog) fail('security-dialog', 'native <dialog> still present')
-  if (detail.buttons.some(btn => !btn.nowrap)) fail('security-nowrap', 'button text wraps')
-  const heights = [...new Set(detail.buttons.map(btn => btn.height))]
-  if (heights.length > 1) fail('security-btn-height', `unequal button heights: ${JSON.stringify(detail.buttons)}`)
+})
+
+await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'light', async (page) => {
+  await page.goto(`${BASE}/security`, { waitUntil: 'networkidle' })
+  await dismissHelp(page)
+  const mobile = await page.evaluate(() => {
+    const title = document.getElementById('security-devices')
+    const revoke = [...document.querySelectorAll('button')].find(el => /Выйти на других устройствах/.test(el.textContent || ''))
+    if (!title || !revoke) return { ok: false }
+    const t = title.getBoundingClientRect()
+    const r = revoke.getBoundingClientRect()
+    return {
+      ok: true,
+      overlap: !(r.top >= t.bottom - 2 || r.left >= t.right - 2),
+      titleBottom: Math.round(t.bottom),
+      revokeTop: Math.round(r.top),
+    }
+  })
+  report.checks['security-390-revoke'] = mobile
+  if (mobile.ok && mobile.overlap) fail('security-390-overlap', JSON.stringify(mobile))
 })
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (page) => {
@@ -178,23 +212,48 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (
     const search = document.querySelector('[role="searchbox"], input[type="search"]')
     const nav = document.querySelector('nav[aria-label="Инструкции"]')
     const article = document.querySelector('article')
-    const overview = [...document.querySelectorAll('a,button')].find(el => /К обзору пространства|Назад к подготовке/.test(el.textContent || ''))
+    const overview = [...document.querySelectorAll('a,button')].find(el => /К обзору пространства/.test(el.textContent || ''))
+    const searchLabel = [...document.querySelectorAll('label')].some(el => {
+      if (el.textContent?.trim() !== 'Найти ответ') return false
+      const style = getComputedStyle(el)
+      const box = el.getBoundingClientRect()
+      return style.position !== 'absolute' && box.height > 2 && box.width > 2
+    })
+    const action = article?.querySelector('a[class*="helpActionLink"], a[class*="textLink"]')
+    const nums = [...document.querySelectorAll('[class*="helpStepNum"]')].slice(0, 3).map(el => {
+      const text = el.nextElementSibling
+      const n = el.getBoundingClientRect()
+      const t = text?.getBoundingClientRect()
+      return {
+        numMid: Math.round((n.top + n.bottom) / 2),
+        textTop: t ? Math.round(t.top) : null,
+        textFirstMid: t ? Math.round(t.top + 10.5) : null,
+        round: getComputedStyle(el).borderRadius,
+      }
+    })
     return {
       h1: document.querySelector('h1')?.textContent?.trim() || '',
+      subtitle: /Короткие инструкции по вашим задачам/.test(document.body.innerText),
       hasSearch: Boolean(search),
+      searchIcon: Boolean(document.querySelector('[class*="helpSearchIcon"]')),
+      searchLabelVisible: searchLabel,
       hasNav: Boolean(nav),
       hasArticle: Boolean(article),
       overview: Boolean(overview),
-      overviewNowrap: overview ? getComputedStyle(overview).whiteSpace === 'nowrap' : false,
+      actionArrow: Boolean(action?.querySelector('svg')),
+      nums,
     }
   })
   report.checks['help-1440-detail'] = detail
-  if (detail.h1 !== 'Как работать в Scatta') fail('help-h1', detail.h1)
+  if (detail.h1 !== 'Помощь') fail('help-h1', detail.h1)
+  if (detail.subtitle) fail('help-sub', 'page subtitle still present')
   if (!detail.hasSearch) fail('help-search', 'search field missing')
+  if (!detail.searchIcon) fail('help-search-icon', 'search icon missing')
+  if (detail.searchLabelVisible) fail('help-search-label', 'visible search label still shown')
   if (!detail.hasNav) fail('help-nav', 'instructions nav missing')
   if (!detail.hasArticle) fail('help-article', 'article missing')
-  if (!detail.overview) fail('help-overview', 'back/overview action missing')
-  if (!detail.overviewNowrap) fail('help-overview-wrap', 'overview button wraps')
+  if (detail.overview) fail('help-overview', 'overview button should be gone')
+  if (!detail.actionArrow) fail('help-action-arrow', 'article action missing arrow')
 })
 
 await browser.close()

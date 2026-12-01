@@ -9,7 +9,7 @@ import { ImportGuideContent } from '@/components/marketing/import-guide'
 import { Button, PageHeader } from '@/components/ui'
 import css from '@/components/apps-workspace.module.css'
 
-export const metadata = { title: 'База знаний', ...PRIVATE_PAGE }
+export const metadata = { title: 'Помощь', ...PRIVATE_PAGE }
 export const dynamic = 'force-dynamic'
 
 export default async function HelpPage({
@@ -37,8 +37,7 @@ export default async function HelpPage({
   }
 
   const member = visitor ?? await requireMember()
-  const backHref = query.step ? setupHref(query.app, setupStep(query.step)) : '/app'
-  const backLabel = query.step ? 'Назад к подготовке' : 'К обзору пространства'
+  const backHref = query.step ? setupHref(query.app, setupStep(query.step)) : null
 
   return (
     <AppChrome
@@ -48,9 +47,8 @@ export default async function HelpPage({
     >
       <main className={css.root}>
         <PageHeader
-          title="Как работать в Scatta"
-          subtitle="Короткие инструкции по вашим задачам: от первого запуска до таблиц, прав доступа и публикации."
-          actions={<Button href={backHref} variant="secondary" size="sm">{backLabel}</Button>}
+          title="Помощь"
+          actions={backHref ? <Button href={backHref} variant="secondary" size="sm">Назад к подготовке</Button> : undefined}
         />
         <OwnerKnowledgeBase
           context={query.step ? '/setup' : ''}

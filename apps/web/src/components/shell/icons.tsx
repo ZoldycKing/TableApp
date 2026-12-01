@@ -5,8 +5,9 @@
  * показывается владельцу как выбор иконки для его вкладок, и щит с шестерёнкой
  * там ни к чему — они про нашу навигацию, а не про его дело.
  *
- * Рисунок одинаковый с общим набором: тот же холст, та же толщина линии,
- * те же скруглённые концы. Иначе две системы иконок рядом видно сразу.
+ * Рисунок в том же ключе, что и значки приложений (Tabler outline): холст 24,
+ * толщина линии 2, скруглённые концы. Цвета — primary/нейтральные оболочки,
+ * не accent бизнеса.
  */
 
 const PATHS: Record<string, string> = {
@@ -47,7 +48,7 @@ export function ShellIcon({ name, className = 'size-[18px]' }: { name: ShellIcon
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.6}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

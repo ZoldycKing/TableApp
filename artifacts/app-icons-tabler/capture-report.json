@@ -1,0 +1,42 @@
+{
+  "glyphs": 28,
+  "files": [
+    "icon-set-sheet-light.png",
+    "icon-set-sheet-dark.png",
+    "icon-accents-sheet.png",
+    "picker-1440.png",
+    "picker-390.png",
+    "apps-list-1440.png"
+  ],
+  "mapping": {
+    "shop": "Магазин",
+    "flowers": "Цветы",
+    "cafe": "Кафе",
+    "salon": "Салон красоты",
+    "barber": "Барбершоп",
+    "fitness": "Фитнес",
+    "medical": "Медицина",
+    "dental": "Стоматология",
+    "car": "Автосервис",
+    "warehouse": "Склад",
+    "delivery": "Доставка",
+    "orders": "Заказы",
+    "clients": "Клиенты",
+    "calendar": "Запись",
+    "finance": "Финансы",
+    "tasks": "Задачи",
+    "realestate": "Недвижимость",
+    "education": "Обучение",
+    "events": "Мероприятия",
+    "tools": "Ремонт",
+    "animals": "Животные",
+    "clothes": "Одежда",
+    "devices": "Техника",
+    "documents": "Документы",
+    "projects": "Проекты",
+    "factory": "Производство",
+    "rental": "Прокат",
+    "general": "Общее"
+  },
+  "source": "Tabler Icons MIT outline, vendored paths"
+}

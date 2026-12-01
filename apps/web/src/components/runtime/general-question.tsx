@@ -43,7 +43,7 @@ export function GeneralQuestion({ slug, businessName, authenticated, body, onBod
     }
   }
 
-  return <section aria-label="Новый вопрос бизнесу" className="mx-auto w-full min-w-0 max-w-xl space-y-4 rounded-2xl border border-sand-200 bg-white p-4 [overflow-wrap:anywhere]">
+  return <section aria-label="Новый вопрос бизнесу" className="mx-auto w-full min-w-0 max-w-xl space-y-4 rounded-2xl border border-sand-200 bg-surface p-4 [overflow-wrap:anywhere]">
     <div className="space-y-1">
       <p className="text-xs text-ink-muted">{businessName}</p>
       <h2 className="font-semibold">Вопрос бизнесу</h2>

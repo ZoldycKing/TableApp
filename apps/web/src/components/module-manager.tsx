@@ -37,7 +37,7 @@ function ModuleSelect({ label, value, options, onChange, disabled = false }: {
     <div className="relative max-w-lg" ref={root}>
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 rounded-lg border border-sand-200 bg-white px-3 py-2 text-left text-sm disabled:opacity-50 hover:bg-sand-50"
+        className="flex w-full items-center justify-between gap-3 rounded-lg border border-sand-200 bg-surface px-3 py-2 text-left text-sm disabled:opacity-50 hover:bg-sand-50"
         aria-labelledby={`${label}-label`}
         aria-label={label}
         aria-expanded={open}
@@ -48,7 +48,7 @@ function ModuleSelect({ label, value, options, onChange, disabled = false }: {
         <span className="min-w-0 break-words">{selected?.name ?? 'Выберите'}</span>
         <span aria-hidden="true" className="text-ink-muted">▾</span>
       </button>
-      {open ? <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-sand-200 bg-white p-1 shadow-lift" role="listbox" aria-label={label}>
+      {open ? <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-sand-200 bg-surface p-1 shadow-lift" role="listbox" aria-label={label}>
         {options.map(option => <button
           key={option.id || option.name}
           type="button"
@@ -84,7 +84,7 @@ export function ModuleManager({ app, primary, sources, owner = false }: { app: A
     if (result.ok) { setPreview(null); setSource(''); setSelection(''); router.refresh() }
   })
   if (!modules.length) return null
-  const button = 'rounded-lg border border-sand-200 bg-white px-3 py-2 text-sm disabled:opacity-50 hover:bg-sand-50'
+  const button = 'rounded-lg border border-sand-200 bg-surface px-3 py-2 text-sm disabled:opacity-50 hover:bg-sand-50'
   return <section className="mb-5 space-y-3 rounded-xl border border-sand-200 p-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">Возможности приложения</h2>
       {clientApp ? primary ? <span className="text-xs text-ink-muted">Основное приложение бизнеса</span> : <button className={button} disabled={pending} onClick={() => run(() => setPrimaryClientAppAction(app.id), 'Основное приложение выбрано. Его ссылка сохранена.')}>Выбрать основным для клиентов</button> : null}

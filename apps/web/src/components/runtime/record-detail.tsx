@@ -72,7 +72,7 @@ export function RecordDetail({ screen, runtime, ctx, primaryFieldId, actions, no
         {heroAction}
       </div> : null}
     </section> : null}
-    {summary.length || otherButtons.length || actions ? <section aria-label="Состояние и действия" className="space-y-4 rounded-2xl border border-sand-200 bg-white p-5 sm:p-6">
+    {summary.length || otherButtons.length || actions ? <section aria-label="Состояние и действия" className="space-y-4 rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
       {summary.length ? <div className="flex flex-wrap gap-x-8 gap-y-4">{summary.map(component => <RecordField key={component.id} component={component} ctx={ctx} emphasis />)}</div> : null}
       {otherButtons.length ? <div className={`flex flex-wrap items-center gap-3 ${summary.length ? 'border-t border-sand-200 pt-4' : ''}`}>
         {main.map(component => <ComponentView key={component.id} component={component !== primary && component.style === 'primary' ? {...component,style:'secondary'} : component} ctx={ctx} desktopButton="compact" />)}
@@ -80,7 +80,7 @@ export function RecordDetail({ screen, runtime, ctx, primaryFieldId, actions, no
       </div> : null}
       {actions}
     </section> : null}
-    {body.length ? <section aria-label="Сведения" className="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6"><h2 className="mb-4 text-base font-semibold">Сведения</h2><div className="grid min-w-0 gap-x-8 gap-y-5 @min-[640px]:grid-cols-2">{body.map(render)}</div></section> : null}
-    {contact.length ? <section aria-label="Контакты" className="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6"><h2 className="mb-4 text-base font-semibold">Контакты</h2><div className="grid min-w-0 gap-x-8 gap-y-5 @min-[640px]:grid-cols-2">{contact.map(render)}</div></section> : null}
+    {body.length ? <section aria-label="Сведения" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6"><h2 className="mb-4 text-base font-semibold">Сведения</h2><div className="grid min-w-0 gap-x-8 gap-y-5 @min-[640px]:grid-cols-2">{body.map(render)}</div></section> : null}
+    {contact.length ? <section aria-label="Контакты" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6"><h2 className="mb-4 text-base font-semibold">Контакты</h2><div className="grid min-w-0 gap-x-8 gap-y-5 @min-[640px]:grid-cols-2">{contact.map(render)}</div></section> : null}
   </div>
 }

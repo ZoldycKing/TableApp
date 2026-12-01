@@ -74,7 +74,7 @@ export function KanbanView({
           disabled={readOnly}
           value={stackField.id}
           onChange={(event) => { if (!readOnly) onConfigChange({ ...view.config, stackFieldId: event.target.value }) }}
-          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400"
+          className="rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400"
         >
           {candidates.map((field) => (
             <option key={field.id} value={field.id}>
@@ -129,7 +129,7 @@ export function KanbanView({
                         if (!target) return
                         onSetCell(row.id, stackField.id, target.key === EMPTY_COLUMN_KEY ? null : target.value)
                       }}
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-white px-1.5 py-1 text-xs outline-none focus:border-accent-400"
+                      className="w-full rounded border border-[var(--color-border-subtle)] bg-surface px-1.5 py-1 text-xs outline-none focus:border-accent-400"
                     >
                       {columns.map((candidate) => (
                         <option key={candidate.key} value={candidate.key}>

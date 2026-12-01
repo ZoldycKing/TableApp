@@ -11,7 +11,7 @@ export function StartChoices({ onChoose, disabled = false }: { onChoose?: (path:
     : <Link href={OWNER_START_PATHS[path].href} className={className}>{OWNER_START_PATHS[path].label}</Link>
   return <div className="@container">
     <div className="mt-8 grid gap-5 @min-[720px]:grid-cols-2">
-      <section data-guide="start-import" className="flex min-w-0 flex-col rounded-2xl border border-sand-200 bg-white p-5 transition-colors hover:border-accent-300 sm:p-7">
+      <section data-guide="start-import" className="flex min-w-0 flex-col rounded-2xl border border-sand-200 bg-surface p-5 transition-colors hover:border-accent-300 sm:p-7">
         <div aria-hidden="true" className="mb-6 hidden h-[176px] grid-rows-[42px_26px_repeat(3,1fr)] overflow-hidden rounded-xl border border-sand-200 text-xs @min-[720px]:grid">
           <div className="flex items-center justify-between gap-3 bg-accent-50 px-4 py-3 text-accent-700"><span className="flex items-center gap-2 font-medium"><ShellIcon name="table" />Товары.xlsx</span><span>Пример данных</span></div>
           <div className="grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-x-3 bg-sand-50 px-4 text-ink-soft"><span>Товар</span><span className="text-right">Цена, ₽</span></div>
@@ -21,7 +21,7 @@ export function StartChoices({ onChoose, disabled = false }: { onChoose?: (path:
         <p className="mb-6 mt-3 flex-1 text-sm leading-6 text-ink-soft">Импорт данных из Excel или CSV.</p>
         {action('import', `${ownerPrimary} w-full`)}
       </section>
-      <section data-guide="start-template" className="flex min-w-0 flex-col rounded-2xl border border-sand-200 bg-white p-5 transition-colors hover:border-accent-300 sm:p-7">
+      <section data-guide="start-template" className="flex min-w-0 flex-col rounded-2xl border border-sand-200 bg-surface p-5 transition-colors hover:border-accent-300 sm:p-7">
         <div aria-hidden="true" className="mb-6 hidden h-[176px] grid-cols-3 items-center gap-2 rounded-xl bg-sand-50 px-2 py-5 @min-[720px]:grid">
           {[['zakazy', 'Магазин'], ['salon', 'Салон'], ['sklad', 'Склад']].map(([id, name]) => <div key={id} className="flex min-w-0 flex-col items-center gap-3 text-sm text-ink-soft"><TemplateIcon id={id!} className="size-16" /><span>{name}</span></div>)}
         </div>

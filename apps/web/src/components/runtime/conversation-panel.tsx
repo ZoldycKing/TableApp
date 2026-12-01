@@ -121,7 +121,7 @@ export function ConversationPanel({
   }) : []
   const shell = embedded
     ? `min-w-0 w-full [overflow-wrap:anywhere] ${fill ? 'flex min-h-0 flex-1 flex-col' : 'space-y-4'}`
-    : `mx-auto mt-5 min-w-0 w-full max-w-xl rounded-2xl border border-sand-200 bg-white p-4 [overflow-wrap:anywhere] ${fill ? 'flex min-h-0 flex-1 flex-col space-y-4' : 'space-y-4'}`
+    : `mx-auto mt-5 min-w-0 w-full max-w-xl rounded-2xl border border-sand-200 bg-surface p-4 [overflow-wrap:anywhere] ${fill ? 'flex min-h-0 flex-1 flex-col space-y-4' : 'space-y-4'}`
   return <section aria-label={general ? 'Вопрос бизнесу' : 'Переписка по обращению'} className={shell} data-conversation-fill={fill || undefined}>
     {embedded ? null : <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{general ? 'Вопрос бизнесу' : showContext && page?.contextTitle ? page.contextTitle : 'Переписка и документы'}</h3>
       {page?.canManage && page.conversationId && !fixture ? <button disabled={busy} type="button" className="text-xs text-accent-700 underline" onClick={() => void mutate(() => closeConversationAction(slug, tableId, rowId, !page.closed, business))}>{page.closed ? 'Возобновить обсуждение' : 'Завершить обсуждение'}</button> : null}
@@ -218,7 +218,7 @@ export function ConversationPanel({
               title="Прикрепить файл"
               aria-label="Прикрепить файл"
               onClick={() => attachRef.current?.open()}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-white text-accent-700 hover:border-accent-300 hover:bg-accent-50 disabled:opacity-40"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-surface text-accent-700 hover:border-accent-300 hover:bg-accent-50 disabled:opacity-40"
             >
               {uploading ? <span className="motion-safe:animate-spin" aria-hidden><ProtoIcon name="spinner" size={18} /></span> : <ProtoIcon name="paperclip" size={18} />}
             </button>

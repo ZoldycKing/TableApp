@@ -50,7 +50,7 @@ export function RowCard({
     <div className="fixed inset-0 z-50 flex justify-end bg-ink/20" onClick={onClose}>
       <aside
         onClick={(event) => event.stopPropagation()}
-        className="flex h-full w-full max-w-lg flex-col border-l border-[var(--color-border-subtle)] bg-white shadow-lift"
+        className="flex h-full w-full max-w-lg flex-col border-l border-[var(--color-border-subtle)] bg-surface shadow-lift"
       >
         <header className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
           <div>
@@ -607,7 +607,7 @@ function HelpPopover({
         // До первого замера прячем: иначе подсказка мигнёт в левом верхнем углу.
         visibility: place ? 'visible' : 'hidden',
       }}
-      className="z-[60] space-y-2 rounded-xl border border-sand-200 bg-white px-3.5 py-3 text-xs leading-relaxed shadow-lift"
+      className="z-[60] space-y-2 rounded-xl border border-sand-200 bg-surface px-3.5 py-3 text-xs leading-relaxed shadow-lift"
     >
       <p>{help.what}</p>
       <p className="text-[var(--color-ink-muted)]">{help.how}</p>

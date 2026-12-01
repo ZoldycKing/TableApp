@@ -124,7 +124,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
               aria-expanded={isOpen}
               aria-controls={groupId}
               onClick={() => setGroups(previous => ({ ...previous, [groupKey]: !isOpen }))}
-              className={`${ROW} text-ink-soft hover:bg-sand-100 hover:text-ink`}
+              className={`${ROW} text-ink-soft hover:bg-hover hover:text-ink`}
             >
               <ShellIcon name={tableGroup ? 'table' : 'apps'} className="size-4 shrink-0 text-ink-muted" />
               <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -149,7 +149,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
                       aria-current={active ? 'page' : undefined}
                       title={app ? `${resource.name} — ${app.published ? 'опубликовано' : 'черновик'}` : resource.name}
                       onClick={() => void go(business.workspaceId, { kind: tableGroup ? 'table' : 'app', id: resource.id })}
-                      className={`${ROW} ${active ? 'bg-accent-50 font-medium text-ink' : 'text-ink-soft hover:bg-sand-100 hover:text-ink'}`}
+                      className={`${ROW} ${active ? 'bg-accent-50 font-medium text-ink' : 'text-ink-soft hover:bg-hover hover:text-ink'}`}
                     >
                       <span className="min-w-0 flex-1 truncate">{resource.name}</span>
                       {app && !app.published ? <span aria-label="Черновик" title="Черновик" className="size-1.5 shrink-0 rounded-full bg-sand-300" /> : null}
@@ -188,7 +188,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
             value={pendingWorkspace && pendingWorkspace !== 'new' ? pendingWorkspace : activeId ?? ''}
             disabled={pending || businesses.length === 0}
             onChange={event => { if (event.target.value !== activeId) void go(event.target.value, { kind: 'home' }) }}
-            className={`w-full min-w-0 rounded-xl border border-sand-200 bg-white px-3 py-2.5 text-sm text-ink disabled:opacity-50 ${FOCUS}`}
+            className={`w-full min-w-0 rounded-xl border border-sand-200 bg-surface px-3 py-2.5 text-sm text-ink disabled:opacity-50 ${FOCUS}`}
           >
             {businesses.length === 0 ? <option value="">Пространств пока нет</option> : null}
             {businesses.map(business => <option key={business.workspaceId} value={business.workspaceId}>{business.workspaceName}</option>)}
@@ -215,7 +215,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
                     aria-expanded={isOpen}
                     aria-controls={branchId}
                     onClick={() => setExpanded(previous => ({ ...previous, [business.workspaceId]: !isOpen }))}
-                    className={`flex min-h-10 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-sand-100 ${FOCUS}`}
+                    className={`flex min-h-10 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-hover ${FOCUS}`}
                   >
                     <ShellIcon name="chevron" className={`size-3.5 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
                   </button>
@@ -226,7 +226,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
                     aria-current={active && pathname === '/app' ? 'page' : undefined}
                     title={`Открыть обзор: ${business.workspaceName}`}
                     onClick={() => void go(business.workspaceId, { kind: 'home' })}
-                    className={`${ROW} min-h-10 flex-1 font-medium ${active ? 'text-ink' : 'text-ink-soft'} hover:bg-sand-100`}
+                    className={`${ROW} min-h-10 flex-1 font-medium ${active ? 'text-ink' : 'text-ink-soft'} hover:bg-hover`}
                   >
                     <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${active ? 'bg-accent-50 text-accent-700' : 'bg-sand-100 text-ink-muted'}`}>
                       {(business.workspaceName.trim()[0] ?? 'Б').toUpperCase()}
@@ -259,13 +259,13 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
             maxLength={100}
             placeholder="Например, «Моя команда»"
             autoComplete="organization"
-            className={`w-full min-w-0 rounded-lg border border-sand-200 bg-white px-2.5 py-2 text-sm text-ink disabled:opacity-50 ${FOCUS}`}
+            className={`w-full min-w-0 rounded-lg border border-sand-200 bg-surface px-2.5 py-2 text-sm text-ink disabled:opacity-50 ${FOCUS}`}
           />
           <div className="flex items-center gap-2">
             <button type="submit" disabled={pending} className={`rounded-lg bg-accent-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-800 disabled:opacity-50 ${FOCUS}`}>
               {pendingWorkspace === 'new' ? 'Создаём…' : 'Создать'}
             </button>
-            <button type="button" disabled={pending} onClick={closeAdd} className={`rounded-lg px-2 py-2 text-xs text-ink-soft hover:bg-sand-100 disabled:opacity-50 ${FOCUS}`}>Отмена</button>
+            <button type="button" disabled={pending} onClick={closeAdd} className={`rounded-lg px-2 py-2 text-xs text-ink-soft hover:bg-hover disabled:opacity-50 ${FOCUS}`}>Отмена</button>
           </div>
         </form>
       ) : (
@@ -274,7 +274,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
           type="button"
           disabled={pending}
           onClick={() => { setAdding(true); setError(null) }}
-          className={`${ROW} text-ink-muted hover:bg-sand-100 hover:text-ink`}
+          className={`${ROW} text-ink-muted hover:bg-hover hover:text-ink`}
         >
           <ShellIcon name="plus" className="size-4 shrink-0" />
           <span>Добавить пространство</span>

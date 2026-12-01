@@ -29,6 +29,11 @@
   --color-ink-soft: var(--sc-text-2);
   --color-ink-muted: var(--sc-text-3);
 
+  /* Cards / panels / menus — never raw white (breaks dark theme). */
+  --color-surface: var(--sc-bg-elevated);
+  --color-surface-muted: var(--sc-bg-surface);
+  --color-hover: var(--sc-bg-hover);
+
   --color-accent-50: var(--sc-accent-soft);
   --color-accent-100: var(--sc-accent-soft);
   --color-accent-200: #C9DAFC;
@@ -56,8 +61,6 @@
   --color-clay-400: var(--sc-logo-terracotta);
   --color-clay-500: #A85230;
 
-  --color-surface: var(--sc-bg-elevated);
-  --color-surface-muted: var(--sc-bg-surface);
   --color-border-subtle: var(--sc-border);
 
   --breakpoint-plans: 75rem;

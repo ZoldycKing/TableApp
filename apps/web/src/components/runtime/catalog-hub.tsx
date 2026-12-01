@@ -9,7 +9,7 @@ import { catalogFieldUnits } from '@/lib/catalog-field-units'
 
 export function CatalogHub({ runtime, state, onState, onOpenRow, pageControls }: { runtime: RuntimeApp; state: ListState; onState: (state: ListState) => void; onOpenRow: (screenId: string, rowId: string) => void; pageControls?: Readonly<Record<string, RuntimePageControls>> }) {
   return <div className="space-y-6">
-    <label className="block"><span className="sr-only">Поиск по каталогу</span><input value={state.query} onChange={event => onState({ ...state, query: event.target.value })} placeholder="Найти услугу или товар" className="w-full rounded-xl border border-sand-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sand-400" /></label>
+    <label className="block"><span className="sr-only">Поиск по каталогу</span><input value={state.query} onChange={event => onState({ ...state, query: event.target.value })} placeholder="Найти услугу или товар" className="w-full rounded-xl border border-sand-200 bg-surface px-3 py-2.5 text-sm outline-none focus:border-sand-400" /></label>
     {(runtime.app.catalogScreenIds ?? []).map(id => {
       const screen = runtime.app.screens.find(screen => screen.id === id)
       if (!screen || (screen.type !== 'list' && screen.type !== 'tiles')) return null

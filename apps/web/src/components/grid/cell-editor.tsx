@@ -35,7 +35,7 @@ function fromDateInput(draft: string, zone: string): string | null {
 }
 
 const SHARED =
-  'absolute inset-0 z-10 w-full border-2 border-accent-400 bg-white px-2 py-1 text-sm outline-none'
+  'absolute inset-0 z-10 w-full border-2 border-accent-400 bg-surface px-2 py-1 text-sm outline-none'
 
 export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }: EditorProps) {
   const [error, setError] = useState('')
@@ -101,7 +101,7 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
     const current = Array.isArray(value) ? (value as Attachment[]) : []
     // Загрузчику нужно место, поэтому он всплывает над ячейкой, а не втискивается в неё.
     return (
-      <div className="absolute left-0 top-0 z-20 min-w-64 rounded-lg border-2 border-accent-400 bg-white p-2 shadow-lg">
+      <div className="absolute left-0 top-0 z-20 min-w-64 rounded-lg border-2 border-accent-400 bg-surface p-2 shadow-lg">
         <FileUpload
           value={current}
           maxCount={field.options.maxCount}
@@ -220,6 +220,6 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
       onKeyDown={handleKey}
       className={SHARED}
     />
-    {error ? <span role="alert" className="absolute left-0 top-full z-30 w-max max-w-64 rounded-lg border border-red-200 bg-white p-2 text-xs text-red-700 shadow-soft">{error}</span> : null}
+    {error ? <span role="alert" className="absolute left-0 top-full z-30 w-max max-w-64 rounded-lg border border-red-200 bg-surface p-2 text-xs text-red-700 shadow-soft">{error}</span> : null}
   </>
 }

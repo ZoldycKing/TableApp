@@ -553,7 +553,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <div data-guide="table-mode" aria-label="Способ работы с таблицей" className="inline-flex rounded-full bg-sand-100 p-1">
-            {([['grid','Таблицей'],['records','По записям']] as const).map(([value,label])=><button key={value} type="button" disabled={editorSaving||savingDraft} aria-pressed={mode===value} onClick={()=>void changeMode(value)} className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent-500 disabled:opacity-50 ${mode===value?'bg-white text-accent-700 shadow-soft':'text-ink-muted hover:bg-white/70'}`}>{label}</button>)}
+            {([['grid','Таблицей'],['records','По записям']] as const).map(([value,label])=><button key={value} type="button" disabled={editorSaving||savingDraft} aria-pressed={mode===value} onClick={()=>void changeMode(value)} className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent-500 disabled:opacity-50 ${mode===value?'bg-surface text-accent-700 shadow-soft':'text-ink-muted hover:bg-surface/70'}`}>{label}</button>)}
           </div>
         <TableActionsMenu>
           <Link href={`/tables/${table.id}`} className={ownerSecondary}>Сведения и связи</Link>
@@ -615,7 +615,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
 
       {readOnly ? <p className="mb-4 text-sm text-ink-muted">Только просмотр{viewOnly && member.role !== 'viewer' ? <> · <Link href={`/t/${table.id}?mode=${mode}${selectedRowId ? `&r=${encodeURIComponent(selectedRowId)}` : ''}`} className="underline">Перейти к редактированию</Link></> : null}</p> : null}
 
-      {table.editorPage && (table.editorPage.total > table.editorPage.limit || pageLoading || pageFailure) ? <nav aria-label="Страницы таблицы" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand-200 bg-white px-4 py-3">
+      {table.editorPage && (table.editorPage.total > table.editorPage.limit || pageLoading || pageFailure) ? <nav aria-label="Страницы таблицы" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand-200 bg-surface px-4 py-3">
         <p role="status" className="text-sm text-ink-soft">{pageLoading ? 'Загружаем строки…' : pageFailure ? 'Строки не загружены' : table.editorPage.matched ? `${table.editorPage.offset + 1}–${Math.min(table.editorPage.offset + table.rows.length, table.editorPage.matched)} из ${table.editorPage.matched}` : 'Ничего не найдено'}{mode === 'grid' && applied.isGrouped ? <span className="mt-1 block text-xs">Группы в пределах этой страницы.</span> : null}</p>
         <div className="flex items-center gap-2">{pageFailure ? <button type="button" className={ownerSecondary} onClick={() => setPageRetry(value => value + 1)}>Повторить загрузку</button> : <><button type="button" className={ownerSecondary} disabled={pageLoading || table.editorPage.offset === 0} onClick={() => changePage(Math.max(0, table.editorPage!.offset - table.editorPage!.limit))}>Назад</button><button type="button" className={ownerSecondary} disabled={pageLoading || table.editorPage.offset + table.editorPage.limit >= table.editorPage.matched} onClick={() => changePage(table.editorPage!.offset + table.editorPage!.limit)}>Далее</button></>}</div>
       </nav> : null}
@@ -634,7 +634,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
         onDeleteView={removeView}
         onConfigChange={changeConfig}
         onSearch={changeSearch}
-      /> : <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">{!readOnly&&!draftRow?<button type="button" className={ownerPrimary} disabled={pageLoading||pageFailure} onClick={()=>void addRecord()}>Добавить запись</button>:null}<button type="button" className={ownerSecondary} onClick={()=>setFieldsOpen(true)}>Поля таблицы</button><label className="ml-auto flex min-w-0 basis-48 items-center gap-3 text-sm"><span className="sr-only">Поиск записей</span><input aria-label="Поиск записей" value={search} onChange={event => changeSearch(event.target.value)} placeholder="Поиск по всей таблице" className="min-h-11 w-full min-w-0 rounded-full border border-sand-200 bg-white px-4 py-2 outline-none focus:border-accent-400" /></label></div>}
+      /> : <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">{!readOnly&&!draftRow?<button type="button" className={ownerPrimary} disabled={pageLoading||pageFailure} onClick={()=>void addRecord()}>Добавить запись</button>:null}<button type="button" className={ownerSecondary} onClick={()=>setFieldsOpen(true)}>Поля таблицы</button><label className="ml-auto flex min-w-0 basis-48 items-center gap-3 text-sm"><span className="sr-only">Поиск записей</span><input aria-label="Поиск записей" value={search} onChange={event => changeSearch(event.target.value)} placeholder="Поиск по всей таблице" className="min-h-11 w-full min-w-0 rounded-full border border-sand-200 bg-surface px-4 py-2 outline-none focus:border-accent-400" /></label></div>}
 
       {error ? (
         <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
@@ -788,7 +788,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
         />
       ) : null}
       <TableFieldsDialog open={fieldsOpen} fields={store.table.fields} readOnly={readOnly||limitedAccess} onClose={()=>setFieldsOpen(false)} onEdit={setEditingField} onAdd={()=>setEditingField('new')}/>
-      <dialog ref={leaveDialog} aria-labelledby="table-leave-title" onCancel={event=>{event.preventDefault();if(!leaveSaving)finishLeave(false)}} className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-sand-200 bg-white p-6 text-ink shadow-lift backdrop:bg-ink/30">
+      <dialog ref={leaveDialog} aria-labelledby="table-leave-title" onCancel={event=>{event.preventDefault();if(!leaveSaving)finishLeave(false)}} className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-sand-200 bg-surface p-6 text-ink shadow-lift backdrop:bg-ink/30">
         <h2 id="table-leave-title" className="text-xl font-semibold">Сохранить изменения?</h2><p className="mt-3 text-sm leading-6 text-ink-soft">На экране остались несохранённые данные.</p><div className="mt-6 flex flex-wrap gap-2"><button type="button" className={ownerPrimary} disabled={leaveSaving} onClick={()=>void saveAndLeave()}>{leaveSaving?'Сохраняем…':'Сохранить и продолжить'}</button><button type="button" className={ownerSecondary} disabled={leaveSaving} onClick={()=>{gridGuard.current?.discard();discardDraft();setResetVersion(value=>value+1);setRecordDirty(false);setGridDirty(false);finishLeave(true)}}>Не сохранять</button><button type="button" className={ownerSecondary} disabled={leaveSaving} onClick={()=>finishLeave(false)}>Остаться</button></div>
       </dialog>
     </main>

@@ -222,7 +222,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--sc-bg-elevated);
   box-shadow: 0 1px 2px rgba(20, 21, 22, 0.18);
   transition: transform 0.2s var(--sc-ease);
 }

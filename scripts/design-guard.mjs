@@ -37,6 +37,8 @@ const COLOR_RE = /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgb
 const SELECT_RE = /<\s*select\b/g
 const DATE_INPUT_RE = /<\s*input\b[^>]*\btype\s*=\s*['"](?:date|time|datetime-local)['"]/gi
 const DIALOG_RE = /\bwindow\s*\.\s*(confirm|alert)\s*\(/g
+/** Tailwind raw white as surface — stays white in dark theme. Prefer bg-surface / tokens. */
+const HARD_LIGHT_BG_RE = /\bbg-white\b/g
 
 const SCAN_EXT = new Set(['.css', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs'])
 const IGNORE_DIR = new Set(['node_modules', '.next', 'dist', 'coverage', 'artifacts'])
@@ -94,6 +96,12 @@ function collectFromText(fileRel, source) {
     }
     for (const match of source.matchAll(DIALOG_RE)) {
       hits.push({ rule: 'no-window-dialog', line: lineOf(source, match.index), snippet: `window.${match[1]}(` })
+    }
+    // Marketing pages can keep light-only chrome; cabinet/builder must theme.
+    if (!fileRel.includes('/marketing/')) {
+      for (const match of source.matchAll(HARD_LIGHT_BG_RE)) {
+        hits.push({ rule: 'no-hardcoded-light-surface', line: lineOf(source, match.index), snippet: 'bg-white' })
+      }
     }
   }
   return hits

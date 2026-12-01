@@ -68,7 +68,7 @@ export function NavList({
           </div>
         )
       })}
-      <button type="button" title="Помощь" aria-label="Помощь" onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(OWNER_HELP_EVENT)) }} className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl text-sm text-ink-soft outline-none transition-colors hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]}`}><ShellIcon name="help" className="size-[18px] shrink-0" /><span className={`${LABEL_MOTION} ${LABEL[variant]}`}>Помощь</span></button>
+      <button type="button" title="Помощь" aria-label="Помощь" onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(OWNER_HELP_EVENT)) }} className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl text-sm text-ink-soft outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]}`}><ShellIcon name="help" className="size-[18px] shrink-0" /><span className={`${LABEL_MOTION} ${LABEL[variant]}`}>Помощь</span></button>
     </nav>
   )
 }
@@ -91,7 +91,7 @@ function NavLink({
    */
   const tone = active
     ? 'bg-accent-50 font-medium text-ink'
-    : 'text-ink-soft hover:bg-sand-100 hover:text-ink'
+    : 'text-ink-soft hover:bg-hover hover:text-ink'
 
   return (
     <Link

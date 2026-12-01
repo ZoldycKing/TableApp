@@ -132,7 +132,7 @@ export function ConversationAttachmentChip({ item, business = false, removable =
       ? 'border-[#C4623A]/35 bg-[#C4623A]/10 text-[#C4623A]'
       : pending
         ? 'border-accent-200 bg-accent-50 text-accent-800'
-        : 'border-sand-200 bg-white text-accent-800'
+        : 'border-sand-200 bg-surface text-accent-800'
   }`
   const mainClass = `inline-flex min-w-0 flex-1 items-center gap-2 py-1 ${available && !blocked && !pending ? 'hover:text-accent-900' : ''}`
 
@@ -210,7 +210,7 @@ export function ComposerModeSegment({
     <div
       role="radiogroup"
       aria-label="Режим ответа"
-      className="@container grid grid-cols-2 overflow-hidden rounded-[10px] border border-sand-200 bg-white"
+      className="@container grid grid-cols-2 overflow-hidden rounded-[10px] border border-sand-200 bg-surface"
     >
       <button
         type="button"
@@ -267,7 +267,7 @@ export function AutoGrowTextarea({
 }) {
   const shell = tone === 'internal'
     ? 'border-[#C4623A]/35 bg-[#C4623A]/08 focus-within:border-[#C4623A]/55'
-    : 'border-sand-200 bg-white focus-within:border-accent-400'
+    : 'border-sand-200 bg-surface focus-within:border-accent-400'
   return (
     <div className={`rounded-xl border ${shell}`}>
       <label className="block px-3 pt-2 text-xs font-medium text-ink-muted">{label}

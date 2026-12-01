@@ -46,7 +46,7 @@ export function TemplateNotice({ tableId, sampleCount }: { tableId: string; samp
               type="button"
               disabled={pending}
               onClick={() => run(() => deleteSampleRowsAction(tableId))}
-              className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs text-red-700 transition-colors hover:bg-red-50 disabled:opacity-40"
+              className="rounded-lg border border-red-300 bg-surface px-3 py-1.5 text-xs text-red-700 transition-colors hover:bg-red-50 disabled:opacity-40"
             >
               {pending ? '…' : `Да, удалить ${sampleCount}`}
             </button>
@@ -62,7 +62,7 @@ export function TemplateNotice({ tableId, sampleCount }: { tableId: string; samp
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="rounded-lg border border-sand-300 bg-white px-3 py-1.5 text-xs transition-colors hover:border-ink/25"
+            className="rounded-lg border border-sand-300 bg-surface px-3 py-1.5 text-xs transition-colors hover:border-ink/25"
           >
             Удалить примеры ({sampleCount})
           </button>

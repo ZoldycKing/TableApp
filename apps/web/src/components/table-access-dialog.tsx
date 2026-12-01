@@ -24,7 +24,7 @@ export function TableAccessDialog({name,role,tables,initialAccess,onSave,onClose
     try{const result=await onSave(all?null:access);if(!result.ok)setError(result.error);else onClose()}
     catch{setError('Не удалось сохранить доступ. Проверьте соединение и повторите попытку.')}
   })
-  return <dialog ref={dialog} aria-labelledby="table-access-title" onCancel={event=>{if(pending)event.preventDefault();else onClose()}} onClick={event=>{if(event.target===dialog.current&&!pending)onClose()}} className="m-auto max-h-[90dvh] w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-sand-200 bg-white p-5 text-ink shadow-lift backdrop:bg-ink/30 open:flex open:flex-col sm:p-6">
+  return <dialog ref={dialog} aria-labelledby="table-access-title" onCancel={event=>{if(pending)event.preventDefault();else onClose()}} onClick={event=>{if(event.target===dialog.current&&!pending)onClose()}} className="m-auto max-h-[90dvh] w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-sand-200 bg-surface p-5 text-ink shadow-lift backdrop:bg-ink/30 open:flex open:flex-col sm:p-6">
     <header className="mb-6 shrink-0"><h2 id="table-access-title" className="text-xl font-semibold">Доступ к таблицам</h2><p className="mt-2 break-all text-sm text-ink-muted">{name}</p></header>
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={event=>{event.preventDefault();save()}}>
       <div className="min-h-0 flex-1 overflow-y-auto"><fieldset disabled={pending} className="min-w-0">

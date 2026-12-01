@@ -9,7 +9,7 @@ import { hasUnsaved } from '@/lib/unsaved'
 const labels: Record<string, string> = { baseline: 'Исходные настройки', published: 'Публикация', 'before-change': 'Перед изменением', module: 'Подключение возможности', access: 'Разделение рабочих прав', intake: 'Приём новых оформлений', restored: 'Восстановление в черновик' }
 type Page = Extract<Awaited<ReturnType<typeof listAppVersionsAction>>, { ok: true }>
 type Preview = Extract<Awaited<ReturnType<typeof previewAppRestoreAction>>, { ok: true }>
-const button = 'rounded-lg border border-sand-200 bg-white px-3 py-2 text-sm disabled:opacity-50 hover:bg-sand-50'
+const button = 'rounded-lg border border-sand-200 bg-surface px-3 py-2 text-sm disabled:opacity-50 hover:bg-sand-50'
 
 export function AppVersionHistory({ appId, canRestore, revision }: { appId: string; canRestore: boolean; revision: string }) {
   const router = useRouter(), [pending, start] = useTransition()

@@ -41,9 +41,9 @@
 }
 @media (prefers-color-scheme: dark) {
   .theme[data-scheme="auto"] {
-    --sc-bg-page: #0C0C0D; --sc-bg-surface: #151517; --sc-bg-elevated: #1E1E21;
-    --sc-text: #F4F4F5; --sc-text-2: #A9A8AE; --sc-text-3: #8B8A91;
-    --sc-border-subtle: #212125; --sc-border: #2E2E33; --sc-border-control: #6E6D74;
+    --sc-bg-page: var(--sc-p-night-0); --sc-bg-surface: var(--sc-p-night-1); --sc-bg-elevated: var(--sc-p-night-2); --sc-bg-hover: var(--sc-p-night-3);
+    --sc-text: var(--sc-p-night-8); --sc-text-2: var(--sc-p-night-7); --sc-text-3: var(--sc-p-night-6);
+    --sc-border-subtle: var(--sc-p-night-3); --sc-border: var(--sc-p-night-4); --sc-border-control: var(--sc-p-night-5);
     --sc-danger: var(--sc-p-red-400); --sc-danger-soft: var(--sc-p-red-900);
     --sc-warning: #E8B04C; --sc-warning-soft: #2B2212;
     --sc-success: #3CC17A; --sc-success-soft: #12261B;
@@ -225,11 +225,11 @@
 .theme :is(input,textarea,select) { background-color: var(--v2-surface); color: var(--v2-ink); border-color: var(--v2-line); }
 .workspace, .railLinks, .me, .mobileTools { display: none; }
 @container builder-app (min-width: 1024px) {
-  .frame[data-navigation="sidebar"] { grid-template-areas: "nav body"; grid-template-columns: 232px minmax(0,1fr); grid-template-rows: minmax(0,1fr); background: #F6F4EF; border: 0; box-shadow: none; }
+  .frame[data-navigation="sidebar"] { grid-template-areas: "nav body"; grid-template-columns: 232px minmax(0,1fr); grid-template-rows: minmax(0,1fr); background: var(--sc-bg-page); border: 0; box-shadow: none; }
   .frame[data-navigation="sidebar"] .header { display: none; }
   .frame[data-navigation="sidebar"] .navigation { position: static; display: flex; flex-direction: column; height: 100%; padding: 10px 12px 12px 14px; border: 0; background: transparent; }
   .frame[data-navigation="sidebar"] .navStack { display: flex; flex-direction: column; gap: 1px; height: 100%; min-height: 0; }
-  .frame[data-navigation="sidebar"] .body { margin: 8px 8px 8px 0; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgba(20,21,22,.07), 0 1px 3px rgba(20,21,22,.04); }
+  .frame[data-navigation="sidebar"] .body { margin: 8px 8px 8px 0; overflow: auto; background: var(--sc-bg-elevated); border-radius: 14px; box-shadow: 0 0 0 1px rgba(20,21,22,.07), 0 1px 3px rgba(20,21,22,.04); }
   .frame[data-navigation="sidebar"] .content { padding: 0; gap: 0; }
   .frame[data-navigation="sidebar"] [data-shell-panel] { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .frame[data-navigation="sidebar"] .workspace { display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px; }
@@ -239,7 +239,7 @@
   .frame[data-navigation="sidebar"] .navigation button { flex-direction: row; justify-content: flex-start; gap: 10px; width: 100%; height: 34px; min-height: 34px; padding: 0 10px; border-radius: 9px; background: transparent; color: #2B2D30; font-size: 14px; font-weight: 400; line-height: 20px; text-align: left; box-shadow: none; }
   .frame[data-navigation="sidebar"] .navigation button svg { color: #6E7076; }
   .frame[data-navigation="sidebar"] .navigation button:hover { background: rgba(20,21,22,.04); color: #2B2D30; }
-  .frame[data-navigation="sidebar"] .navigation button[aria-current] { background: #fff; color: #141516; font-weight: 500; box-shadow: 0 0 0 1px rgba(20,21,22,.06), 0 1px 2px rgba(20,21,22,.05); }
+  .frame[data-navigation="sidebar"] .navigation button[aria-current] { background: var(--sc-bg-elevated); color: #141516; font-weight: 500; box-shadow: 0 0 0 1px rgba(20,21,22,.06), 0 1px 2px rgba(20,21,22,.05); }
   .frame[data-navigation="sidebar"] .navigation button[aria-current] svg { color: #141516; }
   .frame[data-navigation="sidebar"] .navigation button em { margin-left: auto; color: #6E7076; font-family: var(--font-scatta-mono), ui-monospace, monospace; font-size: 11.5px; font-style: normal; font-weight: 500; }
   .frame[data-navigation="sidebar"] .navigation button em[data-alert] { padding: 1px 7px; border-radius: 99px; background: var(--sc-accent); color: var(--sc-on-accent); font-family: var(--font-scatta-sans), sans-serif; font-size: 11px; }
@@ -305,10 +305,10 @@
   .navItems { gap: 0; width: 100%; }
   .navItems > div > button > span { display: block; min-height: 0; white-space: nowrap; overflow: visible; text-overflow: unset; }
 }
-.iconBtn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: #fff; color: #2B2D30; box-shadow: inset 0 0 0 1px #E3E3DF; }
+.iconBtn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: var(--sc-bg-elevated); color: #2B2D30; box-shadow: inset 0 0 0 1px #E3E3DF; }
 .navDot { position: absolute; top: 2px; left: 50%; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--sc-accent); box-shadow: 0 0 0 2px var(--sc-bg-elevated); }
 @container builder-app (max-width: 1023px) {
-  .frame { background: #fff; }
+  .frame { background: var(--sc-bg-elevated); }
   .navStack > :not(.navItems) { display: none; }
   .navigation {
     height: 84px;
@@ -413,7 +413,7 @@
   grid-template-areas: "nav body";
   grid-template-columns: 232px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  background: #F6F4EF;
+  background: var(--sc-bg-page);
   border: 0;
   box-shadow: none;
 }
@@ -437,7 +437,7 @@
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .body {
   margin: 8px 8px 8px 0;
   overflow: auto;
-  background: #fff;
+  background: var(--sc-bg-elevated);
   border-radius: 14px;
   box-shadow: 0 0 0 1px rgba(20, 21, 22, .07), 0 1px 3px rgba(20, 21, 22, .04);
 }
@@ -484,7 +484,7 @@
 }
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .navigation button svg { color: #6E7076; }
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .navigation button[aria-current] {
-  background: #fff;
+  background: var(--sc-bg-elevated);
   color: #141516;
   font-weight: 500;
   box-shadow: 0 0 0 1px rgba(20, 21, 22, .06), 0 1px 2px rgba(20, 21, 22, .05);
@@ -601,7 +601,7 @@
   border-top: 0;
   border-bottom: 1px solid var(--v2-line);
   padding-block: 8px;
-  background: #fff;
+  background: var(--sc-bg-elevated);
   backdrop-filter: none;
 }
 .container[data-device-force="desktop"] .frame:is([data-navigation="tabs"], [data-navigation="bottom"]) .navItems {

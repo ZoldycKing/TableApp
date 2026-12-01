@@ -16,8 +16,8 @@ export function BookingSetup({ runtime, demo, onSaved }: { runtime: RuntimeApp; 
   const [pending, setPending] = useState(false), [message, setMessage] = useState<string | null>(null)
   const [offMaster, setOffMaster] = useState(''), [offDay, setOffDay] = useState('')
   const masters = runtime.tables[config.tables.masters]?.rows ?? []
-  const control = 'w-full rounded-xl border border-sand-200 bg-white px-3 py-2.5 text-sm'
-  return <form className="mx-auto max-w-xl space-y-5 rounded-2xl border border-sand-200 bg-white p-5 shadow-soft" onSubmit={async event => {
+  const control = 'w-full rounded-xl border border-sand-200 bg-surface px-3 py-2.5 text-sm'
+  return <form className="mx-auto max-w-xl space-y-5 rounded-2xl border border-sand-200 bg-surface p-5 shadow-soft" onSubmit={async event => {
     event.preventDefault(); setMessage(null)
     if (demo) { setMessage('Это демонстрация. Мастер и расписание не сохраняются.'); return }
     setPending(true)

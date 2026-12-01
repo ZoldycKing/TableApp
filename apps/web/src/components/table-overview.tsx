@@ -16,7 +16,7 @@ const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 
 function RelationGroup({ sourceId, links, tableId }: { sourceId: string; links: DirectoryRelation[]; tableId: string }) {
   const own = sourceId === tableId
-  return <article className="rounded-2xl border border-sand-200 bg-white p-4 sm:p-5">
+  return <article className="rounded-2xl border border-sand-200 bg-surface p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="text-sm font-semibold text-ink">{own ? 'Эта таблица использует данные других таблиц' : `В таблице «${links[0]!.sourceName}» используют эти записи`}</h3>
       {!own ? <Link href={`/tables/${sourceId}`} className={`rounded text-sm text-ink-soft underline decoration-sand-300 underline-offset-4 hover:text-ink ${focus}`}>Открыть таблицу →</Link> : null}
@@ -58,7 +58,7 @@ export function TableOverview({ table, canEdit,canConfigure=canEdit }: { table: 
       </div>
     </header>
 
-    <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl border border-sand-200 bg-white px-5 py-5 sm:grid-cols-4">
+    <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl border border-sand-200 bg-surface px-5 py-5 sm:grid-cols-4">
       <div><dt className="text-xs text-ink-muted">Записи</dt><dd className="mt-1 font-semibold tabular-nums text-ink">{table.rowCount.toLocaleString('ru-RU')}</dd></div>
       <div><dt className="text-xs text-ink-muted">Поля</dt><dd className="mt-1 font-semibold tabular-nums text-ink">{table.fieldCount}</dd></div>
       <div><dt className="text-xs text-ink-muted">Создана</dt><dd className="mt-1 text-sm text-ink"><time dateTime={table.createdAt}>{date(table.createdAt)}</time></dd></div>
@@ -67,18 +67,18 @@ export function TableOverview({ table, canEdit,canConfigure=canEdit }: { table: 
 
     <section className="mt-9" aria-labelledby="table-apps-heading">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="table-apps-heading" className="text-lg font-semibold text-ink">Приложения на этих данных</h2>
-        {canConfigure ? <button type="button" onClick={createApp} disabled={pending} className={`inline-flex items-center gap-2 rounded-xl border border-sand-200 bg-white px-3.5 py-2 text-sm font-medium hover:bg-sand-100 disabled:opacity-50 ${focus}`}><ShellIcon name="plus" className="size-4" />{pending ? 'Подготавливаем…' : 'Подготовить приложение'}</button> : null}</div>
+        {canConfigure ? <button type="button" onClick={createApp} disabled={pending} className={`inline-flex items-center gap-2 rounded-xl border border-sand-200 bg-surface px-3.5 py-2 text-sm font-medium hover:bg-sand-100 disabled:opacity-50 ${focus}`}><ShellIcon name="plus" className="size-4" />{pending ? 'Подготавливаем…' : 'Подготовить приложение'}</button> : null}</div>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">{table.apps.length ? 'Приложение работает с теми же записями. Изменения данных будут доступны в его экранах.' : 'Подготовьте экраны для работы с данными, настройте доступ и проверьте результат перед публикацией.'}</p>
       {error ? <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
-      {table.apps.length ? <ul className="mt-4 divide-y divide-sand-200 rounded-2xl border border-sand-200 bg-white px-4 sm:px-5">{table.apps.map(app => <li key={app.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="break-words text-sm font-medium text-ink">{app.name}</p><p className="mt-1 text-xs text-ink-muted">{app.inPublished ? 'Используется в опубликованной версии' : 'Используется в черновике'}{app.inPublished && !app.inDraft ? ' · убрана из черновика' : ''}</p></div><Link href={`/apps/${app.id}`} className={`rounded-lg border border-sand-200 px-3 py-2 text-sm text-ink-soft hover:bg-sand-100 ${focus}`}>{canEdit ? 'Открыть настройки' : 'Посмотреть настройки'} →</Link></li>)}</ul> : null}
+      {table.apps.length ? <ul className="mt-4 divide-y divide-sand-200 rounded-2xl border border-sand-200 bg-surface px-4 sm:px-5">{table.apps.map(app => <li key={app.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="break-words text-sm font-medium text-ink">{app.name}</p><p className="mt-1 text-xs text-ink-muted">{app.inPublished ? 'Используется в опубликованной версии' : 'Используется в черновике'}{app.inPublished && !app.inDraft ? ' · убрана из черновика' : ''}</p></div><Link href={`/apps/${app.id}`} className={`rounded-lg border border-sand-200 px-3 py-2 text-sm text-ink-soft hover:bg-sand-100 ${focus}`}>{canEdit ? 'Открыть настройки' : 'Посмотреть настройки'} →</Link></li>)}</ul> : null}
     </section>
 
     <section className="mt-9" aria-labelledby="table-relations-heading">
       <h2 id="table-relations-heading" className="text-lg font-semibold text-ink">Связи этой таблицы</h2>
       <p className="mt-2 text-sm leading-6 text-ink-soft">Откуда берут данные и где используют записи этой таблицы.</p>
-      {groups.size ? <div className="mt-4 space-y-3">{[...groups].map(([sourceId, links]) => <RelationGroup key={sourceId} sourceId={sourceId} links={links} tableId={table.id} />)}</div> : <p className="mt-4 rounded-2xl border border-sand-200 bg-white px-5 py-5 text-sm leading-6 text-ink-soft">Связей пока нет. Поле со связью позволяет выбирать запись из другой таблицы пространства, например клиента в заказе.</p>}
+      {groups.size ? <div className="mt-4 space-y-3">{[...groups].map(([sourceId, links]) => <RelationGroup key={sourceId} sourceId={sourceId} links={links} tableId={table.id} />)}</div> : <p className="mt-4 rounded-2xl border border-sand-200 bg-surface px-5 py-5 text-sm leading-6 text-ink-soft">Связей пока нет. Поле со связью позволяет выбирать запись из другой таблицы пространства, например клиента в заказе.</p>}
       {canConfigure ? <Link href={`/t/${table.id}?mode=grid`} className={`mt-3 inline-block rounded text-sm text-ink-soft underline decoration-sand-300 underline-offset-4 hover:text-ink ${focus}`}>Настроить поля и связи в редакторе →</Link> : null}
     </section>
-    <details className="mt-9 rounded-2xl border border-sand-200 bg-white px-5 py-4"><summary className={`cursor-pointer rounded text-sm font-medium text-ink ${focus}`}>Поля таблицы · {table.fieldCount}</summary><ul className="mt-4 divide-y divide-sand-200">{table.fields.map(field => <li key={field.id} className="flex flex-wrap items-start justify-between gap-x-5 gap-y-1 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="break-words text-sm text-ink">{field.name}</p>{field.description ? <p className="mt-1 max-w-prose break-words text-xs leading-5 text-ink-muted">{field.description}</p> : null}</div><span className="text-xs text-ink-muted">{FIELD_TYPES[field.type] ?? field.type}</span></li>)}</ul>{!table.fields.length ? <p className="mt-3 text-sm text-ink-muted">Полей пока нет.</p> : null}</details>
+    <details className="mt-9 rounded-2xl border border-sand-200 bg-surface px-5 py-4"><summary className={`cursor-pointer rounded text-sm font-medium text-ink ${focus}`}>Поля таблицы · {table.fieldCount}</summary><ul className="mt-4 divide-y divide-sand-200">{table.fields.map(field => <li key={field.id} className="flex flex-wrap items-start justify-between gap-x-5 gap-y-1 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="break-words text-sm text-ink">{field.name}</p>{field.description ? <p className="mt-1 max-w-prose break-words text-xs leading-5 text-ink-muted">{field.description}</p> : null}</div><span className="text-xs text-ink-muted">{FIELD_TYPES[field.type] ?? field.type}</span></li>)}</ul>{!table.fields.length ? <p className="mt-3 text-sm text-ink-muted">Полей пока нет.</p> : null}</details>
   </main>
 }

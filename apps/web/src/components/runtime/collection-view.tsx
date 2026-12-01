@@ -184,7 +184,7 @@ export function CollectionView({
 
   if (rows.length === 0 && !page) {
     return (
-      <div className="rounded-2xl border border-sand-200 bg-white shadow-soft">
+      <div className="rounded-2xl border border-sand-200 bg-surface shadow-soft">
         <EmptyState
           icon={screen.type === 'tiles' ? 'grid' : 'inbox'}
           title="Здесь пока пусто"
@@ -210,7 +210,7 @@ export function CollectionView({
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={`Поиск: ${searchFields.map((item) => item.name.toLowerCase()).join(', ')}`}
-                  className="w-full rounded-xl border border-sand-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-ink-muted focus:border-sand-400"
+                  className="w-full rounded-xl border border-sand-200 bg-surface py-2.5 pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-ink-muted focus:border-sand-400"
                 />
               </label>
             ) : null}
@@ -237,7 +237,7 @@ export function CollectionView({
             </div>
           </div>
 
-          {tabs.length > 0 && order ? <label className="flex min-h-11 items-center gap-3 text-sm"><span className="text-ink-muted">Статус</span><select value={choiceId ?? ''} onChange={event => setChoiceId(event.target.value || null)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-sand-200 bg-white px-3 outline-none focus:border-accent-600 @min-[560px]:max-w-xs"><option value="">Все · {page?.total ?? rows.length}</option>{tabs.map(choice => <option key={choice.id} value={choice.id}>{choice.name} · {choice.count}</option>)}</select></label> : tabs.length > 0 ? (
+          {tabs.length > 0 && order ? <label className="flex min-h-11 items-center gap-3 text-sm"><span className="text-ink-muted">Статус</span><select value={choiceId ?? ''} onChange={event => setChoiceId(event.target.value || null)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-sand-200 bg-surface px-3 outline-none focus:border-accent-600 @min-[560px]:max-w-xs"><option value="">Все · {page?.total ?? rows.length}</option>{tabs.map(choice => <option key={choice.id} value={choice.id}>{choice.name} · {choice.count}</option>)}</select></label> : tabs.length > 0 ? (
             /*
              * Вкладки переносятся, а не прокручиваются вбок. Боковая прокрутка
              * дешевле по высоте, но прячет статусы за краем — а полосы
@@ -262,11 +262,11 @@ export function CollectionView({
         </div>
       ) : null}
 
-      {shown.length === 0 && pageControls?.loading ? <p role="status" className="rounded-xl border border-sand-200 bg-white p-4 text-sm text-ink-muted">Загружаем записи…</p> :
+      {shown.length === 0 && pageControls?.loading ? <p role="status" className="rounded-xl border border-sand-200 bg-surface p-4 text-sm text-ink-muted">Загружаем записи…</p> :
       shown.length === 0 && pageControls?.error ? null :
-      shown.length === 0 && page && !filtering ? emptyState ?? <div className="rounded-2xl border border-sand-200 bg-white shadow-soft"><EmptyState icon={screen.type === 'tiles' ? 'grid' : 'inbox'} title="Здесь пока пусто" hint="Записи появятся, как только их добавят." /></div> :
+      shown.length === 0 && page && !filtering ? emptyState ?? <div className="rounded-2xl border border-sand-200 bg-surface shadow-soft"><EmptyState icon={screen.type === 'tiles' ? 'grid' : 'inbox'} title="Здесь пока пусто" hint="Записи появятся, как только их добавят." /></div> :
       shown.length === 0 ? (
-        <div className="rounded-2xl border border-sand-200 bg-white shadow-soft">
+        <div className="rounded-2xl border border-sand-200 bg-surface shadow-soft">
           <EmptyState
             icon="search"
             title="Ничего не нашлось"
@@ -295,7 +295,7 @@ export function CollectionView({
           onOpenRow={onOpenRow}
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft">
+        <div className="overflow-hidden rounded-2xl border border-sand-200 bg-surface shadow-soft">
           {shown.map((row) => (
             <Row
               key={row.id}
@@ -316,8 +316,8 @@ export function CollectionView({
       )}
       {page && <div className="space-y-2">
         {shown.length > 0 && shown.length < page.matched && <p className="text-center text-xs text-ink-muted">Показано {shown.length} из {page.matched}</p>}
-        {pageControls?.error ? <div className="space-y-2 rounded-xl border border-sand-200 bg-white p-4 text-sm"><p role="alert">{pageControls.error}</p><button type="button" disabled={pageControls.loading} onClick={pageControls.onRetry} className="rounded-lg border border-sand-200 px-3 py-2 disabled:opacity-50">Попробовать ещё раз</button></div> :
-          page.next && pageControls ? <button type="button" disabled={pageControls.loading} onClick={pageControls.onMore} className="w-full rounded-xl border border-sand-200 bg-white px-4 py-2.5 text-sm font-medium transition-colors hover:bg-sand-50 disabled:opacity-50">{pageControls.loading ? 'Загружаем…' : 'Показать ещё'}</button> : null}
+        {pageControls?.error ? <div className="space-y-2 rounded-xl border border-sand-200 bg-surface p-4 text-sm"><p role="alert">{pageControls.error}</p><button type="button" disabled={pageControls.loading} onClick={pageControls.onRetry} className="rounded-lg border border-sand-200 px-3 py-2 disabled:opacity-50">Попробовать ещё раз</button></div> :
+          page.next && pageControls ? <button type="button" disabled={pageControls.loading} onClick={pageControls.onMore} className="w-full rounded-xl border border-sand-200 bg-surface px-4 py-2.5 text-sm font-medium transition-colors hover:bg-sand-50 disabled:opacity-50">{pageControls.loading ? 'Загружаем…' : 'Показать ещё'}</button> : null}
       </div>}
     </div>
   )
@@ -507,7 +507,7 @@ function Tab({
       className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors @min-[560px]:min-h-9 ${
         active
           ? 'border-transparent bg-ink text-sand-50'
-          : `border-sand-200 bg-white hover:border-sand-300 ${tone ? toneText(tone) : ''}`
+          : `border-sand-200 bg-surface hover:border-sand-300 ${tone ? toneText(tone) : ''}`
       }`}
     >
       {children}
@@ -545,7 +545,7 @@ function Thumb({ value }: { value: unknown }) {
       src={fileUrl(image.key)}
       alt=""
       loading="lazy"
-      className="size-11 shrink-0 rounded-lg border border-sand-200 bg-white object-contain p-0.5"
+      className="size-11 shrink-0 rounded-lg border border-sand-200 bg-surface object-contain p-0.5"
     />
   )
 }

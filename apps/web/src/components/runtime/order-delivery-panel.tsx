@@ -22,7 +22,7 @@ export function OrderDeliveryPanel({ tableId, rowId, version, slug, business = f
   if (!state && !error) return null
   const linked = state?.linked
   const tones = accent ? accentTones(accent) : { solid: 'bg-accent-700', text: 'text-accent-700' }
-  return <section className={`mt-4 min-w-0 space-y-3 [overflow-wrap:anywhere] ${embedded ? 'border-t border-sand-200 pt-4' : 'rounded-2xl border border-sand-200 bg-white p-4'}`} aria-label="Доставка заказа">
+  return <section className={`mt-4 min-w-0 space-y-3 [overflow-wrap:anywhere] ${embedded ? 'border-t border-sand-200 pt-4' : 'rounded-2xl border border-sand-200 bg-surface p-4'}`} aria-label="Доставка заказа">
     <h3 className="text-sm font-semibold">{linked?.side === 'delivery' ? 'Связанный заказ' : 'Доставка заказа'}</h3>
     {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
     {linked ? <>

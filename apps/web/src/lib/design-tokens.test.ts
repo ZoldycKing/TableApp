@@ -70,7 +70,7 @@ const light = contextResolver([':root'], 'light')
 const dark = contextResolver([':root', '[data-theme="dark"]'], 'dark')
 
 const LIGHT_EXPECTED: Record<string, string> = {
-  '--sc-bg-page': '#F6F4EF', '--sc-bg-surface': '#EEEBE4', '--sc-bg-elevated': '#FFFFFF', '--sc-bg-blue': '#E7EEFA',
+  '--sc-bg-page': '#F6F4EF', '--sc-bg-surface': '#EEEBE4', '--sc-bg-elevated': '#FFFFFF', '--sc-bg-hover': '#EEEBE4', '--sc-bg-blue': '#E7EEFA',
   '--sc-bg-beige': '#EFE8DC', '--sc-bg-dark': '#17181A', '--sc-text': '#141516', '--sc-text-2': '#2B2D30',
   '--sc-text-3': '#6E7076', '--sc-text-4': '#A3A5AA', '--sc-border-subtle': '#ECECE8', '--sc-border': '#E3E3DF',
   '--sc-border-control': '#A3A5AA', '--sc-accent': '#266DF0', '--sc-accent-hover': '#1B4DB3', '--sc-accent-pressed': '#1B4DB3',
@@ -89,9 +89,9 @@ const LIGHT_EXPECTED: Record<string, string> = {
 }
 
 const DARK_EXPECTED: Record<string, string> = {
-  '--sc-bg-page': '#0C0C0D', '--sc-bg-surface': '#151517', '--sc-bg-elevated': '#1E1E21',
-  '--sc-text': '#F4F4F5', '--sc-text-2': '#A9A8AE', '--sc-text-3': '#8B8A91', '--sc-text-4': '#A3A5AA',
-  '--sc-border-subtle': '#212125', '--sc-border': '#2E2E33', '--sc-border-control': '#6E6D74',
+  '--sc-bg-page': '#16171A', '--sc-bg-surface': '#1C1D21', '--sc-bg-elevated': '#202125', '--sc-bg-hover': '#26272C',
+  '--sc-text': '#ECECEE', '--sc-text-2': '#A1A1AA', '--sc-text-3': '#8B8A91', '--sc-text-4': '#A1A1AA',
+  '--sc-border-subtle': '#26272C', '--sc-border': '#2C2D33', '--sc-border-control': '#6E6D74',
   '--sc-accent': '#9DB8F4', '--sc-accent-hover': '#B7CBF8', '--sc-accent-pressed': '#7EA2EE',
   '--sc-accent-soft': '#1A2744', '--sc-accent-text': '#9DB8F4', '--sc-on-accent': '#0F1512', '--sc-focus': '#9DB8F4',
   '--sc-danger': '#E5605F', '--sc-danger-hover': '#EE7A79', '--sc-danger-soft': '#2C1616', '--sc-danger-text': '#F28584',

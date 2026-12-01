@@ -55,7 +55,7 @@ export function StockAutomationPanel({ appId, itemTableId, columns, settings, ta
   const validMinimum = columns.some(column => column.id === minimum)
   const canRun = Boolean(itemTableId && taskTable && validMinimum)
   return <div className="space-y-6">
-    <section aria-labelledby="stock-check-title" className="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6">
+    <section aria-labelledby="stock-check-title" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="stock-check-title" className="text-lg font-semibold">Ежедневная проверка остатков</h2>
         {settings && <span className="rounded-full bg-sand-100 px-3 py-1 text-xs text-ink-soft">{settings.nextRunAt ? 'По расписанию' : 'На паузе'}</span>}
@@ -92,7 +92,7 @@ export function StockAutomationPanel({ appId, itemTableId, columns, settings, ta
       </div>}
       {feedback && <p className={`mt-4 text-sm ${feedback.error ? 'text-red-700' : 'text-accent-700'}`} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
     </section>
-    {settings && <section aria-labelledby="stock-history-title" className="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6">
+    {settings && <section aria-labelledby="stock-history-title" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="stock-history-title" className="text-lg font-semibold">История проверок</h2>
         {runs.length > 0 && <button className={ownerSecondary} type="button" disabled={pending} onClick={() => router.refresh()}>Обновить</button>}

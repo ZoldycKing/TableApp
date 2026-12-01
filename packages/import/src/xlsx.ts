@@ -1,5 +1,7 @@
 import type { Workbook, Worksheet } from 'exceljs'
+import type { ErrorCell, PendingFormulaCell } from './apply-fixes'
 import { looksLikeHeader } from './build'
+import { formatAddress } from './excel-eval'
 
 /**
  * Чтение XLSX.
@@ -13,9 +15,11 @@ import { looksLikeHeader } from './build'
  * не помещался в потолок, молча обрезался: человек получал таблицу, выглядящую
  * законченной, и узнавал о пропаже строк спустя недели. Теперь лист
  * либо читается целиком, либо не читается вовсе и говорит, почему: сколько
- * в нём строк, сколько колонок и что именно превышено. То же с формулами
- * без сохранённого результата — считать их пустыми значит тихо потерять
- * колонку итогов.
+ * в нём строк, сколько колонок и что именно превышено.
+ *
+ * Формулы без сохранённого результата и ошибки вычисления больше не
+ * блокируют лист: их чинят на шаге «Листы». Считать Excel целиком мы
+ * по-прежнему не обещаем — только простой безопасный вычислитель и ручной ввод.
  */
 
 export type SheetLimits = { rows: number; columns: number }
@@ -37,12 +41,14 @@ export type SheetBlocker =
   | { kind: 'empty' }
   | { kind: 'rows'; found: number; limit: number }
   | { kind: 'columns'; found: number; limit: number }
-  | { kind: 'formulas'; count: number; cells: string[] }
   | { kind: 'missing' }
   | { kind: 'unreadable'; message: string }
 
 /** Что стоит знать до импорта, но импорту не мешает. */
-export type SheetNote = { kind: 'errors'; count: number; cells: string[] }
+export type SheetNote =
+  | { kind: 'errors'; count: number; cells: string[] }
+  | { kind: 'formulas'; count: number; cells: string[] }
+  | { kind: 'header_only'; columns: number; names: string[] }
 
 export type SheetInfo = {
   name: string
@@ -55,6 +61,10 @@ export type SheetInfo = {
   header: string[]
   blockers: SheetBlocker[]
   notes: SheetNote[]
+  /** Формулы без сохранённого значения — чинятся в интерфейсе. */
+  pendingFormulas: PendingFormulaCell[]
+  /** Ячейки с ошибкой вычисления. */
+  errorCells: ErrorCell[]
 }
 
 export type SheetGrid = {
@@ -81,6 +91,20 @@ async function openWorkbook(bytes: Uint8Array): Promise<Workbook> {
  */
 function sheetsOf(workbook: Workbook): Worksheet[] {
   return workbook.worksheets.filter((sheet) => sheet.state !== 'veryHidden')
+}
+
+function emptyInfo(name: string, hidden: boolean, blockers: SheetBlocker[]): SheetInfo {
+  return {
+    name,
+    hidden,
+    rows: 0,
+    columns: 0,
+    header: [],
+    blockers,
+    notes: [],
+    pendingFormulas: [],
+    errorCells: [],
+  }
 }
 
 /** Что в книге: по листу на строку, без чтения данных в память. */
@@ -118,7 +142,7 @@ export async function readSheets(
       return {
         name,
         grid: [],
-        info: { name, hidden: false, rows: 0, columns: 0, header: [], blockers: [{ kind: 'missing' }], notes: [] },
+        info: emptyInfo(name, false, [{ kind: 'missing' }]),
       }
     }
     return describe(sheet, true, limits)
@@ -138,16 +162,19 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
     return {
       name,
       grid: [],
-      info: { name, hidden, rows: 0, columns: 0, header: [], blockers: [{ kind: 'unreadable', message }], notes: [] },
+      info: emptyInfo(name, hidden, [{ kind: 'unreadable', message }]),
     }
   }
 
   const first = scan.grid[0] ?? scan.firstRow
   const hasHeader = first.length > 0 && looksLikeHeader(first)
   const rows = Math.max(scan.filled - (hasHeader ? 1 : 0), 0)
+  const fullyEmpty = scan.filled === 0
 
   const blockers: SheetBlocker[] = []
-  if (rows === 0) blockers.push({ kind: 'empty' })
+  // Совсем пустой лист — не ошибка в красном, а пропуск. Блокер оставляем,
+  // чтобы флажок был выключен, а UI уберёт его в «Пропущено».
+  if (fullyEmpty) blockers.push({ kind: 'empty' })
   // `truncated` означает «строк столько, что мы перестали их читать»: для
   // человека это то же самое превышение, и число у нас точное — счёт шёл
   // по всему листу, а не по прочитанной части.
@@ -157,12 +184,25 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
   if (scan.columns > limits.columns) {
     blockers.push({ kind: 'columns', found: scan.columns, limit: limits.columns })
   }
-  if (scan.formulas.count > 0) {
-    blockers.push({ kind: 'formulas', count: scan.formulas.count, cells: scan.formulas.cells })
-  }
 
   const notes: SheetNote[] = []
-  if (scan.errors.count > 0) notes.push({ kind: 'errors', count: scan.errors.count, cells: scan.errors.cells })
+  if (!fullyEmpty && rows === 0 && hasHeader) {
+    notes.push({ kind: 'header_only', columns: scan.columns, names: first })
+  }
+  if (scan.formulas.length > 0) {
+    notes.push({
+      kind: 'formulas',
+      count: scan.formulas.length,
+      cells: scan.formulas.slice(0, SAMPLE).map((cell) => cell.address),
+    })
+  }
+  if (scan.errors.length > 0) {
+    notes.push({
+      kind: 'errors',
+      count: scan.errors.length,
+      cells: scan.errors.slice(0, 3).map((cell) => `${cell.address}: ${cell.error}`),
+    })
+  }
 
   const info: SheetInfo = {
     name,
@@ -172,9 +212,14 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
     header: hasHeader ? first : [],
     blockers,
     notes,
+    pendingFormulas: scan.formulas,
+    errorCells: scan.errors,
   }
 
-  return { name, grid: blockers.length === 0 ? shape(scan.grid, scan.columns) : [], info }
+  // Жёсткие блокеры — без решётки. Формулы и шапка без строк решётку отдают:
+  // их чинят и создают пустую таблицу уже в интерфейсе.
+  const hard = blockers.some((blocker) => blocker.kind !== 'empty') || fullyEmpty
+  return { name, grid: hard ? [] : shape(scan.grid, scan.columns), info }
 }
 
 type Scan = {
@@ -184,8 +229,8 @@ type Scan = {
   /** Непустых строк всего, включая строку заголовков. */
   filled: number
   columns: number
-  formulas: { count: number; cells: string[] }
-  errors: { count: number; cells: string[] }
+  formulas: PendingFormulaCell[]
+  errors: ErrorCell[]
   truncated: boolean
 }
 
@@ -203,10 +248,13 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
   let filled = 0
   let columns = 0
   let truncated = false
-  const formulas = { count: 0, cells: [] as string[] }
-  const errors = { count: 0, cells: [] as string[] }
+  const formulas: PendingFormulaCell[] = []
+  const errors: ErrorCell[] = []
+  /** Номера Excel-строк, попавших в решётку: адрес правки = реальная ячейка. */
+  const excelRows: number[] = []
 
   sheet.eachRow({ includeEmpty: true }, (row) => {
+    const excelRow = Number(row.number)
     const width = row.cellCount
     const line: string[] = []
     let hasValue = false
@@ -215,13 +263,19 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
       const cell = row.getCell(index)
       const raw = cell.value
       const state = formulaState(raw)
+      const formula = formulaText(raw)
+      const address = cell.address || formatAddress(index, excelRow)
 
-      if (state === 'missing') {
-        formulas.count += 1
-        if (formulas.cells.length < SAMPLE) formulas.cells.push(cell.address)
-      } else if (state === 'error') {
-        errors.count += 1
-        if (errors.cells.length < SAMPLE) errors.cells.push(cell.address)
+      if (state === 'missing' && formulas.length < MAX_TRACK) {
+        formulas.push({ address, formula, row: excelRow, col: index })
+      } else if (state === 'error' && errors.length < MAX_TRACK) {
+        errors.push({
+          address,
+          error: errorText(raw),
+          formula,
+          row: excelRow,
+          col: index,
+        })
       }
 
       const text = cellText(raw)
@@ -238,11 +292,33 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
     if (hasValue) filled += 1
     if (firstRow.length === 0 && line.length > 0) firstRow = line
     if (!materialize) return
-    if (grid.length < ceiling) grid.push(line)
-    else truncated = true
+    if (grid.length < ceiling) {
+      grid.push(line)
+      excelRows.push(excelRow)
+    } else truncated = true
   })
 
+  // После сборки решётки адреса формул должны указывать на индекс в grid,
+  // если Excel-строки шли с пропусками. Для обычных книг row совпадает.
+  remapIssues(formulas, excelRows)
+  remapIssues(errors, excelRows)
+
   return { grid, firstRow, filled, columns, formulas, errors, truncated }
+}
+
+const MAX_TRACK = 5_000
+
+function remapIssues(
+  items: Array<{ row: number; col: number }>,
+  excelRows: readonly number[],
+) {
+  if (excelRows.length === 0) return
+  // Адрес для человека остаётся Excel-ным; row/col переводим в индекс решётки.
+  const indexByExcel = new Map(excelRows.map((excel, index) => [excel, index + 1]))
+  for (const item of items) {
+    const mapped = indexByExcel.get(item.row)
+    if (mapped !== undefined) item.row = mapped
+  }
 }
 
 /**
@@ -267,8 +343,7 @@ function shape(grid: readonly string[][], width: number): string[][] {
  *
  * Excel хранит в файле и выражение, и посчитанное значение. Значение
  * появляется при сохранении из Excel — но книга, собранная выгрузкой из чужой
- * программы, часто содержит только выражение. Посчитать его мы не можем
- * и не будем: свой вычислитель формул Excel — это отдельный продукт.
+ * программы, часто содержит только выражение.
  */
 function formulaState(value: unknown): 'none' | 'ok' | 'missing' | 'error' {
   if (value === null || typeof value !== 'object') return 'none'
@@ -281,6 +356,24 @@ function formulaState(value: unknown): 'none' | 'ok' | 'missing' | 'error' {
   if (result === undefined || result === null) return 'missing'
   if (typeof result === 'object' && result !== null && 'error' in (result as Record<string, unknown>)) return 'error'
   return 'ok'
+}
+
+function formulaText(value: unknown): string {
+  if (value === null || typeof value !== 'object') return ''
+  const record = value as Record<string, unknown>
+  if (typeof record.formula === 'string') return record.formula
+  if (typeof record.sharedFormula === 'string') return record.sharedFormula
+  return ''
+}
+
+function errorText(value: unknown): string {
+  if (value === null || typeof value !== 'object') return ''
+  const record = value as Record<string, unknown>
+  if ('error' in record) return String(record.error)
+  if (typeof record.result === 'object' && record.result !== null && 'error' in (record.result as object)) {
+    return String((record.result as { error: unknown }).error)
+  }
+  return cellText(value)
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -320,9 +413,7 @@ export function cellText(value: unknown): string {
         .trim()
     }
     // Формула без сохранённого результата. Пустая строка здесь — не «нет
-    // значения», а «значения нет в файле»: лист с такими ячейками не пройдёт
-    // проверку выше и до таблицы не доедет. Но если код позовут напрямую,
-    // человек должен увидеть пустоту, а не «[object Object]».
+    // значения», а «значения нет в файле»: его допишут на шаге «Листы».
     if ('formula' in record || 'sharedFormula' in record) return ''
   }
 

@@ -1,10 +1,11 @@
 'use client'
 
-import type { ImportPreview, SheetInfo } from '@tableapp/import'
+import type { ErrorPolicy, ImportFixes, ImportPreview, SheetInfo } from '@tableapp/import'
+import { formulaFixStatus, normalizeAddress } from '@tableapp/import'
 import type { Field, FieldType } from '@tableapp/schema'
 import { useState, type ReactNode } from 'react'
 import { tableWorkLink } from '@/lib/table-work-link'
-import { Badge, Button, Checkbox, Select, TextField } from '@/components/ui'
+import { Badge, Button, Checkbox, RadioGroup, Select, TextField } from '@/components/ui'
 import { ShellIcon } from '@/components/shell/icons'
 import { PrepareApp } from '@/components/prepare-app'
 import { FIELD_LABELS, IMPORTABLE_TYPES } from '@/lib/field-labels'
@@ -13,13 +14,22 @@ import {
   blockerAdvice,
   blockerText,
   columnsWord,
+  emptySheetsPhrase,
+  ERROR_POLICY_OPTIONS,
   isImportable,
   noteText,
   rowsWord,
+  sheetsWord,
   type PlanIssue,
   type SheetSetup,
 } from '@/lib/import-plan'
 import css from '@/components/apps-workspace.module.css'
+
+export type SheetRepairUi = {
+  fixes: ImportFixes
+  manualFormulas: boolean
+  computeNote: string | null
+}
 
 /**
  * Части экрана импорта.
@@ -40,56 +50,214 @@ function Tag({ tone, children }: { tone: 'plain' | 'warn' | 'bad' | 'good'; chil
 export function SheetPicker({
   sheets,
   selected,
+  repairs,
+  busy,
   onToggle,
+  onCompute,
+  onToggleManual,
+  onFormulaValue,
+  onErrorPolicy,
+  onErrorValue,
 }: {
   sheets: readonly SheetInfo[]
   selected: readonly string[]
+  repairs: Record<string, SheetRepairUi>
+  busy: boolean
   onToggle: (name: string, next: boolean) => void
+  onCompute: (name: string) => void
+  onToggleManual: (name: string, open: boolean) => void
+  onFormulaValue: (name: string, address: string, value: string) => void
+  onErrorPolicy: (name: string, policy: ErrorPolicy) => void
+  onErrorValue: (name: string, address: string, value: string) => void
 }) {
+  const usable = sheets.filter((sheet) => !sheet.blockers.some((blocker) => blocker.kind === 'empty'))
+  const skipped = sheets.filter((sheet) => sheet.blockers.some((blocker) => blocker.kind === 'empty'))
+  const [skippedOpen, setSkippedOpen] = useState(false)
+
   return (
-    <ul className={css.sheetList}>
-      {sheets.map((sheet) => {
-        const ok = isImportable(sheet)
-        const checked = selected.includes(sheet.name)
-        return (
-          <li key={sheet.name} className={css.sheetRow} data-disabled={ok ? undefined : true}>
-            <Checkbox
-              checked={checked}
-              disabled={!ok}
-              label={sheet.name}
-              labelHidden
-              onChecked={(next) => onToggle(sheet.name, next)}
-            />
-            <div className={css.sectionCopy}>
-              <p className={css.sectionName} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                <span>{sheet.name}</span>
-                {sheet.hidden ? <Tag tone="warn">скрытый лист</Tag> : null}
-                {ok ? null : <Tag tone="bad">не импортируется</Tag>}
-              </p>
-              <p className={css.sectionMeta}>
-                {number.format(sheet.rows)} {rowsWord(sheet.rows)} · {sheet.columns} {columnsWord(sheet.columns)}
-              </p>
-              {sheet.header.length > 0 ? (
-                <p className={css.sectionMeta} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sheet.header.join(', ')}>
-                  {sheet.header.join(' · ')}
+    <div className={css.stack}>
+      <ul className={css.sheetList}>
+        {usable.map((sheet) => {
+          const ok = isImportable(sheet)
+          const checked = selected.includes(sheet.name)
+          const hardBlockers = sheet.blockers.filter((blocker) => blocker.kind !== 'empty')
+          const repair = repairs[sheet.name]
+          const formulaNote = sheet.notes.find((note) => note.kind === 'formulas')
+          const errorNote = sheet.notes.find((note) => note.kind === 'errors')
+          const headerNote = sheet.notes.find((note) => note.kind === 'header_only')
+          const formulaStatus = formulaFixStatus(sheet.pendingFormulas, repair?.fixes.formulaValues ?? {})
+
+          return (
+            <li key={sheet.name} className={css.sheetRow} data-disabled={ok ? undefined : true}>
+              <Checkbox
+                checked={checked}
+                disabled={!ok}
+                label={sheet.name}
+                labelHidden
+                onChecked={(next) => onToggle(sheet.name, next)}
+              />
+              <div className={css.sectionCopy}>
+                <p className={css.sectionName} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                  <span>{sheet.name}</span>
+                  {sheet.hidden ? <Tag tone="warn">скрытый лист</Tag> : null}
+                  {ok ? null : <Tag tone="bad">не импортируется</Tag>}
                 </p>
-              ) : null}
-              {sheet.blockers.map((blocker) => (
-                <p key={blocker.kind} className={css.alert} style={{ marginTop: 8 }}>
-                  {blockerText(blocker)}
-                  {blockerAdvice(blocker) ? ` ${blockerAdvice(blocker)}` : ''}
+                <p className={css.sectionMeta}>
+                  {number.format(sheet.rows)} {rowsWord(sheet.rows)} · {sheet.columns} {columnsWord(sheet.columns)}
                 </p>
+                {sheet.header.length > 0 ? (
+                  <p className={css.sectionMeta} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sheet.header.join(', ')}>
+                    {sheet.header.join(' · ')}
+                  </p>
+                ) : null}
+
+                {headerNote ? (
+                  <p className={css.hint} style={{ marginTop: 8 }}>{noteText(headerNote)}</p>
+                ) : null}
+
+                {hardBlockers.map((blocker) => (
+                  <p key={blocker.kind} className={css.alert} style={{ marginTop: 8 }}>
+                    {blockerText(blocker)}
+                    {blockerAdvice(blocker) ? ` ${blockerAdvice(blocker)}` : ''}
+                  </p>
+                ))}
+
+                {formulaNote ? (
+                  <div className={css.sheetFix} style={{ marginTop: 10 }}>
+                    {formulaStatus.total > 0 && formulaStatus.fixed === formulaStatus.total ? (
+                      <>
+                        <p className={css.hint} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <Tag tone="good">готово</Tag>
+                          <span>Все формулы заполнены.</span>
+                        </p>
+                        <div className={css.fixActions}>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy || !ok}
+                            aria-expanded={repair?.manualFormulas || undefined}
+                            onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
+                          >
+                            {repair?.manualFormulas ? 'Свернуть' : 'Изменить'}
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className={css.hint}>{noteText(formulaNote)}</p>
+                        <div className={css.fixActions}>
+                          <Button type="button" size="sm" variant="secondary" disabled={busy || !ok} onClick={() => onCompute(sheet.name)}>
+                            Посчитать
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy || !ok}
+                            aria-expanded={repair?.manualFormulas || undefined}
+                            onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
+                          >
+                            Ввести вручную
+                          </Button>
+                        </div>
+                        {repair?.computeNote ? <p className={css.hint}>{repair.computeNote}</p> : null}
+                        <p className={css.sectionMeta}>
+                          Исправлено {formulaStatus.fixed} из {formulaStatus.total}.
+                        </p>
+                      </>
+                    )}
+                    {repair?.manualFormulas ? (
+                      <ul className={css.fixList}>
+                        {sheet.pendingFormulas.map((cell) => (
+                          <li key={cell.address} className={css.fixCell}>
+                            <div className={css.fixCellHead}>
+                              <span className={css.sectionName}>{cell.address}</span>
+                              <span className={css.fixFormula}>{cell.formula ? `=${cell.formula.replace(/^=/, '')}` : ''}</span>
+                            </div>
+                            <TextField
+                              label={`Значение для ${cell.address}`}
+                              labelHidden
+                              placeholder={`Значение для ${cell.address}`}
+                              value={
+                                repair.fixes.formulaValues[normalizeAddress(cell.address)]
+                                ?? repair.fixes.formulaValues[cell.address]
+                                ?? ''
+                              }
+                              disabled={busy}
+                              onChange={(event) => onFormulaValue(sheet.name, cell.address, event.target.value)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {errorNote ? (
+                  <div className={css.sheetFix} style={{ marginTop: 10 }}>
+                    <p className={css.hint}>{noteText(errorNote)}</p>
+                    <RadioGroup
+                      label={`Ошибки вычисления на листе «${sheet.name}»`}
+                      value={repair?.fixes.errorPolicy ?? 'blank'}
+                      disabled={busy || !ok}
+                      onValue={(value) => onErrorPolicy(sheet.name, value as ErrorPolicy)}
+                      options={ERROR_POLICY_OPTIONS}
+                    />
+                    {repair?.fixes.errorPolicy === 'manual' ? (
+                      <ul className={css.fixList}>
+                        {sheet.errorCells.map((cell) => (
+                          <li key={cell.address} className={css.fixCell}>
+                            <div className={css.fixCellHead}>
+                              <span className={css.sectionName}>{cell.address}</span>
+                              <span className={css.fixFormula}>{cell.error}</span>
+                            </div>
+                            <TextField
+                              label={`Значение для ${cell.address}`}
+                              labelHidden
+                              placeholder={`Значение для ${cell.address}`}
+                              value={
+                                repair.fixes.errorValues[normalizeAddress(cell.address)]
+                                ?? repair.fixes.errorValues[cell.address]
+                                ?? ''
+                              }
+                              disabled={busy}
+                              onChange={(event) => onErrorValue(sheet.name, cell.address, event.target.value)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
+
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      {skipped.length > 0 ? (
+        <div className={css.skippedBox}>
+          <button
+            type="button"
+            className={css.skippedToggle}
+            aria-expanded={skippedOpen}
+            onClick={() => setSkippedOpen((value) => !value)}
+          >
+            <span>Пропущено: {emptySheetsPhrase(skipped.length)}</span>
+            <span aria-hidden>{skippedOpen ? '▾' : '▸'}</span>
+          </button>
+          {skippedOpen ? (
+            <ul className={css.skippedList}>
+              {skipped.map((sheet) => (
+                <li key={sheet.name}>{sheet.name}</li>
               ))}
-              {sheet.notes.map((note) => (
-                <p key={note.kind} className={css.warn} style={{ marginTop: 8 }}>
-                  {noteText(note)}
-                </p>
-              ))}
-            </div>
-          </li>
-        )
-      })}
-    </ul>
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -361,7 +529,11 @@ export function Results({
                         ? `Таблица «${tableName}» создана`
                         : `Таблица «${tableName}» обновлена`}
                     </p>
-                    <p className={css.resultMeta}>{outcome?.text ?? ''}</p>
+                    <p className={css.resultMeta}>
+                      {outcome?.added === 0 && outcome.status === 'done'
+                        ? 'без записей'
+                        : (outcome?.text ?? '')}
+                    </p>
                   </>
                 ) : (
                   <>
@@ -398,7 +570,7 @@ export function Results({
           </Button>
         ) : null}
         <Button type="button" variant="ghost" onClick={more > 0 ? onMore : onReset} disabled={busy || preparing}>
-          {more > 0 ? `Загрузить остальные листы: ${more}` : 'Загрузить ещё'}
+          {more > 0 ? `Загрузить ещё ${more} ${sheetsWord(more)}` : 'Загрузить ещё'}
         </Button>
         {failed.length > 0 ? (
           <Button type="button" variant="secondary" onClick={onRetry} disabled={busy || preparing} loading={busy}>

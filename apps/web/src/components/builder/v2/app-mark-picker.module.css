@@ -49,27 +49,31 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 8px;
+  grid-auto-rows: 1fr;
 }
 @media (min-width: 720px) {
-  .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 .option {
   position: relative;
   display: grid;
   justify-items: center;
   align-content: start;
+  align-self: stretch;
   gap: 6px;
   min-width: 0;
-  padding: 10px 6px 8px;
+  height: 100%;
+  padding: 10px 2px 8px;
   border: 2px solid var(--sc-border-control);
   border-radius: var(--sc-radius-md);
   background: var(--sc-bg-elevated);
   color: var(--sc-text);
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.25;
+  letter-spacing: -0.01em;
   text-align: center;
   cursor: pointer;
 }
@@ -87,11 +91,17 @@
   width: 100%;
 }
 .optionLabel > span {
-  display: block;
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .optionLabel small {
   display: block;

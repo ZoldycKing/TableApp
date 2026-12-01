@@ -252,6 +252,7 @@
   background: var(--sc-bg-surface);
   color: var(--sc-text-2);
   font-size: 12.5px;
+  white-space: nowrap;
 }
 .badge:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge[data-tone='info'] { background: var(--sc-accent-soft); color: var(--sc-accent); }
@@ -469,7 +470,7 @@
 .segment[aria-checked='true'] {
   background: var(--sc-bg-elevated);
   color: var(--sc-text);
-  box-shadow: var(--sc-shadow-hairline), 0 1px 2px color-mix(in srgb, var(--sc-p-ink-900, #141516) 10%, transparent);
+  box-shadow: var(--sc-shadow-hairline), 0 1px 2px color-mix(in srgb, var(--sc-text) 10%, transparent);
 }
 .segment:disabled { opacity: 0.45; cursor: not-allowed; }
 .segment:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; }

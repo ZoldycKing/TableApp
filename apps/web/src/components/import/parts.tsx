@@ -1,7 +1,23 @@
 'use client'
 
-import type { ErrorPolicy, ImportFixes, ImportPreview, SheetInfo } from '@tableapp/import'
-import { formulaFixStatus, normalizeAddress } from '@tableapp/import'
+import type {
+  ErrorPolicy,
+  FileIssue,
+  ImportFixes,
+  ImportPreview,
+  SheetInfo,
+  StructureFixes,
+  StructureIssue,
+} from '@tableapp/import'
+import {
+  defaultStructureFixes,
+  fileIssueAction,
+  fileIssueText,
+  formulaFixStatus,
+  normalizeAddress,
+  structureIssueAction,
+  structureIssueText,
+} from '@tableapp/import'
 import type { Field, FieldType } from '@tableapp/schema'
 import { useId, useState, type ReactNode } from 'react'
 import { tableWorkLink } from '@/lib/table-work-link'
@@ -39,6 +55,127 @@ export type SheetRepairUi = {
   errorChosen?: boolean
   /** Раскрыт ли блок ошибок после выбора политики (для «Изменить» / «Готово»). */
   errorsOpen?: boolean
+  structureFixes?: StructureFixes
+}
+
+/** Мягкие проблемы файла: жёлтый блок, импорт не останавливают. */
+const SOFT_FILE_KINDS = new Set<FileIssue['kind']>([
+  'macros',
+  'pivots',
+  'images',
+  'encoding',
+  'delimiter',
+])
+
+export function isSoftFileIssue(issue: FileIssue): boolean {
+  return SOFT_FILE_KINDS.has(issue.kind)
+}
+
+function structureDoneText(issue: StructureIssue, fixes: StructureFixes): string {
+  switch (issue.kind) {
+    case 'header_pick':
+      return `Заголовки взяты из строки ${(fixes.headerRow ?? issue.suggested) + 1}.`
+    case 'multiline_header':
+      return 'Заголовки объединены в одну строку.'
+    case 'empty_headers':
+      return 'Пустые заголовки заполнены.'
+    case 'duplicate_headers':
+      return 'Названия колонок сделаны уникальными.'
+    case 'merged_cells':
+      return 'Значения объединённых ячеек повторены.'
+    case 'empty_rows':
+      return 'Пустые строки пропущены.'
+    case 'empty_columns':
+      return 'Пустые колонки убраны.'
+    case 'total_rows':
+      return 'Строки итогов пропущены.'
+    case 'multi_table':
+      return 'Взята первая таблица.'
+    case 'hidden_rows':
+      return 'Скрытые строки пропущены.'
+    case 'hidden_columns':
+      return 'Скрытые колонки убраны.'
+  }
+}
+
+/** «Ещё 6 проблем» / «Ещё 1 проблема» — для свёртки длинного списка. */
+export function moreProblemsLabel(count: number): string {
+  return `Ещё ${count} ${problemsWord(count)}`
+}
+
+/**
+ * Если открытых блоков больше 4 — показываем первые 3 и кнопку «Ещё N».
+ * Primary в сводке один («Исправить автоматически»); здесь только secondary.
+ */
+function CollapsibleProblems({ items }: { items: ReactNode[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const collapse = items.length > 4
+  const visible = collapse && !expanded ? items.slice(0, 3) : items
+  const hidden = collapse && !expanded ? items.length - 3 : 0
+  return (
+    <>
+      {visible}
+      {hidden > 0 ? (
+        <button type="button" className={css.problemsMore} onClick={() => setExpanded(true)}>
+          {moreProblemsLabel(hidden)}
+        </button>
+      ) : null}
+      {collapse && expanded ? (
+        <button type="button" className={css.problemsMore} onClick={() => setExpanded(false)}>
+          Свернуть
+        </button>
+      ) : null}
+    </>
+  )
+}
+
+/** Жёлтые блоки про сам файл (макросы, сводные, кодировка…) над сводкой по листам. */
+export function FileIssuesBar({
+  issues,
+  dismissed,
+  busy,
+  onDismiss,
+}: {
+  issues: readonly FileIssue[]
+  dismissed: ReadonlySet<string>
+  busy: boolean
+  onDismiss: (kind: string) => void
+}) {
+  const soft = issues.filter((issue) => isSoftFileIssue(issue) && !dismissed.has(issue.kind))
+  if (soft.length === 0) return null
+  const blocks = soft.map((issue) => {
+    const action = fileIssueAction(issue)
+    return (
+      <div key={issue.kind} className={css.problemBlock}>
+        <span className={css.problemIcon} aria-hidden>
+          <ShellIcon name="warning" className="size-[16px]" />
+        </span>
+        <div className={css.sheetFix}>
+          <div className={css.sheetFixHead}>
+            <p className={css.problemText}>{fileIssueText(issue)}</p>
+            {action ? (
+              <div className={css.fixActions}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => onDismiss(issue.kind)}
+                >
+                  {action}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    )
+  })
+  return (
+    <div className={css.stack} style={{ gap: 8 }}>
+      <CollapsibleProblems items={blocks} />
+    </div>
+  )
 }
 
 /**
@@ -65,6 +202,8 @@ export function SheetPicker({
   sheets,
   selected,
   repairs,
+  fileIssues,
+  dismissedFileIssues,
   busy,
   onToggle,
   onCompute,
@@ -74,10 +213,15 @@ export function SheetPicker({
   onErrorsOpen,
   onErrorValue,
   onAutofix,
+  onDismissFileIssue,
+  onStructureFix,
+  onStructureUndo,
 }: {
   sheets: readonly SheetInfo[]
   selected: readonly string[]
   repairs: Record<string, SheetRepairUi>
+  fileIssues: readonly FileIssue[]
+  dismissedFileIssues: ReadonlySet<string>
   busy: boolean
   onToggle: (name: string, next: boolean) => void
   onCompute: (name: string) => void
@@ -87,6 +231,9 @@ export function SheetPicker({
   onErrorsOpen: (name: string, open: boolean) => void
   onErrorValue: (name: string, address: string, value: string) => void
   onAutofix: () => void
+  onDismissFileIssue: (kind: string) => void
+  onStructureFix: (name: string, issue: StructureIssue) => void
+  onStructureUndo?: (name: string, kind: StructureIssue['kind']) => void
 }) {
   const usable = sheets.filter((sheet) => !sheet.blockers.some((blocker) => blocker.kind === 'empty'))
   const skipped = sheets.filter((sheet) => sheet.blockers.some((blocker) => blocker.kind === 'empty'))
@@ -94,11 +241,19 @@ export function SheetPicker({
 
   const problemsOf = (sheet: SheetInfo) => {
     const repair = repairs[sheet.name]
-    return sheetProblems(sheet, repair?.fixes ?? emptyFixes(), repair?.errorChosen ?? false)
+    return sheetProblems(
+      sheet,
+      repair?.fixes ?? emptyFixes(),
+      repair?.errorChosen ?? false,
+      repair?.structureFixes ?? defaultStructureFixes(),
+    )
   }
+  const softFileOpen = fileIssues.filter(
+    (issue) => isSoftFileIssue(issue) && !dismissedFileIssues.has(issue.kind),
+  ).length
   const problemSheets = usable.filter((sheet) => problemsOf(sheet).open > 0)
-  const openTotal = problemSheets.reduce((sum, sheet) => sum + problemsOf(sheet).open, 0)
-  const anyProblems = usable.some((sheet) => problemsOf(sheet).total > 0)
+  const openTotal = problemSheets.reduce((sum, sheet) => sum + problemsOf(sheet).open, 0) + softFileOpen
+  const anyProblems = usable.some((sheet) => problemsOf(sheet).total > 0) || softFileOpen > 0
 
   const showFirstOpen = () => {
     const first = problemSheets[0]
@@ -109,11 +264,20 @@ export function SheetPicker({
 
   return (
     <div className={css.stack}>
+      <FileIssuesBar
+        issues={fileIssues}
+        dismissed={dismissedFileIssues}
+        busy={busy}
+        onDismiss={onDismissFileIssue}
+      />
+
       {anyProblems ? (
         <div className={css.problemBar} data-open={openTotal > 0 || undefined}>
           <p className={css.problemBarText}>
             {openTotal > 0
-              ? `Найдено ${openTotal} ${problemsWord(openTotal)} в ${problemSheets.length} ${sheetsLocative(problemSheets.length)}`
+              ? problemSheets.length > 0
+                ? `Найдено ${openTotal} ${problemsWord(openTotal)} в ${problemSheets.length} ${sheetsLocative(problemSheets.length)}`
+                : `Найдено ${openTotal} ${problemsWord(openTotal)}`
               : 'Все проблемы исправлены'}
           </p>
           {openTotal > 0 ? (
@@ -121,9 +285,11 @@ export function SheetPicker({
               <Button type="button" size="sm" variant="primary" disabled={busy} onClick={onAutofix}>
                 Исправить автоматически
               </Button>
-              <Button type="button" size="sm" variant="secondary" onClick={showFirstOpen}>
-                Показать
-              </Button>
+              {problemSheets.length > 0 ? (
+                <Button type="button" size="sm" variant="secondary" onClick={showFirstOpen}>
+                  Показать
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -190,153 +356,238 @@ export function SheetPicker({
                   </p>
                 ))}
 
-                {formulaNote ? (
-                  <div className={css.problemBlock} data-done={formulaStatus.fixed === formulaStatus.total || undefined}>
-                    <span className={css.problemIcon} aria-hidden>
-                      <ShellIcon name={formulaStatus.fixed === formulaStatus.total ? 'check' : 'warning'} className="size-[16px]" />
-                    </span>
-                    <div className={css.sheetFix}>
-                      {formulaStatus.total > 0 && formulaStatus.fixed === formulaStatus.total ? (
-                        <>
-                          <p className={css.problemText}>{formulasDoneText(sheet.pendingFormulas.map((cell) => cell.address))}</p>
-                          <div className={css.fixActions}>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={busy || !ok}
-                              aria-expanded={repair?.manualFormulas || undefined}
-                              onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
-                            >
-                              {repair?.manualFormulas ? 'Свернуть' : 'Изменить'}
-                            </Button>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <p className={css.problemText}>{noteText(formulaNote)}</p>
-                          <div className={css.fixActions}>
-                            <Button type="button" size="sm" variant="primary" disabled={busy || !ok} onClick={() => onCompute(sheet.name)}>
-                              Посчитать
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              disabled={busy || !ok}
-                              aria-expanded={repair?.manualFormulas || undefined}
-                              onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
-                            >
-                              Ввести вручную
-                            </Button>
-                          </div>
-                          {repair?.computeNote ? <p className={css.hint}>{repair.computeNote}</p> : null}
-                          <p className={css.sectionMeta}>
-                            Исправлено {formulaStatus.fixed} из {formulaStatus.total}.
-                          </p>
-                        </>
-                      )}
-                      {repair?.manualFormulas ? (
-                        <ul className={css.fixList}>
-                          {sheet.pendingFormulas.map((cell) => (
-                            <li key={cell.address} className={css.fixCell}>
-                              <div className={css.fixCellHead}>
-                                <span className={css.sectionName}>{cell.address}</span>
-                                <span className={css.fixFormula}>{cell.formula ? `=${cell.formula.replace(/^=/, '')}` : ''}</span>
-                              </div>
-                              <TextField
-                                label={`Значение для ${cell.address}`}
-                                labelHidden
-                                placeholder={`Значение для ${cell.address}`}
-                                value={
-                                  repair.fixes.formulaValues[normalizeAddress(cell.address)]
-                                  ?? repair.fixes.formulaValues[cell.address]
-                                  ?? ''
-                                }
-                                disabled={busy}
-                                onChange={(event) => onFormulaValue(sheet.name, cell.address, event.target.value)}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
+                {(() => {
+                  const openBlocks: ReactNode[] = []
+                  const doneBlocks: ReactNode[] = []
 
-                {errorNote ? (
-                  <div className={css.problemBlock} data-done={repair?.errorChosen || undefined}>
-                    <span className={css.problemIcon} aria-hidden>
-                      <ShellIcon name={repair?.errorChosen ? 'check' : 'warning'} className="size-[16px]" />
-                    </span>
-                    <div className={css.sheetFix}>
-                      {repair?.errorChosen && !repair.errorsOpen ? (
-                        <>
-                          <p className={css.problemText}>
-                            {errorsDoneText(repair.fixes.errorPolicy, sheet.errorCells.map((cell) => cell.address))}
-                          </p>
-                          <div className={css.fixActions}>
-                            <Button type="button" size="sm" variant="ghost" disabled={busy || !ok} onClick={() => onErrorsOpen(sheet.name, true)}>
-                              Изменить
-                            </Button>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <p className={css.problemText}>{noteText(errorNote)}</p>
-                          <div className={css.fixActions} role="group" aria-label={`Ошибки вычисления на листе «${sheet.name}»`}>
-                            {ERROR_POLICY_OPTIONS.map((option) => {
-                              const chosen = repair?.errorChosen && repair.fixes.errorPolicy === option.value
-                              const recommended = option.value === 'blank'
-                              return (
+                  if (formulaNote) {
+                    const done = formulaStatus.total > 0 && formulaStatus.fixed === formulaStatus.total
+                    const node = (
+                      <div key="formulas" className={css.problemBlock} data-done={done || undefined}>
+                        <span className={css.problemIcon} aria-hidden>
+                          <ShellIcon name={done ? 'check' : 'warning'} className="size-[16px]" />
+                        </span>
+                        <div className={css.sheetFix}>
+                          {done ? (
+                            <div className={css.sheetFixHead}>
+                              <p className={css.problemText}>{formulasDoneText(sheet.pendingFormulas.map((cell) => cell.address))}</p>
+                              <div className={css.formActions}>
                                 <Button
-                                  key={option.value}
                                   type="button"
                                   size="sm"
-                                  variant={recommended && !repair?.errorChosen ? 'primary' : 'secondary'}
-                                  aria-pressed={chosen || undefined}
+                                  variant="ghost"
                                   disabled={busy || !ok}
-                                  onClick={() => onErrorPolicy(sheet.name, option.value)}
+                                  aria-expanded={repair?.manualFormulas || undefined}
+                                  onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
                                 >
-                                  {option.label}{recommended ? ' (рекомендуем)' : ''}
+                                  {repair?.manualFormulas ? 'Свернуть' : 'Изменить'}
                                 </Button>
-                              )
-                            })}
-                            {repair?.errorChosen ? (
-                              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onErrorsOpen(sheet.name, false)}>
-                                Готово
-                              </Button>
-                            ) : null}
-                          </div>
-                        </>
-                      )}
-                      {repair?.errorChosen && repair.errorsOpen && repair.fixes.errorPolicy === 'manual' ? (
-                        <ul className={css.fixList}>
-                          {sheet.errorCells.map((cell) => (
-                            <li key={cell.address} className={css.fixCell}>
-                              <div className={css.fixCellHead}>
-                                <span className={css.sectionName}>{cell.address}</span>
-                                <span className={css.fixFormula}>{cell.error}</span>
                               </div>
-                              <TextField
-                                label={`Значение для ${cell.address}`}
-                                labelHidden
-                                placeholder={`Значение для ${cell.address}`}
-                                value={
-                                  repair.fixes.errorValues[normalizeAddress(cell.address)]
-                                  ?? repair.fixes.errorValues[cell.address]
-                                  ?? ''
-                                }
-                                disabled={busy}
-                                onChange={(event) => onErrorValue(sheet.name, cell.address, event.target.value)}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
+                            </div>
+                          ) : (
+                            <>
+                              <div className={css.sheetFixHead}>
+                                <p className={css.problemText}>{noteText(formulaNote)}</p>
+                                <div className={css.formActions}>
+                                  <Button type="button" size="sm" variant="secondary" disabled={busy || !ok} onClick={() => onCompute(sheet.name)}>
+                                    Посчитать
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={busy || !ok}
+                                    aria-expanded={repair?.manualFormulas || undefined}
+                                    onClick={() => onToggleManual(sheet.name, !repair?.manualFormulas)}
+                                  >
+                                    Ввести вручную
+                                  </Button>
+                                </div>
+                              </div>
+                              {repair?.computeNote ? <p className={css.hint}>{repair.computeNote}</p> : null}
+                              <p className={css.sectionMeta}>
+                                Исправлено {formulaStatus.fixed} из {formulaStatus.total}.
+                              </p>
+                            </>
+                          )}
+                          {repair?.manualFormulas ? (
+                            <ul className={css.formList}>
+                              {sheet.pendingFormulas.map((cell) => (
+                                <li key={cell.address} className={css.formCell}>
+                                  <div className={css.formCellHead}>
+                                    <span className={css.sectionName}>{cell.address}</span>
+                                    <span className={css.formFormula}>{cell.formula ? `=${cell.formula.replace(/^=/, '')}` : ''}</span>
+                                  </div>
+                                  <TextField
+                                    label={`Значение для ${cell.address}`}
+                                    labelHidden
+                                    placeholder={`Значение для ${cell.address}`}
+                                    value={
+                                      repair.fixes.formulaValues[normalizeAddress(cell.address)]
+                                      ?? repair.fixes.formulaValues[cell.address]
+                                      ?? ''
+                                    }
+                                    disabled={busy}
+                                    onChange={(event) => onFormulaValue(sheet.name, cell.address, event.target.value)}
+                                  />
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      </div>
+                    )
+                    ;(done ? doneBlocks : openBlocks).push(node)
+                  }
+
+                  if (errorNote) {
+                    const done = Boolean(repair?.errorChosen) && !repair?.errorsOpen
+                    const node = (
+                      <div key="errors" className={css.problemBlock} data-done={repair?.errorChosen || undefined}>
+                        <span className={css.problemIcon} aria-hidden>
+                          <ShellIcon name={repair?.errorChosen ? 'check' : 'warning'} className="size-[16px]" />
+                        </span>
+                        <div className={css.sheetFix}>
+                          {done ? (
+                            <div className={css.sheetFixHead}>
+                              <p className={css.problemText}>
+                                {errorsDoneText(repair!.fixes.errorPolicy, sheet.errorCells.map((cell) => cell.address))}
+                              </p>
+                              <div className={css.formActions}>
+                                <Button type="button" size="sm" variant="ghost" disabled={busy || !ok} onClick={() => onErrorsOpen(sheet.name, true)}>
+                                  Изменить
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className={css.sheetFixHead}>
+                              <p className={css.problemText}>{noteText(errorNote)}</p>
+                              <div className={css.formActions} role="group" aria-label={`Ошибки вычисления на листе «${sheet.name}»`}>
+                                {ERROR_POLICY_OPTIONS.map((option) => {
+                                  const chosen = repair?.errorChosen && repair.fixes.errorPolicy === option.value
+                                  return (
+                                    <Button
+                                      key={option.value}
+                                      type="button"
+                                      size="sm"
+                                      variant="secondary"
+                                      aria-pressed={chosen || undefined}
+                                      disabled={busy || !ok}
+                                      onClick={() => onErrorPolicy(sheet.name, option.value)}
+                                    >
+                                      {option.label}{option.value === 'blank' ? ' (рекомендуем)' : ''}
+                                    </Button>
+                                  )
+                                })}
+                                {repair?.errorChosen ? (
+                                  <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onErrorsOpen(sheet.name, false)}>
+                                    Готово
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </div>
+                          )}
+                          {repair?.errorChosen && repair.errorsOpen && repair.fixes.errorPolicy === 'manual' ? (
+                            <ul className={css.formList}>
+                              {sheet.errorCells.map((cell) => (
+                                <li key={cell.address} className={css.formCell}>
+                                  <div className={css.formCellHead}>
+                                    <span className={css.sectionName}>{cell.address}</span>
+                                    <span className={css.formFormula}>{cell.error}</span>
+                                  </div>
+                                  <TextField
+                                    label={`Значение для ${cell.address}`}
+                                    labelHidden
+                                    placeholder={`Значение для ${cell.address}`}
+                                    value={
+                                      repair.fixes.errorValues[normalizeAddress(cell.address)]
+                                      ?? repair.fixes.errorValues[cell.address]
+                                      ?? ''
+                                    }
+                                    disabled={busy}
+                                    onChange={(event) => onErrorValue(sheet.name, cell.address, event.target.value)}
+                                  />
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      </div>
+                    )
+                    ;(done ? doneBlocks : openBlocks).push(node)
+                  }
+
+                  for (const issue of sheet.structure ?? []) {
+                    const structureFixes = repair?.structureFixes ?? defaultStructureFixes()
+                    const done = Boolean(structureFixes.resolved?.[issue.kind])
+                    const node = (
+                      <div key={issue.kind} className={css.problemBlock} data-done={done || undefined}>
+                        <span className={css.problemIcon} aria-hidden>
+                          <ShellIcon name={done ? 'check' : 'warning'} className="size-[16px]" />
+                        </span>
+                        <div className={css.sheetFix}>
+                          <div className={css.sheetFixHead}>
+                            {done ? (
+                              <>
+                                <p className={css.problemText}>{structureDoneText(issue, structureFixes)}</p>
+                                <div className={css.formActions}>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={busy || !ok || !onStructureUndo}
+                                    onClick={() => onStructureUndo?.(sheet.name, issue.kind)}
+                                  >
+                                    Изменить
+                                  </Button>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <p className={css.problemText}>{structureIssueText(issue)}</p>
+                                <div className={css.formActions}>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={busy || !ok}
+                                    onClick={() => onStructureFix(sheet.name, issue)}
+                                  >
+                                    {structureIssueAction(issue)}
+                                  </Button>
+                                  {issue.kind === 'header_pick'
+                                    ? issue.candidates
+                                        .filter((row) => row !== issue.suggested)
+                                        .map((row) => (
+                                          <Button
+                                            key={row}
+                                            type="button"
+                                            size="sm"
+                                            variant="secondary"
+                                            disabled={busy || !ok}
+                                            onClick={() => onStructureFix(sheet.name, { ...issue, suggested: row })}
+                                          >
+                                            Строка {row + 1}
+                                          </Button>
+                                        ))
+                                    : null}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                    ;(done ? doneBlocks : openBlocks).push(node)
+                  }
+
+                  return (
+                    <>
+                      <CollapsibleProblems items={openBlocks} />
+                      {doneBlocks}
+                    </>
+                  )
+                })()}
               </div>
             </li>
           )

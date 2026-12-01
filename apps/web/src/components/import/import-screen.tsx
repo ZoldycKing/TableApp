@@ -2,15 +2,25 @@
 
 import {
   applyImportFixes,
+  applyStructureFixes,
   buildFromRows,
   computePendingFormulas,
+  defaultStructureFixes,
+  detectStructure,
+  fileIssueText,
   formulaFixStatus,
   normalizeAddress,
+  openStructureCount,
   parseCsv,
+  probeFile,
+  recommendedStructureFixes,
   type ErrorPolicy,
+  type FileIssue,
   type ImportFixes,
   type ImportPreview,
   type SheetInfo,
+  type StructureFixes,
+  type StructureIssue,
 } from '@tableapp/import'
 import { isComputed, newId, type Field, type FieldType } from '@tableapp/schema'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
@@ -44,6 +54,7 @@ import {
 } from '@/lib/import-plan'
 import {
   Destination,
+  isSoftFileIssue,
   NameClashChoice,
   PREVIEW_LIMIT,
   PreviewTable,
@@ -132,6 +143,35 @@ type ClashChoice = {
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
+const emptyRepair = (): SheetRepairUi => ({
+  fixes: emptyFixes(),
+  manualFormulas: false,
+  computeNote: null,
+  structureFixes: defaultStructureFixes(),
+})
+
+/** Решётка с правками структуры, затем формул и ошибок. Исходник не меняется. */
+function gridWithFixes(
+  sourceGrid: string[][],
+  info: SheetInfo,
+  fixes: ImportFixes,
+  structureFixes: StructureFixes,
+): string[][] {
+  const structured = applyStructureFixes(
+    sourceGrid,
+    info.structure ?? [],
+    structureFixes,
+    info.structureMeta ?? {},
+  )
+  const applied = applyImportFixes({
+    grid: structured,
+    pendingFormulas: info.pendingFormulas ?? [],
+    errorCells: info.errorCells ?? [],
+    fixes,
+  })
+  return applied.ok ? applied.grid : structured
+}
+
 /** Листы с занятым именем получают «(2)», не трогая уже выбранные имена. */
 function renameClashes(list: SheetSetup[], tables: ImportTarget[]): SheetSetup[] {
   const next = list.map((item) => ({ ...item }))
@@ -186,31 +226,47 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
   const [sheets, setSheets] = useState<SheetInfo[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [repairs, setRepairs] = useState<Record<string, SheetRepairUi>>({})
+  const [fileIssues, setFileIssues] = useState<FileIssue[]>([])
+  const [dismissedFileIssues, setDismissedFileIssues] = useState<Set<string>>(() => new Set())
   const [setups, setSetups] = useState<SheetSetup[]>([])
   const [active, setActive] = useState<string>('')
   const [quota, setQuota] = useState<Quota | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Имя файла при fatal на шаге «Файл» — показываем внутри дропзоны. */
+  const [errorFileName, setErrorFileName] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [editingColumns, setEditingColumns] = useState(false)
   const [busy, startBusy] = useTransition()
   const inputRef = useRef<HTMLInputElement>(null)
   const runId = useRef<string>(newId('run'))
   const operation = useRef(false)
+  const pendingFileName = useRef<string | null>(null)
   const perform = (work: () => Promise<void>, message: string) => {
     if (operation.current) return
-    operation.current = true; setError(null)
+    operation.current = true
+    setError(null)
+    setErrorFileName(null)
     startBusy(async () => {
-      try { await work() } catch { setError(message) }
+      try { await work() } catch {
+        setError(message)
+        setErrorFileName(pendingFileName.current)
+      }
       finally { operation.current = false }
     })
   }
 
-  const repairOf = (name: string): SheetRepairUi =>
-    repairs[name] ?? { fixes: emptyFixes(), manualFormulas: false, computeNote: null }
+  const failFile = (chosen: File, message: string) => {
+    setError(message)
+    setErrorFileName(chosen.name)
+    pendingFileName.current = chosen.name
+    setFile(null)
+  }
+
+  const repairOf = (name: string): SheetRepairUi => repairs[name] ?? emptyRepair()
 
   const patchRepair = (name: string, change: Partial<SheetRepairUi> | ((current: SheetRepairUi) => SheetRepairUi)) => {
     setRepairs((previous) => {
-      const current = previous[name] ?? { fixes: emptyFixes(), manualFormulas: false, computeNote: null }
+      const current = previous[name] ?? emptyRepair()
       const next = typeof change === 'function' ? change(current) : { ...current, ...change }
       return { ...previous, [name]: next }
     })
@@ -248,10 +304,13 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     setSheets([])
     setSelected([])
     setRepairs({})
+    setFileIssues([])
+    setDismissedFileIssues(new Set())
     setClashChoice(null)
     setSetups([])
     setActive('')
     setError(null)
+    setErrorFileName(null)
     setEditingColumns(false)
     setPrimarySheet(''); setAppHref('')
     runId.current = newId('run')
@@ -267,14 +326,9 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
       taken: string[],
       firstFree: boolean,
       fixes: ImportFixes = emptyFixes(),
+      structureFixes: StructureFixes = defaultStructureFixes(),
     ): SheetSetup => {
-      const applied = applyImportFixes({
-        grid: sourceGrid,
-        pendingFormulas: info.pendingFormulas ?? [],
-        errorCells: info.errorCells ?? [],
-        fixes,
-      })
-      const grid = applied.ok ? applied.grid : sourceGrid.map((row) => [...row])
+      const grid = gridWithFixes(sourceGrid, info, fixes, structureFixes)
       const base: SheetSetup = {
         name,
         grid,
@@ -302,21 +356,36 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     [target],
   )
 
+  const applyStructureToSetup = (name: string, structureFixes: StructureFixes, fixes: ImportFixes) => {
+    setSetups((previous) =>
+      previous.map((item) => {
+        if (item.name !== name) return item
+        return {
+          ...item,
+          fixes,
+          grid: gridWithFixes(item.sourceGrid, item.info, fixes, structureFixes),
+        }
+      }),
+    )
+  }
+
   const readFile = async (chosen: File) => {
       setError(null)
+      setErrorFileName(null)
+      pendingFileName.current = chosen.name
       reset()
       setFile(chosen)
 
 
       // Старый формат .xls — это не zip с XML, а бинарник совсем другого
       // устройства. Сказать об этом честно полезнее, чем выдать ошибку разбора.
-      if (/\.xls$/i.test(chosen.name)) {
-        setError('Формат .xls не читается. Сохраните файл как .xlsx или CSV.')
-        setFile(null)
+      if (/\.xls$/i.test(chosen.name) && !/\.(xlsx|xlsm)$/i.test(chosen.name)) {
+        failFile(chosen, fileIssueText({ kind: 'xls' }))
         return
       }
       if (!/\.(xlsx|xlsm|csv)$/i.test(chosen.name)) {
-        setError('Выберите файл Excel (.xlsx) или CSV.'); setFile(null); return
+        failFile(chosen, 'Выберите файл Excel (.xlsx, .xlsm) или CSV.')
+        return
       }
 
       /*
@@ -326,8 +395,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
        */
       const big = tooBig(chosen.size)
       if (big) {
-        setError(big)
-        setFile(null)
+        failFile(chosen, big)
         return
       }
 
@@ -336,31 +404,44 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         form.set('file', chosen)
         const result = await inspectWorkbookAction(form)
         if (!result.ok) {
-          setError(result.error)
-          setFile(null)
+          failFile(chosen, result.error)
           return
         }
+        const issues = result.fileIssues ?? []
+        setFileIssues(issues)
         setSheets(result.sheets)
         setQuota(result.quota)
         setSelected(defaultSelection(result.sheets))
         setStage('sheets')
         const single = result.sheets.length === 1 ? result.sheets[0] : null
-        if (single && !single.hidden && isImportable(single)) await loadWorkbookSelection(chosen, [single.name])
+        const softOpen = issues.some((issue) => isSoftFileIssue(issue))
+        const structureOpen = (single?.structure?.length ?? 0) > 0
+        // Один чистый лист — сразу к проверке. Проблемы файла или структуры
+        // оставляют на шаге «Листы», чтобы их было видно и можно было закрыть.
+        if (single && !single.hidden && isImportable(single) && !softOpen && !structureOpen) {
+          await loadWorkbookSelection(chosen, [single.name])
+        }
         return
       }
 
-      // CSV разбирается в браузере: лист один, выбирать нечего.
+      // CSV разбирается в браузере: лист один, выбирать нечего — кроме
+      // структуры и мягких проблем файла (кодировка, разделитель).
       try {
-        const grid = parseCsv(new Uint8Array(await chosen.arrayBuffer()))
-        if (grid.length === 0) {
-          setError('Файл пуст или не содержит распознаваемых строк')
-          setFile(null)
+        const bytes = new Uint8Array(await chosen.arrayBuffer())
+        const probe = probeFile(bytes, chosen.name)
+        if (probe.fatal) {
+          failFile(chosen, probe.fatal)
           return
         }
+        const grid = parseCsv(bytes)
+        if (grid.length === 0) {
+          failFile(chosen, 'Файл пуст или не содержит распознаваемых строк')
+          return
+        }
+        const structure = detectStructure(grid)
         const built = buildFromRows(grid)
-        if (built.rows.length === 0) {
-          setError('В файле нет строк данных')
-          setFile(null)
+        if (built.rows.length === 0 && structure.length === 0) {
+          failFile(chosen, 'В файле нет строк данных')
           return
         }
         const name = CSV_SHEET(chosen.name)
@@ -371,14 +452,30 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
           columns: built.fields.length,
           header: built.fields.map((field) => field.name),
           blockers: [],
-          notes: [],
+          notes: built.rows.length === 0
+            ? [{ kind: 'header_only', columns: built.fields.length, names: built.fields.map((field) => field.name) }]
+            : [],
           pendingFormulas: [],
           errorCells: [],
+          structure,
+          structureMeta: {},
         }
+        const softIssues = probe.issues.filter(isSoftFileIssue)
+        setFileIssues(probe.issues)
         setQuota(await quotaAction())
-        setSetups([makeSetup(name, grid, info, [], true)])
-        setActive(name)
-        setStage('plan')
+        if (structure.length > 0 || softIssues.length > 0) {
+          const repair = emptyRepair()
+          setSheets([info])
+          setSelected([name])
+          setRepairs({ [name]: repair })
+          setSetups([makeSetup(name, grid, info, [], true, emptyFixes(), repair.structureFixes ?? defaultStructureFixes())])
+          setActive(name)
+          setStage('sheets')
+        } else {
+          setSetups([makeSetup(name, grid, info, [], true)])
+          setActive(name)
+          setStage('plan')
+        }
       } catch (cause) {
         /*
          * Сюда приходит и разбор CSV, и обрыв запроса к серверу. Без этого
@@ -436,8 +533,16 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
             continue
           }
           const free = target ? !next.some((item) => item.destination.kind === 'existing' && item.destination.tableId === target.id) : false
-          const fixes = repairs[sheet.name]?.fixes ?? emptyFixes()
-          const made = makeSetup(sheet.name, sheet.grid, sheet.info, taken, free, fixes)
+          const repair = repairs[sheet.name] ?? emptyRepair()
+          const made = makeSetup(
+            sheet.name,
+            sheet.grid,
+            sheet.info,
+            taken,
+            free,
+            repair.fixes,
+            repair.structureFixes ?? defaultStructureFixes(),
+          )
           taken.push(made.destination.kind === 'new' ? made.destination.name : '')
           next.push(made)
         }
@@ -448,7 +553,49 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
       setActive(accepted[0]?.name ?? '')
       if (accepted.length) setStage('plan')
   }
-  const loadSelected = () => { if (file && selected.length) perform(() => loadWorkbookSelection(file, selected), 'Не удалось прочитать листы. Попробуйте ещё раз.') }
+  const loadSelected = () => {
+    if (!file || selected.length === 0) return
+    // CSV уже разобран в браузере — сетки в setups, на сервер за строками не ходим.
+    if (/\.csv$/i.test(file.name)) {
+      const ready = setups.filter((item) => selected.includes(item.name))
+      if (ready.length === 0) return
+      setSetups(ready)
+      setActive(ready[0]!.name)
+      setStage('plan')
+      return
+    }
+    perform(() => loadWorkbookSelection(file, selected), 'Не удалось прочитать листы. Попробуйте ещё раз.')
+  }
+
+  const onStructureFix = (name: string, issue: StructureIssue) => {
+    const sheet = sheets.find((item) => item.name === name)
+    if (!sheet) return
+    const current = repairOf(name)
+    const one = recommendedStructureFixes([issue])
+    const structureFixes: StructureFixes = {
+      ...(current.structureFixes ?? defaultStructureFixes()),
+      ...one,
+      resolved: {
+        ...(current.structureFixes?.resolved ?? {}),
+        ...(one.resolved ?? {}),
+      },
+    }
+    patchRepair(name, { structureFixes })
+    applyStructureToSetup(name, structureFixes, current.fixes)
+  }
+
+  const onStructureUndo = (name: string, kind: StructureIssue['kind']) => {
+    const current = repairOf(name)
+    const structureFixes: StructureFixes = {
+      ...(current.structureFixes ?? defaultStructureFixes()),
+      resolved: { ...(current.structureFixes?.resolved ?? {}), [kind]: false },
+    }
+    patchRepair(name, { structureFixes })
+  }
+
+  const onDismissFileIssue = (kind: string) => {
+    setDismissedFileIssues((previous) => new Set(previous).add(kind))
+  }
 
   /**
    * Считает формулы листа без значения. Ошибка чтения возвращается текстом,
@@ -501,33 +648,84 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
   }
 
   /**
-   * Безопасные правки разом: формулы — пересчётом, ошибки — пустыми ячейками.
+   * Безопасные правки разом: структура — рекомендуемыми правками, формулы —
+   * пересчётом, ошибки — пустыми ячейками; мягкие проблемы файла закрываются.
    * Неразрешённое остаётся проблемой, его не придумываем за человека.
    */
   const autofixAll = () => {
+    const softOpen = fileIssues.filter(
+      (issue) => isSoftFileIssue(issue) && !dismissedFileIssues.has(issue.kind),
+    )
     const targets = sheets.flatMap((sheet) => {
       if (!isImportable(sheet)) return []
       const repair = repairOf(sheet.name)
-      const open = sheetProblems(sheet, repair.fixes, repair.errorChosen ?? false).open
+      const structureFixes = repair.structureFixes ?? defaultStructureFixes()
+      const formulasOpen =
+        sheet.pendingFormulas.length - formulaFixStatus(sheet.pendingFormulas, repair.fixes.formulaValues).fixed
+      const errorOpen = !repair.errorChosen
+        ? sheet.errorCells.length
+        : repair.fixes.errorPolicy === 'manual'
+          ? sheet.errorCells.filter((cell) => {
+              const value = repair.fixes.errorValues[normalizeAddress(cell.address)] ?? repair.fixes.errorValues[cell.address]
+              return value === undefined || String(value).trim() === ''
+            }).length
+          : 0
+      // Структуру авточиним только у выбранных — как в задании.
+      const structureOpen = selected.includes(sheet.name)
+        ? openStructureCount(sheet.structure ?? [], structureFixes)
+        : 0
+      const open = formulasOpen + errorOpen + structureOpen
       if (open === 0) return []
-      const formulasOpen = sheet.pendingFormulas.length - formulaFixStatus(sheet.pendingFormulas, repair.fixes.formulaValues).fixed
-      return [{ name: sheet.name, open, formulasOpen, errorsOpen: open - formulasOpen, hasErrors: sheet.errorCells.length > 0 }]
+      return [{
+        name: sheet.name,
+        open,
+        formulasOpen,
+        errorOpen,
+        structureOpen,
+        hasErrors: sheet.errorCells.length > 0,
+        structure: sheet.structure ?? [],
+      }]
     })
-    const total = targets.reduce((sum, item) => sum + item.open, 0)
+    const total = targets.reduce((sum, item) => sum + item.open, 0) + softOpen.length
     if (total === 0) return
 
     perform(async () => {
       let fixed = 0
       let failure: string | null = null
+
+      if (softOpen.length > 0) {
+        setDismissedFileIssues((previous) => {
+          const next = new Set(previous)
+          for (const issue of softOpen) next.add(issue.kind)
+          return next
+        })
+        fixed += softOpen.length
+      }
+
       for (const item of targets) {
-        if (item.hasErrors && item.errorsOpen > 0) {
+        if (item.structureOpen > 0) {
+          const current = repairOf(item.name)
+          const recommended = recommendedStructureFixes(item.structure)
+          const structureFixes: StructureFixes = {
+            ...(current.structureFixes ?? defaultStructureFixes()),
+            ...recommended,
+            resolved: {
+              ...(current.structureFixes?.resolved ?? {}),
+              ...(recommended.resolved ?? {}),
+            },
+          }
+          patchRepair(item.name, { structureFixes })
+          applyStructureToSetup(item.name, structureFixes, current.fixes)
+          fixed += item.structureOpen
+        }
+        if (item.hasErrors && item.errorOpen > 0) {
           patchRepair(item.name, (latest) => ({
             ...latest,
             errorChosen: true,
             errorsOpen: false,
             fixes: { ...latest.fixes, errorPolicy: 'blank' },
           }))
-          fixed += item.errorsOpen
+          fixed += item.errorOpen
         }
         if (item.formulasOpen > 0) {
           const outcome = await calculate(item.name, false)
@@ -664,6 +862,16 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
           typeOverrides: item.typeOverrides,
           nameOverrides: item.nameOverrides,
         })
+        // Сервер заново применяет только формулы/ошибки к sourceGrid.
+        // Структурные правки держим в состоянии отдельно и вшиваем сюда,
+        // чтобы запись совпала с предпросмотром; сырой sourceGrid в setups не трогаем.
+        const structureFixes = repairOf(item.name).structureFixes ?? defaultStructureFixes()
+        const structuredSource = applyStructureFixes(
+          item.sourceGrid,
+          item.info.structure ?? [],
+          structureFixes,
+          item.info.structureMeta ?? {},
+        )
 
         let result: Awaited<ReturnType<typeof importSheetAction>>
         try { result = await importSheetAction({
@@ -671,7 +879,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
           sheet: item.name,
           fields: built.fields,
           rows: built.rows,
-          sourceGrid: item.sourceGrid,
+          sourceGrid: structuredSource,
           fixes: item.fixes,
           pendingFormulas: item.info.pendingFormulas,
           errorCells: item.info.errorCells,
@@ -730,7 +938,12 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     .filter((sheet) => selected.includes(sheet.name))
     .reduce((sum, sheet) => {
       const repair = repairOf(sheet.name)
-      return sum + sheetProblems(sheet, repair.fixes, repair.errorChosen ?? false).open
+      return sum + sheetProblems(
+        sheet,
+        repair.fixes,
+        repair.errorChosen ?? false,
+        repair.structureFixes ?? defaultStructureFixes(),
+      ).open
     }, 0)
   const noneUsable = sheets.length > 0 && !sheets.some((sheet) => isImportable(sheet))
   const onlyHidden = sheets.length > 0 && !noneUsable && !sheets.some((sheet) => isImportable(sheet) && !sheet.hidden)
@@ -752,7 +965,10 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         ? 'Сравните с исходным файлом. Если всё верно, загрузите данные в Scatta.'
         : stage === 'sheets'
           ? 'Выберите только те листы, с которыми будете работать в Scatta.'
-          : 'Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой.'
+          : 'Подойдёт Excel (.xlsx, .xlsm) или CSV. Вы проверите данные перед загрузкой.'
+
+  const fileStageError = stage === 'file' && error
+  const otherError = (!fileStageError && error) || previewState.error
 
   return (
     <main className={css.root}>
@@ -766,7 +982,36 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         </p>
       ) : null}
 
-      {stage === 'file' ? (
+      {stage === 'file' && fileStageError ? (
+        <div className={css.dropzone} data-error="" role="alert">
+          <div className={css.dropErrorRow}>
+            <span className={css.dropErrorIcon} aria-hidden>
+              <ShellIcon name="warning" className="size-[20px]" />
+            </span>
+            <div className={css.dropErrorBody}>
+              {errorFileName ? <p className={css.dropErrorName}>{errorFileName}</p> : null}
+              <p className={css.dropErrorText}>{error}</p>
+            </div>
+          </div>
+          <div>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                setError(null)
+                setErrorFileName(null)
+                inputRef.current?.click()
+              }}
+            >
+              Выбрать другой файл
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {stage === 'file' && !fileStageError ? (
         <button
           type="button"
           disabled={busy}
@@ -812,10 +1057,11 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         onChange={(event) => {
           const chosen = event.target.files?.[0]
           if (chosen) perform(() => readFile(chosen), 'Не удалось прочитать файл. Проверьте соединение и выберите его ещё раз.')
+          event.target.value = ''
         }}
       />
 
-      {error || previewState.error ? (
+      {otherError ? (
         <p role="alert" className={css.alert} style={{ marginTop: 16 }}>
           {error ?? previewState.error}
         </p>
@@ -852,6 +1098,8 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
             sheets={sheets}
             selected={selected}
             repairs={repairs}
+            fileIssues={fileIssues}
+            dismissedFileIssues={dismissedFileIssues}
             busy={busy}
             onToggle={(name, next) =>
               setSelected((previous) =>
@@ -874,6 +1122,9 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
             }))}
             onErrorsOpen={(name, open) => patchRepair(name, { errorsOpen: open })}
             onAutofix={autofixAll}
+            onDismissFileIssue={onDismissFileIssue}
+            onStructureFix={onStructureFix}
+            onStructureUndo={onStructureUndo}
             onErrorValue={(name, address, value) =>
               patchFixes(name, (fixes) => ({
                 ...fixes,

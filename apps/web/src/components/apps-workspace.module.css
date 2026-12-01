@@ -495,8 +495,64 @@
   background: color-mix(in srgb, var(--sc-accent) 10%, transparent);
 }
 
+.dropzone[data-error] {
+  cursor: default;
+  border-style: solid;
+  border-color: var(--sc-danger);
+  background: color-mix(in srgb, var(--sc-danger) 6%, var(--sc-bg-surface));
+  text-align: left;
+  align-items: stretch;
+  gap: 12px;
+  padding: 20px;
+}
+
+.dropzone[data-error]:hover {
+  border-color: var(--sc-danger);
+  background: color-mix(in srgb, var(--sc-danger) 6%, var(--sc-bg-surface));
+}
+
 .dropzone:disabled { opacity: 0.55; cursor: progress; }
 .dropzone:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+
+.dropErrorIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sc-danger) 12%, transparent);
+  color: var(--sc-danger-text);
+  flex-shrink: 0;
+}
+
+.dropErrorBody {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dropErrorName {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sc-text);
+  word-break: break-word;
+}
+
+.dropErrorText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--sc-danger-text);
+}
+
+.dropErrorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+}
 
 .dropIcon {
   display: grid;
@@ -789,10 +845,79 @@
   min-width: 0;
 }
 
+/* Текст и secondary-кнопка: на широком — в одну строку, на узком — столбиком. */
+.sheetFixHead {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .sheetFixHead {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .sheetFixHead .problemText {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sheetFixHead .fixActions {
+    flex-shrink: 0;
+  }
+}
+
 .fixActions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* В жёлтых блоках — компактные secondary, не стена primary. */
+.problemBlock .fixActions [data-size='sm'] {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.problemBlock .fixActions [data-variant='secondary'] {
+  background: var(--sc-bg-elevated);
+  color: var(--sc-accent-text);
+  box-shadow: inset 0 0 0 1px var(--sc-border-control);
+}
+
+.problemBlock .fixActions [data-variant='secondary']:hover {
+  background: color-mix(in srgb, var(--sc-accent) 6%, var(--sc-bg-elevated));
+}
+
+.problemsMore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sc-radius-md);
+  background: transparent;
+  color: var(--sc-accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--sc-border-control);
+}
+
+.problemsMore:hover {
+  background: color-mix(in srgb, var(--sc-accent) 6%, transparent);
+}
+
+.problemsMore:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
 }
 
 .fixList {
@@ -1336,8 +1461,7 @@
   color: var(--sc-warning-text);
 }
 
-/* Вторичные кнопки в блоках и в сводке «Найдено» — с рамкой токена: в тёмной теме без неё читаются как текст. */
-.problemBlock .fixActions [data-variant='secondary'],
+/* Вторичные кнопки в сводке «Найдено» — с рамкой токена: в тёмной теме без неё читаются как текст. */
 .problemBar .fixActions [data-variant='secondary'] {
   box-shadow: inset 0 0 0 1px var(--sc-border-control);
 }

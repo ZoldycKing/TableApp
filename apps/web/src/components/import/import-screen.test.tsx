@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ImportScreen } from './import-screen'
-import { Results } from './parts'
+import { moreProblemsLabel, Results } from './parts'
 import { PrepareApp } from '../prepare-app'
 import type { Field } from '@tableapp/schema'
 import type { SheetSetup } from '@/lib/import-plan'
@@ -13,7 +13,7 @@ vi.mock('@/app/app-actions', () => ({ createTablesAppAction: mocks.create }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
 
 const grid = [['Товар', 'Категория', 'Цена', 'Остаток'], ['Ежедневник А5', 'Ежедневники', '1200', '8'], ['Блокнот', 'Блокноты', '680', '15']]
-const sheet = (name = 'Товары', hidden = false) => ({ name, hidden, rows: 2, columns: 4, header: grid[0]!, blockers: [], notes: [], pendingFormulas: [], errorCells: [] })
+const sheet = (name = 'Товары', hidden = false) => ({ name, hidden, rows: 2, columns: 4, header: grid[0]!, blockers: [], notes: [], pendingFormulas: [], errorCells: [], structure: [], structureMeta: {} })
 const blankFixes = { formulaValues: {}, errorPolicy: 'blank' as const, errorValues: {} }
 const setupOf = (patch: Partial<SheetSetup> & Pick<SheetSetup, 'name' | 'destination' | 'outcome'>): SheetSetup => ({
   grid,
@@ -29,8 +29,8 @@ const quota = { rowsLeft: 2000, tablesLeft: 10 }
 const upload = (ui: ReturnType<typeof render>) => fireEvent.change(ui.getByLabelText('Файл Excel или CSV'), { target: { files: [new File(['sample'], 'Товары.xlsx')] } })
 beforeEach(() => {
   vi.resetAllMocks()
-  mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota })
-  mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota })
+  mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota, fileIssues: [] })
+  mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota, fileIssues: [] })
   mocks.quota.mockResolvedValue(quota)
   mocks.import.mockResolvedValue({ ok: true, tableId: 'tbl_imported', tableName: 'Товары', added: 2, repeat: false })
   mocks.create.mockResolvedValue({ ok: true, appId: 'app_imported' })
@@ -63,8 +63,8 @@ describe('name clash choice', () => {
 
   it('shows the duplicate hint in the red tariff plaque only while the choice is open', async () => {
     const tight = { rowsLeft: 2000, tablesLeft: 0 }
-    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota: tight })
-    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota: tight })
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota: tight, fileIssues: [] })
+    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota: tight, fileIssues: [] })
     mocks.quota.mockResolvedValue(tight)
     const ui = render(<ImportScreen tables={existing} />)
     upload(ui)
@@ -76,8 +76,8 @@ describe('name clash choice', () => {
 
   it('clears the tariff table limit when rows go into existing tables', async () => {
     const tight = { rowsLeft: 2000, tablesLeft: 0 }
-    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota: tight })
-    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota: tight })
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota: tight, fileIssues: [] })
+    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota: tight, fileIssues: [] })
     mocks.quota.mockResolvedValue(tight)
     const ui = render(<ImportScreen tables={existing} />)
     upload(ui)
@@ -114,8 +114,8 @@ describe('first import', () => {
   }, 20000)
 
   it('waits for a failed sheet to be retried and keeps the selected first section', async () => {
-    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet(), sheet('Архив')], quota })
-    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }, { name: 'Архив', info: sheet('Архив'), grid }], quota })
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet(), sheet('Архив')], quota, fileIssues: [] })
+    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }, { name: 'Архив', info: sheet('Архив'), grid }], quota, fileIssues: [] })
     mocks.import.mockResolvedValueOnce({ ok: true, tableId: 'tbl_products', tableName: 'Товары', added: 2, repeat: false }).mockResolvedValueOnce({ ok: false, error: 'Соединение прервалось' }).mockResolvedValueOnce({ ok: true, tableId: 'tbl_archive', tableName: 'Архив', added: 2, repeat: true })
     const ui = render(<ImportScreen automaticApp />)
     upload(ui)
@@ -165,7 +165,7 @@ describe('first import', () => {
   })
 
   it.each(['hidden', 'multiple'])('still asks which sheets to use for a %s workbook', async kind => {
-    mocks.inspect.mockResolvedValue({ ok: true, sheets: kind === 'hidden' ? [sheet('Товары', true)] : [sheet(), sheet('Архив')], quota })
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: kind === 'hidden' ? [sheet('Товары', true)] : [sheet(), sheet('Архив')], quota, fileIssues: [] })
     const ui = render(<ImportScreen />)
     upload(ui)
     const choice = await ui.findByRole('checkbox', { name: /Товары/ })
@@ -196,7 +196,12 @@ describe('first import', () => {
     mocks.inspect.mockRejectedValueOnce(new Error('offline'))
     const ui = render(<ImportScreen />)
     upload(ui)
-    expect((await ui.findByRole('alert')).textContent).toContain('Не удалось прочитать файл')
+    const alert = await ui.findByRole('alert')
+    expect(alert.textContent).toContain('Не удалось прочитать файл')
+    expect(alert.textContent).toContain('Товары.xlsx')
+    expect(ui.getByRole('button', { name: 'Выбрать другой файл' })).toBeTruthy()
+    fireEvent.click(ui.getByRole('button', { name: 'Выбрать другой файл' }))
+    // Скрытый input снова принимает файл.
     upload(ui)
     await ui.findByRole('table', { name: 'Предпросмотр данных' })
     expect(mocks.inspect).toHaveBeenCalledTimes(2)
@@ -265,7 +270,7 @@ describe('проблемы листов', () => {
       notes: [{ kind: 'errors', count: 1, cells: ['B2: #DIV/0!'] }],
       errorCells: [{ address: 'B2', error: '#DIV/0!', formula: 'A1/0', row: 2, col: 2 }],
     }
-    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet(), errored], quota })
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet(), errored], quota, fileIssues: [] })
     const ui = render(<ImportScreen />)
     upload(ui)
     const autofix = await ui.findByRole('button', { name: 'Исправить автоматически' }, { timeout: 10000 })
@@ -278,4 +283,13 @@ describe('проблемы листов', () => {
     expect(ui.queryByText(/Осталась/)).toBeNull()
     expect(ui.getByText('Исправлено')).toBeTruthy()
   }, 20000)
+})
+
+describe('moreProblemsLabel', () => {
+  it('склоняет «Ещё N» по падежам', () => {
+    expect(moreProblemsLabel(1)).toBe('Ещё 1 проблема')
+    expect(moreProblemsLabel(2)).toBe('Ещё 2 проблемы')
+    expect(moreProblemsLabel(5)).toBe('Ещё 5 проблем')
+    expect(moreProblemsLabel(11)).toBe('Ещё 11 проблем')
+  })
 })

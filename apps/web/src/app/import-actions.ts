@@ -1,6 +1,14 @@
 'use server'
 
-import { inspectWorkbook, readSheets, type SheetGrid, type SheetInfo } from '@tableapp/import'
+import {
+  explainReadFailure,
+  inspectWorkbook,
+  probeFile,
+  readSheets,
+  type FileIssue,
+  type SheetGrid,
+  type SheetInfo,
+} from '@tableapp/import'
 import { revalidatePath } from 'next/cache'
 import { publishTable } from '@/lib/live'
 import { remainingFor } from '@/lib/usage'
@@ -34,11 +42,11 @@ export type Quota = {
 }
 
 export type InspectResult =
-  | { ok: true; sheets: SheetInfo[]; quota: Quota }
+  | { ok: true; sheets: SheetInfo[]; quota: Quota; fileIssues: FileIssue[] }
   | { ok: false; error: string }
 
 export type ReadSheetsResult =
-  | { ok: true; sheets: SheetGrid[]; quota: Quota }
+  | { ok: true; sheets: SheetGrid[]; quota: Quota; fileIssues: FileIssue[] }
   | { ok: false; error: string }
 
 /** Что не так с самим файлом — до того, как речь зашла о листах. */
@@ -47,19 +55,7 @@ function fileProblem(file: unknown): string | null {
   if (file.size === 0) return 'Файл пуст'
   const big = tooBig(file.size)
   if (big) return big
-  if (/\.xls$/i.test(file.name)) return 'Формат .xls не читается. Сохраните файл как .xlsx или CSV.'
   return null
-}
-
-function readFailure(cause: unknown): string {
-  // Сюда приходят и «это не книга Excel», и битые архивы. Человеку важно
-  // понять, что дело в файле, а не в том, что сервис сломался, — и услышать
-  // это словами, а не строкой из библиотеки про central directory.
-  const detail = cause instanceof Error ? cause.message : ''
-  if (/zip|central directory|corrupt|end of data/i.test(detail)) {
-    return 'Файл не открывается как книга Excel: он повреждён или это другой формат. Откройте его в Excel и сохраните заново как .xlsx.'
-  }
-  return detail ? `Не удалось прочитать книгу: ${detail}` : 'Не удалось прочитать книгу'
 }
 
 /** Что в книге: листы, их размеры и причины, по которым лист не берётся. */
@@ -72,10 +68,18 @@ export async function inspectWorkbookAction(form: FormData): Promise<InspectResu
 
   try {
     const bytes = new Uint8Array(await (file as File).arrayBuffer())
+    const probe = probeFile(bytes, (file as File).name)
+    if (probe.fatal) return { ok: false, error: probe.fatal }
     const sheets = await inspectWorkbook(bytes)
-    return { ok: true, sheets, quota: await remainingFor(member.workspaceId) }
+    return {
+      ok: true,
+      sheets,
+      quota: await remainingFor(member.workspaceId),
+      fileIssues: probe.issues,
+    }
   } catch (cause) {
-    return { ok: false, error: readFailure(cause) }
+    const bytes = file instanceof File ? new Uint8Array(await file.arrayBuffer()) : undefined
+    return { ok: false, error: explainReadFailure(cause, bytes) }
   }
 }
 
@@ -99,10 +103,18 @@ export async function readSheetsAction(form: FormData): Promise<ReadSheetsResult
 
   try {
     const bytes = new Uint8Array(await (file as File).arrayBuffer())
+    const probe = probeFile(bytes, (file as File).name)
+    if (probe.fatal) return { ok: false, error: probe.fatal }
     const sheets = await readSheets(bytes, names)
-    return { ok: true, sheets, quota: await remainingFor(member.workspaceId) }
+    return {
+      ok: true,
+      sheets,
+      quota: await remainingFor(member.workspaceId),
+      fileIssues: probe.issues,
+    }
   } catch (cause) {
-    return { ok: false, error: readFailure(cause) }
+    const bytes = file instanceof File ? new Uint8Array(await file.arrayBuffer()) : undefined
+    return { ok: false, error: explainReadFailure(cause, bytes) }
   }
 }
 

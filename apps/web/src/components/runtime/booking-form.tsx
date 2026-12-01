@@ -71,8 +71,8 @@ export function BookingForm({ runtime, row, demo, demoData, pending, initialValu
     return () => { stopped = true }
   }, [serviceId, day, masterId, runtime.app.slug, row?.id, demo, demoData, timeZone, retry, availabilityRevision])
   const service = services.find(row => row.id === serviceId)
-  const inputClass = 'w-full rounded-xl border border-sand-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-accent-500'
-  return <form className="mx-auto max-w-xl space-y-5 rounded-2xl border border-sand-200 bg-white p-5 shadow-soft" onSubmit={event => {
+  const inputClass = 'w-full rounded-xl border border-sand-200 bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent-500'
+  return <form className="mx-auto max-w-xl space-y-5 rounded-2xl border border-sand-200 bg-surface p-5 shadow-soft" onSubmit={event => {
     event.preventDefault()
     if (!chosen || loading || pending) return
     onSubmit({ [visit.service]: [serviceId], [visit.master]: masterId ? [chosen.masterId] : [], [visit.start]: chosen.start,

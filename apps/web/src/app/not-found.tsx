@@ -43,7 +43,7 @@ export default function NotFound() {
               <Link
                 key={solution.slug}
                 href={`/solutions/${solution.slug}`}
-                className="group flex items-center gap-3 rounded-2xl border border-sand-200 bg-white px-5 py-4 transition-all hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-lift"
+                className="group flex items-center gap-3 rounded-2xl border border-sand-200 bg-surface px-5 py-4 transition-all hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-lift"
               >
                 <TemplateIcon id={solution.templateId ?? 'portal'} className="size-10" />
                 <span className="text-sm font-medium">{solution.name}</span>

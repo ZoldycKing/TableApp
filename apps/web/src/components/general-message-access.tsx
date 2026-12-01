@@ -60,7 +60,7 @@ export function GeneralMessageAccess() {
   }
 
   return (
-    <section className="rounded-xl border border-sand-200 bg-white">
+    <section className="rounded-xl border border-sand-200 bg-surface">
       <button type="button" aria-expanded={open} aria-controls={`${id}-panel`}
         onClick={() => {
           setOpen(previous => !previous)

@@ -256,7 +256,7 @@ function FileUploadInput({
               title="Прикрепить файл"
               aria-label="Прикрепить файл"
               onClick={() => inputRef.current?.click()}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-white text-accent-700 hover:border-accent-300 hover:bg-accent-50 disabled:opacity-40"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-surface text-accent-700 hover:border-accent-300 hover:bg-accent-50 disabled:opacity-40"
             >
               {busy ? <span className="motion-safe:animate-spin" aria-hidden><ProtoIcon name="spinner" size={18} /></span> : <ProtoIcon name="paperclip" size={18} />}
             </button>

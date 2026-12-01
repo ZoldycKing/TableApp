@@ -116,7 +116,7 @@ export function SecurityPanel({
 
         {notice ? <p className="mt-3 text-sm text-accent-700">{notice}</p> : null}
 
-        <ul className="mt-4 divide-y divide-sand-200 rounded-xl border border-sand-200 bg-white">
+        <ul className="mt-4 divide-y divide-sand-200 rounded-xl border border-sand-200 bg-surface">
           {all.map((device) => (
             <li key={device.id} className="flex items-center justify-between gap-4 px-4 py-3">
               <div className="min-w-0">
@@ -155,7 +155,7 @@ export function SecurityPanel({
             </p>
             <ul className="mt-3 grid grid-cols-2 gap-1.5 font-mono text-sm">
               {recovery.map((item) => (
-                <li key={item} className="rounded bg-white px-2 py-1 text-center">{item}</li>
+                <li key={item} className="rounded bg-surface px-2 py-1 text-center">{item}</li>
               ))}
             </ul>
             <button
@@ -167,7 +167,7 @@ export function SecurityPanel({
             </button>
           </div>
         ) : totpEnabled ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-sand-200 bg-white p-4">
+          <div className="mt-4 space-y-3 rounded-xl border border-sand-200 bg-surface p-4">
             <p className="text-sm">
               Включён. Резервных кодов осталось: <strong>{recoveryLeft}</strong>.
             </p>
@@ -199,7 +199,7 @@ export function SecurityPanel({
             </div>
           </div>
         ) : setup ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-sand-200 bg-white p-4">
+          <div className="mt-4 space-y-3 rounded-xl border border-sand-200 bg-surface p-4">
             <p className="text-sm">
               Отсканируйте код в приложении-аутентификаторе и введите шесть цифр,
               которые оно покажет.
@@ -270,7 +270,7 @@ export function SecurityPanel({
         {log.length === 0 ? (
           <p className="mt-4 text-sm text-[var(--color-ink-muted)]">Пока пусто.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-sand-200 rounded-xl border border-sand-200 bg-white text-sm">
+          <ul className="mt-4 divide-y divide-sand-200 rounded-xl border border-sand-200 bg-surface text-sm">
             {log.map((row) => (
               <li key={row.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
                 <span className="min-w-0 truncate">

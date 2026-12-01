@@ -923,7 +923,7 @@
 :global([data-scheme='dark']) .heatCell[data-level='critical'] { background: color-mix(in srgb, #C4623A 48%, transparent); color: #FFF0E8; }
 :global([data-scheme='dark']) .heatCell[data-level='total'] { color: #F2F2F4; border-left-color: #3A3A3E; }
 :global([data-scheme='dark']) .heatTotalHead, :global([data-scheme='dark']) .heatTotalCell { border-left-color: #3A3A3E; }
-:global([data-scheme='dark']) .heatBreach { background: #F08A80; box-shadow: 0 0 0 2px #1E1E21; }
+:global([data-scheme='dark']) .heatBreach { background: #F08A80; box-shadow: 0 0 0 2px var(--sc-bg-elevated); }
 .heatLegend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 0; padding: 0; list-style: none; color: var(--v2-muted, var(--sc-text-2)); font-size: 12px; }
 .heatLegend li { display: inline-flex; align-items: center; gap: 6px; }
 .heatLegend span { width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--v2-ink) 8%, transparent); }
@@ -1044,9 +1044,9 @@
   .clientGroupTitle, .clientTicketCard { padding-inline: 16px; }
   .cardMenuPanel { max-width: min(220px, calc(100vw - 24px)); }
 }
-:global([data-scheme='dark']) .dashHero { background: color-mix(in srgb, #7FAE97 12%, #151517); }
-:global([data-scheme='dark']) .kpiCard[data-tone='terra'] { background: color-mix(in srgb, #D9784F 14%, #1E1E21); }
-:global([data-scheme='dark']) .kpiCard[data-tone='sage'] { background: color-mix(in srgb, #7FAE97 14%, #1E1E21); }
+:global([data-scheme='dark']) .dashHero { background: color-mix(in srgb, #7FAE97 12%, var(--sc-bg-surface)); }
+:global([data-scheme='dark']) .kpiCard[data-tone='terra'] { background: color-mix(in srgb, #D9784F 14%, var(--sc-bg-elevated)); }
+:global([data-scheme='dark']) .kpiCard[data-tone='sage'] { background: color-mix(in srgb, #7FAE97 14%, var(--sc-bg-elevated)); }
 :global([data-scheme='dark']) .waitBanner { background: #2A2213; color: #EBC27C; border-color: #E0AE5C; }
 :global([data-scheme='dark']) .kpiTrend[data-tone='good'] { color: #6FD39D; }
 :global([data-scheme='dark']) .kpiTrend[data-tone='bad'] { color: #F28584; }
@@ -1056,7 +1056,7 @@
 :global([data-scheme='dark']) .teamMiniList[data-tone='terra'] h3,
 :global([data-scheme='dark']) .teamMiniList[data-tone='terra'] em { color: #D9784F; }
 :global([data-scheme='dark']) .teamMiniList[data-tone='sage'] h3 { color: #7FAE97; }
-:global([data-scheme='dark']) .avatarStackItem { box-shadow: 0 0 0 2px #1E1E21; }
+:global([data-scheme='dark']) .avatarStackItem { box-shadow: 0 0 0 2px var(--sc-bg-elevated); }
 :global([data-scheme='dark']) .teamAllLink { color: #7FAE97; }
 :global([data-scheme='dark']) .groupHeader { color: #C8C8CC; }
 :global([data-scheme='dark']) .operatorCard[data-overload] { border-color: color-mix(in srgb, #D9784F 45%, #3A3A3E); }
@@ -1103,7 +1103,7 @@
 .singleFilter { position: relative; }
 .dropdownField { display: grid; gap: 6px; margin: 0 0 12px; }
 .dropdownField > span { font-size: 13px; font-weight: 650; color: var(--v2-muted, var(--sc-text-2)); }
-:global([data-scheme='dark']) .operatorCard { background: #1E1E21; }
-:global([data-scheme='dark']) .groupHeader { background: color-mix(in srgb, #7FAE97 10%, #151517); }
+:global([data-scheme='dark']) .operatorCard { background: var(--sc-bg-elevated); }
+:global([data-scheme='dark']) .groupHeader { background: color-mix(in srgb, #7FAE97 10%, var(--sc-bg-surface)); }
 :global([data-scheme='dark']) .teamMiniLoad em { color: #F2F2F4; }
 :global([data-scheme='dark']) .teamMiniList[data-tone='terra'] .teamMiniLoad em { color: #D9784F; }

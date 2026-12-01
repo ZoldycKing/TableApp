@@ -59,7 +59,7 @@ export function StartScreen() {
         <button
           type="button"
           onClick={() => router.push('/templates')}
-          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400"
+          className="group flex flex-col rounded-2xl border border-sand-200 bg-surface p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400"
         >
           <span aria-hidden className="text-2xl">🛠</span>
           <span className="mt-3 font-semibold text-ink">Взять готовый шаблон</span>
@@ -72,7 +72,7 @@ export function StartScreen() {
         <button
           type="button"
           onClick={() => setPath('import')}
-          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400"
+          className="group flex flex-col rounded-2xl border border-sand-200 bg-surface p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400"
         >
           <span aria-hidden className="text-2xl">📄</span>
           <span className="mt-3 font-semibold text-ink">Загрузить свою таблицу</span>
@@ -86,7 +86,7 @@ export function StartScreen() {
           type="button"
           onClick={createEmpty}
           disabled={pending}
-          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400 disabled:opacity-50"
+          className="group flex flex-col rounded-2xl border border-sand-200 bg-surface p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400 disabled:opacity-50"
         >
           <span aria-hidden className="text-2xl">⬜</span>
           <span className="mt-3 font-semibold text-ink">Начать с пустой</span>

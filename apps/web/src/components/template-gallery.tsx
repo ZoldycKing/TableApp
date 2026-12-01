@@ -105,7 +105,7 @@ export function TemplateGallery({
           {item.id === 'client-apps' ? 'Для клиентов' : 'Для команды'}
         </button>)}
       </div>
-      {selected && copy ? <div className="grid min-w-0 overflow-hidden rounded-2xl border border-sand-200 bg-white @min-[800px]:grid-cols-[264px_minmax(0,1fr)]">
+      {selected && copy ? <div className="grid min-w-0 overflow-hidden rounded-2xl border border-sand-200 bg-surface @min-[800px]:grid-cols-[264px_minmax(0,1fr)]">
         <nav aria-label="Выбор шаблона" className="hidden border-r border-sand-200 bg-sand-50 p-3 @min-[800px]:block">
           <div className="space-y-1">
             {visible.map(template => <button key={template.id} type="button" disabled={busy !== null}

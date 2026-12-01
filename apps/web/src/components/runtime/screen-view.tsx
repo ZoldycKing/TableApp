@@ -136,7 +136,7 @@ export function ScreenView(props: Props) {
     const customer = customerWorkflows(runtime.app).find(config => screen.id === config.listScreenId)
     if (customer && screen.id === customer.listScreenId) {
       const catalog = runtime.app.screens.find(candidate => 'source' in candidate && runtime.views[candidate.source.viewId]?.tableId === customer.catalog?.tableId)
-      return <div className="space-y-4">{customer.parent ? <button type="button" onClick={() => props.onOpenScreen(customer.formScreenId)} className="rounded-xl border border-sand-200 bg-white px-4 py-2.5 text-sm font-medium">Задать вопрос по заказу</button> : null}<CustomerRecords app={runtime.app} config={customer} screen={screen} rows={collection?.rows ?? []} fields={fields} relatedTitles={relatedTitles} state={props.listState ?? EMPTY_LIST_STATE}
+      return <div className="space-y-4">{customer.parent ? <button type="button" onClick={() => props.onOpenScreen(customer.formScreenId)} className="rounded-xl border border-sand-200 bg-surface px-4 py-2.5 text-sm font-medium">Задать вопрос по заказу</button> : null}<CustomerRecords app={runtime.app} config={customer} screen={screen} rows={collection?.rows ?? []} fields={fields} relatedTitles={relatedTitles} state={props.listState ?? EMPTY_LIST_STATE}
         onState={props.onListState ?? (() => {})} accent={accent} onCatalog={catalog ? () => props.onOpenScreen(runtime.app.catalogScreenIds ? runtime.app.homeScreenId! : catalog.id) : null}
         onOpenRow={screen.onTapScreenId ? id => props.onOpenRow(screen.onTapScreenId!, id) : null} page={runtime.screens[screen.id]?.page} pageControls={props.pageControls?.[screen.id]} orderPriceField={orderPriceField} /></div>
     }
@@ -172,7 +172,7 @@ export function ScreenView(props: Props) {
     )
   }
 
-  if (!row && (screen.type === 'detail' || screen.type === 'form' && screen.mode === 'edit')) return <div className="rounded-2xl border border-sand-200 bg-white shadow-soft"><EmptyState icon="file" title="Запись недоступна" hint="Откройте другую запись из своего списка." /></div>
+  if (!row && (screen.type === 'detail' || screen.type === 'form' && screen.mode === 'edit')) return <div className="rounded-2xl border border-sand-200 bg-surface shadow-soft"><EmptyState icon="file" title="Запись недоступна" hint="Откройте другую запись из своего списка." /></div>
   if (screen.type === 'detail') {
     if (order && usesOrderDetail(screen, order)) return <OrderDetail screen={screen} config={order} runtime={runtime} ctx={ctx} actions={props.detailActions} />
     const booking = runtime.app.booking
@@ -212,7 +212,7 @@ export function ScreenView(props: Props) {
       .sort(byPosition)
     if (components.length === 0) {
       return (
-        <div className="rounded-2xl border border-sand-200 bg-white shadow-soft">
+        <div className="rounded-2xl border border-sand-200 bg-surface shadow-soft">
           <EmptyState icon="file" title="На карточке пока нечего показать" />
           {props.catalogAction}
         </div>
@@ -256,7 +256,7 @@ export function ScreenView(props: Props) {
           ),
         )
     return (
-      <div className="space-y-4 rounded-2xl border border-sand-200 bg-white p-5 shadow-soft sm:p-6">
+      <div className="space-y-4 rounded-2xl border border-sand-200 bg-surface p-5 shadow-soft sm:p-6">
         {props.detailActions}
         {props.catalogAction}
         {outcomePending && <p className="text-xs leading-relaxed text-ink-muted">Результат посещения ещё не отмечен. Статус обновит мастер или администратор после оказания услуги.</p>}
@@ -336,7 +336,7 @@ function FormScreen({
 
   return (
     <form
-      className="@container space-y-5 rounded-2xl border border-sand-200 bg-white p-5 sm:p-6"
+      className="@container space-y-5 rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6"
       onSubmit={(event) => {
         event.preventDefault()
         if (pending || uploadingFields.current.size > 0) return

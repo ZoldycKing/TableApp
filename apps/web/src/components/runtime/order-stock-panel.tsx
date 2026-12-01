@@ -59,7 +59,7 @@ export function OrderStockPanel({ tableId, rowId, version, slug, business = fals
       if (current()) setPending(false)
     }
   }
-  return <section aria-label="Товары заказа" className={`mt-4 min-w-0 space-y-3 [overflow-wrap:anywhere] ${embedded ? 'border-t border-sand-200 pt-4' : 'rounded-2xl border border-sand-200 bg-white p-4'}`}>
+  return <section aria-label="Товары заказа" className={`mt-4 min-w-0 space-y-3 [overflow-wrap:anywhere] ${embedded ? 'border-t border-sand-200 pt-4' : 'rounded-2xl border border-sand-200 bg-surface p-4'}`}>
     <div className="flex flex-col gap-3 @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:justify-between @min-[760px]:gap-5">
     <div className="min-w-0 space-y-1">
     <p className="text-sm font-semibold">{label}</p>
@@ -78,7 +78,7 @@ export function OrderStockPanel({ tableId, rowId, version, slug, business = fals
       <p className="text-sm leading-relaxed text-ink-soft">Подтвердите, что все товары заказа фактически приняты обратно. Они вернутся на склад; возврат оплаты согласуется с клиентом отдельно.</p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={pending} onClick={() => void run('return')} className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40 ${tones.solid}`}>{pending ? 'Сохранение…' : 'Подтвердить возврат'}</button>
-        <button type="button" disabled={pending} onClick={() => { setConfirmReturn(false); setError(null) }} className="rounded-xl border border-sand-200 bg-white px-4 py-2.5 text-sm text-ink-soft hover:bg-sand-50 disabled:opacity-40">Отмена</button>
+        <button type="button" disabled={pending} onClick={() => { setConfirmReturn(false); setError(null) }} className="rounded-xl border border-sand-200 bg-surface px-4 py-2.5 text-sm text-ink-soft hover:bg-sand-50 disabled:opacity-40">Отмена</button>
       </div>
     </div> : null}
   </section>
@@ -102,13 +102,13 @@ export function InventoryBalancePanel({ tableId, rowId, version, slug, business 
   }, [tableId, rowId, version, slug, business, retry])
   const state = loaded?.identity === identity ? loaded.state : null
   if (read?.identity !== identity || read.loading || read.error) return <StockReadStatus label="Доступность товара" loading={read?.identity !== identity || read.loading} error={read?.identity === identity ? read.error : null} onRetry={() => setRetry(value => value + 1)} />
-  return state ? <section aria-label="Доступность товара" className="mt-4 grid grid-cols-3 gap-3 rounded-2xl border border-sand-200 bg-white p-4 text-center @min-[860px]:divide-x @min-[860px]:divide-sand-200 @min-[860px]:py-6">{[
+  return state ? <section aria-label="Доступность товара" className="mt-4 grid grid-cols-3 gap-3 rounded-2xl border border-sand-200 bg-surface p-4 text-center @min-[860px]:divide-x @min-[860px]:divide-sand-200 @min-[860px]:py-6">{[
     ['На складе', state.stock], ['В заказах', state.reserved], ['Свободно', state.available],
   ].map(([label, value]) => <div key={label}><p className="text-xs text-ink-muted">{label}</p><p className="mt-1 font-semibold tabular-nums @min-[860px]:mt-2 @min-[860px]:text-2xl">{value}</p></div>)}</section> : null
 }
 
 function StockReadStatus({ label, loading, error, onRetry }: { label: string; loading: boolean; error: string | null; onRetry: () => void }) {
-  return <section aria-label={label} className="mt-4 space-y-3 rounded-2xl border border-sand-200 bg-white p-4">
+  return <section aria-label={label} className="mt-4 space-y-3 rounded-2xl border border-sand-200 bg-surface p-4">
     {loading ? <p role="status" className="text-sm text-ink-muted">{label === 'Товары заказа' ? 'Загружаем состояние товаров заказа…' : 'Загружаем остатки товара…'}</p> : <>
       <p role="alert" className="text-sm text-red-700">{error}</p>
       <button type="button" onClick={onRetry} className="rounded-xl border border-sand-200 px-3 py-2 text-sm font-medium hover:bg-sand-50">Попробовать ещё раз</button>

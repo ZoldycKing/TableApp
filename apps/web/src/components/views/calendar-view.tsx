@@ -84,7 +84,7 @@ export function CalendarView({ view, fields, rows, titleField, onConfigChange, r
           disabled={readOnly}
           value={dateField.id}
           onChange={(event) => { if (!readOnly) onConfigChange({ ...view.config, dateFieldId: event.target.value }) }}
-          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400"
+          className="rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400"
         >
           {candidates.map((field) => (
             <option key={field.id} value={field.id}>

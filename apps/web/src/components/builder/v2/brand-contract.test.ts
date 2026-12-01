@@ -17,8 +17,8 @@ import {
 
 const PAGE_LIGHT: Rgb = [246, 244, 239]
 const SURFACE_LIGHT: Rgb = [238, 235, 228]
-const PAGE_NIGHT: Rgb = [12, 12, 13]
-const SURFACE_NIGHT: Rgb = [21, 21, 23]
+const PAGE_NIGHT: Rgb = [22, 23, 26]
+const SURFACE_NIGHT: Rgb = [28, 29, 33]
 const TEXT_MIN = 4.5
 const FOCUS_MIN = 3
 const SOFT_MIN = 1.2

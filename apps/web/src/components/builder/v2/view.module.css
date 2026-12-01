@@ -1173,7 +1173,7 @@
 .inspectorTabs button { flex: 1; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--v2-muted, #687568); }
 .calendarTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; margin-bottom: 20px; }
 .calendarTabs button { min-height: 40px; padding: 8px 12px; }
-.inspectorTabs button:is([aria-selected="true"],[aria-pressed="true"]) { background: var(--v2-surface, #fff); color: var(--v2-ink, var(--sc-accent)); }
+.inspectorTabs button:is([aria-selected="true"],[aria-pressed="true"]) { background: var(--sc-accent-soft); color: var(--v2-ink, var(--sc-text)); }
 .inspectorPanel { display: grid; gap: 24px; }
 .calendarSettings { display: grid; gap: 16px; min-width: 0; }
 .calendarSettings label, .calendarSettings fieldset { display: grid; gap: 8px; min-width: 0; }
@@ -2766,7 +2766,7 @@ button.recordButton:hover strong { color: var(--v2-accent, #3F6B5C); }
 .settingsLayout { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .settingsNav { display: flex; flex-wrap: wrap; gap: 4px; }
 .settingsNav button { min-height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
-.settingsNav button[aria-current='page'] { background: #fff; box-shadow: 0 0 0 1px rgba(20,21,22,.06); }
+.settingsNav button[aria-current='page'] { background: var(--sc-accent-soft); color: var(--sc-text); box-shadow: none; }
 .clientPreview { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--sc-bg-blue); }
 .clientPreview small { color: var(--sc-text-3, #6E7076); }
 .clientPreview span { justify-self: start; padding: 6px 12px; border-radius: 999px; color: #fff; }

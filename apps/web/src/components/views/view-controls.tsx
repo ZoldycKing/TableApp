@@ -3,7 +3,7 @@
 import type { Field, GroupBy, Sort } from '@tableapp/schema'
 
 const SELECT_CLASS =
-  'rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400'
+  'rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400'
 
 /** Поля, по которым имеет смысл группировать: нужен конечный набор значений. */
 const GROUPABLE = new Set([

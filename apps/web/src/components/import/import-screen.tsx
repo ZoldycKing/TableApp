@@ -38,6 +38,38 @@ import {
   Summary,
 } from './parts'
 import { ImportGuideLink } from '@/components/marketing/import-guide'
+import { Button, Select } from '@/components/ui'
+import css from '@/components/apps-workspace.module.css'
+
+const STEPS = ['Файл', 'Сопоставление', 'Превью', 'Готово'] as const
+
+function stepIndex(stage: 'file' | 'sheets' | 'plan' | 'result') {
+  if (stage === 'file') return 0
+  if (stage === 'sheets') return 1
+  if (stage === 'plan') return 2
+  return 3
+}
+
+function StepIndicator({ stage }: { stage: 'file' | 'sheets' | 'plan' | 'result' }) {
+  const current = stepIndex(stage)
+  return (
+    <ol className={css.steps} aria-label="Шаги загрузки">
+      {STEPS.map((label, index) => (
+        <li key={label} style={{ display: 'contents' }}>
+          {index > 0 ? <span className={css.stepSep} aria-hidden /> : null}
+          <span
+            className={css.step}
+            data-state={index < current ? 'done' : index === current ? 'current' : 'todo'}
+            aria-current={index === current ? 'step' : undefined}
+          >
+            <span className={css.stepIndex}>{index + 1}</span>
+            {label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 /**
  * Импорт файла.
@@ -430,23 +462,34 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
   const onlyHidden = sheets.length > 0 && !noneUsable && !sheets.some((sheet) => isImportable(sheet) && !sheet.hidden)
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {stage === 'result' ? 'Результат загрузки' : stage === 'plan' ? 'Проверьте данные' : stage === 'sheets' ? 'Выберите листы для загрузки' : target ? `Добавьте данные в «${target.name}»` : 'Загрузите свою таблицу'}
-        </h1>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--color-ink-muted)]">
-          {stage === 'result' ? 'Ниже показан результат для каждого листа.' : target
-            ? 'Новые строки добавятся к существующим. Проверьте, в какие колонки попадут данные из файла.'
-            : stage === 'plan' ? 'Сравните с исходным файлом. Если всё верно, загрузите данные в Scatta.' : stage === 'sheets' ? 'Выберите только те листы, с которыми будете работать в Scatta.' : 'Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой.'}
-        </p>
+    <main className={css.root}>
+      <header className={css.top}>
+        <div className={css.copy}>
+          <h1 className={css.title}>
+            {stage === 'result' ? 'Результат загрузки' : stage === 'plan' ? 'Проверьте данные' : stage === 'sheets' ? 'Выберите листы для загрузки' : target ? `Добавьте данные в «${target.name}»` : 'Загрузите свою таблицу'}
+          </h1>
+          <p className={css.sub}>
+            {stage === 'result' ? 'Ниже показан результат для каждого листа.' : target
+              ? 'Новые строки добавятся к существующим. Проверьте, в какие колонки попадут данные из файла.'
+              : stage === 'plan' ? 'Сравните с исходным файлом. Если всё верно, загрузите данные в Scatta.' : stage === 'sheets' ? 'Выберите только те листы, с которыми будете работать в Scatta.' : 'Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой.'}
+          </p>
+        </div>
       </header>
-      {(target?.fields ?? targetFields).some(field => field.name === 'Начальный остаток') ? <p className="mb-4 text-sm text-ink-soft">При первом импорте перенесите количество на складе в «Начальный остаток». Вычисляемый «Остаток» напрямую не заполняется. Следующие поступления записывайте приёмками.</p> : null}
+
+      <StepIndicator stage={stage} />
+
+      {(target?.fields ?? targetFields).some(field => field.name === 'Начальный остаток') ? (
+        <p className={css.hint} style={{ marginBottom: 16 }}>
+          При первом импорте перенесите количество на складе в «Начальный остаток». Вычисляемый «Остаток» напрямую не заполняется. Следующие поступления записывайте приёмками.
+        </p>
+      ) : null}
 
       {stage === 'file' ? (
         <button
           type="button"
           disabled={busy}
+          className={css.dropzone}
+          data-dragging={dragging || undefined}
           onClick={() => inputRef.current?.click()}
           onDragOver={(event) => {
             event.preventDefault()
@@ -459,19 +502,19 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             const dropped = event.dataTransfer.files[0]
             if (dropped) perform(() => readFile(dropped), 'Не удалось прочитать файл. Проверьте соединение и выберите его ещё раз.')
           }}
-          className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-16 transition sm:py-20 ${
-            dragging
-              ? 'border-accent-400 bg-accent-50'
-              : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] hover:border-accent-400'
-          }`}
         >
-          <span className="text-center text-base font-medium">
+          <p className={css.dropTitle}>
             {busy ? 'Читаем файл…' : target ? `Перетащите файл с данными для «${target.name}»` : 'Перетащите файл Excel или CSV'}
-          </span>
-          <span className="mt-1 text-sm text-[var(--color-ink-muted)]">{busy ? 'Подготавливаем предпросмотр' : 'или нажмите, чтобы выбрать'}</span>
+          </p>
+          <p className={css.dropHint}>{busy ? 'Подготавливаем предпросмотр' : 'или нажмите, чтобы выбрать'}</p>
         </button>
       ) : null}
-      {stage === 'file' ? <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-ink-soft"><p>Исходный файл останется у вас и не изменится.</p><ImportGuideLink /></div> : null}
+      {stage === 'file' ? (
+        <div className={css.secondaryLinks}>
+          <p className={css.hint}>Исходный файл останется у вас и не изменится.</p>
+          <ImportGuideLink />
+        </div>
+      ) : null}
 
       <input
         ref={inputRef}
@@ -487,39 +530,33 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
       />
 
       {error || previewState.error ? (
-        <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-800">
+        <p role="alert" className={css.alert} style={{ marginTop: 16 }}>
           {error ?? previewState.error}
         </p>
       ) : null}
 
       {stage === 'sheets' ? (
-        <section className="mt-2">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-medium">
+        <section className={css.stack}>
+          <div className={css.toolbar} style={{ marginTop: 0 }}>
+            <div className={css.copy}>
+              <h2 className={css.groupLabel} style={{ fontSize: 16 }}>
                 {sheets.length === 1
                   ? 'В книге один лист'
                   : `В книге ${sheets.length} ${sheetsWord(sheets.length)}. Выберите, какие импортировать`}
               </h2>
-              <p className="text-sm text-[var(--color-ink-muted)]">{file?.name}</p>
+              <p className={css.hint}>{file?.name}</p>
             </div>
-            <button
-              type="button"
-              onClick={reset}
-              className="rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-surface-muted)]"
-            >
-              Другой файл
-            </button>
+            <Button type="button" variant="secondary" size="sm" onClick={reset}>Другой файл</Button>
           </div>
 
           {noneUsable ? (
-            <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+            <p className={css.warn}>
               Ни один лист этой книги импортировать нельзя — причина указана у каждого. Исправьте
               книгу и загрузите её снова.
             </p>
           ) : null}
           {onlyHidden ? (
-            <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+            <p className={css.warn}>
               Подходящие листы в этой книге только скрытые. Сами они не выбираются: отметьте нужный
               вручную, если это те данные, которые вам нужны.
             </p>
@@ -535,54 +572,42 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             }
           />
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button
+          <div className={css.submitRow}>
+            <Button
               type="button"
               disabled={busy || selected.length === 0}
+              loading={busy}
               onClick={loadSelected}
-              className="rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {busy ? 'Читаем…' : selected.length === 0 ? 'Выберите лист' : 'Проверить выбранные данные'}
-            </button>
-            <p className="text-sm text-[var(--color-ink-muted)]">
-              До проверки данные не сохраняются.
-            </p>
+              {selected.length === 0 ? 'Выберите лист' : 'Проверить выбранные данные'}
+            </Button>
+            <p className={css.submitHint}>До проверки данные не сохраняются.</p>
           </div>
         </section>
       ) : null}
 
       {stage === 'plan' && setup && preview ? (
-        <section className="mt-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-medium">
+        <section className={css.stack}>
+          <div className={css.toolbar} style={{ marginTop: 0 }}>
+            <div className={css.copy}>
+              <p className={css.groupLabel}>
                 {file?.name}
-                {sheets.length > 0 ? <span className="text-[var(--color-ink-muted)]"> · лист «{setup.name}»</span> : null}
+                {sheets.length > 0 ? <span className={css.hint}> · лист «{setup.name}»</span> : null}
               </p>
-              <p className="text-sm text-[var(--color-ink-muted)]">
+              <p className={css.hint}>
                 {preview.fields.length} {columnsWord(preview.fields.length)}, {preview.rows.length} {rowsWord(preview.rows.length)}
                 {preview.rows.length > PREVIEW_LIMIT ? ` · показаны первые ${PREVIEW_LIMIT}` : ''}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className={css.acts} style={{ marginLeft: 0 }}>
               {sheets.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setStage('sheets')}
-                  disabled={busy}
-                  className="rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-surface-muted)] disabled:opacity-40"
-                >
+                <Button type="button" variant="secondary" size="sm" onClick={() => setStage('sheets')} disabled={busy}>
                   ← Листы
-                </button>
+                </Button>
               ) : null}
-              <button
-                type="button"
-                onClick={reset}
-                disabled={busy}
-                className="rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-surface-muted)] disabled:opacity-40"
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={reset} disabled={busy}>
                 Другой файл
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -598,22 +623,36 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
           />
 
           {preview.warnings.length > 0 ? (
-            <ul className="mt-4 space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <ul className={css.warn} style={{ listStyle: 'none', paddingLeft: 12 }}>
               {preview.warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
               ))}
             </ul>
           ) : null}
           {setup.info.notes.length > 0 ? (
-            <ul className="mt-4 space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <ul className={css.warn} style={{ listStyle: 'none', paddingLeft: 12 }}>
               {setup.info.notes.map((note) => (
                 <li key={note.kind}>В листе есть ошибки в формулах. Они загрузятся как значения и не будут пересчитаны.</li>
               ))}
             </ul>
           ) : null}
 
-          <div className="mt-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-medium">Ваши данные</h2>{setup.destination.kind === 'new' ? <button type="button" disabled={busy} aria-pressed={editingColumns} onClick={() => setEditingColumns(value => !value)} className="min-h-11 rounded-lg px-3 text-sm text-accent-700 hover:bg-accent-50 focus-visible:ring-2 focus-visible:ring-accent-400">{editingColumns ? 'Завершить настройку колонок' : 'Настроить колонки'}</button> : null}</div>
+          <div className={css.stack}>
+            <div className={css.toolbar} style={{ marginTop: 0 }}>
+              <h2 className={css.groupLabel}>Ваши данные</h2>
+              {setup.destination.kind === 'new' ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  aria-pressed={editingColumns}
+                  onClick={() => setEditingColumns(value => !value)}
+                >
+                  {editingColumns ? 'Завершить настройку колонок' : 'Настроить колонки'}
+                </Button>
+              ) : null}
+            </div>
             <PreviewTable
               preview={preview}
               setup={setup}
@@ -630,17 +669,35 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             />
           </div>
 
-          {automaticApp && setups.some(item => item.destination.kind === 'new') ? <div className="mt-6 text-sm text-ink-soft">{setups.length > 1 ? <label className="block max-w-md">Первым откроется раздел<select disabled={busy} className="platform-input" value={setups.find(item => item.name === primarySheet)?.name ?? setups[0]!.name} onChange={event => setPrimarySheet(event.target.value)}>{setups.map(item => <option key={item.name} value={item.name}>{item.destination.kind === 'new' ? item.destination.name : tableById.get(item.destination.tableId)?.name ?? item.name}</option>)}</select></label> : <p>После загрузки откроется приложение со списком и карточками ваших данных.</p>}</div> : null}
-          <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-start">
-            <Summary lines={lines} issues={issues} />
-            <button
+          {automaticApp && setups.some(item => item.destination.kind === 'new') ? (
+            <div className={css.stack} style={{ maxWidth: '28rem' }}>
+              {setups.length > 1 ? (
+                <Select
+                  label="Первым откроется раздел"
+                  value={setups.find(item => item.name === primarySheet)?.name ?? setups[0]!.name}
+                  disabled={busy}
+                  onValue={setPrimarySheet}
+                  options={setups.map(item => ({
+                    value: item.name,
+                    label: item.destination.kind === 'new' ? item.destination.name : tableById.get(item.destination.tableId)?.name ?? item.name,
+                  }))}
+                />
+              ) : (
+                <p className={css.hint}>После загрузки откроется приложение со списком и карточками ваших данных.</p>
+              )}
+            </div>
+          ) : null}
+
+          <div className={css.submitRow}>
+            <Button
               type="button"
               disabled={busy || plans.length === 0 || blocked(issues)}
+              loading={busy}
               onClick={() => run()}
-              className="h-fit w-full rounded-lg bg-ink px-5 py-3 text-sm font-medium text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40 lg:w-auto"
             >
-              {busy ? 'Загружаем…' : plans.length > 1 ? `Загрузить ${plans.length} ${sheetsWord(plans.length)}` : 'Загрузить данные'}
-            </button>
+              {plans.length > 1 ? `Загрузить ${plans.length} ${sheetsWord(plans.length)}` : 'Загрузить данные'}
+            </Button>
+            <Summary lines={lines} issues={issues} />
           </div>
         </section>
       ) : null}

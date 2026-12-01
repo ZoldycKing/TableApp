@@ -31,7 +31,20 @@ export function Button({
   const isDisabled = Boolean(disabled || loading)
   const classes = [css.button, className].filter(Boolean).join(' ')
   if (href && !isDisabled) {
-    return <Link href={href} className={classes} {...data}>{children}</Link>
+    const { 'aria-label': ariaLabel, title, id, tabIndex } = props
+    return (
+      <Link
+        href={href}
+        className={classes}
+        {...data}
+        aria-label={ariaLabel}
+        title={title}
+        id={id}
+        tabIndex={tabIndex}
+      >
+        {children}
+      </Link>
+    )
   }
   return (
     <button type={type} className={classes} {...data} disabled={isDisabled} aria-busy={loading || undefined} {...props}>

@@ -22,7 +22,7 @@ describe('business table directory', () => {
   it('lets a viewer open existing data while hiding write entry points', () => {
     render(<TableDirectory tables={tables} canCreate={false} />)
     expect(screen.getByRole('link', { name: 'Услуги' }).getAttribute('href')).toBe('/t/tbl_services?readonly=1')
-    expect(screen.getByText('Записей:', { exact: false }).textContent).toContain('12')
+    expect(screen.getByText(/12 записей/).textContent).toContain('12')
     expect(screen.queryByRole('button', { name: 'Новая таблица' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Загрузить Excel или CSV' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Выбрать шаблон' })).toBeNull()
@@ -53,7 +53,8 @@ describe('business table directory', () => {
   it('opens editable data directly and keeps metadata available separately', () => {
     render(<TableDirectory tables={tables} canCreate />)
     expect(screen.getByRole('link', { name: 'Услуги' }).getAttribute('href')).toBe('/t/tbl_services')
-    expect(screen.getByRole('link', { name: 'Сведения о таблице «Услуги»' }).getAttribute('href')).toBe('/tables/tbl_services')
+    fireEvent.click(screen.getByRole('button', { name: 'Действия с «Услуги»' }))
+    expect(screen.getByRole('menuitem', { name: 'Сведения о таблице «Услуги»' }).getAttribute('href')).toBe('/tables/tbl_services')
     expect(mocks.create).not.toHaveBeenCalled()
   })
 

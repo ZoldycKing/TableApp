@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useRef, useState, useTransition } from 'react'
 import { changeRoleAction, inviteMemberAction, removeMemberAction, setMemberTableAccessAction } from '@/app/team-actions'
 import { MEMBER_ROLES, ROLE_LABELS, type MemberRole } from '@/lib/roles'
-import { Avatar, Badge, Button, Modal, PageHeader, Select, TextField, ruCount } from '@/components/ui'
+import { Badge, Button, Modal, PageHeader, Select, TextField, ruCount } from '@/components/ui'
+import { ShellIcon } from '@/components/shell/icons'
 import { TableAccessDialog, type AccessTable } from './table-access-dialog'
 import { tablePermission, type TableAccess } from '@/lib/table-permissions'
 import css from './apps-workspace.module.css'
@@ -26,6 +27,15 @@ const ROLE_HINTS: Record<MemberRole, string> = {
 }
 
 const ROLE_OPTIONS = MEMBER_ROLES.map(role => ({ value: role, label: ROLE_LABELS[role] }))
+
+function memberInitials(name: string | null, email: string) {
+  const source = (name?.trim() || email.split('@')[0] || '?').trim()
+  const parts = source.split(/[\s._-]+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toLocaleUpperCase('ru-RU')
+  }
+  return source.slice(0, 2).toLocaleUpperCase('ru-RU')
+}
 
 export function TeamManager({
   rows,
@@ -104,25 +114,20 @@ export function TeamManager({
       <PageHeader
         title="Команда и доступ"
         subtitle={workspaceName ? `Участники пространства «${workspaceName}».` : 'Участники пространства.'}
-        actions={(
-          <>
-            <Button href="/app" variant="secondary" size="sm">К обзору пространства</Button>
-            {canManage ? (
-              <Button
-                type="button"
-                size="sm"
-                aria-expanded={inviting}
-                onClick={() => {
-                  setInviting(current => !current)
-                  setError(null)
-                  if (inviting) stageInviteAccess(null)
-                }}
-              >
-                {inviting ? 'Закрыть приглашение' : 'Пригласить участника'}
-              </Button>
-            ) : null}
-          </>
-        )}
+        actions={canManage ? (
+          <Button
+            type="button"
+            size="sm"
+            aria-expanded={inviting}
+            onClick={() => {
+              setInviting(current => !current)
+              setError(null)
+              if (inviting) stageInviteAccess(null)
+            }}
+          >
+            {inviting ? 'Закрыть приглашение' : 'Пригласить участника'}
+          </Button>
+        ) : undefined}
       />
 
       <section className={css.teamSection} aria-labelledby="team-members-heading">
@@ -194,26 +199,32 @@ export function TeamManager({
               : `Таблицы · ${tables.filter(table => tablePermission(row, table.id) !== 'none').length} из ${tables.length}`
             return (
               <li key={row.userId} className={css.memberRow}>
-                <Avatar id={row.userId || row.email} size={40} />
+                <span className={css.memberAvatar} aria-hidden>
+                  {memberInitials(row.name, row.email)}
+                </span>
                 <div className={css.memberBody}>
                   <p className={css.memberName}>
                     {row.name || row.email}
                     {row.isSelf ? <span className={css.memberYou}>Вы</span> : null}
                   </p>
                   {row.name ? <p className={css.memberEmail}>{row.email}</p> : null}
-                  <p className={css.panelMeta}>{row.accepted ? 'В команде' : 'Приглашение отправлено'}</p>
+                  {!row.accepted ? <p className={css.panelMeta}>Приглашение отправлено</p> : null}
                   <div className={css.memberActs}>
                     {canEditRow ? (
-                      <Select
-                        label={`Роль: ${row.email}`}
-                        labelHidden
-                        value={row.role}
-                        options={ROLE_OPTIONS}
-                        disabled={pending}
-                        onValue={value => run(() => changeRoleAction(row.userId, value))}
-                      />
+                      <div className={css.memberRoleSelect}>
+                        <Select
+                          label={`Роль: ${row.email}`}
+                          labelHidden
+                          value={row.role}
+                          options={ROLE_OPTIONS}
+                          disabled={pending}
+                          onValue={value => run(() => changeRoleAction(row.userId, value))}
+                        />
+                      </div>
                     ) : (
-                      <Badge tone="neutral">{ROLE_LABELS[row.role]}</Badge>
+                      <span className={css.memberBadge}>
+                        <Badge tone="neutral">{ROLE_LABELS[row.role]}</Badge>
+                      </span>
                     )}
                     {canManage && row.role !== 'owner' ? (
                       <Button
@@ -254,7 +265,12 @@ export function TeamManager({
       </section>
 
       <details className={css.rolesDetails} open={rolesOpen} onToggle={event => setRolesOpen((event.target as HTMLDetailsElement).open)}>
-        <summary className={css.rolesSummary}>Что разрешено каждой роли</summary>
+        <summary className={css.rolesSummary}>
+          <span className={css.rolesChevron} aria-hidden>
+            <ShellIcon name="chevron" className="size-3.5" />
+          </span>
+          Что разрешено каждой роли
+        </summary>
         <dl className={css.rolesGrid}>
           {MEMBER_ROLES.map(candidate => (
             <div key={candidate}>
@@ -297,8 +313,7 @@ export function TeamManager({
                   <span className={css.panelName}>{app.name}</span>
                   <span className={css.appAccessAct}>
                     {appLinkLabel}
-                    {' '}
-                    <span aria-hidden="true">→</span>
+                    <ShellIcon name="arrow-right" className="size-4" />
                   </span>
                 </Link>
               </li>

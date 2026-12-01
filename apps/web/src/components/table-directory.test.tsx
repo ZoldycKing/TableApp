@@ -77,7 +77,7 @@ describe('business table directory', () => {
     expect(screen.getByRole('button', { name: 'Новая таблица' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Загрузить Excel или CSV' }).getAttribute('href')).toBe('/import')
     expect(screen.getByRole('link', { name: 'Выбрать шаблон' }).getAttribute('href')).toBe('/templates')
-    expect(screen.getByText('19.10.2026')).toBeTruthy()
+    expect(screen.getByText(/Изменена 19\.10\.2026/)).toBeTruthy()
   })
 
   it('returns from metadata to the same table without another editing choice', () => {

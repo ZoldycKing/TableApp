@@ -48,11 +48,6 @@
       "cards": 0,
       "buttons": [
         {
-          "text": "К обзору пространства",
-          "width": 332,
-          "nowrap": true
-        },
-        {
           "text": "Пригласить участника",
           "width": 332,
           "nowrap": true
@@ -107,11 +102,6 @@
       "wraps": [],
       "cards": 0,
       "buttons": [
-        {
-          "text": "К обзору пространства",
-          "width": 350,
-          "nowrap": true
-        },
         {
           "text": "Пригласить участника",
           "width": 350,
@@ -168,11 +158,6 @@
       "cards": 0,
       "buttons": [
         {
-          "text": "К обзору пространства",
-          "width": 181,
-          "nowrap": true
-        },
-        {
           "text": "Пригласить участника",
           "width": 178,
           "nowrap": true
@@ -227,11 +212,6 @@
       "wraps": [],
       "cards": 0,
       "buttons": [
-        {
-          "text": "К обзору пространства",
-          "width": 181,
-          "nowrap": true
-        },
         {
           "text": "Пригласить участника",
           "width": 178,
@@ -288,11 +268,6 @@
       "cards": 0,
       "buttons": [
         {
-          "text": "К обзору пространства",
-          "width": 181,
-          "nowrap": true
-        },
-        {
           "text": "Пригласить участника",
           "width": 178,
           "nowrap": true
@@ -348,11 +323,6 @@
       "cards": 0,
       "buttons": [
         {
-          "text": "К обзору пространства",
-          "width": 181,
-          "nowrap": true
-        },
-        {
           "text": "Пригласить участника",
           "width": 178,
           "nowrap": true
@@ -370,12 +340,6 @@
     },
     "team-button-widths": [
       {
-        "text": "К обзору пространства",
-        "width": 181,
-        "height": 36,
-        "nowrap": true
-      },
-      {
         "text": "Пригласить участника",
         "width": 178,
         "height": 36,
@@ -383,9 +347,30 @@
       }
     ],
     "tables-row-geometry": {
-      "rowHeight": 82,
-      "iconCentered": true,
-      "date": "01.12.2026"
+      "rowHeight": 65,
+      "menuSize": {
+        "w": 32,
+        "h": 32
+      },
+      "menuCentered": true,
+      "dateBeforeMenu": true,
+      "dateLabel": "Изменена 01.12.2026",
+      "dateUsesMono": false,
+      "overviewLink": true
+    },
+    "tables-390-meta": {
+      "meta": "9 записей · 7 полей · 01.12.2026",
+      "desktopVisible": false,
+      "rowHeight": 65
+    },
+    "team-review": {
+      "overview": false,
+      "inTeam": false,
+      "badgeWidthFit": true,
+      "avatarText": "SV",
+      "linkColor": "rgb(36, 98, 214)",
+      "rolesHasChevron": true,
+      "rolesColor": "rgb(36, 98, 214)"
     }
   },
   "failures": [],

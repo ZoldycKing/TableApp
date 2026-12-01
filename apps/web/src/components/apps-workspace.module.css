@@ -1933,11 +1933,11 @@
 .panelRow {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px 12px;
   align-items: center;
   min-width: 0;
-  padding: 14px 16px;
+  padding: 12px 14px 12px 16px;
   border-bottom: 1px solid var(--sc-border);
 }
 
@@ -1987,16 +1987,36 @@
   z-index: 2;
   flex: none;
   color: var(--sc-text-3);
-  font-family: var(--font-scatta-mono), var(--sc-font-mono), ui-monospace, monospace;
+  font-family: var(--font-scatta-sans), var(--sc-font);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   line-height: 1.35;
   white-space: nowrap;
+}
+
+.panelDateMobile {
+  font-variant-numeric: tabular-nums;
 }
 
 .panelRow .cardMenu {
   position: relative;
   z-index: 2;
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panelRow .menuTrigger {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--sc-radius-md);
+  color: var(--sc-text-3);
+}
+
+.panelRow .menuTrigger:hover {
+  background: var(--sc-bg-page);
+  color: var(--sc-text);
 }
 
 .textLink {
@@ -2172,9 +2192,31 @@
     margin-top: 0;
   }
 
-  .memberActs > :first-child {
+  .memberRoleSelect {
     min-width: 9.5rem;
   }
+}
+
+.memberBadge {
+  flex: none;
+  width: max-content;
+  max-width: 100%;
+}
+
+.memberAvatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sc-accent);
+  color: var(--sc-on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .noticeOk {
@@ -2200,15 +2242,28 @@
 }
 
 .rolesSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
-  color: var(--sc-text-3);
+  color: var(--sc-accent-text);
   font-size: 13.5px;
   font-weight: 500;
   list-style: none;
 }
 
 .rolesSummary::-webkit-details-marker { display: none; }
+.rolesSummary:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rolesSummary:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
+
+.rolesChevron {
+  display: inline-flex;
+  transition: transform 0.15s var(--sc-ease, ease);
+}
+
+.rolesDetails[open] .rolesChevron {
+  transform: rotate(180deg);
+}
 
 .rolesGrid {
   display: grid;
@@ -2250,9 +2305,18 @@
 .appAccessRow:focus-visible { outline: none; box-shadow: inset var(--sc-focus-ring); }
 
 .appAccessAct {
-  color: var(--sc-text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sc-accent-text);
   font-size: 13.5px;
+  font-weight: 500;
   white-space: nowrap;
+}
+
+.appAccessRow:hover .appAccessAct {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .accessFieldset {
@@ -2295,12 +2359,15 @@
 
 @media (max-width: 767px) {
   .panelRow {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
   .panelDate {
-    grid-column: 2;
-    justify-self: start;
+    display: none;
+  }
+
+  .panelDateMobile {
+    display: inline;
   }
 
   .root .acts {
@@ -2310,5 +2377,11 @@
   .root .acts > * {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+@media (min-width: 768px) {
+  .panelDateMobile {
+    display: none;
   }
 }

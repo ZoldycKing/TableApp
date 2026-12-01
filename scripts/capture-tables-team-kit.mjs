@@ -192,20 +192,83 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (
   const sample = await page.evaluate(() => {
     const row = document.querySelector('[class*="panelRow"]')
     if (!row) return null
-    const icon = row.querySelector('svg, [class*="appIcon"], [class*="AppIcon"], span')
-    const iconBox = icon?.getBoundingClientRect()
+    const menu = row.querySelector('button[aria-haspopup="menu"]')
+    const date = [...row.querySelectorAll('span')].find(el => /Изменена \d{2}\.\d{2}\.\d{4}/.test(el.textContent || ''))
+    const menuBox = menu?.getBoundingClientRect()
+    const dateBox = date?.getBoundingClientRect()
     const rowBox = row.getBoundingClientRect()
+    const mono = date ? getComputedStyle(date).fontFamily : ''
     return {
       rowHeight: Math.round(rowBox.height),
-      iconCentered: iconBox
-        ? Math.abs((iconBox.top + iconBox.bottom) / 2 - (rowBox.top + rowBox.bottom) / 2) < 8
+      menuSize: menuBox ? { w: Math.round(menuBox.width), h: Math.round(menuBox.height) } : null,
+      menuCentered: menuBox
+        ? Math.abs((menuBox.top + menuBox.bottom) / 2 - (rowBox.top + rowBox.bottom) / 2) < 4
         : false,
-      date: [...row.querySelectorAll('span')].map(el => el.textContent?.trim()).find(t => /^\d{2}\.\d{2}\.\d{4}$/.test(t || '')),
+      dateBeforeMenu: Boolean(dateBox && menuBox && dateBox.right <= menuBox.left + 1),
+      dateLabel: date?.textContent?.trim() || '',
+      dateUsesMono: /mono|plex mono/i.test(mono),
+      overviewLink: Boolean(document.querySelector('a[href="/app"]')),
     }
   })
   report.checks['tables-row-geometry'] = sample
-  if (sample && !sample.iconCentered) fail('tables-icon-center', 'row icon not vertically centered')
-  if (sample && !sample.date) fail('tables-date-format', 'missing DD.MM.YYYY in row')
+  if (sample && sample.menuSize && (sample.menuSize.w !== 32 || sample.menuSize.h !== 32)) {
+    fail('tables-menu-size', `menu ${sample.menuSize.w}x${sample.menuSize.h}, expected 32x32`)
+  }
+  if (sample && !sample.menuCentered) fail('tables-menu-center', '⋯ not vertically centered')
+  if (sample && !sample.dateBeforeMenu) fail('tables-date-order', 'date should sit left of ⋯')
+  if (sample && !sample.dateLabel.startsWith('Изменена ')) fail('tables-date-label', 'missing «Изменена» label')
+  if (sample && sample.dateUsesMono) fail('tables-date-font', 'date still uses monospace')
+})
+
+await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'light', async (page) => {
+  await page.goto(`${BASE}/tables`, { waitUntil: 'networkidle' })
+  await dismissHelp(page)
+  const mobile = await page.evaluate(() => {
+    const row = document.querySelector('[class*="panelRow"]')
+    const meta = row?.querySelector('[class*="panelMeta"]')?.textContent?.replace(/\s+/g, ' ').trim() || ''
+    const desktopDate = row?.querySelector('[class*="panelDate"]:not([class*="panelDateMobile"])')
+    const desktopVisible = desktopDate ? getComputedStyle(desktopDate).display !== 'none' : false
+    return {
+      meta,
+      desktopVisible,
+      rowHeight: row ? Math.round(row.getBoundingClientRect().height) : 0,
+    }
+  })
+  report.checks['tables-390-meta'] = mobile
+  if (!/\d+ запис.*·.*\d+ пол.*· \d{2}\.\d{2}\.\d{4}/.test(mobile.meta)) {
+    fail('tables-390-meta', `meta should include date inline: ${mobile.meta}`)
+  }
+  if (mobile.desktopVisible) fail('tables-390-date-col', 'desktop date column still visible on 390')
+  if (mobile.rowHeight > 88) fail('tables-390-height', `row too tall: ${mobile.rowHeight}`)
+})
+
+await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (page) => {
+  await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+  await dismissHelp(page)
+  const team = await page.evaluate(() => {
+    const overview = [...document.querySelectorAll('a,button')].some(el => /К обзору пространства/.test(el.textContent || ''))
+    const inTeam = [...document.querySelectorAll('p,span')].some(el => el.textContent?.trim() === 'В команде')
+    const badge = document.querySelector('[class*="memberBadge"], [data-tone]')
+    const avatar = document.querySelector('[class*="memberAvatar"]')
+    const link = document.querySelector('[class*="appAccessAct"]')
+    const linkColor = link ? getComputedStyle(link).color : ''
+    const roles = document.querySelector('summary')
+    return {
+      overview,
+      inTeam,
+      badgeWidthFit: badge ? Math.round(badge.getBoundingClientRect().width) < 120 : false,
+      avatarText: avatar?.textContent?.trim() || '',
+      linkColor,
+      rolesHasChevron: Boolean(roles?.querySelector('svg')),
+      rolesColor: roles ? getComputedStyle(roles).color : '',
+    }
+  })
+  report.checks['team-review'] = team
+  if (team.overview) fail('team-overview', '«К обзору пространства» still present')
+  if (team.inTeam) fail('team-in-team', '«В команде» still present')
+  if (!team.badgeWidthFit) fail('team-badge', 'owner badge looks stretched')
+  if (!team.avatarText || team.avatarText.length > 2) fail('team-avatar', `bad initials: ${team.avatarText}`)
+  if (!team.rolesHasChevron) fail('team-roles-chevron', 'roles summary missing chevron')
 })
 
 await browser.close()

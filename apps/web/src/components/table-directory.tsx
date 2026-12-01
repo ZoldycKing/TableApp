@@ -267,70 +267,71 @@ export function TableDirectory({ tables, canCreate }: {
                     <div className={css.panelTop}>
                       <h2 className={css.panelName} title={table.name}>{table.name}</h2>
                       {table.access === 'view' ? <Badge tone="wait">Просмотр</Badge> : null}
-                      <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
-                        <button
-                          type="button"
-                          className={css.menuTrigger}
-                          aria-label={`Действия с «${table.name}»`}
-                          aria-haspopup="menu"
-                          aria-expanded={open}
-                          onClick={() => setMenuId(current => current === table.id ? null : table.id)}
-                        >
-                          …
-                        </button>
-                        {open ? (
-                          <div className={css.menu} role="menu">
-                            <Link
-                              href={workHref}
-                              role="menuitem"
-                              className={css.menuItemNeutral}
-                              onClick={() => setMenuId(null)}
-                            >
-                              Открыть
-                            </Link>
-                            {editable ? (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className={css.menuItemNeutral}
-                                onClick={() => openRename(table)}
-                              >
-                                Переименовать
-                              </button>
-                            ) : null}
-                            <Link
-                              href={`/tables/${encodeURIComponent(table.id)}`}
-                              role="menuitem"
-                              className={css.menuItemNeutral}
-                              onClick={() => setMenuId(null)}
-                            >
-                              Настройки
-                            </Link>
-                            {editable && canCreate ? (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className={css.menuItem}
-                                onClick={() => {
-                                  setMenuId(null)
-                                  setRemoving(table)
-                                  setError(null)
-                                }}
-                              >
-                                Удалить
-                              </button>
-                            ) : null}
-                          </div>
-                        ) : null}
-                      </div>
                     </div>
                     <p className={css.panelMeta}>
                       {ruCount(table.rowCount, 'запись', 'записи', 'записей')}
                       {' · '}
                       {ruCount(table.fieldCount, 'поле', 'поля', 'полей')}
+                      {updated ? <span className={css.panelDateMobile}> · {updated}</span> : null}
                     </p>
                   </div>
-                  {updated ? <span className={css.panelDate}>{updated}</span> : null}
+                  {updated ? <span className={css.panelDate}>Изменена {updated}</span> : null}
+                  <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
+                    <button
+                      type="button"
+                      className={css.menuTrigger}
+                      aria-label={`Действия с «${table.name}»`}
+                      aria-haspopup="menu"
+                      aria-expanded={open}
+                      onClick={() => setMenuId(current => current === table.id ? null : table.id)}
+                    >
+                      …
+                    </button>
+                    {open ? (
+                      <div className={css.menu} role="menu">
+                        <Link
+                          href={workHref}
+                          role="menuitem"
+                          className={css.menuItemNeutral}
+                          onClick={() => setMenuId(null)}
+                        >
+                          Открыть
+                        </Link>
+                        {editable ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={css.menuItemNeutral}
+                            onClick={() => openRename(table)}
+                          >
+                            Переименовать
+                          </button>
+                        ) : null}
+                        <Link
+                          href={`/tables/${encodeURIComponent(table.id)}`}
+                          role="menuitem"
+                          className={css.menuItemNeutral}
+                          onClick={() => setMenuId(null)}
+                        >
+                          Настройки
+                        </Link>
+                        {editable && canCreate ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={css.menuItem}
+                            onClick={() => {
+                              setMenuId(null)
+                              setRemoving(table)
+                              setError(null)
+                            }}
+                          >
+                            Удалить
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                 </li>
               )
             })}

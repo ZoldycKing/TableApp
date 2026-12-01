@@ -1,0 +1,50 @@
+{
+  "login390": {
+    "path": "/login",
+    "width": 390,
+    "controls": 7,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0
+  },
+  "login768": {
+    "path": "/login",
+    "width": 768,
+    "controls": 7,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0
+  },
+  "login1440": {
+    "path": "/login",
+    "width": 1440,
+    "controls": 7,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0
+  },
+  "login1920": {
+    "path": "/login",
+    "width": 1920,
+    "controls": 7,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0
+  },
+  "loginCode390": {
+    "path": "/login?demo=code",
+    "width": 390,
+    "controls": 7,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0
+  },
+  "loginWrongCode390": {
+    "path": "/login?demo=code-error",
+    "width": 390,
+    "controls": 7,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0
+  }
+}

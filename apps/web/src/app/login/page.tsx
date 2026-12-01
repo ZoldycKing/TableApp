@@ -7,6 +7,7 @@ import { safeNext } from '@/lib/safe-next'
 import { findStarter, TEMPLATES } from '@/lib/templates/catalog'
 import { currentMember } from '@/lib/session'
 import { PRIVATE_PAGE } from '@/lib/seo'
+import css from './login.module.css'
 
 export const dynamic = 'force-dynamic'
 /*
@@ -19,9 +20,9 @@ export const metadata = { title: 'Вход', ...PRIVATE_PAGE }
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>
+  searchParams: Promise<{ error?: string; next?: string; notice?: string; demo?: string }>
 }) {
-  const { error, next } = await searchParams
+  const { error, next, notice, demo: demoRaw } = await searchParams
   const target = safeNext(next)
   if (await currentMember()) redirect(target ?? '/app')
 
@@ -33,34 +34,41 @@ export default async function LoginPage({
     (template) => target === `/templates?take=${template.id}`,
   )
   const chosen = findStarter(previousChoice?.id) ?? previousChoice
+  const demo =
+    process.env.NODE_ENV !== 'production' && (demoRaw === 'code' || demoRaw === 'code-error')
+      ? demoRaw
+      : null
 
   return (
-    <div className="platform-surface">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
-        <Link href="/" className="mb-8 self-start transition-opacity hover:opacity-80">
+    <div className={`platform-surface ${css.page}`}>
+      <div className={css.shell}>
+        <Link href="/" className={css.brand}>
           <Logo height={34} />
         </Link>
 
         {chosen ? (
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-sand-200 bg-sand-100 p-4 text-sm text-ink">
+          <div className={css.templateNote}>
             <TemplateIcon id={chosen.id} className="size-8 shrink-0" />
-            <p>Продолжите с шаблоном <span className="font-semibold">«{chosen.name}»</span> после входа.</p>
+            <p>
+              Продолжите с шаблоном <strong>«{chosen.name}»</strong> после входа.
+            </p>
           </div>
         ) : null}
 
-        <div className="rounded-3xl border border-sand-200 bg-white p-6 sm:p-8">
-          <MemberLogin initialError={error ?? null} next={target} />
+        <div className={css.panel}>
+          <MemberLogin
+            initialError={error ?? null}
+            next={target}
+            initialNowhere={notice === 'nowhere'}
+            demo={demo}
+          />
         </div>
 
-        <p className="mt-6 text-center text-xs leading-relaxed text-ink-muted">
+        <p className={css.legal}>
           Продолжая, вы соглашаетесь с{' '}
-          <Link href="/legal/terms" className="underline transition-colors hover:text-ink">
-            условиями использования
-          </Link>{' '}
-          и{' '}
-          <Link href="/legal/privacy" className="underline transition-colors hover:text-ink">
-            обработкой персональных данных
-          </Link>
+          <Link href="/legal/terms">условиями использования</Link>
+          {' '}и{' '}
+          <Link href="/legal/privacy">обработкой персональных данных</Link>
           .
         </p>
       </div>

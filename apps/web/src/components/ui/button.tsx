@@ -13,6 +13,7 @@ export function Button({
   href,
   type = 'button',
   disabled,
+  className,
   ...props
 }: {
   children: ReactNode
@@ -28,11 +29,12 @@ export function Button({
     'data-loading': loading || undefined,
   }
   const isDisabled = Boolean(disabled || loading)
+  const classes = [css.button, className].filter(Boolean).join(' ')
   if (href && !isDisabled) {
-    return <Link href={href} className={css.button} {...data}>{children}</Link>
+    return <Link href={href} className={classes} {...data}>{children}</Link>
   }
   return (
-    <button type={type} className={css.button} {...data} disabled={isDisabled} aria-busy={loading || undefined} {...props}>
+    <button type={type} className={classes} {...data} disabled={isDisabled} aria-busy={loading || undefined} {...props}>
       {children}
     </button>
   )

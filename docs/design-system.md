@@ -266,7 +266,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | | |
 | --- | --- |
 | Tabs (underline) | `ui/tabs.tsx` |
-| Segmented | `ui/segmented.tsx` → `Segmented` |
+| Segmented | `ui/segmented.tsx` → `Segmented`; выбранный сегмент — accent soft + обводка `--sc-accent` (не sage); `fullWidth` для форм |
 | Локальные | `.daySeg` (prokat), projects `Segmented` — заменить в PR экранов |
 
 ### 4.7. Таблицы и списки

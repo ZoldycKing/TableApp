@@ -2828,10 +2828,7 @@
 
 .limitRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: 12px;
-  row-gap: 4px;
-  align-items: baseline;
+  gap: 6px;
   min-width: 0;
   padding: 12px 14px;
   border-bottom: 1px solid var(--sc-border);
@@ -2845,6 +2842,15 @@
   background: var(--sc-warning-soft);
 }
 
+.limitHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
 .limitLabel {
   min-width: 0;
   font-size: 14px;
@@ -2852,14 +2858,224 @@
   line-height: 1.35;
 }
 
+.limitValueHead {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
 .limitValue {
-  justify-self: end;
   color: var(--sc-text-3);
   font-size: 13.5px;
   line-height: 1.35;
   white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.usageCritical {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--sc-warning) 36%, transparent);
+  border-radius: var(--sc-radius-md);
+  background: var(--sc-warning-soft);
+}
+
+.usageCriticalIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--sc-warning-text);
+}
+
+.usageCriticalText {
+  margin: 0;
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--sc-warning-text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.usageCriticalLink {
+  margin: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sc-warning-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.usageCriticalLink:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+  border-radius: 4px;
+}
+
+.usageBiggestList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  overflow: hidden;
+  background: var(--sc-bg-elevated);
+}
+
+.usageBiggestList > li {
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.usageBiggestList > li:last-child {
+  border-bottom: 0;
+}
+
+.usageTableLink {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.usageTableLink:hover {
+  background: var(--sc-bg-surface);
+}
+
+.usageTableLink:hover .panelName {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.usageTableLink:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-focus-ring);
+}
+
+.usageTableMain {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.usageTableMeta {
+  color: var(--sc-text-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.plansModal {
+  display: grid;
+  gap: 16px;
+}
+
+.plansGrid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .plansGrid {
+    grid-template-columns: repeat(var(--plans-cols, 3), minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+.plansCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-surface);
+}
+
+.plansCard[data-current] {
+  border-color: color-mix(in srgb, var(--sc-accent) 45%, var(--sc-border));
+  background: color-mix(in srgb, var(--sc-accent) 6%, var(--sc-bg-elevated));
+}
+
+.plansCardHead {
+  display: grid;
+  gap: 6px;
+}
+
+.plansCardTitle {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.plansCardPrice {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plansCardPriceValue {
+  color: var(--sc-text);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.plansCardPriceMuted {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.plansCardLimits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  color: var(--sc-text-2, var(--sc-text-3));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.plansCardLimitHot {
+  color: var(--sc-text);
+  font-weight: 600;
+}
+
+.plansCardAct {
+  margin-top: auto;
+  display: grid;
+}
+
+.plansCardAct > * {
+  width: 100%;
 }
 
 .limitUsed {
@@ -2868,40 +3084,52 @@
   font-variant-numeric: tabular-nums;
 }
 
-.limitPct {
-  justify-self: end;
-  min-width: 3.5ch;
-  color: var(--sc-text-3);
-  font-size: 13.5px;
-  line-height: 1.35;
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+.limitBar {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sc-border) 70%, var(--sc-bg-muted, var(--sc-bg-surface)));
+}
+
+.limitBarFill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: var(--sc-accent);
+  transition: width 160ms ease;
+}
+
+.limitBar_ok .limitBarFill {
+  background: var(--sc-accent);
+}
+
+.limitBar_warning .limitBarFill {
+  background: var(--sc-warning);
+}
+
+.limitBar_reached .limitBarFill {
+  background: var(--sc-danger);
 }
 
 .limitNote {
-  grid-column: 1 / -1;
   margin: 0;
   font-size: 12.5px;
-  line-height: 1.4;
-}
-
-.limitRowUsers .limitUsersValue {
-  grid-column: 2 / -1;
-  justify-self: end;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 0 8px;
-  text-align: right;
-}
-
-.limitMuted {
-  color: var(--sc-text-3);
-  font-size: 13.5px;
-  font-weight: 400;
   line-height: 1.35;
+}
+
+.limitTone_ok {
+  color: var(--sc-text-3);
+}
+
+.limitTone_warning {
+  color: var(--sc-warning-text);
+}
+
+.limitTone_reached {
+  color: var(--sc-danger-text);
 }
 
 .limitOk {

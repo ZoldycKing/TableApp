@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
 import { createTableAction, deleteTableAction, renameTableAction } from '@/app/actions'
+import { usePlansUpgrade } from '@/components/plans-upgrade'
 import { AppIcon, Badge, Button, EmptyState, Modal, PageHeader, TextField, Skeleton, formatRuDate, ruCount } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
 import { ShellIcon } from '@/components/shell/icons'
+import { isLimitReachedFailure } from '@/lib/limit-result'
 import type { DirectoryTable } from '@/lib/table-directory-data'
 import { tableWorkLink } from '@/lib/table-work-link'
 import css from './apps-workspace.module.css'
@@ -34,6 +36,7 @@ export function TableDirectory({ tables, canCreate }: {
   canCreate: boolean
 }) {
   const router = useRouter()
+  const { openPlans } = usePlansUpgrade()
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState<DirectoryTable | null>(null)
   const [removing, setRemoving] = useState<DirectoryTable | null>(null)
@@ -69,7 +72,15 @@ export function TableDirectory({ tables, canCreate }: {
     startTransition(async () => {
       try {
         const result = await createTableAction(name.trim())
-        if (!result.ok) return setError(result.error)
+        if (!result.ok) {
+          if (isLimitReachedFailure(result)) {
+            setCreating(false)
+            setName('')
+            openPlans({ notice: result.error, resource: result.resource })
+            return
+          }
+          return setError(result.error)
+        }
         setCreating(false)
         setName('')
         router.push(tableWorkLink(result.tableId, true))

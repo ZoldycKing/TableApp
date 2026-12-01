@@ -1,0 +1,754 @@
+{
+  "shots": [
+    "usage-390",
+    "usage-1440",
+    "usage-dark-1440",
+    "plans-1440",
+    "plans-390",
+    "limit-modal-1440"
+  ],
+  "checks": {
+    "usage-360": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-390": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-768": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-1440": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-1920": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-dark-1440": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "dark"
+    },
+    "plans-modal-1440": {
+      "title": "Тарифы",
+      "cards": [
+        {
+          "title": "Бесплатный",
+          "current": true,
+          "recommended": false,
+          "button": "Текущий",
+          "price": "бесплатно",
+          "actBottom": 576
+        },
+        {
+          "title": "Бесплатный",
+          "current": false,
+          "recommended": false,
+          "price": "бесплатно",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Текущий",
+          "actBottom": 576
+        },
+        {
+          "title": "Старт",
+          "current": false,
+          "recommended": true,
+          "button": "Оставить заявку",
+          "price": "1 990 ₽",
+          "actBottom": 576
+        },
+        {
+          "title": "Старт",
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 576
+        },
+        {
+          "title": "Бизнес",
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "price": "4 990 ₽",
+          "actBottom": 576
+        },
+        {
+          "title": "Бизнес",
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 576
+        }
+      ],
+      "sheet": true,
+      "place": "center",
+      "width": 799,
+      "viewportW": 1440,
+      "closeDup": 0,
+      "bodyPad": "16px",
+      "clipped": false,
+      "hasProgress": false
+    },
+    "plans-modal-390": {
+      "title": "Тарифы",
+      "cards": [
+        {
+          "title": "Бесплатный",
+          "current": true,
+          "recommended": false,
+          "button": "Текущий",
+          "price": "бесплатно",
+          "actBottom": 368
+        },
+        {
+          "title": "Бесплатный",
+          "current": false,
+          "recommended": false,
+          "price": "бесплатно",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Текущий",
+          "actBottom": 368
+        },
+        {
+          "title": "Старт",
+          "current": false,
+          "recommended": true,
+          "button": "Оставить заявку",
+          "price": "1 990 ₽",
+          "actBottom": 607
+        },
+        {
+          "title": "Старт",
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 607
+        },
+        {
+          "title": "Бизнес",
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "price": "4 990 ₽",
+          "actBottom": 846
+        },
+        {
+          "title": "Бизнес",
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 846
+        }
+      ],
+      "sheet": true,
+      "place": "end stretch",
+      "width": 390,
+      "viewportW": 390,
+      "closeDup": 0,
+      "bodyPad": "20px",
+      "clipped": false,
+      "hasProgress": false
+    },
+    "limit-modal-1440": {
+      "title": "Лимит таблиц исчерпан",
+      "text": "На тарифе «Бесплатный» — 10 таблиц, на «Старт» — 30.",
+      "hot": 3,
+      "cards": 22
+    },
+    "usage-1440-detail": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    }
+  },
+  "failures": [],
+  "ok": true
+}

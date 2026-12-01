@@ -293,3 +293,60 @@ export function explain(details: PlanLimitDetails): string {
 export function explainToCustomer(): string {
   return 'Сейчас заявку принять не получается. Попробуйте позже или свяжитесь с нами напрямую.'
 }
+
+/** Код отказа для клиента: один на все ресурсы, какой именно — в `resource`. */
+export const LIMIT_REACHED = 'LIMIT_REACHED' as const
+export type LimitReachedCode = typeof LIMIT_REACHED
+
+/** Короткие имена ресурсов для плашек и списков. */
+export const USAGE_LABEL: Record<UsageKind, string> = {
+  rows: 'Строки',
+  tables: 'Таблицы',
+  publishedApps: 'Приложения',
+  fileBytes: 'Файлы',
+}
+
+/** Родительный падеж для фразы «Лимит таблиц…». */
+export const USAGE_LABEL_GENITIVE: Record<UsageKind, string> = {
+  rows: 'строк',
+  tables: 'таблиц',
+  publishedApps: 'приложений',
+  fileBytes: 'файлов',
+}
+
+/** Человеческое число лимита: файлы — МБ/ГБ, остальное — с пробелами. */
+export function formatLimitAmount(resource: UsageKind, value: number): string {
+  return amountOf(resource, value)
+}
+
+/** Заголовок окна при отказе: «Лимит таблиц исчерпан». */
+export function limitReachedTitle(resource: UsageKind): string {
+  return `Лимит ${USAGE_LABEL_GENITIVE[resource]} исчерпан`
+}
+
+/**
+ * Muted-подзаголовок окна при отказе.
+ * Пример: «На тарифе «Бесплатный» — 10 таблиц, на «Старте» — 30.»
+ */
+export function limitReachedBrief(details: PlanLimitDetails): string {
+  const plan = PLANS[details.plan]
+  const unit = USAGE_LABEL_GENITIVE[details.resource]
+  const current = formatLimitAmount(details.resource, details.limit)
+  const withUnit = details.resource === 'fileBytes' ? current : `${current} ${unit}`
+  const next = details.nextPlan ? PLANS[details.nextPlan] : null
+  if (!next) {
+    return `На тарифе «${plan.name}» — ${withUnit}. Напишите нам — подберём условия.`
+  }
+  const nextAmount = formatLimitAmount(details.resource, next.limits[details.resource])
+  return `На тарифе «${plan.name}» — ${withUnit}, на «${next.name}» — ${nextAmount}.`
+}
+
+/**
+ * Карточки тарифов для окна смены: текущий и до двух следующих по порядку.
+ * Один конфиг `PLANS` / `PLAN_ORDER` — и страница, и окно, и сервер.
+ */
+export function planUpgradeCards(currentId: PlanId): Plan[] {
+  const index = PLAN_ORDER.indexOf(currentId)
+  const start = index >= 0 ? index : 0
+  return PLAN_ORDER.slice(start, start + 3).map(id => PLANS[id])
+}

@@ -3,13 +3,24 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), rename: vi.fn(), remove: vi.fn(), createApp: vi.fn(), push: vi.fn(), refresh: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  create: vi.fn(),
+  rename: vi.fn(),
+  remove: vi.fn(),
+  createApp: vi.fn(),
+  push: vi.fn(),
+  refresh: vi.fn(),
+  openPlans: vi.fn(),
+}))
 vi.mock('@/app/actions', () => ({
   createTableAction: mocks.create,
   renameTableAction: mocks.rename,
   deleteTableAction: mocks.remove,
 }))
 vi.mock('@/app/app-actions', () => ({ createAppAction: mocks.createApp }))
+vi.mock('@/components/plans-upgrade', () => ({
+  usePlansUpgrade: () => ({ openPlans: mocks.openPlans, closePlans: vi.fn(), planId: 'free' }),
+}))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode } & Record<string, unknown>) => <a href={href} {...rest}>{children}</a> }))
 
@@ -27,6 +38,7 @@ beforeEach(() => {
   mocks.createApp.mockReset()
   mocks.push.mockReset()
   mocks.refresh.mockReset()
+  mocks.openPlans.mockReset()
 })
 
 describe('business table directory', () => {
@@ -59,6 +71,30 @@ describe('business table directory', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Лимит таблиц исчерпан')
     expect((screen.getByLabelText('Название таблицы') as HTMLInputElement).value).toBe('Клиенты')
     expect(mocks.push).not.toHaveBeenCalled()
+  })
+
+  it('opens the plans modal when create returns LIMIT_REACHED', async () => {
+    mocks.create.mockResolvedValue({
+      ok: false,
+      error: 'Лимит таблиц на тарифе «Бесплатный» — 10. На «Старте» — 30.',
+      code: 'LIMIT_REACHED',
+      resource: 'tables',
+      plan: 'free',
+      used: 10,
+      limit: 10,
+      nextPlan: 'start',
+    })
+    render(<TableDirectory tables={[]} canCreate />)
+    fireEvent.click(screen.getByRole('button', { name: 'Новая таблица' }))
+    fireEvent.change(screen.getByLabelText('Название таблицы'), { target: { value: 'Клиенты' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Создать' }))
+    await waitFor(() => expect(mocks.openPlans).toHaveBeenCalled())
+    expect(mocks.openPlans.mock.calls[0]![0]).toMatchObject({
+      resource: 'tables',
+      notice: expect.stringContaining('Лимит таблиц'),
+    })
+    expect(mocks.push).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: 'Новая таблица' })).toBeNull()
   })
 
   it('opens editable data directly and keeps settings in the actions menu', () => {

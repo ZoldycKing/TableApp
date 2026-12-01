@@ -313,16 +313,57 @@
   width: min(40rem, calc(100vw - 32px));
   max-height: min(720px, calc(100dvh - 48px));
 }
-.modalHead, .modalFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.modal[data-size='lg'][data-sheet='true'] {
+  width: min(52rem, calc(100vw - 32px));
+}
+.modalHead, .modalFoot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; }
 .modalHead { border-bottom: 1px solid var(--sc-border-subtle); }
+.modalHeadCopy { display: grid; gap: 4px; min-width: 0; }
 .modalHead h2 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+.modalDesc {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
 .modalBody { overflow: auto; padding: 16px; min-height: 0; }
-.modalFoot { border-top: 1px solid var(--sc-border-subtle); justify-content: flex-end; }
+.modalFoot { border-top: 1px solid var(--sc-border-subtle); justify-content: flex-end; align-items: center; }
 .iconButton { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--sc-text-3); cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .modal { animation: scatta-pop 0.35s var(--sc-ease); }
 }
 @keyframes scatta-pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 767px) {
+  .scrim[data-sheet='true'] {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .modal[data-sheet='true'],
+  .modal[data-size='lg'][data-sheet='true'] {
+    width: 100%;
+    max-width: none;
+    height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
+    max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
+    border-radius: 16px 16px 0 0;
+  }
+  .modal[data-sheet='true'] .modalBody {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .modal[data-sheet='true'] {
+      animation: scatta-sheet 0.32s var(--sc-ease);
+    }
+  }
+  @keyframes scatta-sheet {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+}
 
 .tableWrap { border-top: 1px solid var(--sc-text); }
 .tableScroll {

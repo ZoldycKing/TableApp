@@ -13,6 +13,8 @@ import { and, asc, count, eq, isNull } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { publishTable } from '@/lib/live'
 import { assertCanIncreaseUsage, isPlanLimitError, noteRemoved } from '@/lib/limits'
+import type { LimitReachedFailure } from '@/lib/limit-result'
+import { asActionLimitFailure } from '@/lib/limit-result-server'
 import { authorizeTable,authorizeTableStructure, authorizeWorkspace } from '@/lib/authorize'
 import { createRow, deleteRow, lockRowUsage, mutationFields, RowWriteError, updateRow, writeRows } from '@/lib/row-mutations'
 import { renameInFormulas } from '@/lib/formula-rename'
@@ -22,7 +24,7 @@ async function loadFields(tableId: string): Promise<Field[]> {
   return rows as unknown as Field[]
 }
 
-export type ActionResult = { ok: true } | { ok: false; error: string }
+export type ActionResult = { ok: true } | { ok: false; error: string } | LimitReachedFailure
 
 /**
  * Сервер — источник истины: значение проверяется по типу поля и формулы
@@ -139,7 +141,7 @@ export async function renameFieldAction(
 /** Создание пустой таблицы: импорт файла — не единственный способ начать. */
 export async function createTableAction(
   name: string,
-): Promise<{ ok: true; tableId: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; tableId: string } | { ok: false; error: string } | LimitReachedFailure> {
   const trimmed = name.trim() || 'Новая таблица'
 
   const auth = await authorizeWorkspace()
@@ -198,7 +200,8 @@ export async function createTableAction(
     })
 
   } catch (error) {
-    if (isPlanLimitError(error)) return { ok: false, error: error.message }
+    const limit = asActionLimitFailure(error)
+    if (limit) return limit
     throw error
   }
 

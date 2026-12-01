@@ -46,7 +46,14 @@ export type Usage = {
   countedAt: Date
 }
 
-export type TableUsage = { id: string; name: string; rows: number }
+export type TableUsage = {
+  id: string
+  name: string
+  rows: number
+  createdAt: Date
+  /** Приложение, в котором таблица встречается; иначе null. */
+  appName: string | null
+}
 
 const EMPTY: Omit<Usage, 'countedAt'> = {
   rows: 0,
@@ -215,12 +222,13 @@ export type WorkspacePlan = { plan: Plan; usage: Usage; byTable: TableUsage[] }
  * что удалять.
  */
 export async function workspaceUsageReport(workspaceId: string): Promise<WorkspacePlan> {
-  const [usage, byTable] = await Promise.all([
+  const [usage, byTable, appRows] = await Promise.all([
     recountWorkspace(workspaceId),
     db
       .select({
         id: tables.id,
         name: tables.name,
+        createdAt: tables.createdAt,
         rows: sql<number>`count(${rowsTable.id})::int`,
       })
       .from(tables)
@@ -229,14 +237,35 @@ export async function workspaceUsageReport(workspaceId: string): Promise<Workspa
         and(eq(rowsTable.tableId, tables.id), isNull(rowsTable.deletedAt)),
       )
       .where(eq(tables.workspaceId, workspaceId))
-      .groupBy(tables.id, tables.name)
+      .groupBy(tables.id, tables.name, tables.createdAt)
       .orderBy(sql`count(${rowsTable.id}) desc`),
+    db
+      .select({ name: apps.name, draft: apps.draft, published: apps.published })
+      .from(apps)
+      .where(eq(apps.workspaceId, workspaceId)),
   ])
+
+  const appByTable = new Map<string, string>()
+  for (const app of appRows) {
+    const blob = JSON.stringify(app.published ?? app.draft ?? {})
+    for (const row of byTable) {
+      if (appByTable.has(row.id)) continue
+      if (blob.includes(JSON.stringify(row.id)) || blob.includes(row.id)) {
+        appByTable.set(row.id, app.name)
+      }
+    }
+  }
 
   return {
     plan: await activePlan(workspaceId),
     usage,
-    byTable: byTable.map((row) => ({ ...row, rows: count(row.rows) })),
+    byTable: byTable.map((row) => ({
+      id: row.id,
+      name: row.name,
+      createdAt: row.createdAt,
+      rows: count(row.rows),
+      appName: appByTable.get(row.id) ?? null,
+    })),
   }
 }
 

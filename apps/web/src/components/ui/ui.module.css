@@ -581,6 +581,48 @@
   .metricCell b { font-size: 20px; }
 }
 
+/* PageHeader — shared /apps · /tables · /import cabinet title row */
+.pageHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px 16px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.pageHeaderCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+.pageHeaderTitle {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 30px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  font-stretch: 90%;
+}
+.pageHeaderSub {
+  margin: 6px 0 0;
+  color: var(--sc-text-3);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pageHeaderActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 639px) {
+  .pageHeaderActs { width: 100%; }
+  .pageHeaderActs > * { flex: 1 1 100%; justify-content: center; }
+}
+@media (min-width: 640px) {
+  .pageHeaderActs { margin-left: auto; width: auto; }
+}
+
 /* EmptyState — compact, no decorative card */
 .empty {
   display: grid;

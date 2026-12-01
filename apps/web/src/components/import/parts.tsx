@@ -2,10 +2,10 @@
 
 import type { ImportPreview, SheetInfo } from '@tableapp/import'
 import type { Field, FieldType } from '@tableapp/schema'
-import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { tableWorkLink } from '@/lib/table-work-link'
 import { Badge, Button, Checkbox, Select, TextField } from '@/components/ui'
+import { ShellIcon } from '@/components/shell/icons'
 import { PrepareApp } from '@/components/prepare-app'
 import { FIELD_LABELS, IMPORTABLE_TYPES } from '@/lib/field-labels'
 import { formatCell } from '@/lib/format'
@@ -199,8 +199,10 @@ export function PreviewTable({
       <table aria-label="Предпросмотр данных" className={css.previewTable}>
         <thead>
           <tr>
-            {preview.fields.map((field, index) => (
-              <th key={field.id}>
+            {preview.fields.map((field, index) => {
+              const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
+              return (
+              <th key={field.id} className={numeric ? css.numCell : undefined}>
                 {append ? (
                   <div className={css.stack} style={{ gap: 6 }}>
                     <p className={css.sectionName} title={field.name}>{field.name}</p>
@@ -237,7 +239,8 @@ export function PreviewTable({
                   </div>
                 ) : <span>{field.name}</span>}
               </th>
-            ))}
+              )
+            })}
           </tr>
         </thead>
         <tbody>
@@ -245,8 +248,9 @@ export function PreviewTable({
             <tr key={rowIndex}>
               {preview.fields.map((field) => {
                 const text = formatCell(field, row[field.id])
+                const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
                 return (
-                  <td key={field.id} title={text}>
+                  <td key={field.id} title={text} className={numeric ? css.numCell : undefined}>
                     {text || <span style={{ color: 'var(--sc-text-3)' }}>—</span>}
                   </td>
                 )
@@ -262,13 +266,17 @@ export function PreviewTable({
 export function Summary({
   lines,
   issues,
+  afterNote,
+  children,
 }: {
   lines: readonly string[]
   issues: readonly PlanIssue[]
+  afterNote?: string
+  children?: ReactNode
 }) {
   return (
-    <div className={css.panelBox}>
-      <h2 className={css.groupLabel}>Что произойдёт</h2>
+    <div className={css.planNote}>
+      <h2 className={css.planNoteTitle}>Что произойдёт</h2>
       <ul className={css.list} style={{ margin: 0 }}>
         {lines.map((line) => (
           <li key={line} className={css.hint}>{line}</li>
@@ -286,6 +294,8 @@ export function Summary({
       <p className={css.hint}>
         Переносятся значения ячеек. Формулы Excel и связи нужно будет настроить в Scatta.
       </p>
+      {afterNote ? <p className={css.hint}>{afterNote}</p> : null}
+      {children}
     </div>
   )
 }
@@ -294,6 +304,7 @@ export function Results({
   setups,
   onRetry,
   onMore,
+  onReset,
   busy,
   more,
   returnAppId,
@@ -303,6 +314,7 @@ export function Results({
   setups: readonly SheetSetup[]
   onRetry: () => void
   onMore: () => void
+  onReset: () => void
   busy: boolean
   more: number
   returnAppId?: string
@@ -312,7 +324,10 @@ export function Results({
   const failed = setups.filter((setup) => setup.outcome?.status === 'failed')
   const [preparing, setPreparing] = useState(false)
   const ready = [...new Map(setups.flatMap(setup => setup.outcome?.tableId && ['done', 'repeat'].includes(setup.outcome.status)
-    ? [[setup.outcome.tableId, { id: setup.outcome.tableId, name: setup.destination.kind === 'new' ? setup.destination.name : setup.name }] as const] : [])).values()]
+    ? [[setup.outcome.tableId, { id: setup.outcome.tableId, name: setup.outcome.tableName || (setup.destination.kind === 'new' ? setup.destination.name : setup.name) }] as const] : [])).values()]
+  const firstOk = setups.find(setup => setup.outcome?.tableId && (setup.outcome.status === 'done' || setup.outcome.status === 'repeat'))
+  const firstTableHref = firstOk?.outcome?.tableId ? tableWorkLink(firstOk.outcome.tableId, true) : null
+  const openAppHref = appHref || (returnAppId ? `/setup?app=${encodeURIComponent(returnAppId)}&step=data` : null)
 
   return (
     <section>
@@ -324,6 +339,8 @@ export function Results({
         {setups.map((setup) => {
           const outcome = setup.outcome
           const ok = outcome?.status === 'done' || outcome?.status === 'repeat'
+          const tableName = outcome?.tableName
+            || (setup.destination.kind === 'new' ? setup.destination.name : setup.name)
           return (
             <li
               key={setup.name}
@@ -331,54 +348,61 @@ export function Results({
               data-ok={ok || undefined}
               data-bad={outcome?.status === 'failed' || undefined}
             >
-              <span className={css.sectionCopy}>
-                <strong>{setup.name}</strong>
-                <span className={css.sectionMeta}> — {outcome ? outcome.text : 'ещё не импортирован'}</span>
-              </span>
-              {ok && outcome?.tableId ? (
-                <Button
-                  href={tableWorkLink(outcome.tableId, true)}
-                  variant="secondary"
-                  size="sm"
-                  aria-label={`Открыть таблицу «${setup.destination.kind === 'new' ? setup.destination.name : setup.name}»`}
-                >
-                  Открыть таблицу
-                </Button>
+              {ok ? (
+                <span className={css.resultIcon} aria-hidden>
+                  <ShellIcon name="check" className="size-[14px]" />
+                </span>
               ) : null}
+              <div className={css.resultCopy}>
+                {ok ? (
+                  <>
+                    <p className={css.resultTitle}>
+                      {setup.destination.kind === 'new'
+                        ? `Таблица «${tableName}» создана`
+                        : `Таблица «${tableName}» обновлена`}
+                    </p>
+                    <p className={css.resultMeta}>{outcome?.text ?? ''}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className={css.resultTitle}>{setup.name}</p>
+                    <p className={css.resultMeta}>{outcome ? outcome.text : 'Ещё не импортирован.'}</p>
+                  </>
+                )}
+              </div>
             </li>
           )
         })}
       </ul>
 
-      {ready.length ? (
+      {ready.length && !automaticApp && !returnAppId ? (
         <fieldset disabled={busy} className={css.stack} style={{ border: 0, margin: '20px 0 0', padding: 0, minWidth: 0 }}>
-          {automaticApp
-            ? appHref ? <Button href={appHref}>Открыть приложение</Button> : null
-            : returnAppId
-              ? (
-                <div className={css.panelBox}>
-                  <h3 className={css.groupLabel} style={{ fontSize: 16 }}>Продолжите настройку приложения</h3>
-                  <p className={css.hint}>Данные загружены. Вернитесь к настройке и проверьте разделы приложения.</p>
-                  <div>
-                    <Button href={`/setup?app=${encodeURIComponent(returnAppId)}&step=data`}>
-                      Вернуться к настройке приложения
-                    </Button>
-                  </div>
-                </div>
-              )
-              : <PrepareApp tables={ready} onPendingChange={setPreparing} />}
+          <PrepareApp tables={ready} onPendingChange={setPreparing} />
         </fieldset>
       ) : null}
 
-      <div className={css.submitRow} style={{ marginTop: 14 }}>
+      <div className={css.resultActions}>
+        {openAppHref ? (
+          <Button href={openAppHref} disabled={busy || preparing}>
+            {returnAppId && !appHref ? 'Вернуться к настройке приложения' : 'Открыть приложение'}
+          </Button>
+        ) : null}
+        {firstTableHref ? (
+          <Button
+            href={firstTableHref}
+            variant="secondary"
+            disabled={busy || preparing}
+            aria-label={firstOk ? `Открыть таблицу «${firstOk.outcome?.tableName || (firstOk.destination.kind === 'new' ? firstOk.destination.name : firstOk.name)}»` : 'Открыть таблицу'}
+          >
+            Открыть таблицу
+          </Button>
+        ) : null}
+        <Button type="button" variant="ghost" onClick={more > 0 ? onMore : onReset} disabled={busy || preparing}>
+          {more > 0 ? `Загрузить остальные листы: ${more}` : 'Загрузить ещё'}
+        </Button>
         {failed.length > 0 ? (
           <Button type="button" variant="secondary" onClick={onRetry} disabled={busy || preparing} loading={busy}>
             {`Повторить загрузку: ${failed.length}`}
-          </Button>
-        ) : null}
-        {more > 0 ? (
-          <Button type="button" variant="secondary" onClick={onMore} disabled={busy || preparing}>
-            {`Загрузить остальные листы: ${more}`}
           </Button>
         ) : null}
       </div>

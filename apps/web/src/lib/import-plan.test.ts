@@ -78,7 +78,7 @@ describe('причина отказа называет числа', () => {
 
   it('формулы: сколько ячеек и какие именно', () => {
     const text = blockerText({ kind: 'formulas', count: 7, cells: ['B2', 'B3', 'B4', 'B5', 'B6'] })
-    expect(text).toContain('7')
+    expect(text).toMatch(/^В 7 ячейках/)
     expect(text).toContain('B2')
     // Показали пять из семи — об остальных надо сказать, а не умолчать.
     expect(text).toContain('и другие')
@@ -87,11 +87,13 @@ describe('причина отказа называет числа', () => {
   it('у каждой поправимой причины есть совет, что сделать', () => {
     expect(blockerAdvice({ kind: 'rows', found: 30_000, limit: 20_000 })).toBeTruthy()
     expect(blockerAdvice({ kind: 'columns', found: 300, limit: 200 })).toBeTruthy()
-    expect(blockerAdvice({ kind: 'formulas', count: 1, cells: ['B2'] })).toContain('пересчит')
+    expect(blockerAdvice({ kind: 'formulas', count: 1, cells: ['B2'] })).toContain('Excel')
+    expect(blockerText({ kind: 'empty' })).toMatch(/^На листе нет данных\./)
   })
 
   it('ошибка вычисления описана как то, что приедет, а не пропадёт', () => {
     expect(noteText({ kind: 'errors', count: 1, cells: ['B2'] })).toContain('#DIV/0!')
+    expect(noteText({ kind: 'errors', count: 1, cells: ['B2'] })).toMatch(/^В 1 ячейке/)
   })
 })
 

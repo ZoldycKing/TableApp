@@ -16,7 +16,7 @@ export function ImportGuideContent() {
 }
 
 /** An ordinary public link remains usable without JavaScript or in a new tab. */
-export function ImportGuideLink() {
+export function ImportGuideLink({ className }: { className?: string } = {}) {
   const [open, setOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null), trigger = useRef<HTMLAnchorElement>(null)
   const titleId = useId()
@@ -29,7 +29,7 @@ export function ImportGuideLink() {
     return () => { document.body.style.overflow = overflow }
   }, [open])
   return <>
-    <a ref={trigger} href="/help?article=import" className={styles.guideLink} aria-haspopup="dialog" onClick={event => {
+    <a ref={trigger} href="/help?article=import" className={className ?? styles.guideLink} aria-haspopup="dialog" onClick={event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
       event.preventDefault(); setOpen(true)
     }}>Как перенести свою таблицу</a>

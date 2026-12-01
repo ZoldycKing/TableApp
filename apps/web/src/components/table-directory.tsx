@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
-import { createTableAction } from '@/app/actions'
-import { Avatar, Badge, Button, EmptyState, Modal, TextField, Skeleton, formatRuDate, ruCount } from '@/components/ui'
+import { createTableAction, deleteTableAction, renameTableAction } from '@/app/actions'
+import { Avatar, Badge, Button, EmptyState, Modal, PageHeader, TextField, Skeleton, formatRuDate, ruCount } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
 import { ShellIcon } from '@/components/shell/icons'
 import type { DirectoryTable } from '@/lib/table-directory-data'
@@ -33,6 +33,8 @@ export function TableDirectory({ tables, canCreate }: {
 }) {
   const router = useRouter()
   const [creating, setCreating] = useState(false)
+  const [renaming, setRenaming] = useState<DirectoryTable | null>(null)
+  const [removing, setRemoving] = useState<DirectoryTable | null>(null)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -48,6 +50,14 @@ export function TableDirectory({ tables, canCreate }: {
 
   const openCreate = () => {
     setCreating(true)
+    setName('')
+    setError(null)
+  }
+
+  const openRename = (table: DirectoryTable) => {
+    setMenuId(null)
+    setRenaming(table)
+    setName(table.name)
     setError(null)
   }
 
@@ -63,6 +73,37 @@ export function TableDirectory({ tables, canCreate }: {
         router.push(tableWorkLink(result.tableId, true))
       } catch {
         setError('Не удалось создать таблицу. Попробуйте ещё раз.')
+      }
+    })
+  }
+
+  const rename = () => {
+    if (pending || !renaming || !name.trim()) return
+    setError(null)
+    startTransition(async () => {
+      try {
+        const result = await renameTableAction(renaming.id, name.trim())
+        if (!result.ok) return setError(result.error)
+        setRenaming(null)
+        setName('')
+        router.refresh()
+      } catch {
+        setError('Не удалось переименовать таблицу. Попробуйте ещё раз.')
+      }
+    })
+  }
+
+  const confirmDelete = () => {
+    if (pending || !removing) return
+    setError(null)
+    startTransition(async () => {
+      try {
+        const result = await deleteTableAction(removing.id)
+        if (!result.ok) return setError(result.error)
+        setRemoving(null)
+        router.refresh()
+      } catch {
+        setError('Не удалось удалить таблицу. Попробуйте ещё раз.')
       }
     })
   }
@@ -99,25 +140,80 @@ export function TableDirectory({ tables, canCreate }: {
         placeholder="Например, товары"
         maxLength={160}
       />
-      {error ? <p role="alert" className={css.alert} style={{ marginTop: 12 }}>{error}</p> : null}
+      {error && creating ? <p role="alert" className={css.alert} style={{ marginTop: 12 }}>{error}</p> : null}
     </Modal>
   )
 
+  const renameModal = (
+    <Modal
+      title={renaming ? `Переименовать «${renaming.name}»` : 'Переименовать таблицу'}
+      open={Boolean(renaming)}
+      onClose={() => { if (!pending) { setRenaming(null); setName(''); setError(null) } }}
+      footer={(
+        <>
+          <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => { setRenaming(null); setName(''); setError(null) }}>
+            Отмена
+          </Button>
+          <Button type="button" size="sm" loading={pending} disabled={!name.trim()} onClick={rename}>
+            Сохранить
+          </Button>
+        </>
+      )}
+    >
+      <TextField
+        label="Название таблицы"
+        autoFocus
+        value={name}
+        onChange={event => setName(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            rename()
+          }
+        }}
+        disabled={pending}
+        required
+        maxLength={160}
+      />
+      {error && renaming ? <p role="alert" className={css.alert} style={{ marginTop: 12 }}>{error}</p> : null}
+    </Modal>
+  )
+
+  const deleteModal = (
+    <Modal
+      title={removing ? `Удалить «${removing.name}»?` : 'Удалить таблицу?'}
+      open={Boolean(removing)}
+      onClose={() => { if (!pending) { setRemoving(null); setError(null) } }}
+      footer={(
+        <>
+          <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => { setRemoving(null); setError(null) }}>
+            Оставить
+          </Button>
+          <Button type="button" variant="danger" size="sm" loading={pending} onClick={confirmDelete}>
+            Удалить
+          </Button>
+        </>
+      )}
+    >
+      <p className={css.hint}>Таблица, поля и все записи будут удалены без возможности восстановления.</p>
+      {error && removing ? <p role="alert" className={css.alert} style={{ marginTop: 12 }}>{error}</p> : null}
+    </Modal>
+  )
+
+  const headerActions = canCreate && tables.length > 0 ? (
+    <>
+      <Button href="/import" variant="secondary" size="sm">Импорт</Button>
+      <Button type="button" size="sm" onClick={openCreate}>Новая таблица</Button>
+    </>
+  ) : null
+
   return (
     <main className={css.root}>
-      <header className={css.top}>
-        <div className={css.copy}>
-          <h1 className={css.title}>Таблицы</h1>
-          <p className={css.sub}>
-            {canEditAny ? 'Откройте таблицу и работайте с данными.' : 'Откройте таблицу, чтобы посмотреть записи.'}
-          </p>
-        </div>
-        {canCreate && tables.length > 0 ? (
-          <div className={css.acts}>
-            <Button type="button" size="sm" onClick={openCreate}>Новая таблица</Button>
-          </div>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Таблицы"
+        subtitle={canEditAny ? 'Откройте таблицу и работайте с данными.' : 'Откройте таблицу, чтобы посмотреть записи.'}
+        actions={headerActions}
+      />
 
       {!tables.length ? (
         <div className={css.emptyBox}>
@@ -130,7 +226,7 @@ export function TableDirectory({ tables, canCreate }: {
             action={canCreate ? (
               <div className={css.emptyActions}>
                 <Button type="button" size="sm" onClick={openCreate}>Новая таблица</Button>
-                <Button href="/import" variant="secondary" size="sm">Загрузить Excel или CSV</Button>
+                <Button href="/import" variant="secondary" size="sm">Импорт</Button>
                 <Button href="/templates" variant="secondary" size="sm">Выбрать шаблон</Button>
               </div>
             ) : undefined}
@@ -161,11 +257,12 @@ export function TableDirectory({ tables, canCreate }: {
               const updated = formatRuDate(table.updatedAt.slice(0, 10))
               const open = menuId === table.id
               const editable = table.access ? table.access === 'edit' : canCreate
+              const workHref = tableWorkLink(table.id, editable)
               return (
                 <li key={table.id}>
                   <article className={css.card}>
                     <Link
-                      href={tableWorkLink(table.id, editable)}
+                      href={workHref}
                       className={css.cardHit}
                       aria-label={table.name}
                     />
@@ -187,14 +284,45 @@ export function TableDirectory({ tables, canCreate }: {
                           {open ? (
                             <div className={css.menu} role="menu">
                               <Link
+                                href={workHref}
+                                role="menuitem"
+                                className={css.menuItemNeutral}
+                                onClick={() => setMenuId(null)}
+                              >
+                                Открыть
+                              </Link>
+                              {editable ? (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className={css.menuItemNeutral}
+                                  onClick={() => openRename(table)}
+                                >
+                                  Переименовать
+                                </button>
+                              ) : null}
+                              <Link
                                 href={`/tables/${encodeURIComponent(table.id)}`}
                                 role="menuitem"
                                 className={css.menuItemNeutral}
-                                aria-label={`Сведения о таблице «${table.name}»`}
                                 onClick={() => setMenuId(null)}
                               >
-                                Сведения
+                                Настройки
                               </Link>
+                              {editable && canCreate ? (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className={css.menuItem}
+                                  onClick={() => {
+                                    setMenuId(null)
+                                    setRemoving(table)
+                                    setError(null)
+                                  }}
+                                >
+                                  Удалить
+                                </button>
+                              ) : null}
                             </div>
                           ) : null}
                         </div>
@@ -211,14 +339,6 @@ export function TableDirectory({ tables, canCreate }: {
                 </li>
               )
             })}
-            {canCreate ? (
-              <li>
-                <Link href="/import" className={css.addTile}>
-                  <span aria-hidden>+</span>
-                  Загрузить Excel или CSV
-                </Link>
-              </li>
-            ) : null}
           </ul>
 
           {!visible.length ? (
@@ -226,16 +346,12 @@ export function TableDirectory({ tables, canCreate }: {
               По запросу «{search}» таблиц нет. Попробуйте другое название.
             </p>
           ) : null}
-
-          {canCreate ? (
-            <div className={css.secondaryLinks}>
-              <Link href="/templates" className={css.bannerLink}>Выбрать шаблон</Link>
-            </div>
-          ) : null}
         </div>
       )}
 
       {createModal}
+      {renameModal}
+      {deleteModal}
     </main>
   )
 }

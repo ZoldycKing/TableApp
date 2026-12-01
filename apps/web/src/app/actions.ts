@@ -3,15 +3,16 @@
 import {
   db,
   fields as fieldsTable,
+  rows as rowsTable,
   tables,
   views as viewsTable,
 } from '@tableapp/db'
 import type { Field } from '@tableapp/schema'
 import { defaultViewConfig, isComputed, newId, parseCellValue, positionBetween, positionSequence } from '@tableapp/schema'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, count, eq, isNull } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { publishTable } from '@/lib/live'
-import { assertCanIncreaseUsage, isPlanLimitError } from '@/lib/limits'
+import { assertCanIncreaseUsage, isPlanLimitError, noteRemoved } from '@/lib/limits'
 import { authorizeTable,authorizeTableStructure, authorizeWorkspace } from '@/lib/authorize'
 import { createRow, deleteRow, lockRowUsage, mutationFields, RowWriteError, updateRow, writeRows } from '@/lib/row-mutations'
 import { renameInFormulas } from '@/lib/formula-rename'
@@ -203,4 +204,56 @@ export async function createTableAction(
 
   revalidatePath('/', 'page')
   return { ok: true, tableId }
+}
+
+/** Переименование таблицы из списка /tables. */
+export async function renameTableAction(
+  tableId: string,
+  name: string,
+): Promise<ActionResult> {
+  const trimmed = name.trim()
+  if (!trimmed) return { ok: false, error: 'Укажите название таблицы' }
+  if (trimmed.length > 160) return { ok: false, error: 'Название слишком длинное' }
+
+  const auth = await authorizeTableStructure(tableId)
+  if (!auth.ok) return auth
+
+  const updated = await db
+    .update(tables)
+    .set({ name: trimmed, updatedAt: new Date() })
+    .where(and(eq(tables.id, tableId), eq(tables.workspaceId, auth.member.workspaceId)))
+    .returning({ id: tables.id })
+
+  if (!updated.length) return { ok: false, error: 'Таблица не найдена' }
+
+  revalidatePath('/tables')
+  revalidatePath('/t/[tableId]', 'page')
+  revalidatePath('/tables/[tableId]', 'page')
+  publishTable(tableId, 'rows')
+  return { ok: true }
+}
+
+/** Удаление таблицы вместе с полями, видами и записями (cascade). */
+export async function deleteTableAction(tableId: string): Promise<ActionResult> {
+  const auth = await authorizeTableStructure(tableId)
+  if (!auth.ok) return auth
+
+  const [rowCount] = await db
+    .select({ value: count() })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.tableId, tableId), isNull(rowsTable.deletedAt)))
+
+  const removed = await db
+    .delete(tables)
+    .where(and(eq(tables.id, tableId), eq(tables.workspaceId, auth.member.workspaceId)))
+    .returning({ id: tables.id })
+
+  if (!removed.length) return { ok: false, error: 'Таблица не найдена' }
+
+  await noteRemoved(auth.member.workspaceId, 'tables', 1)
+  if (rowCount?.value) await noteRemoved(auth.member.workspaceId, 'rows', Number(rowCount.value))
+
+  revalidatePath('/tables')
+  revalidatePath('/')
+  return { ok: true }
 }

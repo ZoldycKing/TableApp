@@ -3,7 +3,6 @@
 import { buildFromRows, parseCsv, type ImportPreview, type SheetInfo } from '@tableapp/import'
 import { isComputed, newId, type Field, type FieldType } from '@tableapp/schema'
 import { useCallback, useMemo, useRef, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   importSheetAction,
   inspectWorkbookAction,
@@ -38,10 +37,11 @@ import {
   Summary,
 } from './parts'
 import { ImportGuideLink } from '@/components/marketing/import-guide'
-import { Button, Select } from '@/components/ui'
+import { Button, PageHeader, Select } from '@/components/ui'
+import { ShellIcon } from '@/components/shell/icons'
 import css from '@/components/apps-workspace.module.css'
 
-const STEPS = ['Файл', 'Сопоставление', 'Превью', 'Готово'] as const
+const STEPS = ['Файл', 'Листы', 'Проверка', 'Готово'] as const
 
 function stepIndex(stage: 'file' | 'sheets' | 'plan' | 'result') {
   if (stage === 'file') return 0
@@ -52,22 +52,31 @@ function stepIndex(stage: 'file' | 'sheets' | 'plan' | 'result') {
 
 function StepIndicator({ stage }: { stage: 'file' | 'sheets' | 'plan' | 'result' }) {
   const current = stepIndex(stage)
+  const label = STEPS[current]!
   return (
-    <ol className={css.steps} aria-label="Шаги загрузки">
-      {STEPS.map((label, index) => (
-        <li key={label} style={{ display: 'contents' }}>
-          {index > 0 ? <span className={css.stepSep} aria-hidden /> : null}
-          <span
-            className={css.step}
-            data-state={index < current ? 'done' : index === current ? 'current' : 'todo'}
-            aria-current={index === current ? 'step' : undefined}
-          >
-            <span className={css.stepIndex}>{index + 1}</span>
-            {label}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className={css.steps} aria-label="Шаги загрузки">
+        {STEPS.map((stepLabel, index) => (
+          <li key={stepLabel} style={{ display: 'contents' }}>
+            {index > 0 ? <span className={css.stepSep} aria-hidden /> : null}
+            <span
+              className={css.step}
+              data-state={index < current ? 'done' : index === current ? 'current' : 'todo'}
+              aria-current={index === current ? 'step' : undefined}
+            >
+              <span className={css.stepIndex}>{index + 1}</span>
+              {stepLabel}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className={css.stepsCompact} aria-label="Шаги загрузки">
+        <p className={css.stepsCompactLabel}>
+          Шаг {current + 1} из {STEPS.length} · {label}
+        </p>
+        <progress className={css.stepsProgress} max={STEPS.length} value={current + 1} />
+      </div>
+    </>
   )
 }
 
@@ -97,7 +106,6 @@ function writableFields(table: ImportTarget | undefined): Field[] {
 }
 
 export function ImportScreen({ tables = [], target, returnAppId, automaticApp = false }: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
-  const router = useRouter()
   const [primarySheet, setPrimarySheet] = useState(''), [appHref, setAppHref] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [stage, setStage] = useState<'file' | 'sheets' | 'plan' | 'result'>('file')
@@ -298,7 +306,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
       setQuota(result.quota)
 
       const accepted = result.sheets.filter(sheet => sheet.info.blockers.length === 0 && sheet.grid.length > 0)
-      const rejected = result.sheets.filter(sheet => !accepted.includes(sheet)).map(sheet => `${sheet.name}: ${sheet.info.blockers.map(blockerText).join('; ') || 'нет строк данных'}`)
+      const rejected = result.sheets.filter(sheet => !accepted.includes(sheet)).map(sheet => `${sheet.name}: ${sheet.info.blockers.map(blockerText).join(' ') || 'На листе нет данных.'}`)
       setSetups((previous) => {
         const kept = previous.filter((item) => item.outcome !== null)
         const taken = kept.map((item) => (item.destination.kind === 'new' ? item.destination.name : ''))
@@ -382,8 +390,8 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
 
   const lines = plans.map((plan) =>
     plan.destination.kind === 'new'
-      ? `«${plan.sheet}» → новая таблица «${plan.destination.name}», ${plan.rows} ${rowsWord(plan.rows)}`
-      : `«${plan.sheet}» → таблица «${plan.destination.tableName}», ${plan.rows} ${rowsWord(plan.rows)}`,
+      ? `Лист «${plan.sheet}» станет новой таблицей «${plan.destination.name}» (${plan.rows} ${rowsWord(plan.rows)}).`
+      : `Строки листа «${plan.sheet}» добавятся в таблицу «${plan.destination.tableName}» (${plan.rows} ${rowsWord(plan.rows)}).`,
   )
 
   /**
@@ -432,11 +440,12 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
                   tableId: result.tableId,
                   added: result.added,
                   text: result.repeat
-                    ? `уже импортирован в этом запуске: таблица «${result.tableName}», ${result.added} ${rowsWord(result.added)}`
-                    : `таблица «${result.tableName}»: добавлено ${result.added} ${rowsWord(result.added)}`,
+                    ? `Уже импортирован в этом запуске.`
+                    : `${result.added} ${rowsWord(result.added)}`,
+                  tableName: result.tableName,
                 },
               }
-            : { outcome: { status: 'failed', tableId: null, added: 0, text: `не импортирован — ${result.error}` } },
+            : { outcome: { status: 'failed', tableId: null, added: 0, text: result.error, tableName: null } },
         )
       }
       setStage('result')
@@ -444,7 +453,6 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
         const main = setups.find(item => item.name === primarySheet) ?? setups[0]!
         const href = `/import/${encodeURIComponent(runId.current)}?table=${encodeURIComponent(confirmed.get(main.name)!)}`
         setAppHref(href)
-        router.push(href)
       }
       try { setQuota(await quotaAction()) } catch { /* The per-sheet result remains usable when the quota refresh fails. */ }
     }, 'Не удалось завершить загрузку. Попробуйте ещё раз.')
@@ -461,20 +469,28 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
   const noneUsable = sheets.length > 0 && !sheets.some((sheet) => isImportable(sheet))
   const onlyHidden = sheets.length > 0 && !noneUsable && !sheets.some((sheet) => isImportable(sheet) && !sheet.hidden)
 
+  const title = stage === 'result'
+    ? 'Результат загрузки'
+    : stage === 'plan'
+      ? 'Проверьте данные'
+      : stage === 'sheets'
+        ? 'Выберите листы для загрузки'
+        : target
+          ? `Добавьте данные в «${target.name}»`
+          : 'Загрузите свою таблицу'
+  const subtitle = stage === 'result'
+    ? 'Ниже показан результат для каждого листа.'
+    : target
+      ? 'Новые строки добавятся к существующим. Проверьте, в какие колонки попадут данные из файла.'
+      : stage === 'plan'
+        ? 'Сравните с исходным файлом. Если всё верно, загрузите данные в Scatta.'
+        : stage === 'sheets'
+          ? 'Выберите только те листы, с которыми будете работать в Scatta.'
+          : 'Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой.'
+
   return (
     <main className={css.root}>
-      <header className={css.top}>
-        <div className={css.copy}>
-          <h1 className={css.title}>
-            {stage === 'result' ? 'Результат загрузки' : stage === 'plan' ? 'Проверьте данные' : stage === 'sheets' ? 'Выберите листы для загрузки' : target ? `Добавьте данные в «${target.name}»` : 'Загрузите свою таблицу'}
-          </h1>
-          <p className={css.sub}>
-            {stage === 'result' ? 'Ниже показан результат для каждого листа.' : target
-              ? 'Новые строки добавятся к существующим. Проверьте, в какие колонки попадут данные из файла.'
-              : stage === 'plan' ? 'Сравните с исходным файлом. Если всё верно, загрузите данные в Scatta.' : stage === 'sheets' ? 'Выберите только те листы, с которыми будете работать в Scatta.' : 'Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой.'}
-          </p>
-        </div>
-      </header>
+      <PageHeader title={title} subtitle={subtitle} />
 
       <StepIndicator stage={stage} />
 
@@ -503,16 +519,20 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             if (dropped) perform(() => readFile(dropped), 'Не удалось прочитать файл. Проверьте соединение и выберите его ещё раз.')
           }}
         >
+          <span className={css.dropIcon} aria-hidden>
+            <ShellIcon name="upload" className="size-[20px]" />
+          </span>
           <p className={css.dropTitle}>
             {busy ? 'Читаем файл…' : target ? `Перетащите файл с данными для «${target.name}»` : 'Перетащите файл Excel или CSV'}
           </p>
           <p className={css.dropHint}>{busy ? 'Подготавливаем предпросмотр' : 'или нажмите, чтобы выбрать'}</p>
+          <p className={css.dropLimit}>До 15 МБ · .xlsx, .xlsm, .csv</p>
         </button>
       ) : null}
       {stage === 'file' ? (
-        <div className={css.secondaryLinks}>
-          <p className={css.hint}>Исходный файл останется у вас и не изменится.</p>
-          <ImportGuideLink />
+        <div className={css.fileFoot}>
+          <p className={css.fileFootHint}>Исходный файл останется у вас и не изменится.</p>
+          <ImportGuideLink className={css.fileFootLink} />
         </div>
       ) : null}
 
@@ -602,7 +622,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             <div className={css.acts} style={{ marginLeft: 0 }}>
               {sheets.length > 1 ? (
                 <Button type="button" variant="secondary" size="sm" onClick={() => setStage('sheets')} disabled={busy}>
-                  ← Листы
+                  К листам
                 </Button>
               ) : null}
               <Button type="button" variant="secondary" size="sm" onClick={reset} disabled={busy}>
@@ -669,9 +689,17 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             />
           </div>
 
-          {automaticApp && setups.some(item => item.destination.kind === 'new') ? (
-            <div className={css.stack} style={{ maxWidth: '28rem' }}>
-              {setups.length > 1 ? (
+          <div className={css.stack}>
+            <Summary
+              lines={lines}
+              issues={issues}
+              afterNote={automaticApp && setups.some(item => item.destination.kind === 'new')
+                ? (setups.length > 1
+                  ? undefined
+                  : 'После загрузки откроется приложение со списком и карточками ваших данных.')
+                : undefined}
+            >
+              {automaticApp && setups.some(item => item.destination.kind === 'new') && setups.length > 1 ? (
                 <Select
                   label="Первым откроется раздел"
                   value={setups.find(item => item.name === primarySheet)?.name ?? setups[0]!.name}
@@ -682,22 +710,30 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
                     label: item.destination.kind === 'new' ? item.destination.name : tableById.get(item.destination.tableId)?.name ?? item.name,
                   }))}
                 />
-              ) : (
-                <p className={css.hint}>После загрузки откроется приложение со списком и карточками ваших данных.</p>
-              )}
-            </div>
-          ) : null}
+              ) : null}
+            </Summary>
 
-          <div className={css.submitRow}>
-            <Button
-              type="button"
-              disabled={busy || plans.length === 0 || blocked(issues)}
-              loading={busy}
-              onClick={() => run()}
-            >
-              {plans.length > 1 ? `Загрузить ${plans.length} ${sheetsWord(plans.length)}` : 'Загрузить данные'}
-            </Button>
-            <Summary lines={lines} issues={issues} />
+            <div className={css.submitRow}>
+              <Button
+                type="button"
+                disabled={busy || plans.length === 0 || blocked(issues)}
+                loading={busy}
+                onClick={() => run()}
+              >
+                {plans.length > 1 ? `Загрузить ${plans.length} ${sheetsWord(plans.length)}` : 'Загрузить данные'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  if (sheets.length > 1) setStage('sheets')
+                  else reset()
+                }}
+              >
+                Назад
+              </Button>
+            </div>
           </div>
         </section>
       ) : null}
@@ -711,6 +747,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
           automaticApp={automaticApp && setups.some(item => item.destination.kind === 'new')}
           appHref={appHref}
           onRetry={() => run(setups.filter((item) => item.outcome?.status === 'failed').map((item) => item.name))}
+          onReset={reset}
           onMore={() => {
             setSelected(
               sheets

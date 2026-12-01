@@ -26,11 +26,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('first import', () => {
-  it('opens the automatic starter after confirmed import without asking for the same tables again', async () => {
+  it('offers the automatic starter link after confirmed import without asking for the same tables again', async () => {
     const ui = render(<ImportScreen automaticApp />)
     upload(ui)
     fireEvent.click(await ui.findByRole('button', { name: 'Загрузить данные' }))
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(expect.stringMatching(/^\/import\/run_[a-z0-9]+\?table=tbl_imported$/)))
+    const openApp = await ui.findByRole('link', { name: 'Открыть приложение' })
+    expect(openApp.getAttribute('href')).toMatch(/^\/import\/run_[a-z0-9]+\?table=tbl_imported$/)
+    expect(mocks.push).not.toHaveBeenCalled()
     expect(mocks.create).not.toHaveBeenCalled()
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()
   })
@@ -50,7 +52,9 @@ describe('first import', () => {
     expect(mocks.push).not.toHaveBeenCalled()
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()
     fireEvent.click(retry)
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(expect.stringMatching(/\?table=tbl_archive$/)))
+    const openApp = await ui.findByRole('link', { name: 'Открыть приложение' })
+    expect(openApp.getAttribute('href')).toMatch(/\?table=tbl_archive$/)
+    expect(mocks.push).not.toHaveBeenCalled()
     expect(mocks.import).toHaveBeenCalledTimes(3)
     expect(mocks.import.mock.calls[1]![0].runId).toBe(mocks.import.mock.calls[2]![0].runId)
   })
@@ -123,7 +127,7 @@ describe('continue from saved data', () => {
     mocks.create.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
     const setup: SheetSetup = { name: 'Товары', grid, info: sheet(), typeOverrides: {}, nameOverrides: {}, destination: { kind: 'new', name: 'Товары' }, mapping: {}, outcome: { status: 'done', tableId: 'tbl_imported', added: 2, text: 'Добавлено 2 строки' } }
     const more = vi.fn()
-    const ui = render(<Results setups={[setup]} busy={false} more={1} onMore={more} onRetry={() => {}} />)
+    const ui = render(<Results setups={[setup]} busy={false} more={1} onMore={more} onRetry={() => {}} onReset={() => {}} />)
     fireEvent.click(ui.getByRole('button', { name: 'Создать приложение' }))
     const next = ui.getByRole('button', { name: 'Загрузить остальные листы: 1' }) as HTMLButtonElement
     expect(next.disabled).toBe(true)
@@ -164,7 +168,7 @@ describe('continue from saved data', () => {
 
   it('returns to the existing app after importing from its setup and opens the data editor directly', () => {
     const setup: SheetSetup = { name: 'Товары', grid, info: sheet(), typeOverrides: {}, nameOverrides: {}, destination: { kind: 'existing', tableId: 'tbl_existing' }, mapping: {}, outcome: { status: 'done', tableId: 'tbl_existing', added: 2, text: 'Добавлено 2 строки' } }
-    const ui = render(<Results setups={[setup]} busy={false} more={0} onMore={() => {}} onRetry={() => {}} returnAppId="existing-app" />)
+    const ui = render(<Results setups={[setup]} busy={false} more={0} onMore={() => {}} onRetry={() => {}} onReset={() => {}} returnAppId="existing-app" />)
     expect(ui.getByRole('link', { name: 'Вернуться к настройке приложения' }).getAttribute('href')).toBe('/setup?app=existing-app&step=data')
     expect(ui.getByRole('link', { name: 'Открыть таблицу «Товары»' }).getAttribute('href')).toBe('/t/tbl_existing')
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()

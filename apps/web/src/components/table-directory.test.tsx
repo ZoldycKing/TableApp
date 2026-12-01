@@ -3,10 +3,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), createApp: vi.fn(), push: vi.fn() }))
-vi.mock('@/app/actions', () => ({ createTableAction: mocks.create }))
+const mocks = vi.hoisted(() => ({ create: vi.fn(), rename: vi.fn(), remove: vi.fn(), createApp: vi.fn(), push: vi.fn(), refresh: vi.fn() }))
+vi.mock('@/app/actions', () => ({
+  createTableAction: mocks.create,
+  renameTableAction: mocks.rename,
+  deleteTableAction: mocks.remove,
+}))
 vi.mock('@/app/app-actions', () => ({ createAppAction: mocks.createApp }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode } & Record<string, unknown>) => <a href={href} {...rest}>{children}</a> }))
 
 const { TableDirectory } = await import('./table-directory')
@@ -16,7 +20,14 @@ const tables = [{ id: 'tbl_services', name: 'Услуги', icon: 'tag', rowCoun
   fields: [{ id: 'fld_title', name: 'Название', type: 'text', description: null }, { id: 'fld_price', name: 'Цена', type: 'number', description: null }], apps: [], relations: [] }]
 
 afterEach(cleanup)
-beforeEach(() => { mocks.create.mockReset(); mocks.createApp.mockReset(); mocks.push.mockReset() })
+beforeEach(() => {
+  mocks.create.mockReset()
+  mocks.rename.mockReset()
+  mocks.remove.mockReset()
+  mocks.createApp.mockReset()
+  mocks.push.mockReset()
+  mocks.refresh.mockReset()
+})
 
 describe('business table directory', () => {
   it('lets a viewer open existing data while hiding write entry points', () => {
@@ -24,7 +35,7 @@ describe('business table directory', () => {
     expect(screen.getByRole('link', { name: 'Услуги' }).getAttribute('href')).toBe('/t/tbl_services?readonly=1')
     expect(screen.getByText(/12 записей/).textContent).toContain('12')
     expect(screen.queryByRole('button', { name: 'Новая таблица' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Загрузить Excel или CSV' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Импорт' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Выбрать шаблон' })).toBeNull()
     expect(mocks.create).not.toHaveBeenCalled()
   })
@@ -50,12 +61,21 @@ describe('business table directory', () => {
     expect(mocks.push).not.toHaveBeenCalled()
   })
 
-  it('opens editable data directly and keeps metadata available separately', () => {
+  it('opens editable data directly and keeps settings in the actions menu', () => {
     render(<TableDirectory tables={tables} canCreate />)
     expect(screen.getByRole('link', { name: 'Услуги' }).getAttribute('href')).toBe('/t/tbl_services')
     fireEvent.click(screen.getByRole('button', { name: 'Действия с «Услуги»' }))
-    expect(screen.getByRole('menuitem', { name: 'Сведения о таблице «Услуги»' }).getAttribute('href')).toBe('/tables/tbl_services')
+    expect(screen.getByRole('menuitem', { name: 'Открыть' }).getAttribute('href')).toBe('/t/tbl_services')
+    expect(screen.getByRole('menuitem', { name: 'Настройки' }).getAttribute('href')).toBe('/tables/tbl_services')
+    expect(screen.getByRole('menuitem', { name: 'Переименовать' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Удалить' })).toBeTruthy()
     expect(mocks.create).not.toHaveBeenCalled()
+  })
+
+  it('puts import next to create in the page header', () => {
+    render(<TableDirectory tables={tables} canCreate />)
+    expect(screen.getByRole('link', { name: 'Импорт' }).getAttribute('href')).toBe('/import')
+    expect(screen.queryByRole('link', { name: /Загрузить Excel/ })).toBeNull()
   })
 
   it('returns from metadata to the same table without another editing choice', () => {

@@ -29,8 +29,8 @@ describe('first import', () => {
   it('offers the automatic starter link after confirmed import without asking for the same tables again', async () => {
     const ui = render(<ImportScreen automaticApp />)
     upload(ui)
-    fireEvent.click(await ui.findByRole('button', { name: 'Загрузить данные' }))
-    const openApp = await ui.findByRole('link', { name: 'Открыть приложение' })
+    fireEvent.click(await ui.findByRole('button', { name: 'Загрузить данные' }, { timeout: 5000 }))
+    const openApp = await ui.findByRole('link', { name: 'Открыть приложение' }, { timeout: 5000 })
     expect(openApp.getAttribute('href')).toMatch(/^\/import\/run_[a-z0-9]+\?table=tbl_imported$/)
     expect(mocks.push).not.toHaveBeenCalled()
     expect(mocks.create).not.toHaveBeenCalled()

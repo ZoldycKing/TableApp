@@ -282,6 +282,21 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 - ≥641px — таблица; если колонки не влезают, горизонтальный скролл с видимым краем (градиент-fade).
 - ≤640px — список карточек (лейбл → значение); колонки вроде «Сумма» не обрезаются.
 
+### 4.7a. MetricStrip (KPI-ряд)
+
+| | |
+| --- | --- |
+| Kit | `ui/metric-strip.tsx` — равные колонки, без карточек |
+| Эталон | `/app` обзор, «Сегодня» проката (`prokat-today`) |
+| Showcase | `/design-kit` → MetricStrip |
+
+Правила:
+
+- Верхняя линия и вертикальные разделители — один токен видимости: `--sc-border` (как горизонтали блоков `.next` / `.foot`), не `--sc-border-subtle` и не «толстая» `--sc-text`.
+- Паддинг ячейки: **16px** по вертикали; у 2-й/3-й — **20–24px** слева; справа перед линией — тот же inset (в kit `22px`, на ≤389: `14px`).
+- Подпись `small` + число `b` (tabular); `bad` красит число в `--sc-danger`. Ссылки — через `href` у пункта, не обёртка-карточка.
+- Не заменять этот ряд на KPI-карточки с бордером/фоном ради декора.
+
 ### 4.8. Карточки
 
 Карточка **не** базовый декоративный контейнер. Разрешена как контейнер взаимодействия (строка списка, товар, KPI действия).
@@ -452,6 +467,7 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 | Toast | `components/ui/toast.tsx` | есть |
 | Tooltip | `components/ui/tooltip.tsx` | есть |
 | EmptyState | `components/ui/empty-state.tsx` (+ runtime до миграции) | есть |
+| MetricStrip | `components/ui/metric-strip.tsx` | есть; hairline KPI `/app` + «Сегодня» |
 | Skeleton | `components/ui/skeleton.tsx` | есть |
 | Avatar | `components/ui/avatar.tsx` | есть; дубли |
 | Date/Time pickers | `components/ui/pickers.tsx` | есть |

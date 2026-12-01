@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { formatMoneyOrZero } from '@/lib/prokat-logic'
 import type { DemoTodayTask } from '@/lib/prokat-today-demo'
+import { MetricStrip } from '@/components/ui/metric-strip'
 import { ProtoIcon } from '../prototype/icons'
 import css from './prokat-today.module.css'
 
@@ -62,14 +63,16 @@ export function TodayView(props: {
       {create ? <div className={css.acts}>{create}</div> : null}
     </header>
 
-    <div className={css.mk} role="group" aria-label="Показатели на сегодня">
-      {props.metrics.map(metric => (
-        <div key={metric.key}>
-          <small>{metric.label}</small>
-          <b data-bad={metric.bad || undefined} className={css.mono}>{metric.value}</b>
-        </div>
-      ))}
-    </div>
+    <MetricStrip
+      className={css.metrics}
+      label="Показатели на сегодня"
+      items={props.metrics.map(metric => ({
+        key: metric.key,
+        label: metric.label,
+        value: <span className={css.mono}>{metric.value}</span>,
+        bad: metric.bad,
+      }))}
+    />
 
     <div className={css.sec}>Срочно<small>{props.urgent.length}</small></div>
     {props.urgent.length

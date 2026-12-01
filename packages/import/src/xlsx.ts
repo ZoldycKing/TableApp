@@ -213,11 +213,15 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
 
   const hard = blockers.some((blocker) => blocker.kind !== 'empty') || fullyEmpty
   const grid = hard ? [] : shape(scan.grid, scan.columns)
+  // На осмотре решётки ещё нет — структуру смотрим по короткому preview.
+  const structureGrid = materialize ? grid : shape(scan.preview, scan.columns)
   const structureMeta: StructureMeta = {
     ...scan.meta,
-    excelRows: hard ? [] : scan.meta.excelRows?.slice(0, grid.length),
+    excelRows: hard
+      ? []
+      : (materialize ? scan.meta.excelRows?.slice(0, grid.length) : scan.meta.excelRows?.slice(0, structureGrid.length)),
   }
-  const structure = hard || fullyEmpty ? [] : detectStructure(grid, structureMeta)
+  const structure = hard || fullyEmpty ? [] : detectStructure(structureGrid, structureMeta)
 
   const info: SheetInfo = {
     name,
@@ -242,6 +246,11 @@ type Scan = {
   grid: string[][]
   /** Первая строка листа — нужна и тогда, когда решётку не собирали. */
   firstRow: string[]
+  /**
+   * Короткий превью-фрагмент для детекции структуры на шаге осмотра,
+   * когда полную решётку ещё не собираем.
+   */
+  preview: string[][]
   /** Непустых строк всего, включая строку заголовков. */
   filled: number
   columns: number
@@ -250,6 +259,9 @@ type Scan = {
   truncated: boolean
   meta: StructureMeta
 }
+
+/** Сколько строк хватает, чтобы увидеть шапку, итоги и вторую таблицу. */
+const STRUCTURE_PREVIEW_ROWS = 40
 
 /**
  * Один проход по листу.
@@ -261,6 +273,7 @@ type Scan = {
 function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits): Scan {
   const ceiling = limits.rows + HEADROOM
   const grid: string[][] = []
+  const preview: string[][] = []
   let firstRow: string[] = []
   let filled = 0
   let columns = 0
@@ -269,6 +282,7 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
   const errors: ErrorCell[] = []
   /** Номера Excel-строк, попавших в решётку: адрес правки = реальная ячейка. */
   const excelRows: number[] = []
+  const previewExcelRows: number[] = []
   const hiddenRows: number[] = []
   const hiddenColumns = new Set<number>()
 
@@ -312,6 +326,10 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
 
     if (hasValue) filled += 1
     if (firstRow.length === 0 && line.length > 0) firstRow = line
+    if (preview.length < STRUCTURE_PREVIEW_ROWS) {
+      preview.push(line)
+      previewExcelRows.push(excelRow)
+    }
     if (!materialize) return
     if (grid.length < ceiling) {
       grid.push(line)
@@ -342,10 +360,10 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
     merges,
     hiddenRows,
     hiddenColumns: [...hiddenColumns],
-    excelRows,
+    excelRows: materialize ? excelRows : previewExcelRows,
   }
 
-  return { grid, firstRow, filled, columns, formulas, errors, truncated, meta }
+  return { grid, preview, firstRow, filled, columns, formulas, errors, truncated, meta }
 }
 
 const MAX_TRACK = 5_000

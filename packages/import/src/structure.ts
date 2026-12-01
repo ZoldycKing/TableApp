@@ -59,7 +59,8 @@ export const defaultStructureFixes = (): StructureFixes => ({
   resolved: {},
 })
 
-const TOTAL_RE = /^(итог|итого|всего|сумма|total|sum|grand total)\b/i
+/** \b в JS не работает с кириллицей — якорим конец подписи явно. */
+const TOTAL_RE = /^(итого?|всего|сумма|total|sum|grand\s*total)(?=$|[\s\d:.\-—(/])/i
 
 function widthOf(grid: readonly (readonly string[])[]): number {
   return grid.reduce((max, row) => Math.max(max, row.length), 0)
@@ -107,7 +108,16 @@ function findMultilineHeader(grid: readonly (readonly string[])[], headerRow: nu
     // Вторая «шапка» без данных между — многострочный заголовок.
     rows.push(index)
   }
-  return rows.length >= 2 ? rows : []
+  if (rows.length < 2) return []
+  // Весь лист из текста («Анна / Казань») тоже проходит looksLikeHeader —
+  // многострочной шапкой считаем только блок, после которого есть строка-данные
+  // или который не съедает почти весь лист.
+  const after = rows[rows.length - 1]! + 1
+  // Если после блока снова «похоже на шапку» — это текстовые данные, не шапка.
+  if (after < grid.length && looksLikeHeader(grid[after]!)) return []
+  // Блок, который съел весь лист без строки данных, — тоже не шапка.
+  if (after >= grid.length) return []
+  return rows
 }
 
 function emptyHeaderColumns(header: readonly string[]): number[] {

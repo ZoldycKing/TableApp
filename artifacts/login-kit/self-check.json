@@ -1,11 +1,31 @@
 {
+  "login360": {
+    "path": "/login",
+    "width": 360,
+    "controls": 7,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "segmentWrap": 0,
+    "focus": {
+      "outline": "rgb(38, 109, 240) solid 2px",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(38, 109, 240)"
+    }
+  },
   "login390": {
     "path": "/login",
     "width": 390,
     "controls": 7,
     "overlaps": 0,
     "native": 0,
-    "clipped": 0
+    "clipped": 0,
+    "segmentWrap": 0,
+    "focus": {
+      "outline": "rgb(38, 109, 240) solid 2px",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(38, 109, 240)"
+    }
   },
   "login768": {
     "path": "/login",
@@ -13,7 +33,13 @@
     "controls": 7,
     "overlaps": 0,
     "native": 0,
-    "clipped": 0
+    "clipped": 0,
+    "segmentWrap": 0,
+    "focus": {
+      "outline": "rgb(38, 109, 240) solid 2px",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(38, 109, 240)"
+    }
   },
   "login1440": {
     "path": "/login",
@@ -21,7 +47,13 @@
     "controls": 7,
     "overlaps": 0,
     "native": 0,
-    "clipped": 0
+    "clipped": 0,
+    "segmentWrap": 0,
+    "focus": {
+      "outline": "rgb(38, 109, 240) solid 2px",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(38, 109, 240)"
+    }
   },
   "login1920": {
     "path": "/login",
@@ -29,7 +61,13 @@
     "controls": 7,
     "overlaps": 0,
     "native": 0,
-    "clipped": 0
+    "clipped": 0,
+    "segmentWrap": 0,
+    "focus": {
+      "outline": "rgb(38, 109, 240) solid 2px",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(38, 109, 240)"
+    }
   },
   "loginCode390": {
     "path": "/login?demo=code",
@@ -37,7 +75,13 @@
     "controls": 7,
     "overlaps": 0,
     "native": 0,
-    "clipped": 0
+    "clipped": 0,
+    "segmentWrap": 0,
+    "focus": {
+      "outline": "rgb(38, 109, 240) solid 2px",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(38, 109, 240)"
+    }
   },
   "loginWrongCode390": {
     "path": "/login?demo=code-error",
@@ -45,6 +89,12 @@
     "controls": 7,
     "overlaps": 0,
     "native": 0,
-    "clipped": 0
+    "clipped": 0,
+    "segmentWrap": 0,
+    "focus": {
+      "outline": "rgb(38, 109, 240) solid 2px",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(38, 109, 240)"
+    }
   }
 }

@@ -204,6 +204,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Размеры | `md` min-height 42 · `sm` 36 — **один радиус и высота на размер** |
 | Радиус | `--sc-radius-md` (10) для всех ролей, кроме `brand` |
 | Focus | outline 2px accent, offset 2 |
+| Текст | **не переносится** (`white-space: nowrap`); длинная подпись — короче copy или другой паттерн, не wrap |
 | Disabled | один стиль: opacity 0.45, `cursor: not-allowed` |
 | Loading | `loading` → `aria-busy`, disabled + спиннер `::after`; один вид на все роли |
 | Витрина | `/design-kit` — сетка роль × (default / disabled / loading) |
@@ -226,6 +227,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | --- | --- |
 | **Kit** | `ui/field.tsx` → `TextField`, `FieldLabel` |
 | Размер | **одна высота с селектом/датой/временем:** min-height 42, radius 10, font 15, border `--sc-border` |
+| Focus | outline 2px `--sc-accent`, offset 2 — **та же толщина**, что у `control`/кнопок; без браузерного чёрного кольца |
 | Error | `aria-invalid` → border `--sc-danger` |
 | Disabled | фон `--sc-bg-surface` |
 | `labelHidden` | скрыть видимую подпись (для составных контролов вроде DurationField) |
@@ -266,8 +268,10 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | | |
 | --- | --- |
 | Tabs (underline) | `ui/tabs.tsx` |
-| Segmented | `ui/segmented.tsx` → `Segmented`; выбранный сегмент — accent soft + обводка `--sc-accent` (не sage); `fullWidth` для форм |
+| Segmented | `ui/segmented.tsx` → `Segmented`; выбранный сегмент — accent soft + обводка `--sc-accent` (не sage); `fullWidth` для форм; на узких — меньше padding/font, **не** `white-space: normal` |
 | Локальные | `.daySeg` (prokat), projects `Segmented` — заменить в PR экранов |
+
+**Текст в сегментах и кнопках никогда не переносится** (`white-space: nowrap`). Если подпись не влезает в одну строку до 360 px — ужать padding/шрифт в kit или сменить раскладку (карточки друг под другом), но не ломать строку.
 
 ### 4.7. Таблицы и списки
 

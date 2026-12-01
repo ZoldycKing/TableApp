@@ -125,7 +125,7 @@ function CollapsibleProblems({ items }: { items: ReactNode[] }) {
   const visible = collapse && !expanded ? items.slice(0, 3) : items
   const hidden = collapse && !expanded ? items.length - 3 : 0
   return (
-    <>
+    <div className={css.problemList}>
       {visible}
       {hidden > 0 ? (
         <button type="button" className={css.problemsMore} onClick={() => setExpanded(true)}>
@@ -137,7 +137,7 @@ function CollapsibleProblems({ items }: { items: ReactNode[] }) {
           Свернуть
         </button>
       ) : null}
-    </>
+    </div>
   )
 }
 
@@ -700,16 +700,30 @@ function ProblemBlock({
   links?: ReactNode
   children?: ReactNode
 }) {
+  // Блоки типов: main | actions как дети списка с subgrid — одна ширина кнопок.
+  if (links) {
+    return (
+      <div className={css.problemBlock} data-type data-done={done || undefined}>
+        <div className={css.problemMain}>
+          <span className={css.problemIcon} aria-hidden>
+            <ShellIcon name={done ? 'check' : 'warning'} className="size-[16px]" />
+          </span>
+          <p className={css.problemText}>{text}</p>
+        </div>
+        {children ? <div className={css.formActions}>{children}</div> : null}
+        {links}
+      </div>
+    )
+  }
   return (
     <div className={css.problemBlock} data-done={done || undefined}>
       <span className={css.problemIcon} aria-hidden>
         <ShellIcon name={done ? 'check' : 'warning'} className="size-[16px]" />
       </span>
       <div className={css.sheetFix}>
-        <div className={css.sheetFixHead} data-with-links={links ? true : undefined}>
+        <div className={css.sheetFixHead}>
           <p className={css.problemText}>{text}</p>
           {children ? <div className={css.formActions}>{children}</div> : null}
-          {links}
         </div>
       </div>
     </div>

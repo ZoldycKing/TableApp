@@ -966,6 +966,12 @@
   white-space: nowrap;
 }
 
+.problemList {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 .problemBlock {
   display: grid;
   /* Фиксированная колонка иконки — текст всех блоков на одной вертикали. */
@@ -977,6 +983,21 @@
   border-radius: var(--sc-radius-md);
   border: 1px solid color-mix(in srgb, var(--sc-warning) 30%, transparent);
   background: color-mix(in srgb, var(--sc-warning) 8%, transparent);
+}
+
+/* Тип: на узком — текст, кнопка на всю ширину, ссылки под ней. */
+.problemBlock[data-type] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.problemMain {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  min-width: 0;
 }
 
 .problemBlock[data-done] {
@@ -1170,39 +1191,55 @@
   }
 
   /*
-   * Блок типа: одна кнопка справа по содержимому, текст — вся ширина
-   * до кнопки минус один gap (без запасной колонки 13.5rem).
+   * Список типов: колонка кнопок одна на весь список (subgrid + max-content
+   * по самой длинной подписи). Текст — всё место до кнопки минус gap.
    */
-  .sheetFixHead[data-with-links] {
-    display: grid;
+  .problemList {
     grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-areas:
-      'text actions'
-      'links actions';
-    gap: 4px 16px;
+    column-gap: 16px;
+    row-gap: 8px;
+  }
+
+  .problemList > .problemBlock[data-type] {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: auto auto;
+    column-gap: 16px;
+    row-gap: 4px;
     align-items: start;
   }
 
-  .sheetFixHead[data-with-links] .problemText {
-    grid-area: text;
+  .problemList > .problemBlock[data-type] .problemMain {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .problemList > .problemBlock[data-type] .formActions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    width: auto;
     min-width: 0;
   }
 
-  .sheetFixHead[data-with-links] .formActions {
-    grid-area: actions;
-    width: max-content;
+  .problemList > .problemBlock[data-type] .problemLinks {
+    grid-column: 1;
+    grid-row: 2;
   }
 
-  .sheetFixHead[data-with-links] .problemLinks {
-    grid-area: links;
-  }
-
-  .sheetFixHead[data-with-links] .formActions [data-size='sm'] {
-    width: auto;
+  .problemList > .problemBlock[data-type] .formActions [data-size='sm'] {
+    width: 100%;
     min-width: 0;
     justify-content: center;
     text-align: center;
     white-space: nowrap;
+  }
+
+  .problemList > .problemBlock:not([data-type]),
+  .problemList > .problemsMore,
+  .problemList > .problemFixed {
+    grid-column: 1 / -1;
   }
 
   .problemBlock .formActions [data-size='sm'] {
@@ -1230,7 +1267,8 @@
 
 /* На узком — кнопки под текстом одной ширины. */
 @media (max-width: 959px) {
-  .sheetFixHead .formActions {
+  .sheetFixHead .formActions,
+  .problemBlock[data-type] .formActions {
     width: 100%;
   }
 

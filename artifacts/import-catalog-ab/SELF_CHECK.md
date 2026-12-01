@@ -1,41 +1,23 @@
-# Self-check: import catalog A+B (#73)
+# Self-check: import catalog A+B (#73) — review fixes
 
 ## Base
-- Rebased onto `main` @ `9520a6d` (Tabler #76), no stack.
-- Branch: `cursor/import-catalog-ab-7000`
+- Branch `cursor/import-catalog-ab-7000` on `main`, no stack.
 
-## Coverage
+## Review fixes
+1. Yellow blocks: secondary compact actions (32px); row layout ≥960px; only «Исправить автоматически» is primary.
+2. >4 open problems → first 3 + «Ещё N» (падежи via `problemsWord`).
+3. File formats aligned: subtitle and dropzone both `.xlsx, .xlsm, .csv`; `.xls` fatal with save-as-.xlsx advice.
+4. Password/corrupt/xls error inside dropzone (`data-error`): name, reason, «Выбрать другой файл».
 
-### A · File
-| Case | Status |
-| --- | --- |
-| CSV encoding UTF-8 / Windows-1251 | probe + soft issue |
-| Delimiter `; , \\t \|` | probe + soft issue |
-| `.xls` | fatal + fixture `old.xls` |
-| Corrupt ZIP | `explainReadFailure` + `corrupt.xlsx` |
-| Password OLE | fatal + `password.xls` |
-| Macros / pivots / images | soft + `extras.xlsx` |
+## Checks
+- vitest import-screen + file-probe: passed
+- vitest structure + import-plan: passed
+- `apps/web` `tsc --noEmit`: 0
+- `pnpm design-guard:ci`: 0
 
-### B · Structure
-| Case | Status |
-| --- | --- |
-| Header row pick | detect + recommend |
-| Multiline / empty / duplicate headers | detect + fix |
-| Merges | meta + fix |
-| Empty rows / cols | detect + fix |
-| Total rows | detect + skip |
-| Multi-table | detect + first table |
-| Hidden rows / cols | meta + skip/drop |
-
-## Checks (one run)
-- `pnpm exec vitest run` file-probe + structure + import-screen + import-plan: **68 passed**
-- `apps/web` `tsc --noEmit`: **0**
-- `pnpm design-guard:ci`: **0 violations**
-
-## Screenshots (viewport)
-- `catalog-structure-1440.png`
+## Screenshots
+- `catalog-structure-1440.png` / `catalog-structure-more-1440.png` (свёрнутое «Ещё N»)
 - `catalog-structure-390.png`
 - `catalog-structure-dark-1440.png`
 - `catalog-structure-autofixed-1440.png`
-- `catalog-password-1440.png`
-- `catalog-password-390.png`
+- `catalog-password-1440.png` / `catalog-password-390.png`

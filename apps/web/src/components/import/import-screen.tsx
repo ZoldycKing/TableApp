@@ -232,19 +232,34 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
   const [active, setActive] = useState<string>('')
   const [quota, setQuota] = useState<Quota | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Имя файла при fatal на шаге «Файл» — показываем внутри дропзоны. */
+  const [errorFileName, setErrorFileName] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [editingColumns, setEditingColumns] = useState(false)
   const [busy, startBusy] = useTransition()
   const inputRef = useRef<HTMLInputElement>(null)
   const runId = useRef<string>(newId('run'))
   const operation = useRef(false)
+  const pendingFileName = useRef<string | null>(null)
   const perform = (work: () => Promise<void>, message: string) => {
     if (operation.current) return
-    operation.current = true; setError(null)
+    operation.current = true
+    setError(null)
+    setErrorFileName(null)
     startBusy(async () => {
-      try { await work() } catch { setError(message) }
+      try { await work() } catch {
+        setError(message)
+        setErrorFileName(pendingFileName.current)
+      }
       finally { operation.current = false }
     })
+  }
+
+  const failFile = (chosen: File, message: string) => {
+    setError(message)
+    setErrorFileName(chosen.name)
+    pendingFileName.current = chosen.name
+    setFile(null)
   }
 
   const repairOf = (name: string): SheetRepairUi => repairs[name] ?? emptyRepair()
@@ -295,6 +310,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     setSetups([])
     setActive('')
     setError(null)
+    setErrorFileName(null)
     setEditingColumns(false)
     setPrimarySheet(''); setAppHref('')
     runId.current = newId('run')
@@ -355,6 +371,8 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
 
   const readFile = async (chosen: File) => {
       setError(null)
+      setErrorFileName(null)
+      pendingFileName.current = chosen.name
       reset()
       setFile(chosen)
 
@@ -362,12 +380,12 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
       // Старый формат .xls — это не zip с XML, а бинарник совсем другого
       // устройства. Сказать об этом честно полезнее, чем выдать ошибку разбора.
       if (/\.xls$/i.test(chosen.name) && !/\.(xlsx|xlsm)$/i.test(chosen.name)) {
-        setError(fileIssueText({ kind: 'xls' }))
-        setFile(null)
+        failFile(chosen, fileIssueText({ kind: 'xls' }))
         return
       }
       if (!/\.(xlsx|xlsm|csv)$/i.test(chosen.name)) {
-        setError('Выберите файл Excel (.xlsx) или CSV.'); setFile(null); return
+        failFile(chosen, 'Выберите файл Excel (.xlsx, .xlsm) или CSV.')
+        return
       }
 
       /*
@@ -377,8 +395,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
        */
       const big = tooBig(chosen.size)
       if (big) {
-        setError(big)
-        setFile(null)
+        failFile(chosen, big)
         return
       }
 
@@ -387,8 +404,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         form.set('file', chosen)
         const result = await inspectWorkbookAction(form)
         if (!result.ok) {
-          setError(result.error)
-          setFile(null)
+          failFile(chosen, result.error)
           return
         }
         const issues = result.fileIssues ?? []
@@ -414,21 +430,18 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         const bytes = new Uint8Array(await chosen.arrayBuffer())
         const probe = probeFile(bytes, chosen.name)
         if (probe.fatal) {
-          setError(probe.fatal)
-          setFile(null)
+          failFile(chosen, probe.fatal)
           return
         }
         const grid = parseCsv(bytes)
         if (grid.length === 0) {
-          setError('Файл пуст или не содержит распознаваемых строк')
-          setFile(null)
+          failFile(chosen, 'Файл пуст или не содержит распознаваемых строк')
           return
         }
         const structure = detectStructure(grid)
         const built = buildFromRows(grid)
         if (built.rows.length === 0 && structure.length === 0) {
-          setError('В файле нет строк данных')
-          setFile(null)
+          failFile(chosen, 'В файле нет строк данных')
           return
         }
         const name = CSV_SHEET(chosen.name)
@@ -952,7 +965,10 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         ? 'Сравните с исходным файлом. Если всё верно, загрузите данные в Scatta.'
         : stage === 'sheets'
           ? 'Выберите только те листы, с которыми будете работать в Scatta.'
-          : 'Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой.'
+          : 'Подойдёт Excel (.xlsx, .xlsm) или CSV. Вы проверите данные перед загрузкой.'
+
+  const fileStageError = stage === 'file' && error
+  const otherError = (!fileStageError && error) || previewState.error
 
   return (
     <main className={css.root}>
@@ -966,7 +982,36 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         </p>
       ) : null}
 
-      {stage === 'file' ? (
+      {stage === 'file' && fileStageError ? (
+        <div className={css.dropzone} data-error="" role="alert">
+          <div className={css.dropErrorRow}>
+            <span className={css.dropErrorIcon} aria-hidden>
+              <ShellIcon name="warning" className="size-[20px]" />
+            </span>
+            <div className={css.dropErrorBody}>
+              {errorFileName ? <p className={css.dropErrorName}>{errorFileName}</p> : null}
+              <p className={css.dropErrorText}>{error}</p>
+            </div>
+          </div>
+          <div>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                setError(null)
+                setErrorFileName(null)
+                inputRef.current?.click()
+              }}
+            >
+              Выбрать другой файл
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {stage === 'file' && !fileStageError ? (
         <button
           type="button"
           disabled={busy}
@@ -1012,10 +1057,11 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         onChange={(event) => {
           const chosen = event.target.files?.[0]
           if (chosen) perform(() => readFile(chosen), 'Не удалось прочитать файл. Проверьте соединение и выберите его ещё раз.')
+          event.target.value = ''
         }}
       />
 
-      {error || previewState.error ? (
+      {otherError ? (
         <p role="alert" className={css.alert} style={{ marginTop: 16 }}>
           {error ?? previewState.error}
         </p>

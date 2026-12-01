@@ -53,13 +53,15 @@ async function withPage(browser, viewport, theme, run) {
 
 const browser = await chromium.launch({ headless: true })
 try {
-  // 1. Структура: жёлтые блоки на шаге «Листы».
+  // 1. Структура: жёлтые блоки на шаге «Листы» (свёрнутое «Ещё N»).
   await withPage(browser, { width: 1440, height: 1000 }, 'light', async (page) => {
     await page.locator('input[type="file"]').setInputFiles(STRUCTURE)
     await page.getByText(/проблем/i).first().waitFor({ timeout: 60_000 })
     await page.getByRole('checkbox', { name: /^Структура$/ }).waitFor({ timeout: 30_000 })
+    await page.getByRole('button', { name: /Ещё \d+/ }).waitFor({ timeout: 10_000 })
     await page.evaluate(() => window.scrollTo(0, 0))
     await shot(page, 'catalog-structure-1440')
+    await shot(page, 'catalog-structure-more-1440')
   })
 
   await withPage(browser, { width: 390, height: 844 }, 'light', async (page) => {

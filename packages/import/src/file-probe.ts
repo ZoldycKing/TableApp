@@ -98,12 +98,12 @@ function countMatching(names: readonly string[], prefix: string): number {
 export function fileIssueText(issue: FileIssue): string {
   switch (issue.kind) {
     case 'xls':
-      return 'Формат .xls не читается. Сохраните файл как .xlsx или CSV.'
+      return 'Формат .xls не читается. Откройте файл в Excel и сохраните как .xlsx или CSV.'
     case 'password':
-      return 'Файл защищён паролем. Снимите защиту в Excel и сохраните книгу заново.'
+      return 'Файл защищён паролем. Снимите защиту в Excel и сохраните книгу заново как .xlsx.'
     case 'corrupt':
       return issue.detail
-        ? `Файл не открывается: ${issue.detail}`
+        ? `Файл не открывается: ${issue.detail}. Откройте его в Excel и сохраните заново как .xlsx.`
         : 'Файл повреждён или это не книга Excel. Откройте его в Excel и сохраните заново как .xlsx.'
     case 'empty':
       return 'Файл пуст.'
@@ -133,7 +133,7 @@ export function fileIssueText(issue: FileIssue): string {
   }
 }
 
-/** Рекомендуемое действие для жёлтого блока (кнопка primary). */
+/** Рекомендуемое действие для жёлтого блока (кнопка secondary). */
 export function fileIssueAction(issue: FileIssue): string | null {
   switch (issue.kind) {
     case 'xls':

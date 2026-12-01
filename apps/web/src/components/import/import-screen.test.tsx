@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ImportScreen } from './import-screen'
-import { Results } from './parts'
+import { moreProblemsLabel, Results } from './parts'
 import { PrepareApp } from '../prepare-app'
 import type { Field } from '@tableapp/schema'
 import type { SheetSetup } from '@/lib/import-plan'
@@ -196,7 +196,12 @@ describe('first import', () => {
     mocks.inspect.mockRejectedValueOnce(new Error('offline'))
     const ui = render(<ImportScreen />)
     upload(ui)
-    expect((await ui.findByRole('alert')).textContent).toContain('Не удалось прочитать файл')
+    const alert = await ui.findByRole('alert')
+    expect(alert.textContent).toContain('Не удалось прочитать файл')
+    expect(alert.textContent).toContain('Товары.xlsx')
+    expect(ui.getByRole('button', { name: 'Выбрать другой файл' })).toBeTruthy()
+    fireEvent.click(ui.getByRole('button', { name: 'Выбрать другой файл' }))
+    // Скрытый input снова принимает файл.
     upload(ui)
     await ui.findByRole('table', { name: 'Предпросмотр данных' })
     expect(mocks.inspect).toHaveBeenCalledTimes(2)
@@ -278,4 +283,13 @@ describe('проблемы листов', () => {
     expect(ui.queryByText(/Осталась/)).toBeNull()
     expect(ui.getByText('Исправлено')).toBeTruthy()
   }, 20000)
+})
+
+describe('moreProblemsLabel', () => {
+  it('склоняет «Ещё N» по падежам', () => {
+    expect(moreProblemsLabel(1)).toBe('Ещё 1 проблема')
+    expect(moreProblemsLabel(2)).toBe('Ещё 2 проблемы')
+    expect(moreProblemsLabel(5)).toBe('Ещё 5 проблем')
+    expect(moreProblemsLabel(11)).toBe('Ещё 11 проблем')
+  })
 })

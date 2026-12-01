@@ -100,6 +100,15 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
   const draftSavingRef=useRef(false)
   const [fieldsOpen,setFieldsOpen]=useState(false)
   const [helpOpen,setHelpOpen]=useState(false)
+  const [desktopModeSwitch, setDesktopModeSwitch] = useState(false)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(min-width: 768px)')
+    const sync = () => setDesktopModeSwitch(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
   const [gridDirty,setGridDirty]=useState(false)
   const gridDirtyRef=useRef(false);gridDirtyRef.current=gridDirty
   const [editorSaving,setEditorSaving]=useState(false)
@@ -578,17 +587,19 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
             </p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
-            <div data-guide="table-mode" className="hidden min-[768px]:block">
-              <Segmented
-                label="Способ работы с таблицей"
-                value={mode}
-                onValue={value => { if (!editorSaving && !savingDraft) void changeMode(value as 'grid' | 'records') }}
-                options={[
-                  { value: 'grid', label: 'Таблицей', disabled: editorSaving || savingDraft },
-                  { value: 'records', label: 'По записям', disabled: editorSaving || savingDraft },
-                ]}
-              />
-            </div>
+            {desktopModeSwitch ? (
+              <div data-guide="table-mode">
+                <Segmented
+                  label="Способ работы с таблицей"
+                  value={mode}
+                  onValue={value => { if (!editorSaving && !savingDraft) void changeMode(value as 'grid' | 'records') }}
+                  options={[
+                    { value: 'grid', label: 'Таблицей', disabled: editorSaving || savingDraft },
+                    { value: 'records', label: 'По записям', disabled: editorSaving || savingDraft },
+                  ]}
+                />
+              </div>
+            ) : null}
             {mode === 'grid' && activeView.type === 'grid' ? (
               <button type="button" className={workspaceCss.textLinkButton} onClick={() => setHelpOpen(true)}>
                 Как работать с таблицей
@@ -597,18 +608,20 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
             {actionsMenu}
           </div>
         </div>
-        <div data-guide="table-mode" className="w-full min-[768px]:hidden">
-          <Segmented
-            label="Способ работы с таблицей"
-            fullWidth
-            value={mode}
-            onValue={value => { if (!editorSaving && !savingDraft) void changeMode(value as 'grid' | 'records') }}
-            options={[
-              { value: 'grid', label: 'Таблицей', disabled: editorSaving || savingDraft },
-              { value: 'records', label: 'По записям', disabled: editorSaving || savingDraft },
-            ]}
-          />
-        </div>
+        {desktopModeSwitch ? null : (
+          <div data-guide="table-mode" className="w-full">
+            <Segmented
+              label="Способ работы с таблицей"
+              fullWidth
+              value={mode}
+              onValue={value => { if (!editorSaving && !savingDraft) void changeMode(value as 'grid' | 'records') }}
+              options={[
+                { value: 'grid', label: 'Таблицей', disabled: editorSaving || savingDraft },
+                { value: 'records', label: 'По записям', disabled: editorSaving || savingDraft },
+              ]}
+            />
+          </div>
+        )}
       </header>
 
       {readOnly ? <p className="mb-4 text-sm text-ink-muted">Только просмотр{viewOnly && member.role !== 'viewer' ? <> · <Link href={`/t/${table.id}?mode=${mode}${selectedRowId ? `&r=${encodeURIComponent(selectedRowId)}` : ''}`} className="underline">Перейти к редактированию</Link></> : null}</p> : null}

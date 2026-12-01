@@ -9,7 +9,7 @@ import type { TitleIndex } from '@/lib/table-export'
 import { clipboardText, parseTsv, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
 import { useUnsaved } from '@/lib/unsaved'
 import { FIELD_LABELS } from '@/lib/field-labels'
-import { Button, Modal } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { CellContent } from './cell-content'
 import { CellEditor } from './cell-editor'
 import styles from './spreadsheet-grid.module.css'
@@ -29,12 +29,13 @@ type Props = {
   bookmark?: GridBookmark; onBookmarkChange?: (bookmark: GridBookmark) => void
   onDirtyChange?: (dirty: boolean) => void; registerLeaveGuard?: (guard: EditorLeaveGuard | null) => void
   onSavingChange?: (saving:boolean)=>void
+  /** Help lives in the page header; keep status strip without the bottom link. */
+  hideHelpLink?: boolean
 }
 
 export function SpreadsheetGrid(props: Props) {
   const { fields, groups, isGrouped, groupField, readOnly=false, relatedTitles={}, draftRow, savingDraft, draftError } = props
   const root = useRef<HTMLDivElement>(null)
-  const [helpOpen, setHelpOpen] = useState(false)
   const [collapsed,setCollapsed] = useState<Set<string>>(new Set())
   const rows = useMemo(() => [...groups.filter(group=>!collapsed.has(group.key)).flatMap(group=>group.rows), ...(draftRow ? [draftRow] : [])], [groups,draftRow,collapsed])
   const [anchor,setAnchor] = useState<GridPoint|null>(props.bookmark?.anchor ?? null)
@@ -230,22 +231,17 @@ export function SpreadsheetGrid(props: Props) {
           {virtual.items.length && virtual.total > virtual.items.at(-1)!.start + virtual.items.at(-1)!.size ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:virtual.total-virtual.items.at(-1)!.start-virtual.items.at(-1)!.size}} /></tr> : null}
             {draftRow?renderRow(draftRow):null}
             {!rows.length?<tr role="row"><td role="gridcell" colSpan={fields.length+2}><p className="py-8 text-center text-sm text-ink-muted">Записей пока нет или они не подходят под выбранный фильтр.</p></td></tr>:null}
-            {!readOnly&&!draftRow?<tr role="row"><td role="gridcell" colSpan={fields.length+2}><button type="button" disabled={writing} onClick={()=>props.onAddRow()} className="flex min-h-8 w-full items-center gap-2 text-left text-sm text-accent-700"><PlusIcon size={16} aria-hidden/>Добавить строку</button></td></tr>:null}
+            {!readOnly&&!draftRow?<tr role="row"><td role="gridcell" colSpan={fields.length+2}><button type="button" disabled={writing} onClick={()=>props.onAddRow()} className={styles.addRow}><PlusIcon size={16} aria-hidden/>Добавить строку</button></td></tr>:null}
           </tbody>
         </table>
       </div>
       {draftRow?<div className={styles.bottom}><div><p className="text-sm font-medium text-accent-700">Новая строка не сохранена</p><p className="mt-1 text-xs text-ink-muted">{props.stagedCellCount?'Изменения в остальных строках сохранятся вместе с ней.':'Заполните ячейки и сохраните строку.'}</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" size="sm" disabled={savingDraft||writing} onClick={()=>void flush.current().then(ready=>{if(ready)void props.onSaveDraft?.()})}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button type="button" variant="secondary" size="sm" disabled={savingDraft||writing} onClick={props.onCancelDraft}>Отменить</Button></div></div>:null}
     </div>
-    <div className={styles.feedback}><span role="status">{writing?'Сохраняем диапазон…':paste?'Вставка ещё не сохранена':selectedCount>1?`Выделено ячеек: ${selectedCount}`:''}</span><button type="button" onClick={()=>setHelpOpen(true)} className="min-h-11 rounded text-xs underline underline-offset-4">Как работать с таблицей</button></div>
-    <Modal title="Работа с таблицей" open={helpOpen} onClose={() => setHelpOpen(false)} footer={<Button type="button" size="sm" onClick={() => setHelpOpen(false)}>Понятно</Button>}>
-      <dl className={styles.helpList}>
-        <dt>Enter или F2</dt><dd>Изменить выбранную ячейку</dd>
-        <dt>Tab / Shift + Tab</dt><dd>Перейти к соседней ячейке</dd>
-        <dt>Shift + стрелки</dt><dd>Выделить диапазон</dd>
-        <dt>Ctrl / ⌘ + C, V</dt><dd>Скопировать или вставить диапазон</dd>
-        <dt>Ctrl / ⌘ + Enter</dt><dd>Сохранить новую строку</dd>
-      </dl>
-    </Modal>
+    {writing || paste || selectedCount > 1 ? (
+      <div className={styles.feedback}>
+        <span role="status">{writing ? 'Сохраняем диапазон…' : paste ? 'Вставка ещё не сохранена' : `Выделено ячеек: ${selectedCount}`}</span>
+      </div>
+    ) : null}
   </div>
 }
 

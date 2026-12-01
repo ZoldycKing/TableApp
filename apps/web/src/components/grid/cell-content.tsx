@@ -74,7 +74,7 @@ export function CellContent({
       <span className="flex h-full items-center">
         <span
           className={`inline-flex h-4 w-4 items-center justify-center rounded border text-[10px] ${
-            value ? 'border-accent-600 bg-accent-600 text-white' : 'border-sand-300'
+            value ? 'border-accent-600 bg-accent-600 text-white' : 'border-[var(--color-border)]'
           }`}
         >
           {value ? '✓' : ''}

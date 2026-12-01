@@ -9,11 +9,13 @@
     "records-1440",
     "overview-1440",
     "grid-1920",
+    "grid-dark-390",
     "grid-dark-1440",
     "overview-dark-1440",
-    "filter-1440",
+    "filter-condition-1440",
     "fields-modal-1440",
     "help-modal-1440",
+    "help-modal-dark-1440",
     "cell-edit-text-1440",
     "cell-edit-date-1440",
     "field-editor-1440"
@@ -44,7 +46,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "records-360": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=records",
@@ -63,7 +69,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "overview-360": {
       "path": "/tables/tbl_mko6a3wyaht52fmb",
@@ -85,7 +95,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "grid-390": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=grid",
@@ -112,7 +126,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "records-390": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=records",
@@ -131,7 +149,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "overview-390": {
       "path": "/tables/tbl_mko6a3wyaht52fmb",
@@ -153,7 +175,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "grid-768": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=grid",
@@ -180,7 +206,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "records-768": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=records",
@@ -199,7 +229,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "overview-768": {
       "path": "/tables/tbl_mko6a3wyaht52fmb",
@@ -221,7 +255,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "grid-1440": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=grid",
@@ -248,7 +286,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "records-1440": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=records",
@@ -267,7 +309,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "overview-1440": {
       "path": "/tables/tbl_mko6a3wyaht52fmb",
@@ -289,7 +335,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "grid-1920": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=grid",
@@ -316,7 +366,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "records-1920": {
       "path": "/t/tbl_mko6a3wyaht52fmb?mode=records",
@@ -335,7 +389,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "overview-1920": {
       "path": "/tables/tbl_mko6a3wyaht52fmb",
@@ -357,10 +415,14 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
-    "grid-dark-1440": {
-      "path": "grid-dark",
+    "grid-dark-390": {
+      "path": "grid-dark-390",
       "h1": "Заявки",
       "natives": 0,
       "nativeDetails": [],
@@ -384,7 +446,42 @@
       "isoDates": 0,
       "theme": "dark",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": 12.22,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
+    },
+    "grid-dark-1440": {
+      "path": "grid-dark-1440",
+      "h1": "Заявки",
+      "natives": 0,
+      "nativeDetails": [],
+      "primaries": [
+        "Добавить строку"
+      ],
+      "primaryCount": 1,
+      "wraps": [],
+      "platform": 0,
+      "nativeDialogs": 0,
+      "dates": [
+        "14.03.2026",
+        "15.03.2026",
+        "16.03.2026",
+        "17.03.2026",
+        "18.03.2026",
+        "19.03.2026",
+        "20.03.2026"
+      ],
+      "badDates": 0,
+      "isoDates": 0,
+      "theme": "dark",
+      "dialogOpen": false,
+      "editing": false,
+      "cellContrast": 12.22,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "overview-dark-1440": {
       "path": "overview-dark",
@@ -406,15 +503,21 @@
       "isoDates": 0,
       "theme": "dark",
       "dialogOpen": false,
-      "editing": false
+      "editing": false,
+      "cellContrast": null,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
-    "filter-1440": {
+    "filter-condition-1440": {
       "path": "filter",
       "h1": "Заявки",
       "natives": 0,
       "nativeDetails": [],
-      "primaries": [],
-      "primaryCount": 0,
+      "primaries": [
+        "Готово"
+      ],
+      "primaryCount": 1,
       "wraps": [],
       "platform": 0,
       "nativeDialogs": 0,
@@ -431,7 +534,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": true,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "fields-modal-1440": {
       "path": "fields",
@@ -458,7 +565,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": true,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "help-modal-1440": {
       "path": "help",
@@ -485,7 +596,42 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": true,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
+    },
+    "help-modal-dark-1440": {
+      "path": "help-dark",
+      "h1": "Заявки",
+      "natives": 0,
+      "nativeDetails": [],
+      "primaries": [
+        "Понятно"
+      ],
+      "primaryCount": 1,
+      "wraps": [],
+      "platform": 0,
+      "nativeDialogs": 0,
+      "dates": [
+        "14.03.2026",
+        "15.03.2026",
+        "16.03.2026",
+        "17.03.2026",
+        "18.03.2026",
+        "19.03.2026",
+        "20.03.2026"
+      ],
+      "badDates": 0,
+      "isoDates": 0,
+      "theme": "dark",
+      "dialogOpen": true,
+      "editing": false,
+      "cellContrast": 12.22,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "cell-edit-text-1440": {
       "path": "cell-text",
@@ -512,7 +658,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": true
+      "editing": true,
+      "cellContrast": 18.28,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "cell-edit-date-1440": {
       "path": "cell-date",
@@ -538,7 +688,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": false,
-      "editing": true
+      "editing": true,
+      "cellContrast": 18.28,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     },
     "field-editor-1440": {
       "path": "field-editor",
@@ -565,7 +719,11 @@
       "isoDates": 0,
       "theme": "light",
       "dialogOpen": true,
-      "editing": false
+      "editing": false,
+      "cellContrast": 15.98,
+      "backLink": false,
+      "crumbTables": true,
+      "underlinedHelp": false
     }
   },
   "failures": [],

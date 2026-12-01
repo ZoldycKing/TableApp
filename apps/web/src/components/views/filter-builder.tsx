@@ -1,8 +1,9 @@
 'use client'
 
+import { PlusIcon } from '@phosphor-icons/react'
 import type { Field, FilterCondition, FilterGroup, FilterOp } from '@tableapp/schema'
 import { isGroup, isUnary, newId, operatorsFor } from '@tableapp/schema'
-import { Select } from '@/components/ui'
+import { Button, Select } from '@/components/ui'
 import { OP_LABELS } from '@/lib/field-labels'
 import { FilterValueInput } from './filter-value-input'
 
@@ -81,19 +82,25 @@ export function FilterBuilder({ fields, group, onChange, onRemove, depth = 0 }: 
         ))}
       </div>
 
-      <div className="mt-2 flex gap-2">
-        <button
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          className="inline-flex items-center gap-1.5"
           onClick={() =>
             onChange({ ...group, conditions: [...group.conditions, newCondition(fields)] })
           }
-          className="rounded px-2 py-1 text-sm text-accent-700 hover:bg-accent-50"
         >
-          + Условие
-        </button>
+          <PlusIcon size={14} aria-hidden />
+          Условие
+        </Button>
         {depth < 2 ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            className="inline-flex items-center gap-1.5"
             onClick={() =>
               onChange({
                 ...group,
@@ -103,19 +110,21 @@ export function FilterBuilder({ fields, group, onChange, onRemove, depth = 0 }: 
                 ],
               })
             }
-            className="rounded px-2 py-1 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]"
           >
-            + Группа условий
-          </button>
+            <PlusIcon size={14} aria-hidden />
+            Группа условий
+          </Button>
         ) : null}
         {onRemove ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto text-[var(--sc-danger-text)]"
             onClick={onRemove}
-            className="ml-auto rounded px-2 py-1 text-sm text-red-600 hover:bg-red-50"
           >
             Удалить группу
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

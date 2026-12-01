@@ -38,6 +38,7 @@ export default async function TablePage({ params, searchParams }: { params: Prom
   return (
     <AppChrome
       wide
+      trail="tables"
       member={{ email: member.email, workspaceName: member.workspaceName, role: member.role }}
       memberships={await listMemberships(member.userId)}
       activeWorkspaceId={member.workspaceId}

@@ -1,10 +1,24 @@
 'use client'
 
+import {
+  CalendarBlankIcon,
+  CalculatorIcon,
+  CheckSquareIcon,
+  ClockIcon,
+  EnvelopeSimpleIcon,
+  HashIcon,
+  LinkSimpleIcon,
+  ListBulletsIcon,
+  ListChecksIcon,
+  PhoneIcon,
+  TextTIcon,
+  TextAlignLeftIcon,
+} from '@phosphor-icons/react'
 import type { Field, FieldType } from '@tableapp/schema'
 import { normalizeFieldOptions } from '@tableapp/schema'
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useState, useTransition, type ReactNode } from 'react'
 import { createFieldAction, deleteFieldAction, updateFieldAction } from '@/app/field-actions'
-import { Button, Modal, Select } from '@/components/ui'
+import { Button, Modal, Select, TextField } from '@/components/ui'
 import { FIELD_LABELS } from '@/lib/field-labels'
 import type { TableSummary } from '@/lib/queries'
 import { ChoicesEditor, NumberOptions, RelationDerivedOptions, RelationOptions } from './field-options'
@@ -17,18 +31,29 @@ const SELECTABLE_TYPES: FieldType[] = [
   'relation', 'formula', 'lookup', 'rollup', 'count',
 ]
 
-const TYPE_GROUPS: { label: string; types: FieldType[] }[] = [
-  { label: 'Основные', types: ['text', 'long_text', 'number', 'date', 'datetime', 'checkbox'] },
-  { label: 'Выбор и контакты', types: ['single_select', 'multi_select', 'email', 'phone', 'url'] },
-  { label: 'Связи и вычисления', types: ['relation', 'formula', 'lookup', 'rollup', 'count'] },
-]
+const TYPE_OPTIONS = SELECTABLE_TYPES.map((candidate) => ({
+  value: candidate,
+  label: FIELD_LABELS[candidate],
+}))
 
-const TYPE_OPTIONS = TYPE_GROUPS.flatMap((group) =>
-  group.types.map((candidate) => ({
-    value: candidate,
-    label: `${group.label} · ${FIELD_LABELS[candidate]}`,
-  })),
-)
+const TYPE_ICONS: Partial<Record<FieldType, ReactNode>> = {
+  text: <TextTIcon size={16} aria-hidden />,
+  long_text: <TextAlignLeftIcon size={16} aria-hidden />,
+  number: <HashIcon size={16} aria-hidden />,
+  date: <CalendarBlankIcon size={16} aria-hidden />,
+  datetime: <ClockIcon size={16} aria-hidden />,
+  checkbox: <CheckSquareIcon size={16} aria-hidden />,
+  single_select: <ListBulletsIcon size={16} aria-hidden />,
+  multi_select: <ListChecksIcon size={16} aria-hidden />,
+  email: <EnvelopeSimpleIcon size={16} aria-hidden />,
+  phone: <PhoneIcon size={16} aria-hidden />,
+  url: <LinkSimpleIcon size={16} aria-hidden />,
+  relation: <LinkSimpleIcon size={16} aria-hidden />,
+  formula: <CalculatorIcon size={16} aria-hidden />,
+  lookup: <LinkSimpleIcon size={16} aria-hidden />,
+  rollup: <CalculatorIcon size={16} aria-hidden />,
+  count: <HashIcon size={16} aria-hidden />,
+}
 
 type Props = {
   tableId: string
@@ -48,7 +73,6 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  // Смена типа сбрасывает настройки: у числа и у связи нет ничего общего.
   useEffect(() => {
     if (field && type === field.type) {
       setOptions((field.options as Record<string, unknown>) ?? {})
@@ -89,37 +113,51 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
       sheet
       footer={(
         <>
-          <Button type="button" size="sm" onClick={save} disabled={pending || name.trim() === ''} loading={pending}>
-            {pending ? 'Сохраняем…' : field ? 'Сохранить' : 'Создать поле'}
-          </Button>
+          {field ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={remove}
+              className="mr-auto text-[var(--sc-danger-text)]"
+            >
+              Удалить
+            </Button>
+          ) : <span className="mr-auto" />}
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             Отмена
           </Button>
-          {field ? (
-            <Button type="button" variant="danger" size="sm" onClick={remove} disabled={pending}>
-              Удалить
-            </Button>
-          ) : null}
+          <Button type="button" size="sm" onClick={save} disabled={pending || name.trim() === ''} loading={pending}>
+            {pending ? 'Сохраняем…' : field ? 'Сохранить' : 'Создать поле'}
+          </Button>
         </>
       )}
     >
       <div className="space-y-4">
-        <label className="space-y-1">
-          <span className="block text-xs font-medium text-[var(--color-ink-muted)]">Название</span>
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Например: Сумма заказа"
-            className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-accent-400"
-          />
-        </label>
-
-        <Select
-          label="Тип"
-          value={type}
-          options={TYPE_OPTIONS}
-          onValue={(value) => setType(value as FieldType)}
+        <TextField
+          label="Название"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Например: Сумма заказа"
         />
+
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Select
+              label="Тип"
+              value={type}
+              options={TYPE_OPTIONS}
+              onValue={(value) => setType(value as FieldType)}
+            />
+          </div>
+          <span
+            className="mb-1 inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--sc-radius-md)] border border-[var(--color-border)] text-[var(--color-ink-muted)]"
+            aria-hidden
+          >
+            {TYPE_ICONS[type] ?? <TextTIcon size={16} />}
+          </span>
+        </div>
 
         {typeChanged ? (
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">

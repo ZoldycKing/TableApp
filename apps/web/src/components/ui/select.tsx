@@ -8,7 +8,7 @@ import css from './ui.module.css'
 export type SelectOption = { value: string; label: string }
 
 export function Select({
-  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false,
+  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false, compact = false,
 }: {
   label: string
   value: string
@@ -19,6 +19,8 @@ export function Select({
   name?: string
   /** The row next to the control already names it; the label stays for assistive tech only. */
   labelHidden?: boolean
+  /** Match toolbar `Button size="sm"` height (36px). */
+  compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -26,13 +28,14 @@ export function Select({
   useDismiss(open, root, () => setOpen(false))
   const current = options.find(option => option.value === value)
   return (
-    <div className={css.stack} ref={root}>
+    <div className={css.stack} data-compact={compact || undefined} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
       <div className={css.anchor}>
         <button
           type="button"
           className={css.trigger}
           data-empty={current ? undefined : true}
+          data-compact={compact || undefined}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}

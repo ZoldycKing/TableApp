@@ -46,8 +46,7 @@ export function TableOverview({ table, canEdit,canConfigure=canEdit }: { table: 
     })
   }
   return <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
-    <Link href="/tables" className={`inline-flex items-center gap-2 rounded text-sm text-ink-muted hover:text-ink ${focus}`}><span aria-hidden="true">←</span> Все таблицы</Link>
-    <div className="mt-6">
+    <div>
       <PageHeader
         title={table.name}
         subtitle="Сведения о таблице, её полях и связях."

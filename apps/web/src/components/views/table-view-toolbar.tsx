@@ -1,20 +1,47 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowsDownUpIcon,
+  CaretDownIcon,
+  CheckIcon,
+  FunnelIcon,
+  RowsIcon,
+} from '@phosphor-icons/react'
 import type { Field, View, ViewType } from '@tableapp/schema'
 import { countFilters } from '@/lib/apply-view'
 import { VIEW_TYPE_LABELS } from '@/lib/field-labels'
 import { Button, Modal, Select, TextField } from '@/components/ui'
+import { useDismiss } from '@/components/ui/dismiss'
+import css from '@/components/ui/ui.module.css'
 import { FilterBuilder } from './filter-builder'
-import { FieldVisibilityEditor, GroupEditor, SortEditor } from './view-controls'
+import { GroupEditor, SortEditor } from './view-controls'
 
-function Control({ label, count = 0, children }: { label: string; count?: number; children: ReactNode }) {
+function ToolButton({
+  label,
+  count = 0,
+  icon,
+  children,
+}: {
+  label: string
+  count?: number
+  icon: ReactNode
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        {label}
-        {count > 0 ? <span className="text-xs text-ink-muted">{count}</span> : null}
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        aria-label={count > 0 ? `${label}: ${count}` : label}
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1.5"
+      >
+        {icon}
+        <span className="hidden md:inline">{label}</span>
+        {count > 0 ? <span className="tabular-nums text-xs text-ink-muted">{count}</span> : null}
       </Button>
       <Modal
         title={label}
@@ -22,14 +49,109 @@ function Control({ label, count = 0, children }: { label: string; count?: number
         size="lg"
         onClose={() => setOpen(false)}
         footer={
-          <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
-            Готово
-          </Button>
+          <>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
+              Отмена
+            </Button>
+            <Button type="button" size="sm" onClick={() => setOpen(false)}>
+              Готово
+            </Button>
+          </>
         }
       >
         {children}
       </Modal>
     </>
+  )
+}
+
+function ViewSelect({
+  views,
+  activeView,
+  readOnly,
+  onSelectView,
+  onCreateView,
+  onRenameView,
+  onDeleteView,
+}: {
+  views: View[]
+  activeView: View
+  readOnly: boolean
+  onSelectView: (id: string) => void
+  onCreateView: (type: ViewType) => void
+  onRenameView: (name: string) => void
+  onDeleteView: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [manageOpen, setManageOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useDismiss(open, root, () => setOpen(false))
+
+  return (
+    <div className={`${css.stack} min-w-[9.5rem] max-w-[14rem] shrink-0`} data-compact ref={root}>
+      <span className={css.srOnly} id="table-view-select-label">Представление таблицы</span>
+      <div className={css.anchor}>
+        <button
+          type="button"
+          className={css.trigger}
+          data-compact="true"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-labelledby="table-view-select-label"
+          onClick={() => setOpen(value => !value)}
+        >
+          <span className="truncate">{activeView.name}</span>
+          <CaretDownIcon size={14} aria-hidden />
+        </button>
+        {open ? (
+          <ul className={css.panel} role="listbox" aria-labelledby="table-view-select-label">
+            {views.map(view => (
+              <li key={view.id} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  className={css.option}
+                  aria-selected={view.id === activeView.id}
+                  onClick={() => { onSelectView(view.id); setOpen(false) }}
+                >
+                  <span className="truncate">{view.name}</span>
+                  {view.id === activeView.id ? <CheckIcon size={14} aria-hidden /> : null}
+                </button>
+              </li>
+            ))}
+            {!readOnly ? (
+              <li role="presentation" className="border-t border-[var(--color-border-subtle)] pt-1">
+                <button
+                  type="button"
+                  className={css.option}
+                  onClick={() => { setOpen(false); setManageOpen(true) }}
+                >
+                  <span>Управление видами…</span>
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+      </div>
+      <Modal
+        title="Управление видами"
+        open={manageOpen}
+        onClose={() => setManageOpen(false)}
+        size="lg"
+        footer={
+          <>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setManageOpen(false)}>
+              Отмена
+            </Button>
+            <Button type="button" size="sm" onClick={() => setManageOpen(false)}>
+              Готово
+            </Button>
+          </>
+        }
+      >
+        <ViewManager {...{ views, activeView, onRenameView, onCreateView, onDeleteView }} />
+      </Modal>
+    </div>
   )
 }
 
@@ -40,13 +162,14 @@ type Props = {
   fields: Field[]
   search: string
   hiddenCount: number
-  leading?: ReactNode
+  trailing?: ReactNode
   onSelectView: (id: string) => void
   onCreateView: (type: ViewType) => void
   onRenameView: (name: string) => void
   onDeleteView: () => void
   onConfigChange: (config: View['config']) => void
   onSearch: (query: string) => void
+  onOpenFields?: () => void
 }
 
 export function TableViewToolbar({
@@ -56,90 +179,97 @@ export function TableViewToolbar({
   fields,
   search,
   hiddenCount,
-  leading,
+  trailing,
   onSelectView,
   onCreateView,
   onRenameView,
   onDeleteView,
   onConfigChange,
   onSearch,
+  onOpenFields,
 }: Props) {
   const config = activeView.config
+  const filterCount = countFilters(config)
+
   return (
-    <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2" aria-label="Инструменты таблицы">
-      {leading}
-      <Select
-        label="Представление таблицы"
-        value={activeView.id}
-        options={views.map((view) => ({ value: view.id, label: view.name }))}
-        onValue={onSelectView}
-      />
-      <div className="sm:hidden">
-        <Control label="Вид и фильтры">
-          <MobileViewControls
-            {...{
-              readOnly,
-              views,
-              activeView,
-              fields,
-              search,
-              hiddenCount,
-              onSelectView,
-              onCreateView,
-              onRenameView,
-              onDeleteView,
-              onConfigChange,
-              onSearch,
-            }}
+    <div className="mb-4 flex min-w-0 flex-col gap-2" aria-label="Инструменты таблицы">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <ViewSelect
+            views={views}
+            activeView={activeView}
+            readOnly={readOnly}
+            onSelectView={onSelectView}
+            onCreateView={onCreateView}
+            onRenameView={onRenameView}
+            onDeleteView={onDeleteView}
           />
-        </Control>
+
+          <div className="flex items-center gap-1.5 sm:hidden">
+            <ToolButton
+              label="Фильтры"
+              count={filterCount + config.sorts.length + config.groupBy.length}
+              icon={<FunnelIcon size={16} aria-hidden />}
+            >
+              <MobileFilterTools
+                fields={fields}
+                config={config}
+                onConfigChange={onConfigChange}
+              />
+            </ToolButton>
+            {onOpenFields ? (
+              <Button type="button" variant="secondary" size="sm" onClick={onOpenFields}>
+                Поля
+              </Button>
+            ) : null}
+          </div>
+
+          <div className="hidden items-center gap-1.5 sm:flex">
+            <ToolButton label="Фильтр" count={filterCount} icon={<FunnelIcon size={16} aria-hidden />}>
+              <FilterBuilder
+                fields={fields}
+                group={config.filter}
+                onChange={(filter) => onConfigChange({ ...config, filter })}
+              />
+            </ToolButton>
+            <ToolButton label="Сортировка" count={config.sorts.length} icon={<ArrowsDownUpIcon size={16} aria-hidden />}>
+              <SortEditor
+                fields={fields}
+                sorts={config.sorts}
+                onChange={(sorts) => onConfigChange({ ...config, sorts })}
+              />
+            </ToolButton>
+            <ToolButton label="Группировка" count={config.groupBy.length} icon={<RowsIcon size={16} aria-hidden />}>
+              <GroupEditor
+                fields={fields}
+                groupBy={config.groupBy}
+                onChange={(groupBy) => onConfigChange({ ...config, groupBy })}
+              />
+            </ToolButton>
+            {onOpenFields ? (
+              <Button type="button" variant="secondary" size="sm" onClick={onOpenFields}>
+                Поля
+              </Button>
+            ) : null}
+          </div>
+
+          <label className="min-w-0 flex-1 basis-36">
+            <span className="sr-only">Поиск по записям</span>
+            <input
+              type="search"
+              aria-label="Поиск по записям"
+              value={search}
+              onChange={(event) => onSearch(event.target.value)}
+              placeholder="Найти запись"
+              className="min-h-9 w-full min-w-0 rounded-[var(--sc-radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none focus:border-accent-400"
+            />
+          </label>
+        </div>
+
+        {trailing ? <div className="ml-auto hidden shrink-0 sm:block">{trailing}</div> : null}
       </div>
-      <div className="hidden sm:contents">
-        <Control label="Фильтр" count={countFilters(config)}>
-          <FilterBuilder
-            fields={fields}
-            group={config.filter}
-            onChange={(filter) => onConfigChange({ ...config, filter })}
-          />
-        </Control>
-        <Control label="Сортировка" count={config.sorts.length}>
-          <SortEditor
-            fields={fields}
-            sorts={config.sorts}
-            onChange={(sorts) => onConfigChange({ ...config, sorts })}
-          />
-        </Control>
-        <Control label="Группировка" count={config.groupBy.length}>
-          <GroupEditor
-            fields={fields}
-            groupBy={config.groupBy}
-            onChange={(groupBy) => onConfigChange({ ...config, groupBy })}
-          />
-        </Control>
-        <Control label="Видимые поля" count={config.hiddenFieldIds.length}>
-          <FieldVisibilityEditor
-            fields={fields}
-            hiddenFieldIds={config.hiddenFieldIds}
-            onChange={(hiddenFieldIds) => onConfigChange({ ...config, hiddenFieldIds })}
-          />
-        </Control>
-        {!readOnly ? (
-          <Control label="Виды">
-            <ViewManager {...{ views, activeView, onRenameView, onCreateView, onDeleteView }} />
-          </Control>
-        ) : null}
-      </div>
-      <label className="ml-auto flex min-w-0 flex-1 basis-40 items-center gap-2">
-        <span className="sr-only">Поиск по записям</span>
-        <input
-          type="search"
-          aria-label="Поиск по записям"
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          placeholder="Найти запись"
-          className="min-h-11 w-full min-w-0 rounded-full border border-sand-200 bg-surface px-4 py-2 text-sm outline-none focus:border-accent-400"
-        />
-      </label>
+
+      {trailing ? <div className="w-full sm:hidden [&_button]:w-full">{trailing}</div> : null}
       {hiddenCount > 0 ? <span className="text-xs text-ink-muted">Скрыто строк: {hiddenCount}</span> : null}
     </div>
   )
@@ -162,48 +292,41 @@ function ViewManager({
       <p className="mb-3 mt-6 text-sm font-medium">Добавить представление</p>
       <div className="flex flex-wrap gap-2">
         {(['grid', 'kanban', 'calendar', 'gallery'] as ViewType[]).map((type) => (
-          <Button
-            type="button"
-            key={type}
-            variant="secondary"
-            size="sm"
-            onClick={() => onCreateView(type)}
-          >
+          <Button type="button" key={type} variant="secondary" size="sm" onClick={() => onCreateView(type)}>
             {VIEW_TYPE_LABELS[type]}
           </Button>
         ))}
       </div>
       {views.length > 1 ? (
-        <button
-          type="button"
-          onClick={onDeleteView}
-          className="mt-6 min-h-11 rounded-lg px-3 text-sm text-red-700 hover:bg-red-50"
-        >
+        <Button type="button" variant="ghost" className="mt-6 text-[var(--sc-danger-text)]" onClick={onDeleteView}>
           Удалить представление
-        </button>
+        </Button>
       ) : null}
     </>
   )
 }
 
-function MobileViewControls(props: Props) {
+function MobileFilterTools({
+  fields,
+  config,
+  onConfigChange,
+}: {
+  fields: Field[]
+  config: View['config']
+  onConfigChange: (config: View['config']) => void
+}) {
   const [tool, setTool] = useState('filter')
-  const { fields, activeView, onConfigChange } = props
-  const config = activeView.config
-  const toolOptions = [
-    { value: 'filter', label: 'Фильтр' },
-    { value: 'sort', label: 'Сортировка' },
-    { value: 'group', label: 'Группировка' },
-    { value: 'fields', label: 'Видимые поля' },
-    ...(props.readOnly ? [] : [{ value: 'views', label: 'Представления' }]),
-  ]
   return (
     <>
       <div className="mb-5">
         <Select
-          label="Настройка представления"
+          label="Настройка"
           value={tool}
-          options={toolOptions}
+          options={[
+            { value: 'filter', label: 'Фильтр' },
+            { value: 'sort', label: 'Сортировка' },
+            { value: 'group', label: 'Группировка' },
+          ]}
           onValue={setTool}
         />
       </div>
@@ -228,14 +351,6 @@ function MobileViewControls(props: Props) {
           onChange={(groupBy) => onConfigChange({ ...config, groupBy })}
         />
       ) : null}
-      {tool === 'fields' ? (
-        <FieldVisibilityEditor
-          fields={fields}
-          hiddenFieldIds={config.hiddenFieldIds}
-          onChange={(hiddenFieldIds) => onConfigChange({ ...config, hiddenFieldIds })}
-        />
-      ) : null}
-      {tool === 'views' ? <ViewManager {...props} /> : null}
     </>
   )
 }

@@ -28,6 +28,7 @@ export async function AppChrome({
   memberships,
   activeWorkspaceId,
   wide = false,
+  trail,
   children,
 }: {
   member: ChromeMember
@@ -41,6 +42,8 @@ export async function AppChrome({
    * по обычной странице или по широкому редактору таблицы.
    */
   wide?: boolean
+  /** Extra crumb after workspace, e.g. tables editor: Пространство / Таблицы. */
+  trail?: 'tables'
 }) {
   const [store, businesses, plan] = await Promise.all([
     cookies(),
@@ -58,6 +61,12 @@ export async function AppChrome({
       <nav aria-label="Текущее пространство" className={`mx-auto flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 px-5 pt-5 text-sm sm:px-6 ${wide ? '' : 'w-full max-w-6xl'}`}>
         <span className="text-ink-muted">Пространство</span>
         <Link href="/app" className="min-w-0 break-words font-medium text-accent-700 underline-offset-4 hover:underline">{member.workspaceName}</Link>
+        {trail === 'tables' ? (
+          <>
+            <span className="text-ink-muted" aria-hidden>/</span>
+            <Link href="/tables" className="font-medium text-accent-700 underline-offset-4 hover:underline">Таблицы</Link>
+          </>
+        ) : null}
       </nav>
       {children}
       <OwnerHelp />

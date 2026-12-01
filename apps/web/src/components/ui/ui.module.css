@@ -110,6 +110,11 @@
   text-align: left;
   cursor: pointer;
 }
+.trigger[data-compact='true'], .stack[data-compact='true'] .trigger {
+  min-height: 36px;
+  font-size: 14px;
+  padding: 0 12px;
+}
 .trigger[data-empty] { color: var(--sc-text-4); }
 .trigger svg, .controlAffix svg { flex: none; color: var(--sc-text-3); }
 .control {

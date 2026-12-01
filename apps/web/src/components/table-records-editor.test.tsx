@@ -128,8 +128,10 @@ describe('record editor shares real row and field identities', () => {
     fireEvent.change(view.getByRole('textbox', { name: 'Цена' }), { target: { value: '1 250,50' } })
     fireEvent.blur(view.getByRole('textbox', { name: 'Цена' }))
     await waitFor(() => expect(props.onSave).toHaveBeenCalledWith('r1', 'price', 1250.5, 1200))
-    fireEvent.change(view.getByRole('combobox', { name: 'Товар' }), { target: { value: 'p2' } })
-    fireEvent.blur(view.getByRole('combobox', { name: 'Товар' }))
+    const productTrigger = view.getByRole('button', { name: 'Товар' })
+    fireEvent.click(productTrigger)
+    fireEvent.click(view.getByRole('option', { name: 'Планер' }))
+    fireEvent.blur(productTrigger, { relatedTarget: view.getByRole('button', { name: '+ Запись' }) })
     await waitFor(() => expect(props.onSave).toHaveBeenCalledWith('r1', 'product', ['p2'], ['p1']))
   })
 

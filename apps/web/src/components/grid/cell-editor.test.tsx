@@ -9,10 +9,13 @@ afterEach(cleanup)
 describe('datetime editing uses the configured field zone', () => {
   it('does not shift a timestamp when it is opened and committed unchanged', () => {
     const commit = vi.fn(), instant = '2026-03-14T02:30:00.000Z'
-    const { container } = render(<CellEditor field={field} value={instant} onCommit={commit} onCancel={() => {}} />)
-    const input = container.querySelector('input')!
-    expect(input.value).toBe('2026-03-13T22:30')
-    fireEvent.keyDown(input, { key: 'Enter' })
+    const { container, getByLabelText } = render(<CellEditor field={field} value={instant} onCommit={commit} onCancel={() => {}} />)
+    const dateInput = getByLabelText('Date')
+    expect((dateInput as HTMLInputElement).value).toBe('13.03.2026')
+    const timeField = getByLabelText('Время') as HTMLInputElement
+    expect(timeField.value).toBe('22:30')
+    const panel = container.querySelector('[tabindex="-1"]')!
+    fireEvent.keyDown(panel, { key: 'Enter' })
     expect(commit).toHaveBeenCalledWith(instant, 'below')
   })
 })

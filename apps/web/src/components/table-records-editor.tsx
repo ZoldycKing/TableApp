@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import type { ActionResult } from '@/app/actions'
 import { FileUpload } from '@/components/file-upload'
 import { QuestionIcon } from '@phosphor-icons/react'
+import { Button, Checkbox, DateField, Modal, Select, TextField, TimeField } from '@/components/ui'
 import { cellText, type TitleIndex } from '@/lib/table-export'
 import type { TableRow } from '@/lib/table-store'
 import { useUnsaved } from '@/lib/unsaved'
@@ -13,7 +14,6 @@ import { useVirtualRows } from '@/lib/use-virtual-rows'
 import type { RecordSummary } from '@/lib/table-record-summary'
 
 const INPUT = 'w-full min-w-0 rounded-lg border border-[var(--color-border-subtle)] bg-surface px-3 py-2 text-base outline-none transition-colors focus:border-accent-400 focus:ring-2 focus:ring-accent-200 sm:text-sm'
-const BUTTON = 'rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:opacity-40'
 
 type Props = {
   rows: TableRow[]
@@ -67,7 +67,7 @@ export function TableRecordsEditor({ rows, allRows, fields, titleField, recordSu
     <aside aria-label="Записи таблицы" className={`${selected ? 'hidden lg:block' : ''} min-w-0 border-[var(--color-border-subtle)] lg:border-r`}>
       <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-4 py-3">
         <h2 ref={listHeading} tabIndex={-1} className="scroll-mt-20 rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-400">Записи <span className="font-normal text-ink-muted">{rows.length}</span></h2>
-        {!readOnly && !hideAdd ? <button type="button" disabled={adding} onClick={onAdd} className={BUTTON}>{adding ? 'Добавление…' : '+ Запись'}</button> : null}
+        {!readOnly && !hideAdd ? <Button type="button" size="sm" variant="secondary" disabled={adding} onClick={onAdd}>{adding ? 'Добавление…' : '+ Запись'}</Button> : null}
       </div>
       <div ref={listRoot} onScroll={virtual.onScroll} className="max-h-[65vh] overflow-y-auto p-2">
         {rows.length ? virtual.items.map((item, i) => { const row = rows[item.index]!, index = item.index, previous = virtual.items[i - 1]; const gap = item.start - (previous ? previous.start + previous.size : 0)
@@ -84,7 +84,7 @@ export function TableRecordsEditor({ rows, allRows, fields, titleField, recordSu
       </div>
     </aside>
     <div className={`min-w-0 ${selected ? '' : 'hidden lg:block'}`}>
-      {selected ? <RecordForm key={selected.id} row={selected} fields={fields} titleField={titleField} relatedTitles={relatedTitles} readOnly={readOnly} creating={adding} unavailable={unavailable} onSave={onSave} onSaveRow={onSaveRow} isNew={selected.id===newRowId} onCancelNew={onCancelNew} onDirtyChange={onDirtyChange} onSavingChange={onSavingChange} registerLeaveGuard={registerLeaveGuard} onBack={() => onSelect(null)} actions={unavailable || selected.id===newRowId ? undefined : actions?.(selected)} /> : <div className="px-6 py-16 text-center text-sm text-ink-muted"><p>Выберите запись, чтобы {readOnly ? 'посмотреть все поля' : 'посмотреть и изменить её поля'}.</p>{!readOnly ? <button type="button" disabled={adding} onClick={onAdd} className={`${BUTTON} mt-4`}>Добавить запись</button> : null}</div>}
+      {selected ? <RecordForm key={selected.id} row={selected} fields={fields} titleField={titleField} relatedTitles={relatedTitles} readOnly={readOnly} creating={adding} unavailable={unavailable} onSave={onSave} onSaveRow={onSaveRow} isNew={selected.id===newRowId} onCancelNew={onCancelNew} onDirtyChange={onDirtyChange} onSavingChange={onSavingChange} registerLeaveGuard={registerLeaveGuard} onBack={() => onSelect(null)} actions={unavailable || selected.id===newRowId ? undefined : actions?.(selected)} /> : <div className="px-6 py-16 text-center text-sm text-ink-muted"><p>Выберите запись, чтобы {readOnly ? 'посмотреть все поля' : 'посмотреть и изменить её поля'}.</p>{!readOnly ? <Button type="button" variant="secondary" disabled={adding} onClick={onAdd} className="mt-4">Добавить запись</Button> : null}</div>}
     </div>
   </section>
 }
@@ -94,9 +94,7 @@ function RecordForm({ row, fields, titleField, relatedTitles, readOnly, creating
   onSave: Props['onSave']; onSaveRow?: Props['onSaveRow']; isNew?:boolean; onCancelNew?:()=>void; onDirtyChange: Props['onDirtyChange']; onSavingChange?:Props['onSavingChange']; registerLeaveGuard?: Props['registerLeaveGuard']; onBack: () => void; actions?: ReactNode
 }) {
   const [draft, setDraft] = useState<Record<string, unknown>>(row.data)
-  const [helpField,setHelpField]=useState<Field|null>(null)
-  const helpDialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{if(helpField)helpDialog.current?.showModal?.();else helpDialog.current?.close?.()},[helpField])
+  const [helpField, setHelpField] = useState<Field | null>(null)
   const container = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -237,10 +235,10 @@ function RecordForm({ row, fields, titleField, relatedTitles, readOnly, creating
   }
   const formId = `record-form-${row.id}`
   return <div ref={container} className="min-w-0 scroll-mt-20 p-4 sm:p-6">
-    <button type="button" onClick={onBack} className={`${BUTTON} mb-4 lg:hidden`}>← Все записи</button>
+    <Button type="button" variant="secondary" onClick={onBack} className="mb-4 lg:hidden">← Все записи</Button>
     <header className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-4">
       <div className="min-w-0"><h2 ref={heading} tabIndex={-1} className="scroll-mt-20 rounded break-words text-lg font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-400">{titleField ? cellText(titleField, row.data[titleField.id], relatedTitles) || 'Новая запись' : 'Запись'}</h2><p role="status" aria-live="polite" className="mt-1 text-xs text-ink-muted">{readOnly ? 'Только просмотр' : creating ? 'Создание записи…' : saving.size || uploading ? 'Сохранение…' : Object.keys(errors).length ? 'Запись не сохранена. Проверьте поля.' : isNew ? 'Новая запись не сохранена' : changed.size ? onSaveRow ? 'Есть несохранённые изменения' : 'Есть изменения. Сохраняются при выходе из поля.' : 'Все изменения сохранены'}</p></div>
-      {!readOnly ? <div className="flex flex-wrap gap-2"><button type="submit" form={formId} disabled={unavailable || creating || (!changed.size&&!isNew) || uploading || !!onSaveRow&&saving.size>0} className="platform-primary">{onSaveRow&&saving.size?'Сохраняем…':isNew?'Сохранить запись':'Сохранить изменения'}</button><button type="button" onClick={discard} disabled={creating || (!changed.size&&!isNew) || saving.size > 0 || uploading} className="platform-secondary">Отменить изменения</button></div> : null}
+      {!readOnly ? <div className="flex flex-wrap gap-2"><Button type="submit" form={formId} disabled={unavailable || creating || (!changed.size&&!isNew) || uploading || !!onSaveRow&&saving.size>0}>{onSaveRow&&saving.size?'Сохраняем…':isNew?'Сохранить запись':'Сохранить изменения'}</Button><Button type="button" variant="secondary" onClick={discard} disabled={creating || (!changed.size&&!isNew) || saving.size > 0 || uploading}>Отменить изменения</Button></div> : null}
     </header>
     {unavailable ? <p role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Эта запись удалена или больше недоступна. Ваш ввод остался здесь. Скопируйте нужные значения перед выходом; сохранить их в эту запись уже нельзя.</p> : null}
     {actions}
@@ -254,45 +252,248 @@ function RecordForm({ row, fields, titleField, relatedTitles, readOnly, creating
           <legend id={`${id}-label`} className="px-1 text-sm font-medium">{field.name}</legend>
           {field.description?<button type="button" aria-label={`Подсказка к полю «${field.name}»`} className="absolute -top-8 right-0 inline-flex size-8 items-center justify-center rounded-full text-ink-muted hover:bg-sand-100 focus-visible:outline-2 focus-visible:outline-accent-400" onClick={()=>setHelpField(field)}><QuestionIcon size={16} aria-hidden/></button>:null}
           {locked ? <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{cellText(field, row.data[field.id], relatedTitles) || 'Не заполнено'}</p> : <RecordControl id={id} field={field} value={draft[field.id]} relatedTitles={relatedTitles} invalid={!!fieldError} onChange={value => change(field, value)} onBusyChange={busy => setUploads(current => { const next = new Set(current); if (busy) next.add(field.id); else next.delete(field.id); return next })} />}
-          {fieldError ? <div id={`${id}-error`} role="alert" className="mt-2 text-sm text-red-700"><p>{fieldError}</p><button type="button" onClick={() => revertField(field)} className="mt-1 underline">Вернуть сохранённое значение</button></div> : null}
+          {fieldError ? <div id={`${id}-error`} role="alert" className="mt-2 text-sm text-red-700"><p>{fieldError}</p><Button type="button" variant="ghost" size="sm" onClick={() => revertField(field)} className="mt-1 underline">Вернуть сохранённое значение</Button></div> : null}
         </fieldset>
       })}
     </div>
     </form>
-    <dialog ref={helpDialog} aria-labelledby={`${formId}-help-title`} onCancel={()=>setHelpField(null)} onClick={event=>{if(event.target===helpDialog.current)setHelpField(null)}} className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-sand-200 bg-surface p-6 text-ink shadow-lift backdrop:bg-ink/30"><h2 id={`${formId}-help-title`} className="text-xl font-semibold">{helpField?.name}</h2><p className="my-5 text-sm leading-6 text-ink-soft">{helpField?.description}</p><button type="button" className="platform-primary" onClick={()=>setHelpField(null)}>Понятно</button></dialog>
+    <Modal open={!!helpField} title={helpField?.name ?? ''} onClose={() => setHelpField(null)} footer={<Button type="button" onClick={() => setHelpField(null)}>Понятно</Button>}>
+      <p className="text-sm leading-6 text-ink-soft">{helpField?.description}</p>
+    </Modal>
   </div>
 }
 
 function RecordControl({ id, field, value, relatedTitles, invalid, onChange, onBusyChange }: {
   id: string; field: Field; value: unknown; relatedTitles: TitleIndex; invalid: boolean; onChange: (value: unknown) => void; onBusyChange: (busy: boolean) => void
 }) {
-  const common = { id, 'aria-labelledby': `${id}-label`, 'aria-invalid': invalid, 'aria-describedby': invalid ? `${id}-error` : undefined, className: INPUT }
-  if (field.type === 'attachment' || field.type === 'image') return <FileUpload value={Array.isArray(value) ? value as Attachment[] : []} maxCount={field.options.maxCount} onChange={onChange} onBusyChange={onBusyChange} />
-  if (field.type === 'checkbox') return <label className="flex min-h-10 items-center gap-2 text-sm"><input {...common} type="checkbox" checked={value === true} onChange={event => onChange(event.target.checked)} className="size-4 accent-[var(--sc-accent-hover)]" />{value === true ? 'Да' : 'Нет'}</label>
-  if (field.type === 'long_text') return <textarea {...common} rows={4} value={value == null ? '' : String(value)} onChange={event => onChange(event.target.value)} />
-  if (field.type === 'single_select') return <select {...common} value={typeof value === 'string' ? value : ''} onChange={event => onChange(event.target.value || null)}><option value="">Не выбрано</option>{field.options.choices.map(choice => <option key={choice.id} value={choice.id}>{choice.name}</option>)}</select>
+  if (field.type === 'attachment' || field.type === 'image') {
+    return (
+      <FileUpload
+        value={Array.isArray(value) ? (value as Attachment[]) : []}
+        maxCount={field.options.maxCount}
+        onChange={onChange}
+        onBusyChange={onBusyChange}
+      />
+    )
+  }
+  if (field.type === 'checkbox') {
+    return (
+      <Checkbox
+        label={value === true ? 'Да' : 'Нет'}
+        checked={value === true}
+        onChecked={onChange}
+      />
+    )
+  }
+  if (field.type === 'long_text') {
+    return (
+      <textarea
+        id={id}
+        aria-labelledby={`${id}-label`}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? `${id}-error` : undefined}
+        rows={4}
+        className={INPUT}
+        value={value == null ? '' : String(value)}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    )
+  }
+  if (field.type === 'single_select') {
+    return (
+      <Select
+        label={field.name}
+        labelHidden
+        value={typeof value === 'string' ? value : ''}
+        placeholder="Не выбрано"
+        options={field.options.choices.map((choice) => ({ value: choice.id, label: choice.name }))}
+        onValue={(next) => onChange(next || null)}
+      />
+    )
+  }
   if (field.type === 'multi_select' || field.type === 'relation') {
-    const options = field.type === 'relation' ? relatedTitles[field.options.tableId] ?? [] : field.options.choices.map(choice => ({ id: choice.id, title: choice.name }))
+    const options =
+      field.type === 'relation'
+        ? (relatedTitles[field.options.tableId] ?? [])
+        : field.options.choices.map((choice) => ({ id: choice.id, title: choice.name }))
     const selected = Array.isArray(value) ? value.map(String) : []
     const multiple = field.type === 'multi_select' || field.options.allowMultiple !== false
-    if (!multiple) return <select {...common} value={selected[0] ?? ''} onChange={event => onChange(event.target.value ? [event.target.value] : [])}><option value="">Не выбрано</option>{options.map(option => <option key={option.id} value={option.id}>{option.title}</option>)}</select>
-    return <RecordMultiPicker id={id} name={field.name} options={options} selected={selected} invalid={invalid} onChange={onChange}/>
+    if (!multiple) {
+      return (
+        <Select
+          label={field.name}
+          labelHidden
+          value={selected[0] ?? ''}
+          placeholder="Не выбрано"
+          options={options.map((option) => ({ value: option.id, label: option.title }))}
+          onValue={(next) => onChange(next ? [next] : [])}
+        />
+      )
+    }
+    return (
+      <RecordMultiPicker
+        id={id}
+        name={field.name}
+        options={options}
+        selected={selected}
+        invalid={invalid}
+        onChange={onChange}
+      />
+    )
   }
   if (field.type === 'date' || field.type === 'datetime') {
     const instant = dateInstant(value, fieldTimeZone(field))
     const wall = instant === null ? null : instantToWallClock(new Date(instant), fieldTimeZone(field))
-    return <input {...common} type={field.type === 'datetime' ? 'datetime-local' : 'date'} value={wall ? field.type === 'datetime' ? `${wall.date}T${wall.time}` : wall.date : ''} onChange={event => { const next = dateInstant(event.target.value, fieldTimeZone(field)); onChange(next === null ? null : new Date(next).toISOString()) }} />
+    const dateValue = wall?.date ?? ''
+    const timeValue = wall?.time ?? '12:00'
+    const zone = fieldTimeZone(field)
+    const applyDateTime = (date: string, time: string) => {
+      if (!date) return onChange(null)
+      const next = dateInstant(`${date}T${time}`, zone)
+      onChange(next === null ? null : new Date(next).toISOString())
+    }
+    if (field.type === 'date') {
+      return (
+        <DateField
+          label={field.name}
+          labelHidden
+          id={id}
+          value={dateValue}
+          onValue={(next) => {
+            if (!next) return onChange(null)
+            const parsed = dateInstant(next, zone)
+            onChange(parsed === null ? null : new Date(parsed).toISOString())
+          }}
+        />
+      )
+    }
+    return (
+      <div className="grid gap-3 sm:grid-cols-2">
+        <DateField
+          label={field.name}
+          labelHidden
+          value={dateValue}
+          onValue={(next) => applyDateTime(next, timeValue)}
+        />
+        <TimeField
+          label="Время"
+          labelHidden
+          value={timeValue}
+          onValue={(next) => {
+            if (!dateValue) return
+            applyDateTime(dateValue, next)
+          }}
+        />
+      </div>
+    )
   }
-  return <input {...common} type={field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : field.type === 'url' ? 'url' : 'text'} inputMode={field.type === 'number' ? 'decimal' : undefined} value={value == null ? '' : String(value)} onChange={event => onChange(event.target.value)} />
+  return (
+    <TextField
+      label={field.name}
+      labelHidden
+      id={id}
+      aria-labelledby={`${id}-label`}
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? `${id}-error` : undefined}
+      type={field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : field.type === 'url' ? 'url' : 'text'}
+      inputMode={field.type === 'number' ? 'decimal' : undefined}
+      value={value == null ? '' : String(value)}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )
 }
 
-function RecordMultiPicker({id,name,options,selected,invalid,onChange}:{id:string;name:string;options:{id:string;title:string}[];selected:string[];invalid:boolean;onChange:(value:string[])=>void}){
-  const dialog=useRef<HTMLDialogElement>(null)
-  const [search,setSearch]=useState('')
-  const query=search.trim().toLocaleLowerCase('ru-RU')
-  const shown=options.filter(option=>!query||option.title.toLocaleLowerCase('ru-RU').includes(query))
-  return <div role="group" aria-labelledby={`${id}-label`}>
-    <button type="button" aria-label={`Выбрать: ${name}`} aria-invalid={invalid} aria-describedby={invalid?`${id}-error`:undefined} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-sand-200 bg-surface px-3 py-2 text-left text-sm hover:border-accent-400 focus-visible:outline-2 focus-visible:outline-accent-400" onClick={()=>{setSearch('');dialog.current?.showModal()}}><span className="flex min-w-0 flex-wrap gap-1.5">{selected.length?selected.map(value=><span key={value} className="max-w-full truncate rounded bg-sand-100 px-2 py-0.5 text-xs">{options.find(option=>option.id===value)?.title??'Запись недоступна'}</span>):<span className="text-ink-muted">Не выбрано</span>}</span><span className="shrink-0 text-xs text-accent-700">Выбрать</span></button>
-    <dialog ref={dialog} aria-labelledby={`${id}-picker-title`} onClick={event=>{if(event.target===dialog.current)dialog.current?.close()}} className="m-auto max-h-[85dvh] w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-sand-200 bg-surface p-6 text-ink shadow-lift backdrop:bg-ink/30"><header className="mb-5 flex items-center justify-between gap-3"><h2 id={`${id}-picker-title`} className="text-xl font-semibold">{name}</h2><button type="button" className="platform-secondary" onClick={()=>dialog.current?.close()}>Готово</button></header><input type="search" aria-label={`Поиск: ${name}`} placeholder="Найти вариант" value={search} onChange={event=>setSearch(event.target.value)} className={INPUT}/><div className="my-4 max-h-[45dvh] overflow-y-auto">{shown.length?shown.map(option=><label key={option.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-sand-50"><input type="checkbox" checked={selected.includes(option.id)} onChange={()=>onChange(selected.includes(option.id)?selected.filter(value=>value!==option.id):[...selected,option.id])} className="size-4 shrink-0 accent-[var(--sc-accent-hover)]"/><span className="break-words">{option.title}</span></label>):<p className="py-5 text-sm text-ink-muted">{options.length?'Ничего не найдено.':'Вариантов пока нет.'}</p>}</div><p className="text-xs text-ink-muted" role="status">Выбрано: {selected.length}</p></dialog>
-  </div>
+function RecordMultiPicker({
+  id,
+  name,
+  options,
+  selected,
+  invalid,
+  onChange,
+}: {
+  id: string
+  name: string
+  options: { id: string; title: string }[]
+  selected: string[]
+  invalid: boolean
+  onChange: (value: string[]) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLocaleLowerCase('ru-RU')
+  const shown = options.filter(
+    (option) => !query || option.title.toLocaleLowerCase('ru-RU').includes(query),
+  )
+  const openPicker = () => {
+    setSearch('')
+    setOpen(true)
+  }
+  return (
+    <div role="group" aria-labelledby={`${id}-label`}>
+      <Button
+        type="button"
+        variant="secondary"
+        aria-label={`Выбрать: ${name}`}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? `${id}-error` : undefined}
+        className="flex min-h-11 w-full items-center justify-between gap-3 text-left font-normal"
+        onClick={openPicker}
+      >
+        <span className="flex min-w-0 flex-wrap gap-1.5">
+          {selected.length ? (
+            selected.map((item) => (
+              <span key={item} className="max-w-full truncate rounded bg-sand-100 px-2 py-0.5 text-xs">
+                {options.find((option) => option.id === item)?.title ?? 'Запись недоступна'}
+              </span>
+            ))
+          ) : (
+            <span className="text-ink-muted">Не выбрано</span>
+          )}
+        </span>
+        <span className="shrink-0 text-xs text-accent-700">Выбрать</span>
+      </Button>
+      <Modal
+        open={open}
+        title={name}
+        size="lg"
+        onClose={() => setOpen(false)}
+        footer={<Button type="button" variant="secondary" onClick={() => setOpen(false)}>Готово</Button>}
+      >
+        <TextField
+          label={`Поиск: ${name}`}
+          labelHidden
+          type="search"
+          aria-label={`Поиск: ${name}`}
+          placeholder="Найти вариант"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          data-autofocus
+        />
+        <div className="mt-4 max-h-[45dvh] overflow-y-auto">
+          {shown.length ? (
+            shown.map((option) => (
+              <div key={option.id} className="px-1 py-1">
+                <Checkbox
+                  label={option.title}
+                  checked={selected.includes(option.id)}
+                  onChecked={() =>
+                    onChange(
+                      selected.includes(option.id)
+                        ? selected.filter((item) => item !== option.id)
+                        : [...selected, option.id],
+                    )
+                  }
+                />
+              </div>
+            ))
+          ) : (
+            <p className="py-5 text-sm text-ink-muted">{options.length ? 'Ничего не найдено.' : 'Вариантов пока нет.'}</p>
+          )}
+        </div>
+        <p className="mt-3 text-xs text-ink-muted" role="status">
+          Выбрано: {selected.length}
+        </p>
+      </Modal>
+    </div>
+  )
 }

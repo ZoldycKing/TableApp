@@ -78,7 +78,7 @@ function useCursor(value: string) {
 }
 
 export function DateField({
-  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className,
+  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false,
 }: {
   label: string
   value: string
@@ -91,6 +91,7 @@ export function DateField({
   required?: boolean
   placeholder?: string
   className?: string
+  labelHidden?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
@@ -112,7 +113,7 @@ export function DateField({
   }
   return (
     <div className={`${css.stack} ${className ?? ''}`} ref={root}>
-      <span className={css.label} id={`${listId}-label`}>{label}</span>
+      <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
       <div className={css.anchor}>
         <div className={css.control} data-disabled={disabled || undefined}>
           <input
@@ -237,7 +238,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '
 const MINUTES = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55']
 
 export function TimeField({
-  label, value, onValue, disabled = false, id, name, className,
+  label, value, onValue, disabled = false, id, name, className, labelHidden = false,
 }: {
   label: string
   value: string
@@ -246,6 +247,7 @@ export function TimeField({
   id?: string
   name?: string
   className?: string
+  labelHidden?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -256,7 +258,7 @@ export function TimeField({
   const hours = useMemo(() => HOURS, [])
   return (
     <div className={`${css.stack} ${className ?? ''}`} ref={root}>
-      <span className={css.label}>{label}</span>
+      <span className={labelHidden ? css.srOnly : css.label}>{label}</span>
       <div className={css.anchor}>
         <button
           type="button"

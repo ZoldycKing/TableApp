@@ -4,6 +4,7 @@ import { dateInstant, fieldTimeZone, instantToWallClock, type Attachment, type F
 import type { KeyboardEvent, Ref } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { FileUpload } from '@/components/file-upload'
+import { Button, Checkbox, DateField, Select, TimeField } from '@/components/ui'
 import { useUnsaved } from '@/lib/unsaved'
 
 type EditorProps = {
@@ -34,19 +35,35 @@ function fromDateInput(draft: string, zone: string): string | null {
   return instant === null ? null : new Date(instant).toISOString()
 }
 
+function splitDateTimeDraft(draft: string): { date: string; time: string } {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/.exec(draft)
+  return { date: match?.[1] ?? '', time: match?.[2] ?? '12:00' }
+}
+
 const SHARED =
   'absolute inset-0 z-10 w-full border-2 border-accent-400 bg-surface px-2 py-1 text-sm outline-none'
 
+const PANEL =
+  'absolute left-0 top-0 z-20 min-w-48 max-h-48 overflow-y-auto rounded-lg border-2 border-accent-400 bg-surface p-2 shadow-lg'
+
+function blurCommit(
+  event: { currentTarget: HTMLElement; relatedTarget: EventTarget | null },
+  commit: () => void,
+) {
+  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit()
+}
+
 export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }: EditorProps) {
   const [error, setError] = useState('')
-  const [selectedValues,setSelectedValues]=useState<string[]>(Array.isArray(value)?value.map(String):[])
+  const [selectedValues, setSelectedValues] = useState<string[]>(Array.isArray(value) ? value.map(String) : [])
   const [draft, setDraft] = useState(() => {
     if (field.type === 'date') return toDateInput(value, false, fieldTimeZone(field))
     if (field.type === 'datetime') return toDateInput(value, true, fieldTimeZone(field))
     return value === null || value === undefined ? '' : String(value)
   })
 
-  const ref = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
 
   /*
    * Пока ячейка открыта, живые обновления ждут: перечитывание страницы
@@ -56,21 +73,32 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
   useUnsaved(`cell:${field.id}`, true)
 
   useEffect(() => {
-    const element = ref.current
+    const element = inputRef.current ?? ref.current
     element?.focus()
-    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-      element.select()
+    const focusable =
+      inputRef.current
+      ?? ref.current?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]),textarea,button,[role="checkbox"]',
+      )
+    focusable?.focus()
+    if (focusable instanceof HTMLInputElement || focusable instanceof HTMLTextAreaElement) {
+      focusable.select()
     }
   }, [])
 
   const commit = (navigate?: 'next' | 'previous' | 'below' | 'above' | 'save') => {
-    if(field.type==='multi_select'||field.type==='relation'&&field.options.allowMultiple)return onCommit(selectedValues,navigate)
+    if (field.type === 'multi_select' || (field.type === 'relation' && field.options.allowMultiple)) {
+      return onCommit(selectedValues, navigate)
+    }
     if (field.type === 'number') {
       // Ввод «1 234,50» должен приниматься так же, как «1234.50».
       const normalized = draft.trim().replace(/\s/g, '').replace(',', '.')
       if (normalized === '') return onCommit(null, navigate)
       const parsed = Number(normalized)
-      if (!Number.isFinite(parsed)) { setError('Введите число.'); return }
+      if (!Number.isFinite(parsed)) {
+        setError('Введите число.')
+        return
+      }
       return onCommit(parsed, navigate)
     }
     if (field.type === 'date' || field.type === 'datetime') {
@@ -85,7 +113,11 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
 
   const handleKey = (event: KeyboardEvent) => {
     event.stopPropagation()
-    if (event.key === 'Tab') { event.preventDefault(); commit(event.shiftKey ? 'previous' : 'next'); return }
+    if (event.key === 'Tab') {
+      event.preventDefault()
+      commit(event.shiftKey ? 'previous' : 'next')
+      return
+    }
     const multiline = field.type === 'long_text' && event.shiftKey
     if (event.key === 'Enter' && !multiline) {
       event.preventDefault()
@@ -108,88 +140,127 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
           compact
           onChange={(next) => onCommit(next)}
         />
-        <button
-          type="button"
-          onClick={onCancel}
-          className="mt-1 w-full rounded px-2 py-1 text-xs text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]"
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="mt-1 w-full">
           Готово
-        </button>
+        </Button>
       </div>
     )
   }
 
   if (field.type === 'relation') {
-    const selected = selectedValues
     const options = relatedOptions ?? []
 
     if (!field.options.allowMultiple) {
+      const selectOptions = [
+        { value: '', label: '—' },
+        ...options.map((option) => ({ value: option.id, label: option.title })),
+      ]
       return (
-        <select
-          ref={ref as Ref<HTMLSelectElement>}
-          value={selected[0] ?? ''}
-          onChange={(event) => onCommit(event.target.value ? [event.target.value] : [])}
-          onBlur={onCancel}
-          onKeyDown={(event) => { if (event.key === 'Escape') onCancel() }}
+        <div
+          ref={ref}
+          tabIndex={-1}
           className={SHARED}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onCancel()
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') onCancel()
+          }}
         >
-          <option value="">—</option>
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.title}
-            </option>
-          ))}
-        </select>
+          <Select
+            label={field.name}
+            labelHidden
+            value={selectedValues[0] ?? ''}
+            options={selectOptions}
+            placeholder="—"
+            onValue={(next) => onCommit(next ? [next] : [])}
+          />
+        </div>
       )
     }
 
-    // Несколько связей выбираются списком: нативный множественный выбор
-    // работает с клавиатуры и не требует своего выпадающего меню.
     return (
-      <select
-        ref={ref as Ref<HTMLSelectElement>}
-        multiple
-        value={selected}
-        onChange={(event) => setSelectedValues([...event.target.selectedOptions].map((option) => option.value))}
-        onBlur={()=>commit()}
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className={PANEL}
+        onBlur={(event) => blurCommit(event, () => commit())}
         onKeyDown={handleKey}
-        className={`${SHARED} h-auto min-h-32`}
+        role="group"
+        aria-label={field.name}
       >
         {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.title}
-          </option>
+          <Checkbox
+            key={option.id}
+            label={option.title}
+            checked={selectedValues.includes(option.id)}
+            onChecked={(checked) =>
+              setSelectedValues((current) =>
+                checked ? [...current, option.id] : current.filter((item) => item !== option.id),
+              )
+            }
+          />
         ))}
-      </select>
+      </div>
     )
   }
 
-  if(field.type==='multi_select')return <select ref={ref as Ref<HTMLSelectElement>} aria-label={field.name} multiple value={selectedValues} onChange={event=>setSelectedValues([...event.target.selectedOptions].map(option=>option.value))} onBlur={()=>commit()} onKeyDown={handleKey} className={`${SHARED} h-auto min-h-32`}>{field.options.choices.map(choice=><option key={choice.id} value={choice.id}>{choice.name}</option>)}</select>
+  if (field.type === 'multi_select') {
+    return (
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className={PANEL}
+        onBlur={(event) => blurCommit(event, () => commit())}
+        onKeyDown={handleKey}
+        role="group"
+        aria-label={field.name}
+      >
+        {field.options.choices.map((choice) => (
+          <Checkbox
+            key={choice.id}
+            label={choice.name}
+            checked={selectedValues.includes(choice.id)}
+            onChecked={(checked) =>
+              setSelectedValues((current) =>
+                checked ? [...current, choice.id] : current.filter((item) => item !== choice.id),
+              )
+            }
+          />
+        ))}
+      </div>
+    )
+  }
 
   if (field.type === 'single_select') {
+    const selectOptions = [
+      { value: '', label: '—' },
+      ...field.options.choices.map((choice) => ({ value: choice.id, label: choice.name })),
+    ]
     return (
-      <select
-        ref={ref as Ref<HTMLSelectElement>}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={() => commit()}
-        onKeyDown={handleKey}
+      <div
+        ref={ref}
+        tabIndex={-1}
         className={SHARED}
+        onBlur={(event) => blurCommit(event, () => commit())}
+        onKeyDown={handleKey}
       >
-        <option value="">—</option>
-        {field.options.choices.map((choice) => (
-          <option key={choice.id} value={choice.id}>
-            {choice.name}
-          </option>
-        ))}
-      </select>
+        <Select
+          label={field.name}
+          labelHidden
+          value={draft}
+          options={selectOptions}
+          placeholder="—"
+          onValue={(next) => setDraft(next)}
+        />
+      </div>
     )
   }
 
   if (field.type === 'long_text') {
     return (
       <textarea
-        ref={ref as Ref<HTMLTextAreaElement>}
+        ref={inputRef as Ref<HTMLTextAreaElement>}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => commit()}
@@ -200,26 +271,101 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
     )
   }
 
-  const inputType =
-    field.type === 'date' ? 'date'
-      : field.type === 'datetime' ? 'datetime-local'
-      : field.type === 'email' ? 'email'
-      : field.type === 'url' ? 'url'
-      : field.type === 'phone' ? 'tel'
-      : 'text'
+  if (field.type === 'date') {
+    return (
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className={SHARED}
+        onBlur={(event) => blurCommit(event, () => commit())}
+        onKeyDown={handleKey}
+      >
+        <DateField
+          label={field.name}
+          labelHidden
+          value={draft}
+          onValue={(next) => {
+            setDraft(next)
+            setError('')
+          }}
+        />
+        {error ? (
+          <span role="alert" className="mt-1 block text-xs text-red-700">
+            {error}
+          </span>
+        ) : null}
+      </div>
+    )
+  }
 
-  return <>
-    <input
-      ref={ref as Ref<HTMLInputElement>}
-      type={inputType}
-      value={draft}
-      onChange={(event) => { setDraft(event.target.value); setError('') }}
-      aria-label={field.name}
-      aria-invalid={!!error}
-      onBlur={() => commit()}
-      onKeyDown={handleKey}
-      className={SHARED}
-    />
-    {error ? <span role="alert" className="absolute left-0 top-full z-30 w-max max-w-64 rounded-lg border border-red-200 bg-surface p-2 text-xs text-red-700 shadow-soft">{error}</span> : null}
-  </>
+  if (field.type === 'datetime') {
+    const { date: datePart, time: timePart } = splitDateTimeDraft(draft)
+    return (
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className="absolute left-0 top-0 z-20 flex min-w-64 flex-col gap-2 rounded-lg border-2 border-accent-400 bg-surface p-2 shadow-lg"
+        onBlur={(event) => blurCommit(event, () => commit())}
+        onKeyDown={handleKey}
+      >
+        <DateField
+          label={field.name}
+          labelHidden
+          value={datePart}
+          onValue={(next) => {
+            setDraft(next ? `${next}T${timePart || '12:00'}` : '')
+            setError('')
+          }}
+        />
+        <TimeField
+          label="Время"
+          labelHidden
+          value={timePart}
+          onValue={(next) => {
+            if (!datePart) return
+            setDraft(`${datePart}T${next}`)
+            setError('')
+          }}
+        />
+        {error ? (
+          <span role="alert" className="text-xs text-red-700">
+            {error}
+          </span>
+        ) : null}
+      </div>
+    )
+  }
+
+  const inputType =
+    field.type === 'email' ? 'email'
+      : field.type === 'url' ? 'url'
+        : field.type === 'phone' ? 'tel'
+          : 'text'
+
+  return (
+    <>
+      <input
+        ref={inputRef as Ref<HTMLInputElement>}
+        type={inputType}
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setError('')
+        }}
+        aria-label={field.name}
+        aria-invalid={!!error}
+        onBlur={() => commit()}
+        onKeyDown={handleKey}
+        className={SHARED}
+      />
+      {error ? (
+        <span
+          role="alert"
+          className="absolute left-0 top-full z-30 w-max max-w-64 rounded-lg border border-red-200 bg-surface p-2 text-xs text-red-700 shadow-soft"
+        >
+          {error}
+        </span>
+      ) : null}
+    </>
+  )
 }

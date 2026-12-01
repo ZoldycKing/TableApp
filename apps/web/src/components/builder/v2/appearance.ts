@@ -186,9 +186,11 @@ export function focusRingColor(focus: Rgb, page: Rgb, amount: number) {
  * Solid focus alone at 3:1 disappears once mixed into transparent at the CSS amount.
  */
 function brandFocusForRing(brand: Rgb, page: Rgb, amount: number, direction: 'lighter' | 'darker') {
+  // Ring target stays ≥3:1 (UI); on dark pages aim a bit higher so 85%-mix rings read clearly.
+  const ringMin = direction === 'lighter' ? 4.5 : FOCUS_MIN_CONTRAST
   const ok = (focus: Rgb) =>
     contrastRatio(focus, page) >= FOCUS_MIN_CONTRAST
-    && contrastRatio(focusRingColor(focus, page, amount), page) >= FOCUS_MIN_CONTRAST
+    && contrastRatio(focusRingColor(focus, page, amount), page) >= ringMin
   const start = roundRgb(brand)
   if (ok(start)) return start
   const [h, s, l] = rgbToHsl(brand)

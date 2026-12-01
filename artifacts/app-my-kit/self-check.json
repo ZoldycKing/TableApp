@@ -1,0 +1,101 @@
+{
+  "app1920": {
+    "width": 1920,
+    "controls": 27,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Обзор пространства"
+  },
+  "app1440": {
+    "width": 1440,
+    "controls": 27,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Обзор пространства"
+  },
+  "app768": {
+    "width": 768,
+    "controls": 27,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Обзор пространства"
+  },
+  "app390": {
+    "width": 390,
+    "controls": 19,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Обзор пространства"
+  },
+  "my1920": {
+    "width": 1920,
+    "controls": 4,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Мой кабинет"
+  },
+  "my1440": {
+    "width": 1440,
+    "controls": 4,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Мой кабинет"
+  },
+  "my768": {
+    "width": 768,
+    "controls": 4,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Мой кабинет"
+  },
+  "my390": {
+    "width": 390,
+    "controls": 4,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Мой кабинет"
+  },
+  "myClient390": {
+    "width": 390,
+    "controls": 3,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Где вы бываете"
+  },
+  "myEmpty390": {
+    "width": 390,
+    "controls": 3,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Мой кабинет"
+  },
+  "myEmpty1440": {
+    "width": 1440,
+    "controls": 3,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "h1": "Мой кабинет"
+  }
+}

@@ -8,6 +8,7 @@ import { Checkbox, RadioGroup, Switch } from '@/components/ui/choice'
 import { Chip } from '@/components/ui/chip'
 import { DataTable } from '@/components/ui/data-table'
 import { DurationField } from '@/components/ui/duration-field'
+import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/field'
 import { formatMoney, formatMoneyOrZero } from '@/lib/money'
 import { Modal } from '@/components/ui/modal'
@@ -200,6 +201,14 @@ export function DesignKit() {
             { who: 'Анна Ким', what: 'Керамика, группа', when: '24.11.2026, 12:00', sum: formatMoney(1800) },
             { who: 'Игорь Лебедев', what: 'Кофемашина, замена помпы', when: '24.11.2026, 14:00', sum: formatMoney(8900) },
           ]}
+        />
+      </Section>
+
+      <Section title="EmptyState">
+        <EmptyState
+          title="Здесь пока пусто"
+          hint="Одно предложение и одно действие — без декоративной карточки."
+          action={<Button variant="secondary" size="sm">Добавить запись</Button>}
         />
       </Section>
 

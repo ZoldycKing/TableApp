@@ -338,9 +338,11 @@ Sage и terracotta **не** используются как UI-акцент. О�
 
 | | |
 | --- | --- |
-| Runtime | `EmptyState` в `runtime/ui.tsx` (Tailwind, не kit) |
-| Platform | локальные тексты в карточках (`/messages` и др.) |
-| **В kit** | нет (этап экранов) |
+| **Kit** | `ui/empty-state.tsx` → `EmptyState` — title + optional hint + optional action; **без** декоративной карточки |
+| Runtime | `EmptyState` в `runtime/ui.tsx` (Tailwind) — мигрировать на kit в PR экранов |
+| Platform | не плодить локальные dashed-card empty; брать kit |
+
+Правило: одно предложение + одно действие (§6). Не оборачивать EmptyState в border/shadow «ради пустоты».
 
 ### 4.14. Скелетоны
 
@@ -388,6 +390,8 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Таблица с фильтрами | Тикеты support / клиенты | поиск, чипы, sort, mono-даты |
 | Форма в модалке | Новая бронь / kit Modal | центрированная, head/body/foot |
 | Дашборд «Сегодня» | `prokat-today.tsx` | KPI-ряд hairline, срочный блок, список выдачи, без декоративных карточек-статов ради декора |
+| Обзор пространства | `/app` → `business-overview.tsx` | тот же язык: top + next CTA `brand` + hairline metrics + плоские ряды; оболочка `AppChrome`/`PlatformShell` |
+| Платформенный `/my` | `my-home.tsx` | владелец/сотрудник отдельно от «Где вы клиент» (ссылки-only, без данных бизнеса) |
 | Настройки | `prokat` settings | секции `DetailSection`, формы |
 | Публичная клиентская | `/a/[slug]`, cabinet view | таббар телефона, каталог/статус заказа |
 | Авторизация | `/login` | одна колонка, код на почту; UI-акцент синий, без sage-бордеров выбора |
@@ -437,7 +441,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Menu / Popover | `components/shell/menu.tsx` | есть вне `ui/` |
 | Toast | `components/ui/toast.tsx` | есть |
 | Tooltip | `components/ui/tooltip.tsx` | есть |
-| EmptyState | `components/runtime/ui.tsx` | есть вне kit |
+| EmptyState | `components/ui/empty-state.tsx` (+ runtime до миграции) | есть |
 | Skeleton | `components/ui/skeleton.tsx` | есть |
 | Avatar | `components/ui/avatar.tsx` | есть; дубли |
 | Date/Time pickers | `components/ui/pickers.tsx` | есть |

@@ -533,6 +533,40 @@
   100% { background-position: -100% 0; }
 }
 
+/* EmptyState — compact, no decorative card */
+.empty {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+  padding: 14px 0;
+}
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  background: var(--sc-bg-surface);
+  color: var(--sc-text-3);
+}
+.emptyTitle {
+  margin: 0;
+  color: var(--sc-text);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.emptyHint {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.emptyAction { margin-top: 8px; }
+
 /* Tooltip */
 .tooltipWrap { position: relative; display: inline-flex; }
 .tooltip {

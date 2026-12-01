@@ -8,7 +8,7 @@ import { FileUpload } from '@/components/file-upload'
  * а не мышью, и на телефоне поле ниже 44 точек промахивается.
  */
 const INPUT =
-  'min-h-11 w-full rounded-xl border border-sand-300 bg-white px-3.5 py-2.5 text-base @min-[640px]:text-[15px] outline-none transition-colors placeholder:text-ink-muted focus:border-sage-400 focus:ring-4 focus:ring-sage-400/15'
+  'min-h-11 w-full rounded-xl border border-sand-300 bg-white px-3.5 py-2.5 text-base @min-[640px]:text-[15px] outline-none transition-colors placeholder:text-ink-muted focus:border-accent-400 focus:ring-4 focus:ring-accent-400/15'
 
 function toDateInput(value: unknown, withTime: boolean, zone: string): string {
   if (!value) return ''
@@ -73,7 +73,7 @@ export function FormFieldInput({
             type="checkbox"
             checked={Boolean(value)}
             onChange={(event) => onChange(event.target.checked)}
-            className="size-4 accent-sage-600"
+            className="size-4 accent-[var(--sc-accent-hover)]"
           />
           <span className="text-ink-soft">{Boolean(value) ? 'Да' : 'Нет'}</span>
         </label>
@@ -154,7 +154,7 @@ export function FormFieldInput({
                   onChange([...next])
                 }}
                 className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
-                  active ? 'border-sage-400 bg-sage-50 text-sage-700' : 'border-[var(--color-border-subtle)]'
+                  active ? 'border-accent-400 bg-accent-50 text-accent-700' : 'border-[var(--color-border-subtle)]'
                 }`}
               >
                 {choice.name}

@@ -48,7 +48,7 @@ export default async function MyAppsPage() {
             <li key={app.slug}>
               <Link
                 href={`/a/${app.slug}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm shadow-soft transition-all hover:-translate-y-0.5 hover:border-sage-300 hover:shadow-lift"
+                className="flex items-center justify-between gap-3 rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-lift"
               >
                 <span className="min-w-0 break-words">
                   <span className="block font-medium">{app.businessName}</span>
@@ -62,7 +62,7 @@ export default async function MyAppsPage() {
       )}
 
       <section className="mt-12" aria-labelledby="client-businesses-heading">
-        <h2 id="client-businesses-heading" className="text-lg font-semibold tracking-tight text-sage-800">
+        <h2 id="client-businesses-heading" className="text-lg font-semibold tracking-tight text-accent-800">
           Где вы клиент
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
@@ -78,10 +78,10 @@ export default async function MyAppsPage() {
               <li key={business.businessId}>
                 <Link
                   href={`/a/${business.slug}`}
-                  className="flex items-center gap-3 rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm shadow-soft transition-all hover:-translate-y-0.5 hover:border-sage-300 hover:shadow-lift"
+                  className="flex items-center gap-3 rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-lift"
                 >
                   <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sage-100 text-sage-800"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-accent-100 text-accent-800"
                     aria-hidden
                   >
                     {business.logoUrl ? (

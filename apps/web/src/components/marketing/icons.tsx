@@ -29,8 +29,8 @@ export function IconScatteredCopies(props: IconProps) {
       <rect x="5" y="11" width="15" height="20" rx="2.5" opacity="0.3" />
       <rect x="10" y="8" width="15" height="20" rx="2.5" opacity="0.55" />
       <rect x="15" y="5" width="20" height="26" rx="3" fill="white" />
-      <path d="M20 13h10M20 18h7" className="text-sage-600" />
-      <circle cx="33" cy="30" r="3.5" className="fill-clay-400 stroke-none" />
+      <path d="M20 13h10M20 18h7" className="text-accent-600" />
+      <circle cx="33" cy="30" r="3.5" className="fill-accent-400 stroke-none" />
     </svg>
   )
 }
@@ -70,7 +70,7 @@ export function IconManualReport(props: IconProps) {
       <rect x="4" y="24" width="12" height="11" rx="2" opacity="0.45" />
       <path d="M16 13.5h5M16 29.5h5" className="text-clay-500" strokeWidth="2" />
       <rect x="21" y="10" width="15" height="21" rx="3" fill="white" />
-      <path d="M25 17h7M25 22h7M25 27h4" className="text-sage-600" />
+      <path d="M25 17h7M25 22h7M25 27h4" className="text-accent-600" />
     </svg>
   )
 }
@@ -94,7 +94,7 @@ export function IconScreenshots(props: IconProps) {
       <path d="M4 12l11.5 7.5L27 12" opacity="0.45" />
       <rect x="17" y="21" width="19" height="14" rx="3" fill="white" />
       <path d="M17 32l5-4.5 3.5 3 3-2.5L36 33" className="text-clay-500" strokeWidth="1.9" />
-      <circle cx="22" cy="26" r="1.6" className="fill-clay-400 stroke-none" />
+      <circle cx="22" cy="26" r="1.6" className="fill-accent-400 stroke-none" />
     </svg>
   )
 }
@@ -103,8 +103,8 @@ export function IconScreenshots(props: IconProps) {
 export function IconImport(props: IconProps) {
   return (
     <svg {...base} {...props}>
-      <path d="M20 4v13" className="text-sage-600" strokeWidth="2.4" />
-      <path d="M15 12l5 5 5-5" className="text-sage-600" strokeWidth="2.4" />
+      <path d="M20 4v13" className="text-accent-600" strokeWidth="2.4" />
+      <path d="M15 12l5 5 5-5" className="text-accent-600" strokeWidth="2.4" />
       <rect x="5" y="21" width="30" height="14" rx="3" />
       <path d="M5 27h30" opacity="0.4" />
       <path d="M15 27v8M25 27v8" opacity="0.4" />
@@ -117,9 +117,9 @@ export function IconFunnelOrder(props: IconProps) {
   return (
     <svg {...base} {...props}>
       <path d="M5 9h30L24 21v11l-8 4V21L5 9z" />
-      <circle cx="12" cy="5" r="1.8" className="fill-sage-400 stroke-none" />
-      <circle cx="20" cy="4.5" r="1.8" className="fill-clay-400 stroke-none" />
-      <circle cx="28" cy="5" r="1.8" className="fill-sage-500 stroke-none" />
+      <circle cx="12" cy="5" r="1.8" className="fill-accent-400 stroke-none" />
+      <circle cx="20" cy="4.5" r="1.8" className="fill-accent-400 stroke-none" />
+      <circle cx="28" cy="5" r="1.8" className="fill-accent-500 stroke-none" />
     </svg>
   )
 }
@@ -132,8 +132,8 @@ export function IconPublish(props: IconProps) {
       <path d="M4 15h14" opacity="0.4" />
       <path d="M18 18.5h5" className="text-clay-500" strokeWidth="2.2" />
       <path d="M20.5 15.5l3 3-3 3" className="text-clay-500" strokeWidth="2.2" />
-      <rect x="25" y="5" width="11" height="27" rx="3.5" className="text-sage-600" strokeWidth="1.9" fill="white" />
-      <path d="M29 9h3" className="text-sage-600" />
+      <rect x="25" y="5" width="11" height="27" rx="3.5" className="text-accent-600" strokeWidth="1.9" fill="white" />
+      <path d="M29 9h3" className="text-accent-600" />
     </svg>
   )
 }
@@ -146,8 +146,8 @@ export function IconFieldTypes(props: IconProps) {
       <path d="M17 6v28" opacity="0.4" />
       <path d="M5 15h30M5 25h30" opacity="0.4" />
       <path d="M9 10.5h4" />
-      <path d="M9 20h4" className="text-sage-600" strokeWidth="2.2" />
-      <path d="M8.5 29.5l2 2 3-3.5" className="text-sage-600" strokeWidth="2.2" />
+      <path d="M9 20h4" className="text-accent-600" strokeWidth="2.2" />
+      <path d="M8.5 29.5l2 2 3-3.5" className="text-accent-600" strokeWidth="2.2" />
       <path d="M21 10.5h10M21 20h7M21 29.5h10" opacity="0.45" />
     </svg>
   )
@@ -159,9 +159,9 @@ export function IconFormulaFlow(props: IconProps) {
     <svg {...base} {...props}>
       <rect x="4" y="6" width="10" height="8" rx="2" />
       <rect x="4" y="26" width="10" height="8" rx="2" />
-      <path d="M14 10c8 0 5 10 11 10M14 30c8 0 5-10 11-10" className="text-sage-600" strokeWidth="1.9" />
-      <circle cx="30" cy="20" r="6.5" className="text-sage-600" strokeWidth="2" fill="white" />
-      <path d="M27.5 23.5c0-5 .8-7 2.5-7M27 20h5" className="text-sage-600" strokeWidth="1.7" />
+      <path d="M14 10c8 0 5 10 11 10M14 30c8 0 5-10 11-10" className="text-accent-600" strokeWidth="1.9" />
+      <circle cx="30" cy="20" r="6.5" className="text-accent-600" strokeWidth="2" fill="white" />
+      <path d="M27.5 23.5c0-5 .8-7 2.5-7M27 20h5" className="text-accent-600" strokeWidth="1.7" />
     </svg>
   )
 }
@@ -172,9 +172,9 @@ export function IconRelations(props: IconProps) {
     <svg {...base} {...props}>
       <rect x="4" y="6" width="13" height="16" rx="2.5" />
       <rect x="23" y="18" width="13" height="16" rx="2.5" />
-      <path d="M17 14c7 0 3 12 6 12" className="text-sage-600" strokeWidth="2" />
-      <circle cx="17" cy="14" r="2.4" className="fill-sage-500 stroke-none" />
-      <circle cx="23" cy="26" r="2.4" className="fill-sage-500 stroke-none" />
+      <path d="M17 14c7 0 3 12 6 12" className="text-accent-600" strokeWidth="2" />
+      <circle cx="17" cy="14" r="2.4" className="fill-accent-500 stroke-none" />
+      <circle cx="23" cy="26" r="2.4" className="fill-accent-500 stroke-none" />
     </svg>
   )
 }
@@ -185,14 +185,14 @@ export function IconViews(props: IconProps) {
     <svg {...base} {...props}>
       <rect x="4" y="4" width="14" height="14" rx="2.5" />
       <path d="M4 11h14M11 4v14" opacity="0.45" />
-      <rect x="22" y="4" width="14" height="14" rx="2.5" className="text-sage-600" />
-      <rect x="25" y="7" width="3.5" height="8" rx="1.2" className="fill-sage-200 stroke-none" />
-      <rect x="30.5" y="7" width="3.5" height="5" rx="1.2" className="fill-sage-400 stroke-none" />
+      <rect x="22" y="4" width="14" height="14" rx="2.5" className="text-accent-600" />
+      <rect x="25" y="7" width="3.5" height="8" rx="1.2" className="fill-accent-200 stroke-none" />
+      <rect x="30.5" y="7" width="3.5" height="5" rx="1.2" className="fill-accent-400 stroke-none" />
       <rect x="4" y="22" width="14" height="14" rx="2.5" />
       <path d="M4 27h14" opacity="0.45" />
-      <circle cx="8.5" cy="31.5" r="1.6" className="fill-clay-400 stroke-none" />
+      <circle cx="8.5" cy="31.5" r="1.6" className="fill-accent-400 stroke-none" />
       <rect x="22" y="22" width="14" height="14" rx="2.5" />
-      <path d="M22 32l4.5-4.5 3 2.5 3-2.5L36 31" className="text-sage-600" strokeWidth="1.8" />
+      <path d="M22 32l4.5-4.5 3 2.5 3-2.5L36 31" className="text-accent-600" strokeWidth="1.8" />
     </svg>
   )
 }
@@ -202,7 +202,7 @@ export function IconBuilder(props: IconProps) {
   return (
     <svg {...base} {...props}>
       <rect x="10" y="4" width="18" height="32" rx="4" />
-      <rect x="13.5" y="9" width="11" height="6" rx="1.8" className="fill-sage-200 stroke-none" />
+      <rect x="13.5" y="9" width="11" height="6" rx="1.8" className="fill-accent-200 stroke-none" />
       <rect x="13.5" y="18" width="11" height="3" rx="1.2" opacity="0.5" />
       <rect x="13.5" y="24" width="7" height="3" rx="1.2" opacity="0.5" />
       <rect x="28" y="19" width="9" height="7" rx="2.2" className="text-clay-500" strokeWidth="2" fill="white" />
@@ -217,8 +217,8 @@ export function IconRowAccess(props: IconProps) {
       <rect x="4" y="7" width="32" height="26" rx="3" />
       <path d="M4 16h32M4 25h32" opacity="0.4" />
       <path d="M8 11.5h10M8 20.5h13" opacity="0.5" />
-      <rect x="22" y="25" width="12" height="9" rx="2.5" className="text-sage-600" strokeWidth="2" fill="white" />
-      <path d="M25 25v-2.5a3 3 0 016 0V25" className="text-sage-600" strokeWidth="2" />
+      <rect x="22" y="25" width="12" height="9" rx="2.5" className="text-accent-600" strokeWidth="2" fill="white" />
+      <path d="M25 25v-2.5a3 3 0 016 0V25" className="text-accent-600" strokeWidth="2" />
     </svg>
   )
 }
@@ -253,8 +253,8 @@ export function IconClientPortal(props: IconProps) {
   return (
     <svg {...base} {...props}>
       <rect x="4" y="8" width="23" height="24" rx="3" />
-      <circle cx="13" cy="17" r="4" className="text-sage-600" strokeWidth="1.9" />
-      <path d="M7 27c1.3-3.3 3.5-5 6-5s4.7 1.7 6 5" className="text-sage-600" strokeWidth="1.9" />
+      <circle cx="13" cy="17" r="4" className="text-accent-600" strokeWidth="1.9" />
+      <path d="M7 27c1.3-3.3 3.5-5 6-5s4.7 1.7 6 5" className="text-accent-600" strokeWidth="1.9" />
       <circle cx="31" cy="19" r="4.5" className="text-clay-500" strokeWidth="2" fill="white" />
       <path d="M31 23.5V32M28.5 29h5" className="text-clay-500" strokeWidth="2" />
     </svg>
@@ -267,8 +267,8 @@ export function IconRegistry(props: IconProps) {
     <svg {...base} {...props}>
       <rect x="8" y="6" width="24" height="30" rx="3" />
       <path d="M15 6V4.5A1.5 1.5 0 0116.5 3h7A1.5 1.5 0 0125 4.5V6" />
-      <path d="M13.5 15l2.5 2.5 4.5-5" className="text-sage-600" strokeWidth="2.2" />
-      <path d="M13.5 25l2.5 2.5 4.5-5" className="text-sage-600" strokeWidth="2.2" />
+      <path d="M13.5 15l2.5 2.5 4.5-5" className="text-accent-600" strokeWidth="2.2" />
+      <path d="M13.5 25l2.5 2.5 4.5-5" className="text-accent-600" strokeWidth="2.2" />
       <path d="M24 15h4M24 25h4" opacity="0.45" />
     </svg>
   )

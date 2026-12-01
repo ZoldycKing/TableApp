@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
-import { DesignLab } from './lab'
+import { notFound, redirect } from 'next/navigation'
 
 export const metadata: Metadata = {
   title: 'Дизайн-система',
   robots: { index: false, follow: false },
 }
 
+/** Legacy route → живой макет `/design-kit` (dev only). */
 export default function DesignLabPage() {
-  return <DesignLab />
+  if (process.env.NODE_ENV === 'production') notFound()
+  redirect('/design-kit')
 }

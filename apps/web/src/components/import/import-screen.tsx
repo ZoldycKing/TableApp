@@ -461,8 +461,8 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
           }}
           className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-16 transition sm:py-20 ${
             dragging
-              ? 'border-sage-400 bg-sage-50'
-              : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] hover:border-sage-400'
+              ? 'border-accent-400 bg-accent-50'
+              : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] hover:border-accent-400'
           }`}
         >
           <span className="text-center text-base font-medium">
@@ -613,7 +613,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
           ) : null}
 
           <div className="mt-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-medium">Ваши данные</h2>{setup.destination.kind === 'new' ? <button type="button" disabled={busy} aria-pressed={editingColumns} onClick={() => setEditingColumns(value => !value)} className="min-h-11 rounded-lg px-3 text-sm text-sage-700 hover:bg-sage-50 focus-visible:ring-2 focus-visible:ring-sage-400">{editingColumns ? 'Завершить настройку колонок' : 'Настроить колонки'}</button> : null}</div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-medium">Ваши данные</h2>{setup.destination.kind === 'new' ? <button type="button" disabled={busy} aria-pressed={editingColumns} onClick={() => setEditingColumns(value => !value)} className="min-h-11 rounded-lg px-3 text-sm text-accent-700 hover:bg-accent-50 focus-visible:ring-2 focus-visible:ring-accent-400">{editingColumns ? 'Завершить настройку колонок' : 'Настроить колонки'}</button> : null}</div>
             <PreviewTable
               preview={preview}
               setup={setup}

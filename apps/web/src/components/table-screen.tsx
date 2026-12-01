@@ -536,7 +536,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
 
   return (
     <main className="mx-auto w-full min-w-0 max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
-      {returnToSetup ? <Link href={returnToSetup} className="mb-5 inline-block rounded text-sm font-medium text-sage-700 underline underline-offset-4">← Вернуться к подготовке приложения</Link> : null}
+      {returnToSetup ? <Link href={returnToSetup} className="mb-5 inline-block rounded text-sm font-medium text-accent-700 underline underline-offset-4">← Вернуться к подготовке приложения</Link> : null}
       <Link href="/tables" className="mb-5 inline-flex min-h-8 items-center rounded text-sm text-ink-soft underline underline-offset-4">← Все таблицы</Link>
 
       {!readOnly&&!limitedAccess && table.templateId && table.sampleCount > 0 ? (
@@ -553,7 +553,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <div data-guide="table-mode" aria-label="Способ работы с таблицей" className="inline-flex rounded-full bg-sand-100 p-1">
-            {([['grid','Таблицей'],['records','По записям']] as const).map(([value,label])=><button key={value} type="button" disabled={editorSaving||savingDraft} aria-pressed={mode===value} onClick={()=>void changeMode(value)} className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-sage-500 disabled:opacity-50 ${mode===value?'bg-white text-sage-700 shadow-soft':'text-ink-muted hover:bg-white/70'}`}>{label}</button>)}
+            {([['grid','Таблицей'],['records','По записям']] as const).map(([value,label])=><button key={value} type="button" disabled={editorSaving||savingDraft} aria-pressed={mode===value} onClick={()=>void changeMode(value)} className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent-500 disabled:opacity-50 ${mode===value?'bg-white text-accent-700 shadow-soft':'text-ink-muted hover:bg-white/70'}`}>{label}</button>)}
           </div>
         <TableActionsMenu>
           <Link href={`/tables/${table.id}`} className={ownerSecondary}>Сведения и связи</Link>
@@ -634,7 +634,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
         onDeleteView={removeView}
         onConfigChange={changeConfig}
         onSearch={changeSearch}
-      /> : <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">{!readOnly&&!draftRow?<button type="button" className={ownerPrimary} disabled={pageLoading||pageFailure} onClick={()=>void addRecord()}>Добавить запись</button>:null}<button type="button" className={ownerSecondary} onClick={()=>setFieldsOpen(true)}>Поля таблицы</button><label className="ml-auto flex min-w-0 basis-48 items-center gap-3 text-sm"><span className="sr-only">Поиск записей</span><input aria-label="Поиск записей" value={search} onChange={event => changeSearch(event.target.value)} placeholder="Поиск по всей таблице" className="min-h-11 w-full min-w-0 rounded-full border border-sand-200 bg-white px-4 py-2 outline-none focus:border-sage-400" /></label></div>}
+      /> : <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">{!readOnly&&!draftRow?<button type="button" className={ownerPrimary} disabled={pageLoading||pageFailure} onClick={()=>void addRecord()}>Добавить запись</button>:null}<button type="button" className={ownerSecondary} onClick={()=>setFieldsOpen(true)}>Поля таблицы</button><label className="ml-auto flex min-w-0 basis-48 items-center gap-3 text-sm"><span className="sr-only">Поиск записей</span><input aria-label="Поиск записей" value={search} onChange={event => changeSearch(event.target.value)} placeholder="Поиск по всей таблице" className="min-h-11 w-full min-w-0 rounded-full border border-sand-200 bg-white px-4 py-2 outline-none focus:border-accent-400" /></label></div>}
 
       {error ? (
         <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">

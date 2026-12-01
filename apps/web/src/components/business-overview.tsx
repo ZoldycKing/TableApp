@@ -8,7 +8,7 @@ import { tableWorkLink } from '@/lib/table-work-link'
 import { PublicationStatus } from './publication-status'
 import { ownerPrimary as PRIMARY, ownerSecondary as SECONDARY } from './owner-ui'
 
-const TEXT_LINK = 'rounded text-sm font-medium text-ink-soft underline decoration-sand-300 underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400'
+const TEXT_LINK = 'rounded text-sm font-medium text-ink-soft underline decoration-sand-300 underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
 
 function updatedDate(value: string) {
   return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(value))
@@ -39,7 +39,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
 
     <section aria-labelledby="business-next-action" className="mt-7 flex flex-col gap-5 rounded-2xl border border-sand-200 bg-sand-50 p-5 sm:p-6 lg:flex-row lg:items-center lg:gap-7">
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-sand-200 bg-white text-sage-700"><ShellIcon name={next.icon} className="size-5" /></span>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-sand-200 bg-white text-accent-700"><ShellIcon name={next.icon} className="size-5" /></span>
         <div className="min-w-0">
           <h2 id="business-next-action" className="text-lg font-semibold leading-snug text-ink">{next.title}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">{next.description}</p>
@@ -50,7 +50,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
 
     <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
       {totals.map(total => <div key={total.label} className="min-w-0 rounded-2xl border border-sand-200 bg-white px-2 py-4 sm:px-4">
-        <dt><Link href={total.href} className="inline-flex items-center gap-2 rounded text-xs text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 sm:text-sm"><ShellIcon name={total.icon} className="hidden size-4 sm:block" />{total.label}</Link></dt>
+        <dt><Link href={total.href} className="inline-flex items-center gap-2 rounded text-xs text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 sm:text-sm"><ShellIcon name={total.icon} className="hidden size-4 sm:block" />{total.label}</Link></dt>
         <dd className="mt-2 text-2xl font-semibold tabular-nums text-ink">{total.value.toLocaleString('ru-RU')}</dd>
       </div>)}
     </dl>
@@ -59,7 +59,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
       <section aria-labelledby="overview-tables" className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="overview-tables" className="text-lg font-semibold text-ink">Недавние таблицы</h2><Link href="/tables" className={TEXT_LINK}>Все таблицы</Link></div>
         {data.tables.length ? <ul className="space-y-3">{data.tables.slice(0, 4).map(table => <li key={table.id}>
-          <Link href={tableWorkLink(table.id, permissions.edit)} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-sand-200 bg-white p-4 transition-colors hover:border-sage-300 hover:bg-sand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400">
+          <Link href={tableWorkLink(table.id, permissions.edit)} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-sand-200 bg-white p-4 transition-colors hover:border-accent-300 hover:bg-sand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sand-100 text-ink-soft"><ShellIcon name="table" className="size-5" /></span>
             <span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold text-ink">{table.name}</span><span className="mt-1 block text-xs leading-relaxed text-ink-muted">Записей: {table.rowCount.toLocaleString('ru-RU')} · Изменена {updatedDate(table.updatedAt)}</span></span>
             <span aria-hidden="true" className="shrink-0 text-ink-muted group-hover:text-ink">→</span>

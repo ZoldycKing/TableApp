@@ -1,6 +1,6 @@
 'use client'
 
-import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { useDismiss } from './dismiss'
 import { formatRuDate, formatRuTime, parseIsoDate, toIsoDate } from './format'
@@ -114,38 +114,40 @@ export function DateField({
     <div className={`${css.stack} ${className ?? ''}`} ref={root}>
       <span className={css.label} id={`${listId}-label`}>{label}</span>
       <div className={css.anchor}>
-        <input
-          id={id}
-          className={`${css.trigger} ${css.mono}`}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          aria-labelledby={`${listId}-label`}
-          aria-required={required || undefined}
-          disabled={disabled}
-          placeholder={placeholder === 'Дата' ? 'дд.мм.гггг' : placeholder}
-          value={shown}
-          onChange={event => {
-            const raw = event.target.value
-            if (!commit(raw)) setDraft(raw)
-          }}
-          onBlur={() => setDraft(null)}
-        />
-        <button
-          type="button"
-          className={css.iconButton}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-label={`Открыть календарь: ${label}`}
-          disabled={disabled}
-          onClick={() => {
-            const parsed = parseIsoDate(value)
-            if (parsed) setCursor({ year: parsed.getFullYear(), month: parsed.getMonth() + 1 })
-            setOpen(current => !current)
-          }}
-        >
-          <span aria-hidden>▾</span>
-        </button>
+        <div className={css.control} data-disabled={disabled || undefined}>
+          <input
+            id={id}
+            className={`${css.controlInput} ${css.mono}`}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-labelledby={`${listId}-label`}
+            aria-required={required || undefined}
+            disabled={disabled}
+            placeholder={placeholder === 'Дата' ? 'дд.мм.гггг' : placeholder}
+            value={shown}
+            onChange={event => {
+              const raw = event.target.value
+              if (!commit(raw)) setDraft(raw)
+            }}
+            onBlur={() => setDraft(null)}
+          />
+          <button
+            type="button"
+            className={css.controlAffix}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-label={`Открыть календарь: ${label}`}
+            disabled={disabled}
+            onClick={() => {
+              const parsed = parseIsoDate(value)
+              if (parsed) setCursor({ year: parsed.getFullYear(), month: parsed.getMonth() + 1 })
+              setOpen(current => !current)
+            }}
+          >
+            <CalendarBlankIcon size={16} aria-hidden />
+          </button>
+        </div>
         <input type="hidden" name={name} value={value} />
         {open ? (
           <div className={css.panel} role="dialog" aria-label={label}>
@@ -218,7 +220,8 @@ export function DateRangeField({
       <span className={css.label}>{label}</span>
       <div className={css.anchor}>
         <button type="button" className={`${css.trigger} ${css.mono}`} data-empty={text ? undefined : true} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(current => !current)}>
-          {text || 'Даты'}
+          <span>{text || 'Даты'}</span>
+          <CaretDownIcon size={14} aria-hidden />
         </button>
         {open ? (
           <div className={css.panel} role="dialog" aria-label={label}>
@@ -265,7 +268,8 @@ export function TimeField({
           disabled={disabled}
           onClick={() => setOpen(current => !current)}
         >
-          {text || 'Время'}
+          <span>{text || 'Время'}</span>
+          <CaretDownIcon size={14} aria-hidden />
         </button>
         <input
           id={id}

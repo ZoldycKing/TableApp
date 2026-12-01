@@ -195,7 +195,7 @@ export function DashboardEditor({
               key={block.id}
               className={`rounded-lg border px-2 py-1.5 ${
                 block.id === blockId
-                  ? 'border-sage-200 bg-sage-50'
+                  ? 'border-accent-200 bg-accent-50'
                   : broken
                     ? 'border-amber-300 bg-amber-50/60'
                     : 'border-[var(--color-border-subtle)]'
@@ -294,7 +294,7 @@ export function DashboardEditor({
                 key={`${suggestion.block.type}-${index}`}
                 type="button"
                 onClick={() => add(suggestion.block)}
-                className="flex w-full items-center gap-2 rounded-lg border border-[var(--color-border-subtle)] px-2.5 py-2 text-left transition-colors hover:border-sage-300 hover:bg-sage-50"
+                className="flex w-full items-center gap-2 rounded-lg border border-[var(--color-border-subtle)] px-2.5 py-2 text-left transition-colors hover:border-accent-300 hover:bg-accent-50"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">
@@ -327,7 +327,7 @@ export function DashboardEditor({
                     key={kind.type}
                     type="button"
                     onClick={() => addEmpty(kind.type)}
-                    className="block w-full rounded-lg border border-[var(--color-border-subtle)] px-2.5 py-1.5 text-left hover:border-sage-300 hover:bg-sage-50"
+                    className="block w-full rounded-lg border border-[var(--color-border-subtle)] px-2.5 py-1.5 text-left hover:border-accent-300 hover:bg-accent-50"
                   >
                     <span className="block text-sm font-medium">{kind.label}</span>
                     <span className="block text-xs text-[var(--color-ink-muted)]">{kind.hint}</span>

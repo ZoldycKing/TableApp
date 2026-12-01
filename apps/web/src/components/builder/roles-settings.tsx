@@ -82,7 +82,7 @@ export function RolesSettings({
               type="button"
               onClick={() => remove(role.id)}
               aria-label={`Удалить роль «${role.name}»`}
-              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-sage-400"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-accent-400"
             >
               <ShellIcon name="close" />
             </button>

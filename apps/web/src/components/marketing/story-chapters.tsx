@@ -21,7 +21,7 @@ export function StoryChapters() {
     <div ref={root} {...hover} className="@container">
       <div className="flex items-end justify-between gap-6">
         <div key={active.id} className="animate-screen-in min-w-0">
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-sage-700">
+          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-accent-700">
             {active.tab}
           </span>
           <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-[2rem]">

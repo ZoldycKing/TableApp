@@ -3,7 +3,7 @@
 import type { Field, GroupBy, Sort } from '@tableapp/schema'
 
 const SELECT_CLASS =
-  'rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-sage-400'
+  'rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400'
 
 /** Поля, по которым имеет смысл группировать: нужен конечный набор значений. */
 const GROUPABLE = new Set([
@@ -79,7 +79,7 @@ export function SortEditor({
         <button
           type="button"
           onClick={() => onChange([...sorts, { fieldId: available[0]!.id, direction: 'asc' }])}
-          className="rounded px-2 py-1 text-sm text-sage-700 hover:bg-sage-50"
+          className="rounded px-2 py-1 text-sm text-accent-700 hover:bg-accent-50"
         >
           + Сортировка
         </button>
@@ -156,7 +156,7 @@ export function GroupEditor({
         <button
           type="button"
           onClick={() => onChange([...groupBy, { fieldId: available[0]!.id, direction: 'asc' }])}
-          className="rounded px-2 py-1 text-sm text-sage-700 hover:bg-sage-50"
+          className="rounded px-2 py-1 text-sm text-accent-700 hover:bg-accent-50"
         >
           + Группировка
         </button>
@@ -197,7 +197,7 @@ export function FieldVisibilityEditor({
         <button
           type="button"
           onClick={() => onChange([])}
-          className="rounded px-2 py-1 text-xs text-sage-700 hover:bg-sage-50"
+          className="rounded px-2 py-1 text-xs text-accent-700 hover:bg-accent-50"
         >
           Показать все
         </button>

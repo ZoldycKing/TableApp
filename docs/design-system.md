@@ -1,6 +1,6 @@
 # Дизайн-система Scatta
 
-Единый источник правды для продукта. Эталон визуала: **лендинг Scatta** (`apps/web/src/components/marketing/scatta/`) и **кабинет проката** (`apps/web/src/components/builder/v2/prokat*`, `app-frame`, `layout-shell`). Токены CSS: `docs/brand/tokens.css` (подключается из `apps/web/src/app/globals.css`). Примитивы: `apps/web/src/components/ui/` и витрина `/design-lab`.
+Единый источник правды для продукта. Эталон визуала: **лендинг Scatta** (`apps/web/src/components/marketing/scatta/`) и **кабинет проката** (`apps/web/src/components/builder/v2/prokat*`, `app-frame`, `layout-shell`). Токены CSS: `docs/brand/tokens.css` (подключается из `apps/web/src/app/globals.css`). Примитивы: `apps/web/src/components/ui/`. Живой макет всех состояний: **`/design-kit`** (dev/демо; в production — 404). Legacy `/design-lab` редиректит на `/design-kit`.
 
 Документ на русском. Имена переменных — как в коде.
 
@@ -43,8 +43,11 @@
 | `--sc-st-done` / `-bg` / `-text` | `#2E9460` / `#E3F3EA` / `#1D6F43` | «Готово» |
 | `--sc-st-overdue` / `-bg` / `-text` | `#C94A4A` / `#FBEAEA` / `#A93232` | «Просрочено» |
 | `--sc-chart-1`…`-5` | `#266DF0`, `#4E7CA8`, `#C28A2E`, `#9A6B9E`, `#7A8590` | Серии графиков |
-| `--sc-logo-dot` | `#266DF0` | Точка в токене (см. логотип ниже) |
+| `--sc-logo-sage` | `#3F6B5C` | Sage знака логотипа (не UI-акцент) |
+| `--sc-logo-terracotta` / `--sc-logo-dot` | `#C4623A` | Terracotta-точка lockup |
 | `--sc-ease` | `cubic-bezier(.16, 1, .3, 1)` | Базовая кривая движения |
+
+Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только логотипная зелёная шкала. `clay-*` = terracotta.
 
 Тёмная тема: те же имена в `[data-theme="dark"]` (см. `docs/brand/tokens.css`). В кабинете шаблонов встречается локальный `data-scheme='dark'` с переопределениями в module CSS — не смешивать с глобальным `[data-theme]`.
 
@@ -52,17 +55,15 @@
 
 Sage и terracotta **не** используются как UI-акцент. Они живут в SVG логотипа:
 
-| Цвет | Hex | Где |
+| Цвет | Hex / токен | Где |
 | --- | --- | --- |
-| Sage (знак) | `#3F6B5C` | `apps/web/public/brand/svg/mark.svg`, `lockup.svg` |
-| Terracotta (точка) | `#C4623A` | точка в `lockup.svg` |
+| Sage (знак) | `#3F6B5C` / `--sc-logo-sage` | `apps/web/public/brand/svg/mark.svg`, `lockup.svg` |
+| Terracotta (точка) | `#C4623A` / `--sc-logo-dot` | точка в `lockup.svg` |
 | Wordmark | `#15151A` | слово «Scatta» в lockup |
 
 Компонент: `apps/web/src/components/marketing/logo.tsx`.
 
-Запрет: не красить кнопки, чипы, прогресс-бары и фокус sage/terracotta. Акцент продукта — `#266DF0`.
-
-Техдолг: в `globals.css` алиасы `--color-sage-*` всё ещё мапятся на `--sc-accent`; это наследие песочной палитры. Новые экраны опираются на `--sc-*`, не на `sage-*` утилиты.
+Запрет: не красить кнопки, чипы, прогресс-бары и фокус sage/terracotta. Акцент продукта — `#266DF0` / `accent-*`.
 
 ### 1.3. Радиусы
 
@@ -78,7 +79,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | `--radius-card` | → lg | Алиас |
 | `--radius-panel` | `24px` | Крупные оболочки / fullscreen |
 
-В эталоне проката primary CTA — **пилюля** (`border-radius: 999px`), часто заливка `--sc-text` (чёрная), а не синяя. Синий `#266DF0` — акцент ссылок, бейджей, выбранных сегментов, FAB-подсказок.
+В эталоне проката крупный CTA часто **пилюля** с заливкой `--sc-text` (чёрная) — это роль kit `brand`, не `primary`. `primary` в kit — синий `#266DF0` для действий в формах/модалках. Синий также — акцент ссылок, бейджей, выбранных сегментов, FAB-подсказок.
 
 ### 1.4. Тени
 
@@ -157,7 +158,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Дата | `дд.мм.гггг` (пример `24.11.2026`); хранение ISO `YYYY-MM-DD` | `formatRuDate` в `ui/format.ts` |
 | Время | `чч:мм` 24ч | `formatRuTime` |
 | Числа | `ru-RU`, tabular nums в mono | |
-| Валюта | `Intl… currency: 'RUB', maximumFractionDigits: 0` → `6 150 ₽`; ноль в прокате — `0 ₽` или `—` по контексту | `formatMoney` / `formatMoneyOrZero` в `lib/prokat-logic.ts` (дубль в `service-logic.ts`) |
+| Валюта | `Intl… currency: 'RUB', maximumFractionDigits: 0` → `6 150 ₽`; ноль — `0 ₽` или `—` по контексту | `formatMoney` / `formatMoneyOrZero` в `lib/money.ts` (реэкспорт из `prokat-logic` / `service-logic`) |
 | Плюралы | `1 запись / 2 записи / 5 записей` | `ruPlural` / `ruCount` в `ui/format.ts` |
 
 Несогласованность: витрина магазина показывает копейки (`1 290,00 ₽`) — привести к правилу без дробной части на этапе 2.
@@ -199,29 +200,45 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | | |
 | --- | --- |
 | **Kit** | `apps/web/src/components/ui/button.tsx` + `ui.module.css` |
-| Варианты | `primary` (чёрная заливка), `accent` (синяя), `quiet` (обводка), `ghost` |
-| Размеры | `md` min-height 42 · `sm` 36 |
-| Форма | `pill` (999) · `rect` (10) |
+| Роли | `primary` · `secondary` · `ghost` · `danger` · `brand` |
+| Размеры | `md` min-height 42 · `sm` 36 — **один радиус и высота на размер** |
+| Радиус | `--sc-radius-md` (10) для всех ролей, кроме `brand` |
 | Focus | outline 2px accent, offset 2 |
-| Disabled | opacity 0.45 |
-| **Дубли** | `.platform-primary/secondary` в `app/platform.css`; `owner-ui.tsx`; локальные кнопки в `prokat.module.css`, `prototype.module.css`, шаблонах |
-| **Loading** | в kit нет единого спиннера — локальные тексты «Сохранение…» |
+| Disabled | один стиль: opacity 0.45, `cursor: not-allowed` |
+| Loading | `loading` → `aria-busy`, disabled + спиннер `::after`; один вид на все роли |
+| Витрина | `/design-kit` — сетка роль × (default / disabled / loading) |
+
+Иерархия:
+
+| Роль | Вид | Когда |
+| --- | --- | --- |
+| `primary` | синяя заливка `--sc-accent` | основное действие в формах и модалках |
+| `secondary` | обводка | отмена / вторичное |
+| `ghost` | текст без заливки | тихие действия в шапке и списках |
+| `danger` | красная заливка `--sc-danger` | удаление / разрушающее |
+| `brand` | чёрная **пилюля** (`--sc-radius-full`) | только CTA лендинга («Попробовать») и крупные CTA кабинета по макету; не смешивать с `primary` в одной панели |
+
+**Дубли (миграции в PR экранов):** `.platform-primary/secondary` в `app/platform.css`; `owner-ui.tsx`; локальные кнопки в `prokat.module.css`, `prototype.module.css`, шаблонах.
 
 ### 4.2. Инпуты
 
 | | |
 | --- | --- |
 | **Kit** | `ui/field.tsx` → `TextField`, `FieldLabel` |
-| Размер | min-height 42, radius 10, border `--sc-border` |
+| Размер | **одна высота с селектом/датой/временем:** min-height 42, radius 10, font 15, border `--sc-border` |
 | Error | `aria-invalid` → border `--sc-danger` |
 | Disabled | фон `--sc-bg-surface` |
+| `labelHidden` | скрыть видимую подпись (для составных контролов вроде DurationField) |
 | **Дубли** | `.platform-input`; нативные `<input>` в настройках билдера |
+
+Пикеры (`DateField` / `TimeField` / `DateRangeField`): иконка календаря или caret **внутри** поля (не снаружи). `DurationField` — одна внешняя подпись; число и единица без вторых лейблов.
 
 ### 4.3. Селекты (без нативных)
 
 | | |
 | --- | --- |
 | **Kit** | `ui/select.tsx` (кастомный список, не `<select>`) |
+| Хром | тот же min-height 42 / font 15 / radius 10, что у `TextField` |
 | Панель | z-index 30, shadow float, option hover = accent-soft |
 | **Дубли / пробел** | В билдере и platform часто нативный `<select>` — не по гайду |
 
@@ -229,25 +246,28 @@ Sage и terracotta **не** используются как UI-акцент. О�
 
 | | |
 | --- | --- |
-| Checkbox | `ui/choice.tsx` → `Checkbox` |
+| Checkbox | `ui/choice.tsx` → `Checkbox` — кастомный `role="checkbox"`, **не** native `<input type="checkbox">` |
+| Checked | box заливка `--sc-accent` + белая галочка |
+| Focus | outline 2px accent (на `/design-kit` есть демо `demoFocus`) |
+| Disabled | opacity 0.45 |
 | Switch | `ui/choice.tsx` → `Switch` (track 36×22) |
-| Radio | **нет в kit** — только нативные / `role="radio"` в `prokat-screens.tsx`, `prototype/editor.tsx`, диалогах доступа |
+| Radio / RadioGroup | `ui/choice.tsx` → `Radio`, `RadioGroup` (кастомные, без native radio). Старые нативные radio в диалогах — мигрировать в PR экранов |
 
 ### 4.5. Чипы
 
 | | |
 | --- | --- |
-| Общий примитив | **нет в `ui/`** |
-| Практика | `ListFilterChips` в `list-filters.tsx`; `.dayChips` / `.chips` в prokat; priority/status chips в support/dispatch |
-| Состояния | default / pressed (`aria-pressed`) / disabled |
+| Kit | `ui/chip.tsx` → `Chip` (`aria-pressed`, tones, disabled) |
+| Практика шаблонов | `ListFilterChips`; `.dayChips` / локальные chips — свести в PR экранов |
+| Витрина | `/design-kit` |
 
 ### 4.6. Табы и сегменты
 
 | | |
 | --- | --- |
 | Tabs (underline) | `ui/tabs.tsx` |
-| Segmented | **нет в kit** — локально `.daySeg` (prokat), `Segmented` в `projects-screens.tsx` |
-| View tabs | `.viewTabs` в module CSS шаблонов |
+| Segmented | `ui/segmented.tsx` → `Segmented` |
+| Локальные | `.daySeg` (prokat), projects `Segmented` — заменить в PR экранов |
 
 ### 4.7. Таблицы и списки
 
@@ -258,6 +278,11 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Client table | `prokat-clients.tsx` + CSS |
 | Spreadsheet | `components/grid/spreadsheet-grid.tsx` |
 | Hover row | фон `#F7F9FE` в kit |
+
+**Адаптив DataTable:**
+
+- ≥641px — таблица; если колонки не влезают, горизонтальный скролл с видимым краем (градиент-fade).
+- ≤640px — список карточек (лейбл → значение); колонки вроде «Сумма» не обрезаются.
 
 ### 4.8. Карточки
 
@@ -302,8 +327,8 @@ Sage и terracotta **не** используются как UI-акцент. О�
 
 | | |
 | --- | --- |
-| Продуктовый компонент | **отсутствует** |
-| Mock | `.toast` только в маркетинговом `scatta/landing.css` |
+| Kit | `ui/toast.tsx` → `ToastProvider` / `useToast` / `ToastDemoButton` |
+| Mock лендинга | `.toast` в `scatta/landing.css` — не использовать в продукте |
 
 ### 4.13. Пустые состояния
 
@@ -311,14 +336,14 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | --- | --- |
 | Runtime | `EmptyState` в `runtime/ui.tsx` (Tailwind, не kit) |
 | Platform | локальные тексты в карточках (`/messages` и др.) |
-| **В kit** | нет |
+| **В kit** | нет (этап экранов) |
 
 ### 4.14. Скелетоны
 
 | | |
 | --- | --- |
-| Общий | **нет** |
-| Локально | `.scheduleSkeleton` в booking; loading bars в view.module.css |
+| Kit | `ui/skeleton.tsx` → `Skeleton` (`rect` / `circle` / `pill`) |
+| Локально | `.scheduleSkeleton` в booking — свести позже |
 
 ### 4.15. Аватары
 
@@ -326,6 +351,12 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | --- | --- |
 | Kit | `ui/avatar.tsx` — 6 геометрических вариантов, без букв |
 | Дубли | `runtime/ui.tsx` Avatar; `booking-avatar.tsx`; CSS `.av` на лендинге |
+
+### 4.15b. Тултип
+
+| | |
+| --- | --- |
+| Kit | `ui/tooltip.tsx` → `Tooltip` (hover/focus, placement top/bottom) |
 
 ### 4.16. Датапикер
 
@@ -373,7 +404,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 
 1. Только токены `--sc-*` (или алиасы из kit); sage/terracotta не в UI.
 2. Шрифт Plex Sans / Mono; даты `дд.мм.гггг`; деньги без копеек (`ru-RU` RUB, 0 fraction).
-3. Primary CTA в кабинете — как в прокате (пилюля; чёрная или accent по роли).
+3. Крупный CTA кабинета по макету — `brand` (чёрная пилюля); действия в формах/модалках — `primary` (синий).
 4. Селекты кастомные, не нативные.
 5. На телефоне (<760): шапка, таббар, FAB clearance, контент не обрезан `overflow: hidden` предком без скролла.
 6. Проверка на 390 и 1440; нет наложений интерактива; фокус видим.
@@ -392,17 +423,18 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | TextField / FieldLabel | `components/ui/field.tsx` | есть |
 | Select | `components/ui/select.tsx` | есть |
 | Checkbox / Switch | `components/ui/choice.tsx` | есть |
-| Radio | — | **нет** |
+| Radio / RadioGroup | `components/ui/choice.tsx` | есть |
 | Tabs | `components/ui/tabs.tsx` | есть |
-| Segmented | — | **нет** (локально в шаблонах) |
-| Chip | — | **нет** (есть `ListFilterChips`) |
+| Segmented | `components/ui/segmented.tsx` | есть |
+| Chip | `components/ui/chip.tsx` | есть |
 | DataTable | `components/ui/data-table.tsx` | есть |
-| Badge | `components/ui/badge.tsx` | есть; дубли StatusPill / local Badge |
-| Modal | `components/ui/modal.tsx` | есть; дубли dialogs |
+| Badge | `components/ui/badge.tsx` | есть; дубли StatusPill / local Badge → PR экранов |
+| Modal | `components/ui/modal.tsx` | есть; дубли dialogs → PR экранов |
 | Menu / Popover | `components/shell/menu.tsx` | есть вне `ui/` |
-| Toast | — | **нет** |
+| Toast | `components/ui/toast.tsx` | есть |
+| Tooltip | `components/ui/tooltip.tsx` | есть |
 | EmptyState | `components/runtime/ui.tsx` | есть вне kit |
-| Skeleton | — | **нет** |
+| Skeleton | `components/ui/skeleton.tsx` | есть |
 | Avatar | `components/ui/avatar.tsx` | есть; дубли |
 | Date/Time pickers | `components/ui/pickers.tsx` | есть |
 | DurationField | `components/ui/duration-field.tsx` | есть |
@@ -411,8 +443,9 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Layout shell | `components/builder/v2/layout-shell.tsx` | списки |
 | Logo | `components/marketing/logo.tsx` | sage/terracotta только здесь |
 | Format helpers | `components/ui/format.ts` | даты/плюралы |
+| Money | `lib/money.ts` | SoT валюты |
 | Tokens | `docs/brand/tokens.css` | SoT |
-| Showcase | `app/design-lab/` | `/design-lab` |
+| Showcase | `app/design-kit/` | **`/design-kit`** |
 
 ---
 

@@ -129,7 +129,7 @@ export default async function AppEditorPage({ params, searchParams }: { params: 
       )}
 
       {member.role === 'viewer' ? <p role="status" className="mb-4 rounded-lg bg-sand-50 px-4 py-3 text-sm text-ink-muted">Доступ только для просмотра. Настройки и предпросмотр доступны, изменение и публикация отключены.</p> : null}
-      {advanced ? <><Link href={`/apps/${appId}`} className="mb-5 inline-block rounded text-sm text-sage-700 underline underline-offset-4">Вернуться к простым настройкам →</Link><fieldset disabled={member.role === 'viewer'}>
+      {advanced ? <><Link href={`/apps/${appId}`} className="mb-5 inline-block rounded text-sm text-accent-700 underline underline-offset-4">Вернуться к простым настройкам →</Link><fieldset disabled={member.role === 'viewer'}>
         <ModuleManager key={`modules:${record.updatedAt.toISOString()}`} app={parsed.data} primary={primary?.appId === appId} sources={sources} owner={member.role === 'owner'} />
       </fieldset>
       <AppVersionHistory key={`history-${appId}`} appId={appId} canRestore={member.role !== 'viewer'} revision={`${record.updatedAt.toISOString()}:${record.publishedAt?.toISOString() ?? ''}`} />

@@ -42,7 +42,7 @@ function Tag({ tone, children }: { tone: 'plain' | 'warn' | 'bad' | 'good'; chil
       : tone === 'warn'
         ? 'border-amber-200 bg-amber-50 text-amber-900'
         : tone === 'good'
-          ? 'border-sage-300 bg-sage-50 text-sage-700'
+          ? 'border-accent-300 bg-accent-50 text-accent-700'
           : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] text-[var(--color-ink-muted)]'
   return <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${look}`}>{children}</span>
 }
@@ -74,7 +74,7 @@ export function SheetPicker({
             <label
               className={`flex gap-3 rounded-xl border p-4 ${
                 ok
-                  ? 'cursor-pointer border-[var(--color-border-subtle)] bg-[var(--color-surface)] hover:border-sage-400'
+                  ? 'cursor-pointer border-[var(--color-border-subtle)] bg-[var(--color-surface)] hover:border-accent-400'
                   : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]'
               }`}
             >
@@ -271,7 +271,7 @@ export function PreviewTable({
                       onChange={(event) => onMap(index, event.target.value)}
                       className={`mt-1 w-full rounded border bg-white px-1.5 py-1 text-xs font-normal ${
                         setup.mapping[index]
-                          ? 'border-sage-400 text-ink'
+                          ? 'border-accent-400 text-ink'
                           : 'border-[var(--color-border-subtle)] text-[var(--color-ink-muted)]'
                       }`}
                     >
@@ -419,7 +419,7 @@ export function Results({
               key={setup.name}
               className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
                 ok
-                  ? 'border-sage-300 bg-sage-50'
+                  ? 'border-accent-300 bg-accent-50'
                   : outcome?.status === 'failed'
                     ? 'border-red-200 bg-red-50'
                     : 'border-[var(--color-border-subtle)]'

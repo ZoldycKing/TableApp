@@ -88,9 +88,9 @@ export function StockAutomationPanel({ appId, itemTableId, columns, settings, ta
           send(() => setStockScheduleActiveAction(appId, enable), enable ? 'Расписание включено.' : 'Расписание на паузе.')
         }}>{settings.nextRunAt ? 'Поставить на паузу' : 'Возобновить расписание'}</button>
         <button type="button" className={ownerSecondary} disabled={pending || !canRun} onClick={() => send(() => queueStockCheckAction(appId), 'Проверка поставлена в очередь.')}>Проверить сейчас</button>
-        {taskTable && <Link href={`/t/${encodeURIComponent(taskTable.id)}`} className="text-sm font-medium text-sage-700 underline underline-offset-4">Открыть задачи</Link>}
+        {taskTable && <Link href={`/t/${encodeURIComponent(taskTable.id)}`} className="text-sm font-medium text-accent-700 underline underline-offset-4">Открыть задачи</Link>}
       </div>}
-      {feedback && <p className={`mt-4 text-sm ${feedback.error ? 'text-red-700' : 'text-sage-700'}`} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+      {feedback && <p className={`mt-4 text-sm ${feedback.error ? 'text-red-700' : 'text-accent-700'}`} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
     </section>
     {settings && <section aria-labelledby="stock-history-title" className="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">

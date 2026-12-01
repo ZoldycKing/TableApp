@@ -9,7 +9,7 @@
 .story[data-presentation="hero"] .stock { font-size: 13px; }
 .story[data-presentation="hero"] .connection { display: none; }
 .story[data-presentation="hero"] .chapters { flex: 1; width: min(100%, 580px); margin: 0; background: transparent; padding: 0; border-radius: 0; gap: 0; }
-.story[data-presentation="hero"] .indicator { top: auto; bottom: 0; left: 0; height: 2px; width: 25%; border-radius: 0; background: var(--color-sage-600); }
+.story[data-presentation="hero"] .indicator { top: auto; bottom: 0; left: 0; height: 2px; width: 25%; border-radius: 0; background: var(--color-accent-600); }
 .story[data-presentation="hero"] .chapters button { font-size: 14px; border-radius: 0; }
 .storyControls { position: relative; padding-block: 4px 8px; }
 .toolbar { display: flex; max-width: 670px; margin: auto; align-items: center; gap: 12px; }
@@ -17,8 +17,8 @@
 .playback { display: flex; justify-content: flex-end; width: 44px; flex: none; }
 .playback button { display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; color: var(--color-ink-soft); }
 .playback button svg { width: 17px; height: 17px; }
-.playback button:hover { color: var(--color-sage-700); }
-.playback button:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 2px; }
+.playback button:hover { color: var(--color-accent-700); }
+.playback button:focus-visible { outline: 2px solid var(--color-accent-600); outline-offset: 2px; }
 .story[data-motion="scroll"] { height: 340svh; }
 .story[data-motion="scroll"] .stage { display: flex; position: sticky; top: 88px; flex-direction: column; height: min(700px, calc(100svh - 108px)); min-height: 540px; }
 .story[data-motion="scroll"] .fallback { display: none; }
@@ -30,11 +30,11 @@
 .intro p, .staticChapter > p { margin-top: 10px; max-width: 680px; font-size: 15px; line-height: 1.5; color: var(--color-ink-soft); }
 .intro p { min-height: 45px; }
 .skip { display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 13px; min-height: 40px; padding-inline: 8px; }
-.skip:hover { color: var(--color-sage-700); }
+.skip:hover { color: var(--color-accent-700); }
 .scene { position: relative; flex: 1; min-height: 440px; overflow: hidden; background: var(--color-sand-100); border-radius: 26px; isolation: isolate; }
 .scene[data-ui] .window { position: absolute; background: white; border: 1px solid var(--color-sand-300); overflow: hidden; box-shadow: 0 12px 32px -18px #302b2540; }
 .scene[data-ui] .chrome { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--color-sand-200); }
-.appMark { display: flex; justify-content: center; align-items: center; background: var(--color-sage-600); border-radius: 5px; width: 24px; height: 24px; color: white; }
+.appMark { display: flex; justify-content: center; align-items: center; background: var(--color-accent-600); border-radius: 5px; width: 24px; height: 24px; color: white; }
 .windowDots { margin-left: auto; color: var(--color-ink-muted); letter-spacing: 2px; }
 .tableHead { display: grid; grid-template-columns: 1fr 100px 90px; height: 36px; padding: 10px 24px 0 76px; font-size: 11px; color: var(--color-ink-soft); background: var(--color-sand-50); }
 .tableHead span:not(:first-child) { text-align: right; }
@@ -49,31 +49,31 @@
 .story[data-chapter="1"] .stage .name, .scene[data-layout="1"] .name { white-space: normal; }
 .price { position: absolute; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 .price small { font-size: 11px; font-weight: 400; }
-.stock { position: absolute; color: var(--color-sage-700); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1; }
-.employeeLabel { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--color-sage-700); padding: 4px 14px; }
+.stock { position: absolute; color: var(--color-accent-700); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1; }
+.employeeLabel { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--color-accent-700); padding: 4px 14px; }
 .employeeLabel > span { margin-left: auto; font-size: 9px; color: var(--color-ink-soft); }
 .scene[data-ui] .phoneBar { display: flex; justify-content: space-around; position: absolute; bottom: 0; left: 0; right: 0; padding: 12px 8px; border-top: 1px solid var(--color-sand-200); background: white; }
 .phoneBar span { display: flex; align-items: center; flex-direction: column; gap: 5px; font-size: 10px; color: var(--color-ink-soft); }
-.phoneBar span:first-child { color: var(--color-sage-700); }
-.detailButton { position: absolute; z-index: 3; left: 24px; right: 24px; bottom: 18px; min-height: 40px; border-radius: 9px; background: var(--color-sage-600); color: white; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.phoneBar span:first-child { color: var(--color-accent-700); }
+.detailButton { position: absolute; z-index: 3; left: 24px; right: 24px; bottom: 18px; min-height: 40px; border-radius: 9px; background: var(--color-accent-600); color: white; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .scene[data-ui] .team { position: absolute; background: white; border-radius: 16px; border: 1px solid var(--color-sand-300); overflow: hidden; box-shadow: 0 12px 32px -18px #302b2540; }
 .scene[data-ui] .teamTitle { display: flex; gap: 8px; align-items: center; padding: 16px; font-size: 12px; border-bottom: 1px solid var(--color-sand-200); }
-.teamTitle > svg { color: var(--color-sage-600); }
+.teamTitle > svg { color: var(--color-accent-600); }
 .teamTitle > span { margin-left: auto; font-size: 10px; color: var(--color-ink-soft); }
 .teamRecords { display: grid; gap: 10px; padding: 14px 16px; }
 .teamRecords > div { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 8px; align-items: center; font-size: 12px; }
 .teamRecords > div > span:first-child { padding: 3px; border-radius: 6px; }
-.teamRecords strong { font-size: 11px; color: var(--color-sage-700); font-weight: 500; }
-.receive { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 16px; min-height: 35px; background: var(--color-sage-50); border-radius: 7px; color: var(--color-sage-700); font-size: 12px; }
-.connection { position: absolute; top: 46%; left: 44.5%; width: 10%; text-align: center; color: var(--color-sage-600); }
+.teamRecords strong { font-size: 11px; color: var(--color-accent-700); font-weight: 500; }
+.receive { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 16px; min-height: 35px; background: var(--color-accent-50); border-radius: 7px; color: var(--color-accent-700); font-size: 12px; }
+.connection { position: absolute; top: 46%; left: 44.5%; width: 10%; text-align: center; color: var(--color-accent-600); }
 .connection svg { width: 100%; }
 .connection span { font-size: 10px; white-space: nowrap; }
 .chapters { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); margin-top: 16px; background: var(--color-sand-100); padding: 4px; border-radius: 12px; isolation: isolate; }
 .chapters button { position: relative; z-index: 1; min-height: 44px; font-size: 13px; color: var(--color-ink-soft); border-radius: 9px; transition: color 180ms, transform 180ms; }
-.chapters button[aria-pressed="true"] { color: var(--color-sage-700); font-weight: 600; }
-.chapters button:hover { color: var(--color-sage-700); }
+.chapters button[aria-pressed="true"] { color: var(--color-accent-700); font-weight: 600; }
+.chapters button:hover { color: var(--color-accent-700); }
 .chapters button:active { transform: scale(.97); }
-.chapters button:focus-visible, .skip:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 3px; }
+.chapters button:focus-visible, .skip:focus-visible { outline: 2px solid var(--color-accent-600); outline-offset: 3px; }
 .indicator { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); background: white; border-radius: 9px; transform: translateX(calc(var(--chapter) * 100%)); transition: transform 480ms cubic-bezier(.22,1,.36,1); }
 .scrollHint { text-align: center; font-size: 13px; color: var(--color-ink-soft); padding-top: 10px; }
 .scrollHint span:last-child, .story[data-motion="manual"] .scrollHint span:first-child { display: none; }

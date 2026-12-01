@@ -63,7 +63,7 @@ export function RowRules({ app, tables, onChange }: {
         <fieldset className="space-y-1">
           <legend className="mb-2 text-sm font-medium">Для каких ролей</legend>
           {rolesForRowRules(app).map(role => <label key={role.id} className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
-            <input type="checkbox" className="mt-1 size-4 shrink-0 accent-sage-700 focus-visible:ring-2 focus-visible:ring-sage-400"
+            <input type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--sc-accent-pressed)] focus-visible:ring-2 focus-visible:ring-accent-400"
               checked={rule.appliesTo.includes(role.id)} onChange={() => patch(index, {
                 appliesTo: rule.appliesTo.includes(role.id) ? rule.appliesTo.filter(item => item !== role.id) : [...rule.appliesTo, role.id],
               })} />
@@ -72,7 +72,7 @@ export function RowRules({ app, tables, onChange }: {
         </fieldset>
         <button type="button" aria-label={`Удалить ограничение ${index + 1}`}
           onClick={() => setRules(rules.filter((_, at) => at !== index))}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink-soft hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-sage-400">
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink-soft hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-accent-400">
           <ShellIcon name="close" />Удалить ограничение
         </button>
       </fieldset>

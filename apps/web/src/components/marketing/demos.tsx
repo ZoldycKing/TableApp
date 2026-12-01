@@ -208,7 +208,7 @@ function CalendarView() {
             {on(day).map((item) => (
               <p
                 key={item.id}
-                className="mt-1 truncate rounded bg-sage-100 px-1 py-0.5 text-[10px] font-medium text-sage-700"
+                className="mt-1 truncate rounded bg-accent-100 px-1 py-0.5 text-[10px] font-medium text-accent-700"
               >
                 {title(item)}
               </p>
@@ -367,7 +367,7 @@ export function ComputedOrderDemo() {
               <tr className="border-t border-sand-200 bg-sand-50 @sm:hidden">
                 <td className="px-3 py-3 text-sm font-medium text-ink" colSpan={2}>
                   Итог заказа
-                  <span className="ml-1.5 rounded bg-sage-100 px-1.5 py-0.5 text-[10px] font-medium text-sage-700">
+                  <span className="ml-1.5 rounded bg-accent-100 px-1.5 py-0.5 text-[10px] font-medium text-accent-700">
                     считается само
                   </span>
                 </td>
@@ -378,7 +378,7 @@ export function ComputedOrderDemo() {
               <tr className="hidden border-t border-sand-200 bg-sand-50 @sm:table-row">
                 <td className="px-3 py-3 text-sm font-medium text-ink @lg:px-4" colSpan={3}>
                   Итог заказа
-                  <span className="ml-1.5 rounded bg-sage-100 px-1.5 py-0.5 text-[10px] font-medium text-sage-700">
+                  <span className="ml-1.5 rounded bg-accent-100 px-1.5 py-0.5 text-[10px] font-medium text-accent-700">
                     считается само
                   </span>
                 </td>
@@ -541,7 +541,7 @@ function ScreenListInline({ title, rows }: { title: string; rows: ScreenRow[] })
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                     row.status.tone === 'sage'
-                      ? 'bg-sage-100 text-sage-700'
+                      ? 'bg-accent-100 text-accent-700'
                       : row.status.tone === 'amber'
                         ? 'bg-amber-100 text-amber-800'
                         : 'bg-sand-100 text-ink-soft'

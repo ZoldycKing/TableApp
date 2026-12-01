@@ -114,7 +114,7 @@ export function SecurityPanel({
           </button>
         </div>
 
-        {notice ? <p className="mt-3 text-sm text-sage-700">{notice}</p> : null}
+        {notice ? <p className="mt-3 text-sm text-accent-700">{notice}</p> : null}
 
         <ul className="mt-4 divide-y divide-sand-200 rounded-xl border border-sand-200 bg-white">
           {all.map((device) => (
@@ -123,7 +123,7 @@ export function SecurityPanel({
                 <p className="truncate text-sm font-medium">
                   {deviceName(device.userAgent)}
                   {device.id === currentSessionId ? (
-                    <span className="ml-2 rounded-full bg-sage-100 px-2 py-0.5 text-[11px] text-sage-700">
+                    <span className="ml-2 rounded-full bg-accent-100 px-2 py-0.5 text-[11px] text-accent-700">
                       это устройство
                     </span>
                   ) : null}
@@ -147,7 +147,7 @@ export function SecurityPanel({
         </p>
 
         {recovery ? (
-          <div className="mt-4 rounded-xl border border-sage-300 bg-sage-50 p-4">
+          <div className="mt-4 rounded-xl border border-accent-300 bg-accent-50 p-4">
             <p className="text-sm font-medium">Резервные коды</p>
             <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
               Показываются один раз. Сохраните их: каждый срабатывает однократно
@@ -177,7 +177,7 @@ export function SecurityPanel({
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 placeholder="Код из приложения"
-                className="w-44 rounded-lg border border-sand-300 px-3 py-2 text-sm outline-none focus:border-sage-400"
+                className="w-44 rounded-lg border border-sand-300 px-3 py-2 text-sm outline-none focus:border-accent-400"
               />
               <button
                 type="button"
@@ -216,7 +216,7 @@ export function SecurityPanel({
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 placeholder="123456"
-                className="w-40 rounded-lg border border-sand-300 px-3 py-2 text-center font-mono text-sm tracking-[0.2em] outline-none focus:border-sage-400"
+                className="w-40 rounded-lg border border-sand-300 px-3 py-2 text-center font-mono text-sm tracking-[0.2em] outline-none focus:border-accent-400"
               />
               <button
                 type="button"

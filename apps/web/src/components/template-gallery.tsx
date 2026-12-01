@@ -80,7 +80,7 @@ export function TemplateGallery({
         Вы открыли прежний набор «Клиентский портал». Он сохранён для совместимости. В новых клиентских наборах кабинет уже включён — отдельно устанавливать его не нужно.
       </p> : null}
       {compatibilityTemplate ? (
-        <div className="my-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sage-300 bg-sage-50 px-5 py-4">
+        <div className="my-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent-300 bg-accent-50 px-5 py-4">
           <p className="text-sm text-ink">Ваш выбор — <span className="font-semibold">«{compatibilityTemplate.name}»</span>.</p>
           <button
             type="button"
@@ -101,7 +101,7 @@ export function TemplateGallery({
         {STARTER_GROUPS.map(item => <button key={item.id} type="button" aria-pressed={groupId === item.id}
           disabled={busy !== null}
           onClick={() => setGroupId(item.id)}
-          className={`-mb-px min-h-11 border-b-2 px-1 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${groupId === item.id ? 'border-sage-600 text-sage-800' : 'border-transparent text-ink-soft hover:text-ink'}`}>
+          className={`-mb-px min-h-11 border-b-2 px-1 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${groupId === item.id ? 'border-accent-600 text-accent-800' : 'border-transparent text-ink-soft hover:text-ink'}`}>
           {item.id === 'client-apps' ? 'Для клиентов' : 'Для команды'}
         </button>)}
       </div>
@@ -111,10 +111,10 @@ export function TemplateGallery({
             {visible.map(template => <button key={template.id} type="button" disabled={busy !== null}
               aria-label={`Посмотреть шаблон «${template.name}»`} aria-pressed={selected.id === template.id} aria-controls="template-detail"
               onClick={() => select(template.id)}
-              className={`flex min-h-16 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 disabled:cursor-not-allowed disabled:opacity-40 ${selected.id === template.id ? 'bg-sage-100 font-medium text-sage-900' : 'text-ink-soft hover:bg-sand-100 hover:text-ink'}`}>
+              className={`flex min-h-16 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:cursor-not-allowed disabled:opacity-40 ${selected.id === template.id ? 'bg-accent-100 font-medium text-accent-900' : 'text-ink-soft hover:bg-sand-100 hover:text-ink'}`}>
               <TemplateIcon id={template.id} className="size-9" />
               <span className="min-w-0 flex-1">{template.name}</span>
-              {selected.id === template.id ? <ShellIcon name="chevron" className="size-4 shrink-0 -rotate-90 text-sage-700" /> : null}
+              {selected.id === template.id ? <ShellIcon name="chevron" className="size-4 shrink-0 -rotate-90 text-accent-700" /> : null}
             </button>)}
           </div>
         </nav>

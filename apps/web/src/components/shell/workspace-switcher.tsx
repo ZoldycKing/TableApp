@@ -117,7 +117,7 @@ export function WorkspaceSwitcher({
                 className={`${MENU_ITEM} disabled:opacity-40 ${active ? 'text-ink' : ''}`}
               >
                 <span className="min-w-0 flex-1 truncate">{workspace.workspaceName}</span>
-                {active ? <ShellIcon name="check" className="size-4 shrink-0 text-sage-600" /> : null}
+                {active ? <ShellIcon name="check" className="size-4 shrink-0 text-accent-600" /> : null}
               </button>
             )
           })}

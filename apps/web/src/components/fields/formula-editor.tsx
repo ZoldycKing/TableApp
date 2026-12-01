@@ -74,7 +74,7 @@ export function FormulaEditor({
         rows={3}
         spellCheck={false}
         placeholder="Например: {Цена} * {Количество}"
-        className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 font-mono text-sm outline-none focus:border-sage-400"
+        className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 font-mono text-sm outline-none focus:border-accent-400"
       />
 
       {status.kind === 'error' ? (

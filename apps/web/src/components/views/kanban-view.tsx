@@ -74,7 +74,7 @@ export function KanbanView({
           disabled={readOnly}
           value={stackField.id}
           onChange={(event) => { if (!readOnly) onConfigChange({ ...view.config, stackFieldId: event.target.value }) }}
-          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-sage-400"
+          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400"
         >
           {candidates.map((field) => (
             <option key={field.id} value={field.id}>
@@ -96,7 +96,7 @@ export function KanbanView({
             onDrop={() => drop(column)}
             className={`flex w-72 shrink-0 flex-col rounded-xl border p-2 transition ${
               overColumn === column.key
-                ? 'border-sage-400 bg-sage-50'
+                ? 'border-accent-400 bg-accent-50'
                 : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/50'
             }`}
           >
@@ -129,7 +129,7 @@ export function KanbanView({
                         if (!target) return
                         onSetCell(row.id, stackField.id, target.key === EMPTY_COLUMN_KEY ? null : target.value)
                       }}
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-white px-1.5 py-1 text-xs outline-none focus:border-sage-400"
+                      className="w-full rounded border border-[var(--color-border-subtle)] bg-white px-1.5 py-1 text-xs outline-none focus:border-accent-400"
                     >
                       {columns.map((candidate) => (
                         <option key={candidate.key} value={candidate.key}>
@@ -151,7 +151,7 @@ export function KanbanView({
         {!readOnly ? <button
           type="button"
           onClick={onAddRow}
-          className="h-10 w-40 shrink-0 rounded-xl border border-dashed border-[var(--color-border-subtle)] text-sm text-[var(--color-ink-muted)] hover:border-sage-400 hover:text-sage-700"
+          className="h-10 w-40 shrink-0 rounded-xl border border-dashed border-[var(--color-border-subtle)] text-sm text-[var(--color-ink-muted)] hover:border-accent-400 hover:text-accent-700"
         >
           + Строка
         </button> : null}

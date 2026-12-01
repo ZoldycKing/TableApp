@@ -84,7 +84,7 @@ export function SidebarPanel({
       title={words.hint}
       aria-expanded={variant === 'wide'}
       aria-controls="platform-sidebar"
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-sage-400"
+      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
     >
       <ShellIcon name={words.icon} className="size-4" />
     </button>
@@ -97,7 +97,7 @@ export function SidebarPanel({
           <Link
             href="/app"
             aria-label="Scatta — обзор пространства"
-            className={`flex h-9 min-w-0 flex-1 items-center rounded-xl outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-sage-400 ${ROW[variant]}`}
+            className={`flex h-9 min-w-0 flex-1 items-center rounded-xl outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]}`}
           >
             <Logo mark={variant === 'rail'} height={variant === 'rail' ? 28 : 26} />
           </Link>

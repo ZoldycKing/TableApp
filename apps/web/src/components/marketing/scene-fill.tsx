@@ -41,8 +41,8 @@ export function SceneFill() {
   return (
     <div ref={root} className="flex flex-col gap-5 @min-[560px]:flex-row @min-[560px]:items-start">
       <div className="w-full shrink-0 @min-[560px]:w-[248px]">
-        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-sage-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-sage-500" />
+        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-accent-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent-500" />
           Ирина, кладовщик
         </p>
 
@@ -75,7 +75,7 @@ export function SceneFill() {
 
             <div className="relative p-2.5">
               <div
-                className={`rounded-lg bg-sage-500 py-2.5 text-center text-[12px] font-medium text-white ${
+                className={`rounded-lg bg-accent-500 py-2.5 text-center text-[12px] font-medium text-white ${
                   step === 4 ? 'animate-press' : ''
                 }`}
               >
@@ -84,7 +84,7 @@ export function SceneFill() {
               {step === 4 ? (
                 <span
                   aria-hidden
-                  className="animate-tap pointer-events-none absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sage-700/30"
+                  className="animate-tap pointer-events-none absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-700/30"
                 />
               ) : null}
             </div>
@@ -117,14 +117,14 @@ export function SceneFill() {
             </div>
 
             {step >= LAST ? (
-              <div className="animate-card-in grid grid-cols-[1.7fr_0.6fr_1fr] @min-[420px]:grid-cols-[1.6fr_0.5fr_0.7fr_0.9fr] border-t border-sand-200 bg-sage-50 text-[11px]">
+              <div className="animate-card-in grid grid-cols-[1.7fr_0.6fr_1fr] @min-[420px]:grid-cols-[1.6fr_0.5fr_0.7fr_0.9fr] border-t border-sand-200 bg-accent-50 text-[11px]">
                 <span className="truncate border-r border-sand-200 px-2 py-2 font-medium">
                   Перфоратор 800 Вт
                 </span>
                 <span className="border-r border-sand-200 px-2 py-2 tabular-nums">12</span>
                 <span className="hidden truncate border-r border-sand-200 px-2 py-2 font-medium @min-[420px]:block">Ирина</span>
-                <span className="flex items-center gap-1.5 px-2 py-2 text-sage-700">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sage-500" />
+                <span className="flex items-center gap-1.5 px-2 py-2 text-accent-700">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500" />
                   только что
                 </span>
               </div>

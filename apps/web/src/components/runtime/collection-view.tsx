@@ -237,7 +237,7 @@ export function CollectionView({
             </div>
           </div>
 
-          {tabs.length > 0 && order ? <label className="flex min-h-11 items-center gap-3 text-sm"><span className="text-ink-muted">Статус</span><select value={choiceId ?? ''} onChange={event => setChoiceId(event.target.value || null)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-sand-200 bg-white px-3 outline-none focus:border-sage-600 @min-[560px]:max-w-xs"><option value="">Все · {page?.total ?? rows.length}</option>{tabs.map(choice => <option key={choice.id} value={choice.id}>{choice.name} · {choice.count}</option>)}</select></label> : tabs.length > 0 ? (
+          {tabs.length > 0 && order ? <label className="flex min-h-11 items-center gap-3 text-sm"><span className="text-ink-muted">Статус</span><select value={choiceId ?? ''} onChange={event => setChoiceId(event.target.value || null)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-sand-200 bg-white px-3 outline-none focus:border-accent-600 @min-[560px]:max-w-xs"><option value="">Все · {page?.total ?? rows.length}</option>{tabs.map(choice => <option key={choice.id} value={choice.id}>{choice.name} · {choice.count}</option>)}</select></label> : tabs.length > 0 ? (
             /*
              * Вкладки переносятся, а не прокручиваются вбок. Боковая прокрутка
              * дешевле по высоте, но прячет статусы за краем — а полосы
@@ -371,7 +371,7 @@ function Row({
 
   if (order) {
     const dated = subtitleField?.type === 'date' || subtitleField?.type === 'datetime'
-    return <button type="button" onClick={onOpen ?? undefined} disabled={!onOpen} className="group flex w-full items-center gap-3 border-b border-sand-200 px-4 py-4 text-left transition-colors last:border-0 hover:bg-sand-50 disabled:cursor-default disabled:hover:bg-transparent focus-visible:relative focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage-600 sm:px-5">
+    return <button type="button" onClick={onOpen ?? undefined} disabled={!onOpen} className="group flex w-full items-center gap-3 border-b border-sand-200 px-4 py-4 text-left transition-colors last:border-0 hover:bg-sand-50 disabled:cursor-default disabled:hover:bg-transparent focus-visible:relative focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 sm:px-5">
       <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-baseline gap-x-3">
         <span className="min-w-0 text-[15px] font-semibold leading-relaxed [overflow-wrap:anywhere]">{title || 'Без названия'}</span>
         <span className="text-right text-[15px] font-semibold tabular-nums [overflow-wrap:anywhere]">{meta}</span>
@@ -452,7 +452,7 @@ function Tiles({
           type="button"
           onClick={() => onOpenRow?.(row.id)}
           disabled={!onOpenRow}
-          className={`${presentation.catalogCard} flex flex-col text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage-600 disabled:cursor-default`}
+          className={`${presentation.catalogCard} flex flex-col text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 disabled:cursor-default`}
         >
           <TileImage rowId={row.id} value={imageField ? row.data[imageField.id] : undefined} showPlaceholder={Boolean(imageField)} />
 

@@ -68,7 +68,7 @@ export function BusinessSettings({ profile, canEdit = true, nextHref, setup = fa
       if (!canEdit || pending) return
       setValue({ ...value, [key]: event.target.value })
       setMessage(null)
-    }} className={`min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-ink outline-none focus:border-sage-400 focus:ring-2 focus:ring-sage-100 disabled:bg-sand-50 ${setup ? 'text-base' : 'text-sm'}`} />
+    }} className={`min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-ink outline-none focus:border-accent-400 focus:ring-2 focus:ring-accent-100 disabled:bg-sand-50 ${setup ? 'text-base' : 'text-sm'}`} />
   </label>
   return <form aria-busy={pending} className={`mb-6 rounded-2xl border border-sand-200 bg-white ${setup ? 'space-y-5 p-5 sm:p-6' : 'space-y-3 p-4'}`} onSubmit={event => {
     event.preventDefault()

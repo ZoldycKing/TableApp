@@ -111,7 +111,7 @@ export function RowCard({
 }
 
 const BOX =
-  'w-full rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm outline-none transition-colors focus:border-sage-400'
+  'w-full rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm outline-none transition-colors focus:border-accent-400'
 
 function FieldRow({
   field,
@@ -170,8 +170,8 @@ function FieldRow({
             aria-expanded={helpOpen}
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] leading-none transition-colors ${
               helpOpen
-                ? 'border-sage-500 bg-sage-50 text-sage-700'
-                : 'border-sand-300 text-[var(--color-ink-muted)] hover:border-sage-400 hover:text-ink'
+                ? 'border-accent-500 bg-accent-50 text-accent-700'
+                : 'border-sand-300 text-[var(--color-ink-muted)] hover:border-accent-400 hover:text-ink'
             }`}
           >
             i
@@ -311,7 +311,7 @@ function Switch({ value, onChange }: { value: boolean; onChange: (value: boolean
           onClick={() => onChange(option.on)}
           className={`rounded-lg border px-3 py-1.5 text-sm transition-colors ${
             value === option.on
-              ? 'border-sage-500 bg-sage-50 font-medium text-sage-700'
+              ? 'border-accent-500 bg-accent-50 font-medium text-accent-700'
               : 'border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-muted)]'
           }`}
         >
@@ -454,7 +454,7 @@ function Choices({
             onClick={() => onToggle(choice.id)}
             className={`rounded-full border px-3 py-1 text-sm transition-colors ${
               on
-                ? 'border-sage-500 bg-sage-50 font-medium text-sage-700'
+                ? 'border-accent-500 bg-accent-50 font-medium text-accent-700'
                 : 'border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-muted)]'
             }`}
           >
@@ -507,7 +507,7 @@ function RelationPicker({
               type="button"
               onClick={() => toggle(option.id)}
               title="Убрать связь"
-              className="flex items-center gap-1.5 rounded-full border border-sage-500 bg-sage-50 px-3 py-1 text-sm text-sage-700"
+              className="flex items-center gap-1.5 rounded-full border border-accent-500 bg-accent-50 px-3 py-1 text-sm text-accent-700"
             >
               {option.title}
               <span className="text-xs">×</span>

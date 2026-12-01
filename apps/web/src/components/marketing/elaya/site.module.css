@@ -16,9 +16,9 @@
   --color-ink: var(--sc-text);
   --color-ink-soft: var(--sc-text-3);
   --color-ink-muted: var(--sc-text-3);
-  --color-sage-500: var(--sc-accent);
-  --color-sage-600: var(--sc-accent-hover);
-  --color-sage-700: var(--sc-accent-pressed);
+  --color-accent-500: var(--sc-accent);
+  --color-accent-600: var(--sc-accent-hover);
+  --color-accent-700: var(--sc-accent-pressed);
   min-height: 100dvh; background: var(--sc-bg-page);
 }
 .shell :global([id]) { scroll-margin-top: 96px; }

@@ -124,15 +124,15 @@ export function ConversationPanel({
     : `mx-auto mt-5 min-w-0 w-full max-w-xl rounded-2xl border border-sand-200 bg-white p-4 [overflow-wrap:anywhere] ${fill ? 'flex min-h-0 flex-1 flex-col space-y-4' : 'space-y-4'}`
   return <section aria-label={general ? 'Вопрос бизнесу' : 'Переписка по обращению'} className={shell} data-conversation-fill={fill || undefined}>
     {embedded ? null : <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{general ? 'Вопрос бизнесу' : showContext && page?.contextTitle ? page.contextTitle : 'Переписка и документы'}</h3>
-      {page?.canManage && page.conversationId && !fixture ? <button disabled={busy} type="button" className="text-xs text-sage-700 underline" onClick={() => void mutate(() => closeConversationAction(slug, tableId, rowId, !page.closed, business))}>{page.closed ? 'Возобновить обсуждение' : 'Завершить обсуждение'}</button> : null}
+      {page?.canManage && page.conversationId && !fixture ? <button disabled={busy} type="button" className="text-xs text-accent-700 underline" onClick={() => void mutate(() => closeConversationAction(slug, tableId, rowId, !page.closed, business))}>{page.closed ? 'Возобновить обсуждение' : 'Завершить обсуждение'}</button> : null}
     </div>}
     {embedded ? null : <p className="text-xs leading-relaxed text-ink-muted">{general
       ? business ? 'Сообщения клиента вашему бизнесу. Их видят клиент и сотрудники с доступом к сообщениям.' : 'Здесь вы общаетесь с сотрудниками этого бизнеса. Создавать заказ или запись не нужно.'
       : 'Сообщения относятся к этому обращению. Их видите вы и сотрудники бизнеса, которым оно доступно.'}</p>}
     {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-    {!page ? <button type="button" className="text-sm text-sage-700 underline" onClick={() => void loadRef.current()}>Загрузить переписку</button> : <>
+    {!page ? <button type="button" className="text-sm text-accent-700 underline" onClick={() => void loadRef.current()}>Загрузить переписку</button> : <>
       <div className={fill ? 'min-h-0 flex-1 space-y-3 overflow-y-auto' : 'space-y-3'}>
-      {page.nextBefore && !fixture ? <button disabled={busy} type="button" className="text-xs text-sage-700 underline" onClick={() => void load(true)}>Показать предыдущие сообщения</button> : null}
+      {page.nextBefore && !fixture ? <button disabled={busy} type="button" className="text-xs text-accent-700 underline" onClick={() => void load(true)}>Показать предыдущие сообщения</button> : null}
       <div className="space-y-3" aria-live="polite" aria-label="Хронология">
         {timeline.map(item => {
           if (item.kind === 'note') {
@@ -146,7 +146,7 @@ export function ConversationPanel({
             </article>
           }
           const message = item.message
-          return <article key={message.id} className={`rounded-xl p-3 ${message.mine ? 'bg-sage-50' : 'bg-sand-50'}`}>
+          return <article key={message.id} className={`rounded-xl p-3 ${message.mine ? 'bg-accent-50' : 'bg-sand-50'}`}>
             <div className="mb-1 flex flex-wrap justify-between gap-2 text-xs text-ink-muted"><span>{message.mine ? 'Вы' : message.author}</span><time dateTime={message.createdAt}>{formatConversationDate(message.createdAt)}{message.edited && !message.deleted ? ' · изменено' : ''}</time></div>
             <p className="whitespace-pre-wrap break-words text-sm">{message.deleted ? 'Сообщение удалено' : message.body}</p>
             {!message.deleted && message.files.length ? (
@@ -170,7 +170,7 @@ export function ConversationPanel({
               <button type="button" className="text-xs" onClick={() => setDeleting(null)}>Оставить</button></div> : null}
             {editing?.id === message.id ? <div className="mt-2 space-y-2">
               <AutoGrowTextarea label="Новый текст сообщения" value={editBody} onChange={setEditBody} disabled={busy} />
-              <button type="button" disabled={busy || !editBody.trim()} className="mr-3 text-xs text-sage-700" onClick={() => void mutate(() => changeConversationMessageAction(slug, tableId, rowId, message.id, message.version, editBody, business), () => setEditing(null))}>Сохранить правку</button>
+              <button type="button" disabled={busy || !editBody.trim()} className="mr-3 text-xs text-accent-700" onClick={() => void mutate(() => changeConversationMessageAction(slug, tableId, rowId, message.id, message.version, editBody, business), () => setEditing(null))}>Сохранить правку</button>
               <button type="button" className="text-xs" onClick={() => setEditing(null)}>Отмена</button></div> : null}
             {message.canViewRevisions && history?.messageId === message.id ? <div className="mt-3 border-t border-sand-200 pt-2 text-xs"><p className="mb-2 font-medium">История правок — для автора и владельца бизнеса</p>
               {history.rows.map(revision => <p key={revision.version} className="mb-2 whitespace-pre-wrap break-words">{formatConversationDate(revision.createdAt)} · {revision.operation === 'delete' ? 'Удаление' : 'Изменение'}<br />{revision.body}</p>)}
@@ -218,7 +218,7 @@ export function ConversationPanel({
               title="Прикрепить файл"
               aria-label="Прикрепить файл"
               onClick={() => attachRef.current?.open()}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-white text-sage-700 hover:border-sage-300 hover:bg-sage-50 disabled:opacity-40"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-white text-accent-700 hover:border-accent-300 hover:bg-accent-50 disabled:opacity-40"
             >
               {uploading ? <span className="motion-safe:animate-spin" aria-hidden><ProtoIcon name="spinner" size={18} /></span> : <ProtoIcon name="paperclip" size={18} />}
             </button>
@@ -226,7 +226,7 @@ export function ConversationPanel({
           <button
             type="submit"
             disabled={busy || uploading || !body.trim() && (!availableFiles.length || internal)}
-            className="rounded-xl bg-sage-700 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+            className="rounded-xl bg-accent-700 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
           >
             {busy ? 'Сохранение…' : internal ? 'Сохранить' : 'Отправить'}
           </button>

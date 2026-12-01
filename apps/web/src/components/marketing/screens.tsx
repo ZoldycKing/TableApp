@@ -77,9 +77,9 @@ export type ScreenRow = {
 }
 
 const TONES = {
-  sage: 'bg-sage-100 text-sage-700',
+  sage: 'bg-accent-100 text-accent-700',
   amber: 'bg-amber-100 text-amber-800',
-  clay: 'bg-clay-400/15 text-ink',
+  clay: 'bg-accent-400/15 text-ink',
   gray: 'bg-sand-100 text-ink-soft',
 } as const
 

@@ -61,7 +61,7 @@ export function TableDirectory({ tables, canCreate }: {
             <input autoFocus value={name} onChange={event => setName(event.target.value)}
               onKeyDown={event => { if (event.key === 'Escape' && !pending) setCreating(false) }}
               disabled={pending} required placeholder="Например, товары" maxLength={160}
-              className="mt-1.5 block w-full rounded-lg border border-sand-200 px-3 py-2 font-normal outline-none focus:border-sage-400 disabled:opacity-50" />
+              className="mt-1.5 block w-full rounded-lg border border-sand-200 px-3 py-2 font-normal outline-none focus:border-accent-400 disabled:opacity-50" />
           </label>
           <button type="submit" disabled={pending || !name.trim()}
             className="rounded-lg bg-ink px-3.5 py-2 text-sm font-medium text-white hover:bg-ink/90 disabled:opacity-40">
@@ -78,17 +78,17 @@ export function TableDirectory({ tables, canCreate }: {
         <div className="mt-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-muted">Всего таблиц: {tables.length}</p>
-            {tables.length > 3 ? <label className="w-full sm:w-72"><span className="sr-only">Поиск таблицы</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Найти таблицу" className="w-full rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm outline-none focus:border-sage-400 focus-visible:ring-2 focus-visible:ring-sage-400/30" /></label> : null}
+            {tables.length > 3 ? <label className="w-full sm:w-72"><span className="sr-only">Поиск таблицы</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Найти таблицу" className="w-full rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm outline-none focus:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-400/30" /></label> : null}
           </div>
           <ul className="overflow-hidden rounded-2xl border border-sand-200 bg-white divide-y divide-sand-200">
             {visible.map(table => (
               <li key={table.id} className="flex min-w-0 items-center gap-2 pr-4 hover:bg-sand-50">
-                <Link href={tableWorkLink(table.id, table.access?table.access==='edit':canCreate)} aria-label={table.name} className="group flex min-w-0 flex-1 items-center gap-4 p-4 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage-400">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sand-100 text-sage-700"><ShellIcon name="table" /></span>
+                <Link href={tableWorkLink(table.id, table.access?table.access==='edit':canCreate)} aria-label={table.name} className="group flex min-w-0 flex-1 items-center gap-4 p-4 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-400">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sand-100 text-accent-700"><ShellIcon name="table" /></span>
                   <div className="min-w-0 flex-1"><h2 className="break-words text-base font-semibold text-ink">{table.name}</h2><p className="mt-1 text-sm text-ink-soft">Записей: <span className="tabular-nums">{table.rowCount.toLocaleString('ru-RU')}</span>{table.access==='view'?<span className="ml-3 text-xs text-ink-muted">Просмотр</span>:null}</p></div>
                   <time dateTime={table.updatedAt} className="hidden text-sm text-ink-muted sm:block">{new Date(table.updatedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: APP_TIME_ZONE })}</time>
                 </Link>
-                <Link href={`/tables/${encodeURIComponent(table.id)}`} aria-label={`Сведения о таблице «${table.name}»`} title="Сведения о таблице" className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-sand-100 hover:text-sage-700 focus-visible:ring-2 focus-visible:ring-sage-400"><ShellIcon name="gear" className="size-5" /></Link>
+                <Link href={`/tables/${encodeURIComponent(table.id)}`} aria-label={`Сведения о таблице «${table.name}»`} title="Сведения о таблице" className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-sand-100 hover:text-accent-700 focus-visible:ring-2 focus-visible:ring-accent-400"><ShellIcon name="gear" className="size-5" /></Link>
               </li>
             ))}
           </ul>

@@ -94,7 +94,7 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Например: Сумма заказа"
-              className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-sage-400"
+              className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-accent-400"
             />
           </label>
 
@@ -103,7 +103,7 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
             <select
               value={type}
               onChange={(event) => setType(event.target.value as FieldType)}
-              className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-sage-400"
+              className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-accent-400"
             >
               {TYPE_GROUPS.map((group) => (
                 <optgroup key={group.label} label={group.label}>

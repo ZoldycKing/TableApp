@@ -26,7 +26,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   const chosen = findStarter(take)?.id ?? null
   const compatibilityTemplate = take === 'portal' ? findTemplate('portal') : undefined
   if (member && take) return <AppChrome member={{ email: member.email, workspaceName: member.workspaceName, role: member.role }} memberships={await listMemberships(member.userId)} activeWorkspaceId={member.workspaceId}>
-    <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6 sm:py-10"><h1 className="text-2xl font-semibold tracking-tight text-ink">Выберите шаблон</h1><div className="mt-5"><TemplateGallery key={chosen ?? compatibilityTemplate?.id ?? 'default'} templates={[...STARTER_TEMPLATES]} chosen={chosen} compatibilityTemplate={compatibilityTemplate} /></div><p className="mt-6 text-sm leading-6 text-ink-soft">Уже есть приложение? <Link href="/apps" className="rounded font-medium text-sage-700 underline underline-offset-4">Добавить возможность в его настройках</Link></p></main>
+    <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6 sm:py-10"><h1 className="text-2xl font-semibold tracking-tight text-ink">Выберите шаблон</h1><div className="mt-5"><TemplateGallery key={chosen ?? compatibilityTemplate?.id ?? 'default'} templates={[...STARTER_TEMPLATES]} chosen={chosen} compatibilityTemplate={compatibilityTemplate} /></div><p className="mt-6 text-sm leading-6 text-ink-soft">Уже есть приложение? <Link href="/apps" className="rounded font-medium text-accent-700 underline underline-offset-4">Добавить возможность в его настройках</Link></p></main>
   </AppChrome>
   const selected = STARTER_TEMPLATES.find(item => item.id === preview) ?? STARTER_TEMPLATES[0]!
   const example = templateExampleFromDefinition(selected)

@@ -33,7 +33,7 @@ import {
 import type { Field, FieldType } from '@tableapp/schema'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { tableWorkLink } from '@/lib/table-work-link'
-import { Badge, Button, Checkbox, Chip, Select, TextField } from '@/components/ui'
+import { Badge, Button, Checkbox, Select, Switch, TextField } from '@/components/ui'
 import { ShellIcon } from '@/components/shell/icons'
 import { PrepareApp } from '@/components/prepare-app'
 import { FIELD_LABELS, IMPORTABLE_TYPES } from '@/lib/field-labels'
@@ -688,20 +688,89 @@ function valueFocus(issue: ValueIssue): { row?: number; col: number } {
   return first ? { row: first.row, col: first.col } : { col: column }
 }
 
-function ProblemBlock({ done, text, children }: { done: boolean; text: string; children: ReactNode }) {
+function ProblemBlock({
+  done,
+  text,
+  links,
+  children,
+}: {
+  done: boolean
+  text: string
+  /** Текстовые ссылки под описанием (на 390 — под основной кнопкой). */
+  links?: ReactNode
+  children?: ReactNode
+}) {
   return (
     <div className={css.problemBlock} data-done={done || undefined}>
       <span className={css.problemIcon} aria-hidden>
         <ShellIcon name={done ? 'check' : 'warning'} className="size-[16px]" />
       </span>
       <div className={css.sheetFix}>
-        <div className={css.sheetFixHead}>
+        <div className={css.sheetFixHead} data-with-links={links ? true : undefined}>
           <p className={css.problemText}>{text}</p>
-          <div className={css.formActions}>{children}</div>
+          {children ? <div className={css.formActions}>{children}</div> : null}
+          {links}
         </div>
       </div>
     </div>
   )
+}
+
+/** Решённая проблема: одна компактная строка внизу списка. */
+function ProblemDoneRow({
+  text,
+  canUndo,
+  busy,
+  onUndo,
+}: {
+  text: string
+  canUndo: boolean
+  busy: boolean
+  onUndo: () => void
+}) {
+  return (
+    <div className={css.problemDoneRow}>
+      <span className={css.problemDoneMark} aria-hidden>✓</span>
+      <p className={css.problemDoneText}>
+        <span>{text.replace(/\.$/, '')}</span>
+        <span className={css.problemLinkSep} aria-hidden>·</span>
+        <span>исправлено</span>
+        {canUndo ? (
+          <>
+            <span className={css.problemLinkSep} aria-hidden>·</span>
+            <button type="button" className={css.problemLink} disabled={busy} onClick={onUndo}>
+              Изменить
+            </button>
+          </>
+        ) : null}
+      </p>
+    </div>
+  )
+}
+
+function ProblemTextLinks({
+  items,
+}: {
+  items: { label: string; disabled?: boolean; onClick: () => void }[]
+}) {
+  return (
+    <div className={css.problemLinks}>
+      {items.map((item, index) => (
+        <span key={item.label} className={css.problemLinkItem}>
+          {index > 0 ? <span className={css.problemLinkSep} aria-hidden>·</span> : null}
+          <button type="button" className={css.problemLink} disabled={item.disabled} onClick={item.onClick}>
+            {item.label}
+          </button>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function pendingTypesNote(count: number): string {
+  if (count <= 0) return ''
+  const verb = count === 1 ? 'требует' : 'требуют'
+  return ` · ещё ${count} ${verb} вашего решения`
 }
 
 /**
@@ -759,30 +828,16 @@ export function ValueProblemPanel({
   if (total === 0) return null
   const percent = Math.round((done / total) * 100)
 
-  const valueBlock = (issue: ValueIssue, isDone: boolean) => {
-    const key = valueIssueKey(issue)
-    if (isDone) {
-      return (
-        <ProblemBlock key={`v:${key}`} done text={valueIssueDoneText(issue)}>
-          {undoKeys.has(key) ? (
-            <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onUndoLast}>
-              Изменить
-            </Button>
-          ) : null}
-        </ProblemBlock>
-      )
-    }
-    return (
-      <ProblemBlock key={`v:${key}`} done={false} text={valueIssueText(issue)}>
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onFix(issue)}>
-          {valueIssueAction(issue)}
-        </Button>
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onJump(valueFocus(issue))}>
-          Показать в таблице
-        </Button>
-      </ProblemBlock>
-    )
-  }
+  const valueOpenBlock = (issue: ValueIssue) => (
+    <ProblemBlock key={`v:${valueIssueKey(issue)}`} done={false} text={valueIssueText(issue)}>
+      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onFix(issue)}>
+        {valueIssueAction(issue)}
+      </Button>
+      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onJump(valueFocus(issue))}>
+        Показать в таблице
+      </Button>
+    </ProblemBlock>
+  )
 
   const typeFocus = (candidate: TypeCandidate) => ({
     row: candidate.outliers[0]?.row,
@@ -790,43 +845,40 @@ export function ValueProblemPanel({
   })
 
   const typeOpenBlock = (candidate: TypeCandidate) => (
-    <ProblemBlock key={`t:${candidate.column}`} done={false} text={typeCandidateText(candidate)}>
+    <ProblemBlock
+      key={`t:${candidate.column}`}
+      done={false}
+      text={typeCandidateText(candidate)}
+      links={(
+        <ProblemTextLinks
+          items={[
+            { label: 'Оставить текстом', disabled: busy, onClick: () => onDismiss(candidate) },
+            { label: 'Показать в таблице', disabled: busy, onClick: () => onJump(typeFocus(candidate)) },
+          ]}
+        />
+      )}
+    >
       <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onAccept(candidate)}>
         {typeCandidateAction(candidate)}
-      </Button>
-      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onDismiss(candidate)}>
-        Оставить текстом
-      </Button>
-      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onJump(typeFocus(candidate))}>
-        Показать в таблице
       </Button>
     </ProblemBlock>
   )
 
-  const typeDoneBlock = ({ decision, candidate }: { decision: 'accepted' | 'text'; candidate: TypeCandidate }) => {
-    const key = typeCandidateKey(candidate.column)
-    return (
-      <ProblemBlock key={`t:${candidate.column}`} done text={typeCandidateDoneText(candidate, decision)}>
-        {undoKeys.has(key) ? (
-          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onUndoLast}>
-            Изменить
-          </Button>
-        ) : null}
-      </ProblemBlock>
-    )
-  }
-
   const openBlocks = [
     ...openTypes.map((candidate) => typeOpenBlock(candidate)),
-    ...liveOpen.map((issue) => valueBlock(issue, false)),
+    ...liveOpen.map((issue) => valueOpenBlock(issue)),
   ]
+
+  const filterLabel = `Только строки с проблемами${problemRowCount > 0 ? ` · ${problemRowCount}` : ''}`
 
   return (
     <div className={css.stack} style={{ gap: 8 }}>
       <div className={css.problemPanel} data-open={open > 0 || undefined}>
         <div className={css.problemSummary}>
           <p className={css.problemBarText}>
-            {open > 0 ? `Осталось ${open} ${problemsWord(open)}` : 'Все проблемы решены'}
+            {open > 0
+              ? `Осталось ${open} ${problemsWord(open)}${pendingTypesNote(openTypes.length)}`
+              : 'Все проблемы решены'}
           </p>
           <p className={css.problemCounter}>Решено {done} из {total}</p>
         </div>
@@ -839,14 +891,41 @@ export function ValueProblemPanel({
               Исправить автоматически
             </Button>
           ) : null}
-          <Chip pressed={onlyProblems} onPressed={onOnlyProblemsChange} disabled={problemRowCount === 0 && !onlyProblems}>
-            Только строки с проблемами{problemRowCount > 0 ? ` · ${problemRowCount}` : ''}
-          </Chip>
+          <div className={css.problemFilter}>
+            <Switch
+              checked={onlyProblems}
+              onChecked={onOnlyProblemsChange}
+              disabled={problemRowCount === 0 && !onlyProblems}
+              label={filterLabel}
+            />
+          </div>
         </div>
       </div>
       <CollapsibleProblems items={openBlocks} />
-      {doneValues.map((issue) => valueBlock(issue, true))}
-      {doneTypes.map((item) => typeDoneBlock(item))}
+      {doneValues.map((issue) => {
+        const key = valueIssueKey(issue)
+        return (
+          <ProblemDoneRow
+            key={`v:${key}`}
+            text={valueIssueDoneText(issue)}
+            canUndo={undoKeys.has(key)}
+            busy={busy}
+            onUndo={onUndoLast}
+          />
+        )
+      })}
+      {doneTypes.map(({ decision, candidate }) => {
+        const key = typeCandidateKey(candidate.column)
+        return (
+          <ProblemDoneRow
+            key={`t:${candidate.column}`}
+            text={typeCandidateDoneText(candidate, decision)}
+            canUndo={undoKeys.has(key)}
+            busy={busy}
+            onUndo={onUndoLast}
+          />
+        )
+      })}
     </div>
   )
 }

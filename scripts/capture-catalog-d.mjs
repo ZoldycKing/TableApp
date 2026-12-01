@@ -1,9 +1,7 @@
 /**
- * Скриншоты каталога D: панель проблем, предложения типов, отмена.
- * Viewport: 390 / 768 / 1440 / 1920 + dark 1440, тост отмены, фильтр строк.
- * После съёмки — геометрический self-check: ширина кнопок, перенос текста,
- * перекрытие (elementFromPoint), горизонтальный скролл, нативные контролы,
- * склонение «Осталось N …». Результат: artifacts/catalog-d/selfcheck.json.
+ * Скриншоты каталога D после ревью #79: одна кнопка + ссылки, switch,
+ * синий прогресс, тост снизу, компактные решённые строки.
+ * Viewport: 390 / 768 / 1440 / 1920 + dark 1440, тост отмены, решённые.
  */
 import { chromium } from 'playwright'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -62,22 +60,26 @@ async function withPage(browser, viewport, theme, run) {
   await context.close()
 }
 
-/** Геометрия панели проблем и её кнопок в текущем viewport. */
 async function geometry(page) {
   return page.evaluate(() => {
     const root = document.documentElement
     const blocks = [...document.querySelectorAll('[class*="problemBlock"]')]
-    const buttons = [...document.querySelectorAll('[class*="problemPanel"] button, [class*="problemBlock"] button')]
+    const typeBlocks = blocks.filter((block) => block.textContent.includes('Оставить текстом'))
     const unequal = []
-    for (const block of blocks) {
-      const own = [...block.querySelectorAll('button')]
-      if (own.length < 2) continue
-      const widths = own.map((b) => Math.round(b.getBoundingClientRect().width))
-      if (Math.max(...widths) - Math.min(...widths) > 1) unequal.push({ text: block.textContent.slice(0, 50), widths })
+    const stackedTypeButtons = []
+    for (const block of typeBlocks) {
+      const actions = block.querySelector('[class*="formActions"]')
+      const own = actions ? [...actions.querySelectorAll('button')] : []
+      if (own.length !== 1) stackedTypeButtons.push({ text: block.textContent.slice(0, 40), count: own.length })
+      if (own.length >= 2) {
+        const widths = own.map((b) => Math.round(b.getBoundingClientRect().width))
+        if (Math.max(...widths) - Math.min(...widths) > 1) unequal.push({ widths })
+      }
     }
     const wrapped = []
     const covered = []
-    for (const b of buttons) {
+    const actionButtons = [...document.querySelectorAll('[class*="problemBlock"] [class*="formActions"] button')]
+    for (const b of actionButtons) {
       const r = b.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
       const range = document.createRange()
@@ -104,10 +106,27 @@ async function geometry(page) {
       const expected = tens >= 11 && tens <= 14 ? 'проблем' : ones === 1 ? 'проблема' : ones >= 2 && ones <= 4 ? 'проблемы' : 'проблем'
       pluralOk = word === expected
     }
+    const meter = panel?.querySelector('[class*="problemMeter"] span')
+    const meterColor = meter ? getComputedStyle(meter).backgroundColor : ''
+    const switchEl = panel?.querySelector('[role="switch"]')
+    const toast = document.querySelector('[class*="toastHost"]')
+    const toastBox = toast?.querySelector('[class*="toast"]')
+    let toastAlign = null
+    let toastBottom = null
+    if (toastBox) {
+      const style = getComputedStyle(toastBox)
+      toastAlign = style.alignItems
+      const host = toast.getBoundingClientRect()
+      toastBottom = Math.round(window.innerHeight - host.bottom)
+    }
+    const doneRows = [...document.querySelectorAll('[class*="problemDoneRow"]')]
     const isoDates = (panelText.match(/\d{4}-\d{2}-\d{2}/g) ?? []).length
+    const typeLinksMissing = typeBlocks.filter((block) => !block.textContent.includes('Показать в таблице')).length
     return {
       overflowX: root.scrollWidth - root.clientWidth,
       problemBlocks: blocks.length,
+      typeBlocks: typeBlocks.length,
+      stackedTypeButtons,
       unequalButtons: unequal,
       wrappedButtons: wrapped,
       coveredButtons: covered,
@@ -115,19 +134,50 @@ async function geometry(page) {
       counter: counter ? counter[0] : null,
       pluralOk,
       isoDatesInPanel: isoDates,
+      hasSwitch: Boolean(switchEl),
+      switchChecked: switchEl?.getAttribute('aria-checked') ?? null,
+      meterColor,
+      toastAlign,
+      toastBottom,
+      doneRows: doneRows.length,
+      typeLinksMissing,
+      pendingNote: /требуют вашего решения|требует вашего решения/.test(panelText),
     }
   })
 }
 
-function verdict(name, geo) {
+function isBlueOrGreen(rgb) {
+  const m = String(rgb).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  if (!m) return false
+  const r = Number(m[1])
+  const g = Number(m[2])
+  const b = Number(m[3])
+  // Accent blue or success green — not the warm warning brown.
+  return b > r + 20 || g > r + 20
+}
+
+function verdict(name, geo, extra = {}) {
   const problems = []
   if (geo.overflowX > 0) problems.push(`horizontal overflow ${geo.overflowX}px`)
+  if (geo.stackedTypeButtons?.length) problems.push(`type blocks with ≠1 action: ${JSON.stringify(geo.stackedTypeButtons)}`)
   if (geo.unequalButtons.length) problems.push(`unequal buttons: ${JSON.stringify(geo.unequalButtons)}`)
   if (geo.wrappedButtons.length) problems.push(`wrapped buttons: ${JSON.stringify(geo.wrappedButtons)}`)
   if (geo.coveredButtons.length) problems.push(`covered buttons: ${JSON.stringify(geo.coveredButtons)}`)
   if (geo.nativeControls > 0) problems.push(`native controls: ${geo.nativeControls}`)
   if (!geo.pluralOk) problems.push(`plural mismatch: ${geo.counter}`)
   if (geo.isoDatesInPanel > 0) problems.push('ISO date in panel text')
+  if (geo.typeLinksMissing > 0) problems.push(`type blocks without jump link: ${geo.typeLinksMissing}`)
+  if (geo.hasSwitch === false) problems.push('missing filter switch')
+  if (geo.meterColor && !isBlueOrGreen(geo.meterColor)) problems.push(`meter not accent/success: ${geo.meterColor}`)
+  if (extra.requireToast) {
+    if (!geo.toastAlign) problems.push('toast missing')
+    else {
+      if (geo.toastAlign !== 'center') problems.push(`toast align-items=${geo.toastAlign}`)
+      if (geo.toastBottom != null && geo.toastBottom < 8) problems.push(`toast too low: ${geo.toastBottom}px from bottom`)
+    }
+  }
+  if (extra.requireDoneRows && geo.doneRows < 1) problems.push('no compact done rows')
+  if (extra.requirePendingNote && !geo.pendingNote) problems.push('missing pending-types note in summary')
   report.checks[name] = { ...geo, ok: problems.length === 0, problems }
   console.log(name, problems.length === 0 ? 'OK' : problems)
 }
@@ -154,12 +204,25 @@ try {
     await openMeaning(page)
     await page.getByRole('button', { name: 'Исправить автоматически' }).click()
     await page.getByRole('button', { name: 'Отменить' }).waitFor({ timeout: 15_000 })
-    await page.waitForTimeout(400)
+    await page.waitForTimeout(500)
+    // Тост снизу + решённые компактные строки в одном кадре.
+    await page.locator('[class*="problemDoneRow"]').first().scrollIntoViewIfNeeded().catch(() => {})
+    await page.waitForTimeout(200)
     await shot(page, 'catalog-d-undo-toast-1440')
-    verdict('undo-toast-1440', await geometry(page))
+    await shot(page, 'catalog-d-resolved-1440')
+    verdict('undo-toast-1440', await geometry(page), { requireToast: true, requireDoneRows: true, requirePendingNote: true })
     await page.getByRole('button', { name: 'Отменить' }).click()
     await page.getByText(/Осталось \d+/).first().waitFor({ timeout: 15_000 })
     report.checks.undoRestored = { ok: true }
+  })
+
+  await withPage(browser, { width: 390, height: 844 }, 'light', async (page) => {
+    await openMeaning(page)
+    await page.getByRole('button', { name: 'Исправить автоматически' }).click()
+    await page.getByRole('button', { name: 'Отменить' }).waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(400)
+    await shot(page, 'catalog-d-undo-toast-390')
+    verdict('undo-toast-390', await geometry(page), { requireToast: true })
   })
 
   await withPage(browser, { width: 1440, height: 1000 }, 'light', async (page) => {
@@ -167,16 +230,17 @@ try {
     await page.getByRole('button', { name: 'Сделать числами' }).click()
     await page.getByRole('button', { name: 'Отменить' }).waitFor({ timeout: 15_000 })
     await page.waitForTimeout(400)
+    await page.locator('[class*="problemDoneRow"]').first().scrollIntoViewIfNeeded().catch(() => {})
     await shot(page, 'catalog-d-type-accept-1440')
-    verdict('type-accept-1440', await geometry(page))
+    verdict('type-accept-1440', await geometry(page), { requireDoneRows: true })
   })
 
   await withPage(browser, { width: 1440, height: 1000 }, 'light', async (page) => {
     await openMeaning(page)
-    const chip = page.getByRole('button', { name: /Только строки с проблемами/ })
-    await chip.click()
+    const toggle = page.getByRole('switch', { name: /Только строки с проблемами/ })
+    await toggle.click()
     await page.waitForTimeout(300)
-    report.checks.filterPressed = (await chip.getAttribute('aria-pressed')) === 'true'
+    report.checks.filterPressed = (await toggle.getAttribute('aria-checked')) === 'true'
     await shot(page, 'catalog-d-filter-1440')
     verdict('filter-1440', await geometry(page))
   })

@@ -892,23 +892,64 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--sc-success);
+  background: var(--sc-accent);
   transition: width 200ms ease;
 }
 
-.problemPanel[data-open] .problemMeter span {
-  background: var(--sc-warning);
+.problemPanel:not([data-open]) .problemMeter span {
+  background: var(--sc-success);
 }
 
 .problemTools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.problemTools > :first-child {
+  flex: none;
+}
+
+.problemFilter {
+  margin-left: auto;
+  min-width: 0;
+}
+
+.problemFilter .switch {
+  flex-direction: row-reverse;
+  min-height: 32px;
   gap: 8px;
+  font-size: 13.5px;
+  color: var(--sc-text-2);
+  white-space: nowrap;
+}
+
+.problemFilter .switch[aria-checked='true'] {
+  color: var(--sc-text);
 }
 
 .problemTools button {
   white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .problemTools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .problemFilter {
+    margin-left: 0;
+    align-self: flex-end;
+    max-width: 100%;
+  }
+
+  .problemFilter .switch {
+    white-space: normal;
+    text-align: right;
+  }
 }
 
 .previewTable th[data-focus],
@@ -970,6 +1011,7 @@
 
 .problemText {
   margin: 0;
+  max-width: none;
   font-size: 13.5px;
   line-height: 1.4;
   color: var(--sc-text);
@@ -992,6 +1034,78 @@
   min-width: 0;
 }
 
+.problemLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  min-width: 0;
+}
+
+.problemLinkItem {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.problemLink {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sc-accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.problemLink:hover {
+  text-decoration: underline;
+}
+
+.problemLink:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.problemLink:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.problemLinkSep {
+  margin: 0 0.35em;
+  color: var(--sc-text-3);
+}
+
+.problemDoneRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 4px;
+  color: var(--sc-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.problemDoneMark {
+  flex: none;
+  width: 16px;
+  color: var(--sc-success);
+  font-weight: 600;
+  text-align: center;
+}
+
+.problemDoneText {
+  margin: 0;
+  min-width: 0;
+}
+
 @media (min-width: 960px) {
   .sheetFixHead {
     flex-direction: row;
@@ -1001,13 +1115,41 @@
   }
 
   .sheetFixHead .problemText {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    max-width: none;
   }
 
   .sheetFixHead .formActions {
     flex-shrink: 0;
     width: 13.5rem;
+  }
+
+  /*
+   * Блок типа: одна кнопка справа, ссылки под текстом слева.
+   * На узком порядок в разметке уже text → button → links.
+   */
+  .sheetFixHead[data-with-links] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13.5rem;
+    grid-template-areas:
+      'text actions'
+      'links actions';
+    gap: 4px 16px;
+    align-items: start;
+  }
+
+  .sheetFixHead[data-with-links] .problemText {
+    grid-area: text;
+  }
+
+  .sheetFixHead[data-with-links] .formActions {
+    grid-area: actions;
+    width: 13.5rem;
+  }
+
+  .sheetFixHead[data-with-links] .problemLinks {
+    grid-area: links;
   }
 
   .problemBlock .formActions [data-size='sm'] {

@@ -483,28 +483,36 @@
 .toastHost {
   position: fixed;
   z-index: 90;
-  right: 16px;
+  left: 50%;
+  right: auto;
   bottom: 16px;
+  transform: translateX(-50%);
   display: grid;
   gap: 8px;
   width: min(22rem, calc(100vw - 32px));
   pointer-events: none;
 }
+
+/* На телефоне — над таб-баром, не под ним. */
+@media (max-width: 767px) {
+  .toastHost {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Top-centre sits above the content and clear of bottom action rows; below the mobile bar. */
 .toastHost[data-placement='top'] {
-  top: 16px;
-  right: auto;
-  bottom: auto;
-  left: 50%;
+  inset: 16px auto auto 50%;
   transform: translateX(-50%);
 }
+
 @media (max-width: 767px) {
   .toastHost[data-placement='top'] { top: 72px; }
 }
 .toast {
   pointer-events: auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;

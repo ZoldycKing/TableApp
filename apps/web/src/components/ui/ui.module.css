@@ -731,7 +731,8 @@
   height: calc(var(--tile) * 0.58);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  /* Tabler outline base: 2/24 — на sm (~16px глиф) не уходит в «волосок». */
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

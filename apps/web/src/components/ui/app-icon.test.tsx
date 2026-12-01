@@ -2,10 +2,20 @@
 import { APP_MARK_KEYS } from '@tableapp/schema/app-marks'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { BUILDER_V2_COLORS, builderV2AccentBrandVars, contrastRatio, type Rgb } from '@/components/builder/v2/appearance'
 import { APP_GLYPHS } from './app-icon-glyphs'
 import { AppIcon } from './app-icon'
 
 afterEach(cleanup)
+
+function parseHex(hex: string): Rgb {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
+}
+
+function mixWhite(color: Rgb): Rgb {
+  // CSS: color-mix(in srgb, c 58%, white) → 58% color + 42% white
+  return [0, 1, 2].map(i => Math.round(color[i]! * 0.58 + 255 * 0.42)) as unknown as Rgb
+}
 
 describe('AppIcon', () => {
   it('рисует знак по названию без подписи для скринридера', () => {
@@ -39,10 +49,9 @@ describe('AppIcon', () => {
     expect(screen.getByRole('img', { name: 'Клиенты в CRM' })).toBeTruthy()
   })
 
-  it('каждый ключ значка рендерит свой уникальный глиф без дублей', () => {
+  it('каждый ключ APP_MARK_KEYS рендерит уникальный Tabler-глиф', () => {
     expect(Object.keys(APP_GLYPHS).sort()).toEqual([...APP_MARK_KEYS].sort())
     const signatures = new Map<string, string>()
-    const byMark: Record<string, string> = {}
     for (const mark of APP_MARK_KEYS) {
       const { container } = render(<AppIcon mark={mark} name={mark} />)
       const svg = container.querySelector('svg')
@@ -52,47 +61,45 @@ describe('AppIcon', () => {
       const clash = signatures.get(signature)
       expect(clash, `${mark} совпал с ${clash}`).toBeUndefined()
       signatures.set(signature, mark)
-      byMark[mark] = signature
       cleanup()
     }
-    expect(byMark.medical).not.toBe(byMark.car)
-    expect(byMark.dental).not.toBe(byMark.car)
-    expect(byMark.clothes).not.toBe(byMark.devices)
-    expect(byMark.medical).toMatch(/9\.5 3\.5h5v6/)
-    expect(byMark.clothes).toMatch(/8\.5 3\.5 4 6/)
   })
 
-  it('перерисованные значки car/events/tools/flowers сохраняют чистую геометрию', () => {
-    const html = (mark: 'car' | 'events' | 'tools' | 'flowers') => {
+  it('глифы без заливки: только stroke-контур Tabler', () => {
+    for (const mark of APP_MARK_KEYS) {
       const { container } = render(<AppIcon mark={mark} name={mark} />)
-      const out = container.querySelector('svg')!
-      return out
+      const svg = container.querySelector('svg')!
+      for (const node of svg.querySelectorAll('[fill]')) {
+        const fill = node.getAttribute('fill')
+        expect(fill === null || fill === 'none' || fill === 'currentColor', mark).toBe(true)
+      }
+      expect(svg.innerHTML).not.toMatch(/M0 0h24v24H0z/)
+      cleanup()
     }
+  })
 
-    const car = html('car')
-    const wheels = [...car.querySelectorAll('circle')]
-    expect(wheels).toHaveLength(2)
-    expect(Number(wheels[0]!.getAttribute('cx')) + Number(wheels[1]!.getAttribute('cx'))).toBe(24)
-    expect(wheels[0]!.getAttribute('cy')).toBe(wheels[1]!.getAttribute('cy'))
-    cleanup()
-
-    const events = html('events')
-    const [outline, perf] = [...events.querySelectorAll('path')]
-    expect(outline?.getAttribute('d')).toContain('a2.3 2.3 0 0 0 0 4.6')
-    const perfYs = [...(perf?.getAttribute('d')?.matchAll(/M15\.5 (\d+(?:\.\d+)?)v\.6/g) ?? [])].map((m) => Number(m[1]))
-    expect(perfYs.length).toBe(3)
-    for (const y of perfYs) {
-      expect(y).toBeGreaterThanOrEqual(7)
-      expect(y + 0.6).toBeLessThanOrEqual(17)
+  it('иконка берёт цвет из темы бизнеса (accent → brand soft/text)', () => {
+    const accents = ['green', 'rose', 'amber', 'cyan', 'violet'] as const
+    for (const accent of accents) {
+      const expected = builderV2AccentBrandVars(accent)
+      const { container } = render(<AppIcon mark="shop" name="Магазин" accent={accent} />)
+      const tile = container.firstElementChild as HTMLElement
+      expect(tile.hasAttribute('data-tint')).toBe(true)
+      expect(tile.style.getPropertyValue('--tile-soft')).toBe(expected['--sc-brand-soft'])
+      expect(tile.style.getPropertyValue('--tile-text')).toBe(expected['--sc-brand-text'])
+      expect(tile.style.getPropertyValue('--tile-soft-night')).toBe(expected['--sc-brand-night-soft'])
+      expect(tile.style.getPropertyValue('--tile-text-night')).toBe(expected['--sc-brand-night-text'])
+      cleanup()
     }
-    cleanup()
+  })
 
-    const tools = html('tools')
-    expect(tools.querySelectorAll('path')).toHaveLength(1)
-    expect(tools.querySelector('path')?.getAttribute('d')).toMatch(/Z$/)
-    cleanup()
-
-    const flowers = html('flowers')
-    expect(flowers.querySelectorAll('path')).toHaveLength(4)
+  it('в тёмной теме знак на soft-плитке держит контраст ≥ 3:1 для всех акцентов', () => {
+    for (const accent of Object.keys(BUILDER_V2_COLORS) as (keyof typeof BUILDER_V2_COLORS)[]) {
+      const vars = builderV2AccentBrandVars(accent)
+      const soft = parseHex(vars['--sc-brand-night-soft']!)
+      const text = parseHex(vars['--sc-brand-night-text']!)
+      const icon = mixWhite(text)
+      expect(contrastRatio(icon, soft), accent).toBeGreaterThanOrEqual(3)
+    }
   })
 })

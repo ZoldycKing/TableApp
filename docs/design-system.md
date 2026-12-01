@@ -1,0 +1,423 @@
+# Дизайн-система Scatta
+
+Единый источник правды для продукта. Эталон визуала: **лендинг Scatta** (`apps/web/src/components/marketing/scatta/`) и **кабинет проката** (`apps/web/src/components/builder/v2/prokat*`, `app-frame`, `layout-shell`). Токены CSS: `docs/brand/tokens.css` (подключается из `apps/web/src/app/globals.css`). Примитивы: `apps/web/src/components/ui/` и витрина `/design-lab`.
+
+Документ на русском. Имена переменных — как в коде.
+
+---
+
+## 1. Токены
+
+### 1.1. Цвета (светлая тема, `:root`)
+
+| Переменная | Значение | Роль |
+| --- | --- | --- |
+| `--sc-bg-page` | `#F6F4EF` | Фон страницы |
+| `--sc-bg-surface` | `#EEEBE4` | Утопленная поверхность / wash |
+| `--sc-bg-elevated` | `#FFFFFF` | Карточки полей, панели, модалки |
+| `--sc-bg-blue` | `#E7EEFA` | Холодный wash (маркетинг) |
+| `--sc-bg-beige` | `#EFE8DC` | Тёплый wash |
+| `--sc-bg-dark` | `#17181A` | Тёмный маркетинговый блок |
+| `--sc-border-subtle` | `#ECECE8` | Hairline / делители |
+| `--sc-border` | `#E3E3DF` | Базовая граница |
+| `--sc-border-control` | `#A3A5AA` | Обводка контролов |
+| `--sc-text` | `#141516` | Текст 1 (основной) |
+| `--sc-text-2` | `#2B2D30` | Текст 2 |
+| `--sc-text-3` | `#6E7076` | Текст 3 (подписи, мета) |
+| `--sc-text-4` | `#A3A5AA` | Плейсхолдеры / disabled ink |
+| `--sc-accent` | `#266DF0` | Акцент действий |
+| `--sc-accent-hover` | `#1B4DB3` | Hover акцента |
+| `--sc-accent-pressed` | `#1B4DB3` | Pressed акцента |
+| `--sc-accent-soft` | `#E9F0FE` | Мягкий фон акцента |
+| `--sc-accent-text` | `#266DF0` | Текст акцентного тона |
+| `--sc-on-accent` | `#FFFFFF` | Текст на заливке акцента |
+| `--sc-focus` | `#266DF0` | Цвет фокуса |
+| `--sc-focus-ring` | `0 0 0 3px rgba(38,109,240,.28)` | Кольцо фокуса |
+| `--sc-danger` / `-hover` / `-soft` / `-text` | `#C8402B` / `#A83422` / `#FBECEA` / `#C8402B` | Ошибка / destructive |
+| `--sc-warning` / `-soft` / `-text` | `#A86A00` / `#F8EEDC` / `#A86A00` | Предупреждение |
+| `--sc-success` / `-soft` / `-text` | `#16794A` / `#E3EEE6` / `#16794A` | Успех |
+| `--sc-info` / `-soft` / `-text` | `#2F6DB5` / `#E6EFFA` / `#265C9C` | Информация |
+| `--sc-st-new` / `-bg` / `-text` | `#7A8591` / `#EEF0F2` / `#4F5964` | Статус «Новая» |
+| `--sc-st-progress` / `-bg` / `-text` | `#4E7CA8` / `#E8EFF6` / `#2F5D88` | «В работе» |
+| `--sc-st-review` / `-bg` / `-text` | `#C18A2B` / `#FAF0DC` / `#7D5410` | «На проверке» |
+| `--sc-st-done` / `-bg` / `-text` | `#2E9460` / `#E3F3EA` / `#1D6F43` | «Готово» |
+| `--sc-st-overdue` / `-bg` / `-text` | `#C94A4A` / `#FBEAEA` / `#A93232` | «Просрочено» |
+| `--sc-chart-1`…`-5` | `#266DF0`, `#4E7CA8`, `#C28A2E`, `#9A6B9E`, `#7A8590` | Серии графиков |
+| `--sc-logo-dot` | `#266DF0` | Точка в токене (см. логотип ниже) |
+| `--sc-ease` | `cubic-bezier(.16, 1, .3, 1)` | Базовая кривая движения |
+
+Тёмная тема: те же имена в `[data-theme="dark"]` (см. `docs/brand/tokens.css`). В кабинете шаблонов встречается локальный `data-scheme='dark'` с переопределениями в module CSS — не смешивать с глобальным `[data-theme]`.
+
+### 1.2. Бренд логотипа (только знак / lockup)
+
+Sage и terracotta **не** используются как UI-акцент. Они живут в SVG логотипа:
+
+| Цвет | Hex | Где |
+| --- | --- | --- |
+| Sage (знак) | `#3F6B5C` | `apps/web/public/brand/svg/mark.svg`, `lockup.svg` |
+| Terracotta (точка) | `#C4623A` | точка в `lockup.svg` |
+| Wordmark | `#15151A` | слово «Scatta» в lockup |
+
+Компонент: `apps/web/src/components/marketing/logo.tsx`.
+
+Запрет: не красить кнопки, чипы, прогресс-бары и фокус sage/terracotta. Акцент продукта — `#266DF0`.
+
+Техдолг: в `globals.css` алиасы `--color-sage-*` всё ещё мапятся на `--sc-accent`; это наследие песочной палитры. Новые экраны опираются на `--sc-*`, не на `sage-*` утилиты.
+
+### 1.3. Радиусы
+
+| Переменная | Значение | Применение |
+| --- | --- | --- |
+| `--sc-radius-sm` | `6px` | Мелкие метки |
+| `--sc-radius-md` | `10px` | Инпуты, rect-кнопки, икон-кнопки |
+| `--sc-radius-lg` | `14px` | Панели списков, карточки кабинета |
+| `--sc-radius-xl` | `16px` | Модалки, крупные панели |
+| `--sc-radius-full` | `9999px` | Пилюли, бейджи, FAB |
+| `--radius-badge` | → full | Алиас приложения |
+| `--radius-input` | → md | Алиас |
+| `--radius-card` | → lg | Алиас |
+| `--radius-panel` | `24px` | Крупные оболочки / fullscreen |
+
+В эталоне проката primary CTA — **пилюля** (`border-radius: 999px`), часто заливка `--sc-text` (чёрная), а не синяя. Синий `#266DF0` — акцент ссылок, бейджей, выбранных сегментов, FAB-подсказок.
+
+### 1.4. Тени
+
+| Переменная | Роль |
+| --- | --- |
+| `--sc-shadow-hairline` | Тонкая обводка-тень панелей |
+| `--sc-shadow-float` | Парящие меню, модалки, flyout |
+| `--shadow-app-sm/md/lg` | Лёгкие тени оболочки владельца |
+
+По умолчанию кабинет опирается на hairline и цвет, а не на многослойные тени.
+
+### 1.5. Отступы
+
+| Переменная / паттерн | Значение |
+| --- | --- |
+| `--spacing-canvas-p` | `24px` |
+| `--spacing-widget-p` | `16px` |
+| `--spacing-element-g` | `12px` |
+| Shell pad-x | `clamp(16px, 3cqw, 28px)` (`layout-shell`) |
+| Shell pad-y / row | `16px` / `52px` |
+| Телефон content inset | `16px` inline; низ `calc(96px + env(safe-area-inset-bottom))` под таббар+FAB |
+| Маркетинг `--pad` / `--gut` | `40px` / `24px` (на ≤1099: `20px` / `12px`) |
+
+### 1.6. Z-index (практика эталона)
+
+| Слой | Типичный z | Где |
+| --- | --- | --- |
+| Сетка дня / sticky hours | 1–4 | `prokat.module.css` |
+| Sticky nav / bottom chrome | 5 | `app-frame` |
+| FAB | 6 | `app-frame` / prokat |
+| Account / more panel | 6–8 | `app-frame` |
+| Select/menu panel (kit) | 30 | `ui.module.css` `.panel` |
+| Sheet / filter overlay | 40–81 | prokat / layout-shell |
+| Modal scrim | 70 | `ui.module.css` `.scrim` |
+| Skip-link / noise | 80–100 | маркетинг / platform |
+
+Правило: панель поверх сетки закрывает протекание карточек **непрозрачным фоном + z-index**, без `overflow: hidden` на календаре.
+
+---
+
+## 2. Типографика
+
+### 2.1. Шрифты
+
+| Переменная | Семейство | Роль |
+| --- | --- | --- |
+| `--font-scatta-sans` / `--sc-font` | IBM Plex Sans | UI и маркетинг |
+| `--font-scatta-mono` / `--sc-font-mono` | IBM Plex Mono | Время, даты в таблицах, числа, ID |
+| `--font-piazzolla` | Piazzolla Italic | Акцентное слово (маркетинг `.accent-word`) |
+| `--font-onest` | Onest | Legacy-мост кабинета; не расширять |
+
+Подключение: `apps/web/src/app/fonts.ts`, `layout.tsx`.
+
+Не использовать Inter / Roboto / Arial как продуктовый стек на новых экранах.
+
+### 2.2. Шкала (кабинет / kit)
+
+| Роль | Размер / вес / интерлиньяж |
+| --- | --- |
+| Заголовок экрана | ~28–32px / 500–600 / 1.15, tracking −0.02…−0.04em |
+| Заголовок модалки | 18px / 500 |
+| Кнопка md | 14.5px / 500 / 1 |
+| Кнопка sm | 14px / 500 |
+| Поле | 15px (на телефоне platform — 16px) |
+| Подпись / hint | 13–13.5px, цвет `--sc-text-3` |
+| Бейдж | 12.5px |
+| Mono table head | 11.5px / 400 |
+| Mono time / money | 11–13px, `font-variant-numeric: tabular-nums` |
+
+Маркетинговый display крупнее и задаётся в `scatta/landing.css` / `elaya/inner-pages` — не смешивать шкалы лендинга и кабинета в одном экране.
+
+### 2.3. Правила форматов
+
+| Тип | Правило | Код |
+| --- | --- | --- |
+| Дата | `дд.мм.гггг` (пример `24.11.2026`); хранение ISO `YYYY-MM-DD` | `formatRuDate` в `ui/format.ts` |
+| Время | `чч:мм` 24ч | `formatRuTime` |
+| Числа | `ru-RU`, tabular nums в mono | |
+| Валюта | `Intl… currency: 'RUB', maximumFractionDigits: 0` → `6 150 ₽`; ноль в прокате — `0 ₽` или `—` по контексту | `formatMoney` / `formatMoneyOrZero` в `lib/prokat-logic.ts` (дубль в `service-logic.ts`) |
+| Плюралы | `1 запись / 2 записи / 5 записей` | `ruPlural` / `ruCount` в `ui/format.ts` |
+
+Несогласованность: витрина магазина показывает копейки (`1 290,00 ₽`) — привести к правилу без дробной части на этапе 2.
+
+---
+
+## 3. Сетка и раскладка
+
+### 3.1. Контрольные ширины
+
+`390` · `768` · `1280` · `1440` · `1920`
+
+### 3.2. Брейкпоинты продукта
+
+| Условие | Поведение |
+| --- | --- |
+| ≥1024 (`@container builder-app` / media) | Сайдбар кабинета, двухколоночные доски |
+| 760–1023 | Планшет: уплотнение, без полного phone-chrome |
+| <760 (часто `@container` max 759) | Телефон: шапка `.top`, нижний таббар, FAB, `padding-bottom` контента ~96px + safe-area |
+| Маркетинг ≤1099 | Мобильная сетка лендинга |
+
+### 3.3. Оболочки
+
+| Оболочка | Путь | Заметки |
+| --- | --- | --- |
+| App frame | `builder/v2/app-frame.tsx` + `app-frame.module.css` | `.top`, `.body`, `.nav`, FAB, account/more |
+| List / detail shell | `builder/v2/layout-shell.tsx` + `layout-shell.module.css` | Список+карточка, фильтры |
+| Platform shell | `shell/platform-shell.tsx` | Кабинет владельца пространства |
+| Marketing | `marketing/scatta/landing.tsx` + `landing.css` | Эталон лендинга |
+
+---
+
+## 4. Компоненты
+
+Состояния, которые нужно покрывать: **default / hover / focus / active / disabled / loading / empty / error** (где применимо).
+
+### 4.1. Кнопки
+
+| | |
+| --- | --- |
+| **Kit** | `apps/web/src/components/ui/button.tsx` + `ui.module.css` |
+| Варианты | `primary` (чёрная заливка), `accent` (синяя), `quiet` (обводка), `ghost` |
+| Размеры | `md` min-height 42 · `sm` 36 |
+| Форма | `pill` (999) · `rect` (10) |
+| Focus | outline 2px accent, offset 2 |
+| Disabled | opacity 0.45 |
+| **Дубли** | `.platform-primary/secondary` в `app/platform.css`; `owner-ui.tsx`; локальные кнопки в `prokat.module.css`, `prototype.module.css`, шаблонах |
+| **Loading** | в kit нет единого спиннера — локальные тексты «Сохранение…» |
+
+### 4.2. Инпуты
+
+| | |
+| --- | --- |
+| **Kit** | `ui/field.tsx` → `TextField`, `FieldLabel` |
+| Размер | min-height 42, radius 10, border `--sc-border` |
+| Error | `aria-invalid` → border `--sc-danger` |
+| Disabled | фон `--sc-bg-surface` |
+| **Дубли** | `.platform-input`; нативные `<input>` в настройках билдера |
+
+### 4.3. Селекты (без нативных)
+
+| | |
+| --- | --- |
+| **Kit** | `ui/select.tsx` (кастомный список, не `<select>`) |
+| Панель | z-index 30, shadow float, option hover = accent-soft |
+| **Дубли / пробел** | В билдере и platform часто нативный `<select>` — не по гайду |
+
+### 4.4. Чекбоксы / радио / тумблеры
+
+| | |
+| --- | --- |
+| Checkbox | `ui/choice.tsx` → `Checkbox` |
+| Switch | `ui/choice.tsx` → `Switch` (track 36×22) |
+| Radio | **нет в kit** — только нативные / `role="radio"` в `prokat-screens.tsx`, `prototype/editor.tsx`, диалогах доступа |
+
+### 4.5. Чипы
+
+| | |
+| --- | --- |
+| Общий примитив | **нет в `ui/`** |
+| Практика | `ListFilterChips` в `list-filters.tsx`; `.dayChips` / `.chips` в prokat; priority/status chips в support/dispatch |
+| Состояния | default / pressed (`aria-pressed`) / disabled |
+
+### 4.6. Табы и сегменты
+
+| | |
+| --- | --- |
+| Tabs (underline) | `ui/tabs.tsx` |
+| Segmented | **нет в kit** — локально `.daySeg` (prokat), `Segmented` в `projects-screens.tsx` |
+| View tabs | `.viewTabs` в module CSS шаблонов |
+
+### 4.7. Таблицы и списки
+
+| | |
+| --- | --- |
+| DataTable | `ui/data-table.tsx` |
+| List shell | `layout-shell.tsx` (`ListScreenShell`, search, filter toolbar) |
+| Client table | `prokat-clients.tsx` + CSS |
+| Spreadsheet | `components/grid/spreadsheet-grid.tsx` |
+| Hover row | фон `#F7F9FE` в kit |
+
+### 4.8. Карточки
+
+Карточка **не** базовый декоративный контейнер. Разрешена как контейнер взаимодействия (строка списка, товар, KPI действия).
+
+| | |
+| --- | --- |
+| Detail card | `DetailCardShell` / `DetailSection` в `layout-shell.tsx` |
+| Template cards | локальный CSS шаблонов |
+| Runtime | `views/card.tsx` |
+| **Kit Card** | отсутствует намеренно |
+
+### 4.9. Бейджи статусов
+
+| | |
+| --- | --- |
+| Kit | `ui/badge.tsx` — tones `neutral` / `info` / `wait` / `ok` / `bad` |
+| Platform | `.platform-status` |
+| Runtime | `StatusPill` в `runtime/ui.tsx` |
+| Шаблоны | локальные `Badge` в support/projects/dispatch/prokat |
+| **Дубли** | много; целевой — kit `Badge` + токены `--sc-st-*` |
+
+### 4.10. Модалки (центрированные)
+
+| | |
+| --- | --- |
+| Kit | `ui/modal.tsx` — scrim z=70, radius 16, max-width 32rem |
+| Focus trap / Esc | через `useDismiss` |
+| **Дубли** | `builder/prototype/dialog.tsx`; `publish-dialog`, `access-dialog`, `calendar-create-dialog`, `section-dialog`, table-*-dialog |
+
+### 4.11. Поповеры / меню
+
+| | |
+| --- | --- |
+| Menu | `shell/menu.tsx` |
+| User / workspace | `shell/user-menu.tsx`, `workspace-switcher.tsx` |
+| Account / more | `app-frame` |
+| Filter menu | `layout-shell` |
+| **В `ui/` barrel** | нет |
+
+### 4.12. Тосты
+
+| | |
+| --- | --- |
+| Продуктовый компонент | **отсутствует** |
+| Mock | `.toast` только в маркетинговом `scatta/landing.css` |
+
+### 4.13. Пустые состояния
+
+| | |
+| --- | --- |
+| Runtime | `EmptyState` в `runtime/ui.tsx` (Tailwind, не kit) |
+| Platform | локальные тексты в карточках (`/messages` и др.) |
+| **В kit** | нет |
+
+### 4.14. Скелетоны
+
+| | |
+| --- | --- |
+| Общий | **нет** |
+| Локально | `.scheduleSkeleton` в booking; loading bars в view.module.css |
+
+### 4.15. Аватары
+
+| | |
+| --- | --- |
+| Kit | `ui/avatar.tsx` — 6 геометрических вариантов, без букв |
+| Дубли | `runtime/ui.tsx` Avatar; `booking-avatar.tsx`; CSS `.av` на лендинге |
+
+### 4.16. Датапикер
+
+| | |
+| --- | --- |
+| Kit | `ui/pickers.tsx` — `DateField`, `DateRangeField`, `TimeField`, `InlineRangeCalendar` |
+| Duration | `ui/duration-field.tsx` |
+| Календари домена | `booking-calendar.tsx`, `prokat-day-board.tsx`, `team-calendar.tsx` |
+
+### 4.17. Таймлайн
+
+| | |
+| --- | --- |
+| День проката | `prokat-day-board.tsx` + `prokat.module.css` |
+| Gantt проектов | `projects-gantt.tsx` |
+| **В kit** | нет; эталон — day board проката (часы, визиты, легенда, detail drawer) |
+
+---
+
+## 5. Паттерны страниц
+
+| Паттерн | Эталон | Ключевые элементы |
+| --- | --- | --- |
+| Список + карточка | Клиенты / брони проката | `ListScreenShell` + detail drawer/panel |
+| Таблица с фильтрами | Тикеты support / клиенты | поиск, чипы, sort, mono-даты |
+| Форма в модалке | Новая бронь / kit Modal | центрированная, head/body/foot |
+| Дашборд «Сегодня» | `prokat-today.tsx` | KPI-ряд hairline, срочный блок, список выдачи, без декоративных карточек-статов ради декора |
+| Настройки | `prokat` settings | секции `DetailSection`, формы |
+| Публичная клиентская | `/a/[slug]`, cabinet view | таббар телефона, каталог/статус заказа |
+| Авторизация | `/login` | одна колонка, код на почту; UI-акцент синий, без sage-бордеров выбора |
+
+---
+
+## 6. Тон текстов
+
+- Коротко и по делу: что сделать сейчас, без маркетингового тумана в кабинете.
+- Глаголы действия на кнопках: «Выдать», «Принять», «Новая бронь».
+- Ошибки — что случилось и что сделать; не «Что-то пошло не так» без следующего шага.
+- Пустые состояния — одно предложение + одно действие.
+- Не хардкодить в гайде число шаблонов: формулировки про «готовое приложение» / «ваш процесс».
+
+---
+
+## 7. Чек-лист приёмки нового экрана
+
+1. Только токены `--sc-*` (или алиасы из kit); sage/terracotta не в UI.
+2. Шрифт Plex Sans / Mono; даты `дд.мм.гггг`; деньги без копеек (`ru-RU` RUB, 0 fraction).
+3. Primary CTA в кабинете — как в прокате (пилюля; чёрная или accent по роли).
+4. Селекты кастомные, не нативные.
+5. На телефоне (<760): шапка, таббар, FAB clearance, контент не обрезан `overflow: hidden` предком без скролла.
+6. Проверка на 390 и 1440; нет наложений интерактива; фокус видим.
+7. Состояния: empty / loading / error покрыты.
+8. Компонент взят из `ui/` или shell; новый дубль не плодить.
+9. Модалки центрированные; панели поверх сетки — opaque + z-index.
+10. Скрин в PR + соответствие этому документу.
+
+---
+
+## 8. Карта компонентов → код
+
+| Компонент | Путь | Статус |
+| --- | --- | --- |
+| Button | `components/ui/button.tsx` | есть; дубли platform/owner/local |
+| TextField / FieldLabel | `components/ui/field.tsx` | есть |
+| Select | `components/ui/select.tsx` | есть |
+| Checkbox / Switch | `components/ui/choice.tsx` | есть |
+| Radio | — | **нет** |
+| Tabs | `components/ui/tabs.tsx` | есть |
+| Segmented | — | **нет** (локально в шаблонах) |
+| Chip | — | **нет** (есть `ListFilterChips`) |
+| DataTable | `components/ui/data-table.tsx` | есть |
+| Badge | `components/ui/badge.tsx` | есть; дубли StatusPill / local Badge |
+| Modal | `components/ui/modal.tsx` | есть; дубли dialogs |
+| Menu / Popover | `components/shell/menu.tsx` | есть вне `ui/` |
+| Toast | — | **нет** |
+| EmptyState | `components/runtime/ui.tsx` | есть вне kit |
+| Skeleton | — | **нет** |
+| Avatar | `components/ui/avatar.tsx` | есть; дубли |
+| Date/Time pickers | `components/ui/pickers.tsx` | есть |
+| DurationField | `components/ui/duration-field.tsx` | есть |
+| Timeline (day) | `components/builder/v2/prokat-day-board.tsx` | эталон шаблона |
+| App frame | `components/builder/v2/app-frame.tsx` | эталон chrome |
+| Layout shell | `components/builder/v2/layout-shell.tsx` | списки |
+| Logo | `components/marketing/logo.tsx` | sage/terracotta только здесь |
+| Format helpers | `components/ui/format.ts` | даты/плюралы |
+| Tokens | `docs/brand/tokens.css` | SoT |
+| Showcase | `app/design-lab/` | `/design-lab` |
+
+---
+
+## 9. Связанные артефакты
+
+- Свотчи и PNG: `docs/brand/`
+- Аудит расхождений: `docs/design-audit-2026-12.md`
+- Скрины аудита: `artifacts/design-audit/`

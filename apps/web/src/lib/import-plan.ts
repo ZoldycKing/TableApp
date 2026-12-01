@@ -317,6 +317,26 @@ export function uniqueName(base: string, taken: readonly string[]): string {
   return `${clean} (${Date.now()})`
 }
 
+/** Новые таблицы, чьи имена уже есть в пространстве (без учёта регистра). */
+export function existingNameClashes(
+  plans: readonly SheetPlan[],
+  existingTables: readonly string[],
+): string[] {
+  const found: string[] = []
+  const seen = new Set<string>()
+  for (const plan of plans) {
+    if (plan.destination.kind !== 'new') continue
+    const name = plan.destination.name.trim()
+    const key = name.toLowerCase()
+    if (!name || seen.has(key)) continue
+    if (existingTables.some((existing) => existing.trim().toLowerCase() === key)) {
+      seen.add(key)
+      found.push(name)
+    }
+  }
+  return found
+}
+
 /**
  * Что не так с планом импорта.
  *
@@ -370,7 +390,7 @@ export function planIssues(plans: readonly SheetPlan[], context: PlanContext): P
   if (clashes.length > 0) {
     issues.push({
       level: 'warn',
-      text: `Таблицы с такими названиями уже есть: ${clashes.map((name) => `«${name}»`).join(', ')}. Будут созданы новые таблицы с тем же названием.`,
+      text: `Таблицы с такими названиями уже есть: ${clashes.map((name) => `«${name}»`).join(', ')}. Выберите: добавить (2) к названию или добавить строки в существующие.`,
     })
   }
 

@@ -8,6 +8,7 @@ import {
   byFieldId,
   defaultSelection,
   emptyFixes,
+  existingNameClashes,
   guessMapping,
   importLabel,
   isImportable,
@@ -184,6 +185,16 @@ describe('что мешает запустить импорт', () => {
     expect(blocked(issues)).toBe(false)
     expect(issues).toHaveLength(1)
     expect(issues[0]!.level).toBe('warn')
+    expect(issues[0]!.text).toContain('добавить (2) к названию')
+    expect(existingNameClashes(
+      [plan({ sheet: 'Продажи', destination: { kind: 'new', name: 'Продажи' } })],
+      ['Продажи'],
+    )).toEqual(['Продажи'])
+  })
+
+  it('uniqueName добавляет (2) к занятому названию', () => {
+    expect(uniqueName('Продажи', ['Продажи'])).toBe('Продажи (2)')
+    expect(uniqueName('Продажи', ['Продажи', 'Продажи (2)'])).toBe('Продажи (3)')
   })
 
   it('лист без единой сопоставленной колонки не пойдёт', () => {

@@ -27,6 +27,7 @@ import {
   columnsWord,
   defaultSelection,
   emptyFixes,
+  existingNameClashes,
   guessMapping,
   isImportable,
   planIssues,
@@ -542,6 +543,48 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     existingTables: tables.map((table) => table.name),
   })
 
+  const nameClashes = existingNameClashes(plans, tables.map((table) => table.name))
+
+  const renameClashingSheets = () => {
+    setSetups((previous) => {
+      const next = previous.map((item) => ({ ...item }))
+      for (let index = 0; index < next.length; index += 1) {
+        const item = next[index]!
+        if (item.destination.kind !== 'new') continue
+        const current = item.destination.name.trim()
+        const clashes = tables.some((table) => table.name.trim().toLowerCase() === current.toLowerCase())
+        if (!clashes) continue
+        const taken = [
+          ...tables.map((table) => table.name),
+          ...next.flatMap((other, otherIndex) => {
+            if (otherIndex === index || other.destination.kind !== 'new') return []
+            return [other.destination.name]
+          }),
+        ]
+        next[index] = { ...item, destination: { kind: 'new', name: uniqueName(current, taken) } }
+      }
+      return next
+    })
+  }
+
+  const appendClashingSheets = () => {
+    setSetups((previous) => previous.map((item) => {
+      if (item.destination.kind !== 'new') return item
+      const current = item.destination.name.trim().toLowerCase()
+      const match = tables.find((table) => table.name.trim().toLowerCase() === current)
+      if (!match) return item
+      const built = buildFromRows(item.grid, {
+        typeOverrides: item.typeOverrides,
+        nameOverrides: item.nameOverrides,
+      })
+      return {
+        ...item,
+        destination: { kind: 'existing', tableId: match.id },
+        mapping: guessMapping(built, writableFields(match)),
+      }
+    }))
+  }
+
   const lines = plans.map((plan) => {
     const rowsLabel = plan.rows === 0 ? 'без записей' : `${plan.rows} ${rowsWord(plan.rows)}`
     return plan.destination.kind === 'new'
@@ -897,6 +940,16 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
                   : 'После загрузки откроется приложение со списком и карточками ваших данных.')
                 : undefined}
             >
+              {nameClashes.length > 0 ? (
+                <div className={css.choiceGrid} role="group" aria-label="Как поступить с совпадающими названиями">
+                  <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={renameClashingSheets}>
+                    Добавить (2) к названию
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={appendClashingSheets}>
+                    Добавить строки в существующие
+                  </Button>
+                </div>
+              ) : null}
               {automaticApp && setups.some(item => item.destination.kind === 'new') && setups.length > 1 ? (
                 <Select
                   label="Первым откроется раздел"

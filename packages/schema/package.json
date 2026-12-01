@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./app-v2": "./src/app-v2/index.ts",
-    "./app-definition": "./src/app-definition.ts"
+    "./app-definition": "./src/app-definition.ts",
+    "./app-marks": "./src/app-v2/marks.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

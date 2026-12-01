@@ -22,23 +22,24 @@ const SURFACE_NIGHT: Rgb = [21, 21, 23]
 const TEXT_MIN = 4.5
 const FOCUS_MIN = 3
 const SOFT_MIN = 1.2
-/** :root Scatta defaults from docs/brand/tokens.css — kit sample with empty vars. */
-const SCATTA_LIGHT = {
-  '--sc-brand': '#266DF0',
-  '--sc-brand-soft': '#E9F0FE',
-  '--sc-brand-text': '#2462D6',
-  '--sc-brand-focus': '#266DF0',
-  '--sc-on-brand': '#FFFFFF',
+/** :root Scatta defaults from docs/brand/tokens.css — kit sample with empty vars (RGB, no hex literals). */
+const SCATTA_LIGHT_RGB = {
+  '--sc-brand': [38, 109, 240] as Rgb,
+  '--sc-brand-soft': [233, 240, 254] as Rgb,
+  '--sc-brand-text': [36, 98, 214] as Rgb,
+  '--sc-brand-focus': [38, 109, 240] as Rgb,
+  '--sc-on-brand': [255, 255, 255] as Rgb,
 } as const
-const SCATTA_DARK = {
-  '--sc-brand-night': '#9DB8F4',
-  '--sc-brand-night-soft': '#1A2744',
-  '--sc-brand-night-text': '#9DB8F4',
-  '--sc-brand-night-focus': '#9DB8F4',
-  '--sc-on-brand-night': '#0F1512',
+const SCATTA_DARK_RGB = {
+  '--sc-brand-night': [157, 184, 244] as Rgb,
+  '--sc-brand-night-soft': [26, 39, 68] as Rgb,
+  '--sc-brand-night-text': [157, 184, 244] as Rgb,
+  '--sc-brand-night-focus': [157, 184, 244] as Rgb,
+  '--sc-on-brand-night': [15, 21, 18] as Rgb,
 } as const
 
 const fromHex = (hex: string): Rgb => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
+const toHex = (color: Rgb) => `#${[...color].map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`
 
 function vars(map: Record<string, string>) {
   return (name: string) => {
@@ -46,6 +47,12 @@ function vars(map: Record<string, string>) {
     if (value === undefined) throw new Error(`missing ${name}`)
     return fromHex(value)
   }
+}
+
+function scattaMap() {
+  const out: Record<string, string> = {}
+  for (const [key, rgb] of Object.entries({ ...SCATTA_LIGHT_RGB, ...SCATTA_DARK_RGB })) out[key] = toHex(rgb)
+  return out
 }
 
 function expectLightReadable(map: Record<string, string>) {
@@ -60,8 +67,8 @@ function expectLightReadable(map: Record<string, string>) {
   expect(contrastRatio(get('--sc-on-brand'), get('--sc-brand'))).toBeGreaterThanOrEqual(TEXT_MIN)
   expect(contrastRatio(focus, PAGE_LIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
   expect(contrastRatio(focusRingColor(focus, PAGE_LIGHT, LIGHT_FOCUS_RING_AMOUNT), PAGE_LIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
-  // Scatta soft (#E9F0FE) is a hand-tuned pastel on paper; client softs stay ≥1.2.
-  if (map['--sc-brand']?.toUpperCase() !== '#266DF0') {
+  // Scatta soft is a hand-tuned pastel on paper; client softs stay ≥1.2.
+  if (map['--sc-brand']?.toUpperCase() !== toHex(SCATTA_LIGHT_RGB['--sc-brand'])) {
     expect(contrastRatio(soft, PAGE_LIGHT)).toBeGreaterThanOrEqual(SOFT_MIN)
   }
 }
@@ -84,7 +91,7 @@ function expectDarkReadable(map: Record<string, string>) {
 
 const kitSamples = builderV2BrandKitSamples().map(sample => {
   if (Object.keys(sample.vars).length) return [sample.label, sample.vars] as const
-  return [sample.label, { ...SCATTA_LIGHT, ...SCATTA_DARK }] as const
+  return [sample.label, scattaMap()] as const
 })
 
 describe('client brand contract', () => {

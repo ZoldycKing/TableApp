@@ -37,7 +37,7 @@ const FOCUS_MIN_CONTRAST = 3
 const SOFT_MIN_CONTRAST = 1.2
 /** Must match `--sc-focus-ring` amounts in docs/brand/tokens.css. */
 export const LIGHT_FOCUS_RING_AMOUNT = 0.82
-export const DARK_FOCUS_RING_AMOUNT = 0.55
+export const DARK_FOCUS_RING_AMOUNT = 0.85
 
 const toRgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
 const toHex = (color: Rgb) => `#${color.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`
@@ -211,16 +211,19 @@ function brandFocusForRing(brand: Rgb, page: Rgb, amount: number, direction: 'li
   return best
 }
 
-/** Soft badge fill dark enough for `text` to stay ≥4.5 on it, while soft stays ≥1.2 on the page. */
+/**
+ * Soft badge fill: keep a brand tint, but darken toward the page so the shared
+ * `--sc-brand-night-text` stays clearly AA (≥4.5) on the badge — not barely.
+ */
 function nightBrandSoft(fill: Rgb, text: Rgb) {
-  let soft = softTint(fill, NIGHT_SURFACE, NIGHT_PAGE, 0.28, WHITE)
-  if (contrastRatio(text, soft) >= TEXT_MIN_CONTRAST) return soft
-  for (let amount = 0.08; amount <= 0.95; amount += 0.04) {
-    const candidate = roundRgb(mix(soft, NIGHT_PAGE, amount))
+  const base = softTint(fill, NIGHT_SURFACE, NIGHT_PAGE, 0.28, WHITE)
+  let best = base
+  for (let amount = 0; amount <= 0.95; amount += 0.04) {
+    const candidate = roundRgb(mix(base, NIGHT_PAGE, amount))
     if (contrastRatio(candidate, NIGHT_PAGE) < SOFT_MIN_CONTRAST) break
-    if (contrastRatio(text, candidate) >= TEXT_MIN_CONTRAST) return candidate
+    if (contrastRatio(text, candidate) >= TEXT_MIN_CONTRAST) best = candidate
   }
-  return soft
+  return best
 }
 
 function softTint(fill: Rgb, base: Rgb, page: Rgb, startAmount: number, darkToward: Rgb) {
@@ -252,9 +255,11 @@ export function builderV2BrandVars(light: Rgb, _night: Rgb = light): Record<stri
   const focus = brandFocusForRing(light, PAPER, LIGHT_FOCUS_RING_AMOUNT, 'darker')
 
   const nightFill = nightBrandFill(light)
-  // Link/badge text first against page/surface, then soft darkened so the same token stays AA on the badge.
+  // Link/badge share one text token: clear page/surface, darken soft for headroom, then
+  // lift text past the bare 4.5 floor on soft so the badge isn't “barely AA”.
   let nightText = meetContrastByLightness(light, [NIGHT_PAGE, NIGHT_SURFACE], TEXT_MIN_CONTRAST, 'lighter')
   const nightSoft = nightBrandSoft(nightFill, nightText)
+  nightText = meetContrastByLightness(nightText, [nightSoft], 5.5, 'lighter')
   nightText = meetContrastByLightness(nightText, [nightSoft, NIGHT_PAGE, NIGHT_SURFACE], TEXT_MIN_CONTRAST, 'lighter')
   const onNight = labelOn(nightFill, [NIGHT_INK, WHITE])
   const nightFocus = brandFocusForRing(light, NIGHT_PAGE, DARK_FOCUS_RING_AMOUNT, 'lighter')

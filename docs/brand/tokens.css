@@ -197,7 +197,7 @@
   /* Amounts match LIGHT/DARK_FOCUS_RING_AMOUNT in appearance.ts — ring ≥3:1 on the page. */
   --sc-focus-ring: light-dark(
     0 0 0 3px color-mix(in srgb, var(--sc-brand-focus) 82%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--sc-brand-night-focus) 55%, transparent)
+    0 0 0 3px color-mix(in srgb, var(--sc-brand-night-focus) 85%, transparent)
   );
 }
 

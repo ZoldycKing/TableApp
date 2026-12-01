@@ -158,7 +158,7 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
       <strong>{app.name}</strong>
       <span style={{ background: 'var(--sc-accent, #266DF0)' }}>Записаться</span>
     </aside>
-    <div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name="palette"/></span><div><span>Всё приложение</span><h2>Оформление</h2></div></div>
+    <div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name="palette"/></span><h2>Оформление</h2></div>
     {section === 'look' ? <><fieldset className={shell.logoField} disabled={pending}>
       <legend>Логотип приложения</legend>
       <div className={shell.logoHint}>

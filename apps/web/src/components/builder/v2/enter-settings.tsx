@@ -57,11 +57,13 @@ export function BuilderV2EnterSettings({ app, screenId, tables, onConfigure, onW
               />
             ))}
           </fieldset>
-          <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-            {`Настроить шаги (${stepCount} ${ruPlural(stepCount, 'шаг', 'шага', 'шагов')})`}
-          </Button>
-          <Button type="button" variant="ghost" disabled={!canOpen} onClick={onOpen}>Проверить действие</Button>
-          <Button type="button" variant="ghost" onClick={() => setHistory(true)}>История выполнений</Button>
+          <div className={ui.formActionButtons}>
+            <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+              {`Настроить шаги (${stepCount} ${ruPlural(stepCount, 'шаг', 'шага', 'шагов')})`}
+            </Button>
+            <Button type="button" variant="secondary" disabled={!canOpen} onClick={onOpen}>Проверить действие</Button>
+            <Button type="button" variant="secondary" onClick={() => setHistory(true)}>История выполнений</Button>
+          </div>
           <p className={ui.hint}>Запускается после открытия экрана. Обновление данных не запускает его повторно.</p>
           {!canOpen ? <p className={ui.hint}>Для проверки откройте карточку записи.</p> : null}
         </>

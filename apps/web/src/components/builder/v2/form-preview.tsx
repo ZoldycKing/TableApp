@@ -138,7 +138,8 @@ export function BuilderV2FormPreview({ app, form, screenId, recordId, enabled, e
     {bookingForm ? null : <h3 className={ui.formTitle} id={checkout ? 'shop-checkout' : undefined}>{checkout ? 'Оформление заказа' : formTitle}</h3>}
     <div className={ownerForm ? bookingCss.ownerStack : bookingForm ? bookingCss.clientFields : undefined}>
     {bookingForm && <div className={bookingCss.picker}><BookingTimeFields app={app} editing={editing} /></div>}
-    {checkout ? <p className={ui.shopCheckoutNote}>После оформления мы свяжемся, чтобы подтвердить заказ. Оплата при получении.</p> : null}
+    {/* Live basket hides the screen intro text and shows this note inside the form card. */}
+    {checkout && !editing ? <p className={ui.shopCheckoutNote}>После оформления мы свяжемся, чтобы подтвердить заказ. Оплата при получении.</p> : null}
     <ShopCheckoutSync />
     {!editing && enabled && visible.loading && <p role="status" className={ui.hint}>Подготавливаем форму…</p>}
     <div className={ownerForm ? bookingCss.ownerFields : `${bookingForm ? bookingCss.afterSlots : ''} ${styles.canvasBlocks}${purchaseForm || countForm ? ` ${ui.purchaseFields}` : ''}`}>{children}</div>

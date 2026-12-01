@@ -115,7 +115,7 @@
 .workspace[data-editing="false"] { grid-template-columns: minmax(0, 1fr); }
 .sidebar, .properties { min-width: 0; min-height: 0; overflow-y: auto; background: var(--pn-panel); border-radius: 14px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--pn-ink) 7%, transparent), 0 1px 3px color-mix(in srgb, var(--pn-ink) 4%, transparent); }
 .sidebar { padding: 14px 12px 16px; }
-.properties { padding: 14px 16px 18px; }
+.properties { padding: 14px 16px 32px; }
 .panelHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin: 0 0 8px; padding: 0 2px; }
 .panelHeading h2 { font-size: 13px; font-weight: 500; color: var(--pn-ink); }
 .panelHeading > span { font-size: 12px; color: var(--pn-g); }
@@ -141,6 +141,18 @@
 .palette > button:hover { background: var(--pn-soft); }
 
 .canvasMain { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 14px; background: var(--pn-blue); }
+:global(html[data-theme='dark']) .canvasMain {
+  background: var(--sc-bg-page);
+  box-shadow: none;
+}
+:global(html[data-theme='dark']) .previewStage {
+  background: transparent;
+}
+:global(html[data-theme='dark']) .previewStage :global([data-frame-stage]),
+:global(html[data-theme='dark']) .previewStage :global([data-app-frame]) {
+  background: transparent;
+  box-shadow: none;
+}
 .canvasTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; flex-shrink: 0; padding: 12px 14px; }
 .modeCaption { min-width: 0; overflow: hidden; color: var(--pn-g); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .pageSeg { display: flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px; overflow-x: auto; border-radius: 10px; background: rgba(255, 255, 255, .7); scrollbar-width: none; }
@@ -236,7 +248,8 @@ button.recordRow:hover { background: var(--pn-soft); }
 .recordForm button { justify-self: start; }
 .error { color: var(--pn-bad); font-size: 12px; }
 .columns > .canvasBlocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.addInside { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 36px; margin-top: 10px; border: 1px dashed #B9CDF7; border-radius: 10px; background: transparent; color: var(--pn-acc3); font-size: 12.5px; }
+.addInside { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; margin-top: 10px; border: 1px dashed color-mix(in srgb, var(--pn-ink) 28%, transparent); border-radius: 10px; background: var(--pn-elevated); color: var(--pn-ink); font-size: 13px; font-weight: 500; }
+.addInside:hover { background: var(--pn-soft); border-color: var(--pn-acc); color: var(--pn-acc3); }
 .emptyCanvas { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 220px; padding: 24px 16px; border: 1px dashed #B9CDF7; border-radius: 12px; background: transparent; color: var(--pn-acc3); text-align: center; }
 .emptyCanvas strong { font-size: 15px; font-weight: 500; color: var(--pn-ink); }
 .emptyCanvas span, .empty { color: var(--pn-g); font-size: 13px; line-height: 1.45; max-width: 28ch; }
@@ -278,13 +291,11 @@ button.recordRow:hover { background: var(--pn-soft); }
 
 .properties .inspectorContent { display: grid; gap: 14px; }
 .inspectorHeading { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.inspectorHeading > div { min-width: 0; }
-.inspectorHeading span { font-size: 12px; color: var(--pn-g); }
-.inspectorHeading h2 { overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
+.inspectorHeading h2 { overflow-wrap: anywhere; font-size: 14px; font-weight: 500; line-height: 1.3; }
 .elementMark { display: inline-grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; background: var(--pn-soft); color: var(--pn-ink2); }
 .properties label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--pn-ink2); }
 .editor .properties :is(input, textarea) { width: 100%; min-height: 36px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--pn-elevated); box-shadow: inset 0 0 0 1px var(--pn-ln); color: var(--pn-ink); font-size: 14px; font-weight: 400; }
-.editor .properties textarea { height: auto; min-height: 84px; padding: 9px 12px; }
+.editor .properties textarea { height: auto; min-height: 84px; padding: 9px 12px; resize: none; }
 .editor .properties :is(input, textarea):focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--pn-acc), 0 0 0 4px rgba(38, 109, 240, .12); }
 .fieldCaption { font-size: 13px; font-weight: 500; color: var(--pn-ink2); }
 .typeBlock { display: grid; gap: 6px; }
@@ -357,9 +368,10 @@ button.recordRow:hover { background: var(--pn-soft); }
 .dialogInner > header h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.03em; font-stretch: 88%; }
 .librarySearch { margin-bottom: 18px; }
 .library { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.library > button { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 0; border-radius: 12px; background: var(--pn-elevated); box-shadow: inset 0 0 0 1px var(--pn-ln); color: inherit; text-align: left; }
+.library > button { display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-radius: 12px; background: var(--pn-elevated); box-shadow: inset 0 0 0 1px var(--pn-ln); color: inherit; text-align: left; }
 .library > button:hover { background: var(--pn-soft); }
-.library > button > span:nth-child(2) { display: grid; gap: 4px; flex: 1; }
+.library > button > span:nth-child(2) { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.library > button > svg { flex-shrink: 0; align-self: center; }
 .library strong { font-size: 14px; font-weight: 500; }
 .library small { font-size: 12px; color: var(--pn-g); }
 .newPageForm { display: grid; gap: 22px; }
@@ -399,7 +411,7 @@ button.recordRow:hover { background: var(--pn-soft); }
   .workspace[data-panel="screens"] > .sidebar, .workspace[data-panel="properties"] > .properties { display: block; }
   .workspace[data-panel="canvas"] > .canvasMain { display: flex; }
   .mobileBack { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--pn-soft); color: var(--pn-ink2); font-size: 12.5px; }
-  .properties { padding: 14px 16px 18px; }
+  .properties { padding: 14px 16px 32px; }
   .panelHeading .mobileBack { margin-left: auto; }
   .dataWorkspace, .workflowWorkspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .dataWorkspace > .sidebar, .workflowWorkspace > .sidebar { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding: 8px; border-right: 0; }

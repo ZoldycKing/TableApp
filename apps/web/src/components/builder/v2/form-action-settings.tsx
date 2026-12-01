@@ -59,13 +59,15 @@ export function BuilderV2FormActionSettings({ app, form, tables, onConfigure, on
               <Button type="button" variant="secondary" onClick={() => onConfigure(roles)}>Подключить поля</Button>
             </>
           ) : null}
-          <Button type="button" variant="secondary" disabled={!ready} onClick={onOpen}>Открыть рабочую форму</Button>
-          {ready && onWorkflow ? (
-            <Button type="button" variant="secondary" onClick={() => setStepsOpen(true)}>
-              {`Настроить шаги (${stepCount} ${ruPlural(stepCount, 'шаг', 'шага', 'шагов')})`}
-            </Button>
-          ) : null}
-          <Button type="button" variant="ghost" onClick={() => setHistoryOpen(true)}>История выполнений</Button>
+          <div className={ui.formActionButtons}>
+            <Button type="button" variant="secondary" disabled={!ready} onClick={onOpen}>Открыть рабочую форму</Button>
+            {ready && onWorkflow ? (
+              <Button type="button" variant="secondary" onClick={() => setStepsOpen(true)}>
+                {`Настроить шаги (${stepCount} ${ruPlural(stepCount, 'шаг', 'шага', 'шагов')})`}
+              </Button>
+            ) : null}
+            <Button type="button" variant="secondary" onClick={() => setHistoryOpen(true)}>История выполнений</Button>
+          </div>
           <p className={ui.hint}>После публикации пользователи с выбранной ролью смогут сохранять данные этой формы в таблицу.</p>
           <p className={ui.hint}>Чтобы заменить подключённое поле, сначала выберите «Только проверка».</p>
         </>

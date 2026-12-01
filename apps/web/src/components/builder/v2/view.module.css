@@ -30,6 +30,7 @@
 .form { display: grid; gap: 16px; min-width: 0; overflow-wrap: anywhere; }
 .form > button:last-child { justify-self: start; }
 .input input, .input textarea, .input select { min-width: 0; width: 100%; min-height: 40px; border: 1px solid var(--v2-line, var(--sc-border-control, var(--sc-border))); background: var(--v2-surface, #fff); border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px)); padding: 8px 12px; color: var(--v2-ink, var(--sc-text)); font: inherit; }
+.input textarea { resize: none; }
 .group { padding: 24px; border: 1px solid var(--v2-line, var(--sc-border)); border-radius: 12px; background: var(--v2-surface, #fff); }
 .group[data-plain="true"] { padding: 0; border: 0; background: transparent; }
 .columns { display: grid; gap: 16px; grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr)); }
@@ -1397,8 +1398,10 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 
 .formTitle { font-size: 18px; line-height: 28px; font-weight: 600; }
 .formSuccess { color: var(--v2-accent, var(--sc-accent)); font-size: 14px; line-height: 20px; }
-.formActionSettings { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; }
+.formActionSettings { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; }
 .formActionSettings fieldset { display: grid; gap: 8px; }
+.formActionButtons { display: grid; gap: 8px; }
+.formActionButtons > * { width: 100%; min-width: 0; justify-content: center; }
 .accessFields { display: grid; gap: 8px; margin: 0; border: 0; padding: 0; }
 .accessFields legend { margin-bottom: 12px; }
 .workingForm { max-width: 640px; }
@@ -1698,6 +1701,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   color: var(--v2-muted);
   font-size: 14px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .shopActions .primary, .shopBasket .primary, .shopBasket .secondary { justify-self: start; }
 .shopCheckoutCta { display: none; justify-self: stretch; width: 100%; margin-top: 4px; }
@@ -1731,7 +1735,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 .commerceForm > div { display: grid; gap: 14px; }
 .commerceForm :is(input:not([type="checkbox"]), textarea, select) { min-height: 44px; font-size: 16px; }
-.commerceForm textarea { min-height: 96px; }
+.commerceForm textarea { min-height: 96px; resize: none; }
 .commerceForm [data-kind="contact"] + [data-kind="delivery"],
 .commerceForm [data-kind="delivery"] + [data-kind="note"] { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--v2-line); }
 .catalogRows .catalogDetail { color: var(--v2-ink); }

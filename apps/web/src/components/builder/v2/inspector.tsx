@@ -15,7 +15,7 @@ import { builderCatalogImageField, builderV2CardLayout, builderV2CatalogCollecti
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import ui from './view.module.css'
-import { Button, Checkbox, Select, TextField } from '@/components/ui'
+import { Badge, Button, Checkbox, Select, TextField } from '@/components/ui'
 import { SettingSwitch } from './setting-switch'
 import { BuilderV2InputSettings } from './form-settings'
 import { BuilderV2FormActionSettings } from './form-action-settings'
@@ -73,7 +73,7 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
 }) {
   const [tab, setTab] = useState<'element' | 'data'>('element'), panelId = useId()
   const screen = app.screens.find(screen => screen.id === screenId)!
-  if (!selected) return <div className={styles.inspectorContent}><div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name={screen.icon} /></span><div><span>Экран</span><h2>{screen.name}</h2></div></div>
+  if (!selected) return <div className={styles.inspectorContent}><div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name={screen.icon} /></span><h2>{screen.name}</h2></div>
     <TextField label="Название экрана" value={screen.name} maxLength={120} onChange={event => onScreen({ name: event.target.value })} />
     <BuilderV2IconPicker label="Иконка" value={screen.icon} onChange={icon => onScreen({ icon })} />
     {!screen.contextTableId ? (
@@ -112,17 +112,20 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
     ) : null}
     {screen.contextTableId && <CatalogScreenSettings screen={screen} table={tables.find(table => table.id === screen.contextTableId)} onScreen={onScreen} />}
     {screen.contextTableId ? <p className={ui.hint}>Карточка открывается для выбранной записи из списка.</p> : <SettingSwitch label="Показывать в меню" checked={screen.navigation} onChange={navigation => onScreen({ navigation })} />}
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      className="inline-flex items-center justify-center gap-1.5"
-      disabled={app.homeScreenId === screen.id || Boolean(screen.contextTableId)}
-      onClick={onHome}
-    >
-      <ProtoIcon name="home" size={16} />
-      {app.homeScreenId === screen.id ? 'Стартовый экран' : 'Сделать стартовым'}
-    </Button>
+    {app.homeScreenId === screen.id ? (
+      <Badge tone="info">Стартовый</Badge>
+    ) : !screen.contextTableId ? (
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="inline-flex w-full items-center justify-center gap-1.5"
+        onClick={onHome}
+      >
+        <ProtoIcon name="home" size={16} />
+        Сделать стартовым
+      </Button>
+    ) : null}
     {onEnterConfigure && onEnterWorkflow && onOpenEnter && <BuilderV2EnterSettings app={app} screenId={screenId} tables={tables} onConfigure={onEnterConfigure} onWorkflow={onEnterWorkflow} onOpen={onOpenEnter} canOpen={Boolean(canOpenEnter)} />}
     <div className={ui.screenActions}><button type="button" className={styles.iconButton} aria-label="Экран выше" onClick={() => onMoveScreen(-1)} disabled={app.screens[0]?.id === screen.id}><ProtoIcon name="up" /></button><button type="button" className={styles.iconButton} aria-label="Экран ниже" onClick={() => onMoveScreen(1)} disabled={app.screens.at(-1)?.id === screen.id}><ProtoIcon name="down" /></button><button type="button" className={styles.iconButton} aria-label="Удалить экран" onClick={onDeleteScreen} disabled={app.screens.length < 2}><ProtoIcon name="trash" /></button></div>
   </div>
@@ -133,7 +136,7 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
   const descendantIds = nodeDescendants(app, selected.id), screenIds = new Set(screen.rootIds.flatMap(id => [...nodeDescendants(app, id)]))
   const parent = app.nodes.find(node => ('childIds' in node ? node.childIds : node.type === 'collection' ? node.itemIds : []).includes(selected.id))
   const containers = app.nodes.filter(node => screenIds.has(node.id) && !descendantIds.has(node.id) && ('childIds' in node || node.type === 'collection'))
-  return <div className={styles.inspectorContent}><div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name={NODE_KINDS[selected.type][2]} /></span><div><span>{NODE_KINDS[selected.type][0]}</span><h2>{selected.name || NODE_KINDS[selected.type][0]}</h2></div></div>
+  return <div className={styles.inspectorContent}><div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name={NODE_KINDS[selected.type][2]} /></span><h2>{selected.name || NODE_KINDS[selected.type][0]}</h2></div>
     {(selected.type === 'collection' || selected.type === 'metric' || selected.type==='chart') && <div className={ui.inspectorTabs} role="tablist" aria-label="Настройки элемента">{([['element', 'Элемент'], ['data', 'Данные']] as const).map(([id, title]) => <button type="button" key={id} role="tab" id={`${panelId}-${id}`} aria-selected={tab === id} aria-controls={`${panelId}-panel`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = event.key === 'Home' ? 'element' : event.key === 'End' ? 'data' : tab === 'data' ? 'element' : 'data'; setTab(next); const buttons = event.currentTarget.parentElement?.querySelectorAll('button'); buttons?.[next === 'element' ? 0 : 1]?.focus() } }}>{title}</button>)}</div>}
     <div className={ui.inspectorPanel} role={selected.type === 'collection' || selected.type === 'metric' || selected.type==='chart' ? 'tabpanel' : undefined} id={`${panelId}-panel`} aria-labelledby={selected.type === 'collection' || selected.type === 'metric' || selected.type==='chart' ? `${panelId}-${tab}` : undefined}>
     {(tab === 'element' || selected.type !== 'collection' && selected.type !== 'metric'&&selected.type!=='chart') && <>
@@ -206,7 +209,7 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
     {selected.type === 'metric' && <label>Формат числа<select value={selected.format ?? 'number'} onChange={event => onNode({ ...selected, format: event.target.value as 'number'|'currency' })}><option value="number">Число</option><option value="currency">Рубли</option></select></label>}
     {selected.type === 'columns' && <label>Колонок на компьютере<select value={selected.columns} onChange={event => onNode({ ...selected, columns: Number(event.target.value) })}>{[1, 2, 3, 4].map(value => <option key={value}>{value}</option>)}</select></label>}
     {selected.type === 'group' && <label>Оформление<select value={selected.appearance} onChange={event => onNode({ ...selected, appearance: event.target.value as typeof selected.appearance })}><option value="plain">Без оформления</option><option value="card">Карточка</option></select></label>}
-    {selected.type === 'form' && <><p className={ui.hint}>Таблица: {tables.find(table => table.id === selected.tableId)?.name ?? 'Недоступна'}.</p><Select label="Что делает форма" value={selected.mode} onValue={value => { const mode = value as 'create' | 'edit'; if (mode === 'edit' && (context.rowTableId !== selected.tableId || screen.contextTableId !== selected.tableId)) return; onFormMode ? onFormMode(mode) : onNode({ ...selected, mode }) }} options={[{ value: 'create', label: 'Добавляет запись' }, ...((context.rowTableId === selected.tableId && screen.contextTableId === selected.tableId) || selected.mode === 'edit' ? [{ value: 'edit', label: 'Изменяет открытую запись' }] : [])]} /><TextField label="Надпись на кнопке" maxLength={100} value={selected.submitLabel ?? 'Сохранить'} onChange={event => onNode({ ...selected, submitLabel: event.target.value || 'Сохранить' })} /></>}
+    {selected.type === 'form' && <><Badge tone="neutral">Таблица: {tables.find(table => table.id === selected.tableId)?.name ?? 'Недоступна'}</Badge><Select label="Что делает форма" value={selected.mode} onValue={value => { const mode = value as 'create' | 'edit'; if (mode === 'edit' && (context.rowTableId !== selected.tableId || screen.contextTableId !== selected.tableId)) return; onFormMode ? onFormMode(mode) : onNode({ ...selected, mode }) }} options={[{ value: 'create', label: 'Добавляет запись' }, ...((context.rowTableId === selected.tableId && screen.contextTableId === selected.tableId) || selected.mode === 'edit' ? [{ value: 'edit', label: 'Изменяет открытую запись' }] : [])]} /><TextField label="Надпись на кнопке" maxLength={100} value={selected.submitLabel ?? 'Сохранить'} onChange={event => onNode({ ...selected, submitLabel: event.target.value || 'Сохранить' })} /></>}
     {selected.type === 'form' && onFormAction && onOpenForm && <BuilderV2FormActionSettings app={app} form={selected} tables={tables} onWorkflow={onFormWorkflow} onConfigure={onFormAction} onOpen={onOpenForm} />}
     {selected.type === 'input' && <><TextField label="Подпись поля" value={selected.label} onChange={event => onNode({ ...selected, label: event.target.value, name: event.target.value })} /><Checkbox label="Обязательное поле" checked={selected.required} onChecked={required => onNode({ ...selected, required })} /><BuilderV2InputSettings app={app} input={selected} screenId={screenId} tables={tables} onChange={onNode} /></>}
     <Select

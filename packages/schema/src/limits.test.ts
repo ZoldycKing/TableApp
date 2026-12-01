@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  LIMIT_REACHED,
   PLANS,
   explain,
   explainToCustomer,
   graceReserve,
   graceUsed,
   isOverLimit,
+  limitReachedBrief,
+  planUpgradeCards,
   type PlanLimitDetails,
 } from './plans'
 
@@ -136,6 +139,24 @@ describe('что говорят владельцу', () => {
     expect(text).toContain('Напишите нам')
     expect(text).not.toContain('undefined')
     expect(text).toContain('/usage')
+  })
+})
+
+describe('короткий отказ для окна тарифов', () => {
+  it('называет лимит текущего и следующего тарифа', () => {
+    const text = ru(
+      limitReachedBrief(
+        details({ code: 'PLAN_TABLE_LIMIT', resource: 'tables', used: 10, limit: 10 }),
+      ),
+    )
+    expect(text).toContain('Лимит таблиц на тарифе «Бесплатный» — 10')
+    expect(text).toContain('На тарифе «Старт» — 30')
+  })
+
+  it('карточки апгрейда идут из того же конфига тарифов', () => {
+    expect(planUpgradeCards('free').map(plan => plan.id)).toEqual(['free', 'start', 'business'])
+    expect(planUpgradeCards('scale').map(plan => plan.id)).toEqual(['scale'])
+    expect(LIMIT_REACHED).toBe('LIMIT_REACHED')
   })
 })
 

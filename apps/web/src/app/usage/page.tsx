@@ -1,12 +1,12 @@
 import { AppChrome } from '@/components/app-chrome'
-import { UsageReport } from '@/components/usage-report'
+import { ChangePlanButton, UsageReport } from '@/components/usage-report'
 import { canAdminister } from '@/lib/roles'
 import { listMemberships, requireWorkspaceMember as requireMember } from '@/lib/session'
 import { workspaceUsageReport } from '@/lib/usage'
 import { paymentsMode } from '@/lib/payments/provider'
 import { paymentHistory, settleExpired, subscriptionFor } from '@/lib/payments/subscription'
 import { SubscriptionPanel } from '@/components/subscription-panel'
-import { Button, PageHeader } from '@/components/ui'
+import { PageHeader } from '@/components/ui'
 import { PRIVATE_PAGE } from '@/lib/seo'
 import css from '@/components/apps-workspace.module.css'
 
@@ -54,7 +54,7 @@ export default async function UsagePage() {
       <main className={css.root}>
         <PageHeader
           title="Тариф и лимиты"
-          actions={<Button href="/app" variant="secondary" size="sm">К обзору пространства</Button>}
+          actions={<ChangePlanButton />}
         />
 
         <UsageReport

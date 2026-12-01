@@ -293,3 +293,51 @@ export function explain(details: PlanLimitDetails): string {
 export function explainToCustomer(): string {
   return 'Сейчас заявку принять не получается. Попробуйте позже или свяжитесь с нами напрямую.'
 }
+
+/** Код отказа для клиента: один на все ресурсы, какой именно — в `resource`. */
+export const LIMIT_REACHED = 'LIMIT_REACHED' as const
+export type LimitReachedCode = typeof LIMIT_REACHED
+
+/** Короткие имена ресурсов для плашек и списков. */
+export const USAGE_LABEL: Record<UsageKind, string> = {
+  rows: 'Строки',
+  tables: 'Таблицы',
+  publishedApps: 'Приложения',
+  fileBytes: 'Файлы',
+}
+
+/** Родительный падеж для фразы «Лимит таблиц…». */
+export const USAGE_LABEL_GENITIVE: Record<UsageKind, string> = {
+  rows: 'строк',
+  tables: 'таблиц',
+  publishedApps: 'приложений',
+  fileBytes: 'файлов',
+}
+
+/** Человеческое число лимита: файлы — МБ/ГБ, остальное — с пробелами. */
+export function formatLimitAmount(resource: UsageKind, value: number): string {
+  return amountOf(resource, value)
+}
+
+/**
+ * Короткая фраза для окна тарифов при отказе.
+ * Пример: «Лимит таблиц на тарифе «Бесплатный» — 10. На «Старте» — 30.»
+ */
+export function limitReachedBrief(details: PlanLimitDetails): string {
+  const plan = PLANS[details.plan]
+  const usedLimit = formatLimitAmount(details.resource, details.limit)
+  const head = `Лимит ${USAGE_LABEL_GENITIVE[details.resource]} на тарифе «${plan.name}» — ${usedLimit}.`
+  const next = details.nextPlan ? PLANS[details.nextPlan] : null
+  if (!next) return `${head} Напишите нам — подберём условия.`
+  return `${head} На тарифе «${next.name}» — ${formatLimitAmount(details.resource, next.limits[details.resource])}.`
+}
+
+/**
+ * Карточки тарифов для окна смены: текущий и до двух следующих по порядку.
+ * Один конфиг `PLANS` / `PLAN_ORDER` — и страница, и окно, и сервер.
+ */
+export function planUpgradeCards(currentId: PlanId): Plan[] {
+  const index = PLAN_ORDER.indexOf(currentId)
+  const start = index >= 0 ? index : 0
+  return PLAN_ORDER.slice(start, start + 3).map(id => PLANS[id])
+}

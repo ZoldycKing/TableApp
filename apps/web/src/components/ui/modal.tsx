@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import css from './ui.module.css'
 
 export function Modal({
-  title, open, onClose, children, footer, size = 'md',
+  title, open, onClose, children, footer, size = 'md', sheet = false,
 }: {
   title: string
   open: boolean
@@ -15,6 +15,8 @@ export function Modal({
   footer?: ReactNode
   /** `lg` ≈ 640px — сетки и пикеры, где 32rem обрезает содержимое. */
   size?: 'md' | 'lg'
+  /** На узком экране — шторка снизу; на ≥768 остаётся по центру. */
+  sheet?: boolean
 }) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
@@ -42,8 +44,20 @@ export function Modal({
   }, [open, onClose])
   if (!open || typeof document === 'undefined') return null
   return createPortal(
-    <div className={css.scrim} onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-      <div className={css.modal} data-size={size === 'lg' ? 'lg' : undefined} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={panel}>
+    <div
+      className={css.scrim}
+      data-sheet={sheet ? 'true' : undefined}
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}
+    >
+      <div
+        className={css.modal}
+        data-size={size === 'lg' ? 'lg' : undefined}
+        data-sheet={sheet ? 'true' : undefined}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={panel}
+      >
         <div className={css.modalHead}>
           <h2 id={titleId}>{title}</h2>
           <button type="button" className={css.iconButton} aria-label="Закрыть" onClick={onClose}><XIcon size={18} /></button>

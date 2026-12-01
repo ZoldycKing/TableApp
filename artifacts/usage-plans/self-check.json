@@ -1,0 +1,436 @@
+{
+  "shots": [
+    "usage-390",
+    "usage-1440",
+    "usage-dark-1440",
+    "plans-1440",
+    "plans-390",
+    "limit-modal-1440"
+  ],
+  "checks": {
+    "usage-360": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlan": true,
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-390": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlan": true,
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-768": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlan": true,
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-1440": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlan": true,
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-1920": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlan": true,
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
+    },
+    "usage-dark-1440": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlan": true,
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "dark"
+    },
+    "plans-modal-1440": {
+      "cards": [
+        {
+          "title": "Бесплатный",
+          "current": true,
+          "button": "Текущий"
+        },
+        {
+          "title": "Бесплатный",
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "title": "Старт",
+          "current": false,
+          "button": "Оставить заявку"
+        },
+        {
+          "title": "Старт",
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "title": "Бизнес",
+          "current": false,
+          "button": "Оставить заявку"
+        },
+        {
+          "title": "Бизнес",
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        }
+      ],
+      "sheet": true,
+      "place": "center",
+      "notice": "",
+      "hasProgress": false
+    },
+    "plans-modal-390": {
+      "cards": [
+        {
+          "title": "Бесплатный",
+          "current": true,
+          "button": "Текущий"
+        },
+        {
+          "title": "Бесплатный",
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "title": "Старт",
+          "current": false,
+          "button": "Оставить заявку"
+        },
+        {
+          "title": "Старт",
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "title": "Бизнес",
+          "current": false,
+          "button": "Оставить заявку"
+        },
+        {
+          "title": "Бизнес",
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        },
+        {
+          "current": false
+        }
+      ],
+      "sheet": true,
+      "place": "end center",
+      "notice": "",
+      "hasProgress": false
+    },
+    "limit-modal-1440": {
+      "text": "Лимит таблиц на тарифе «Бесплатный» — 10. На тарифе «Старт» — 30.",
+      "cards": 15
+    }
+  },
+  "failures": [],
+  "ok": true
+}

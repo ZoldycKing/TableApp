@@ -2845,7 +2845,7 @@
 .limitHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 12px;
   min-width: 0;
@@ -2858,6 +2858,15 @@
   line-height: 1.35;
 }
 
+.limitValueHead {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
 .limitValue {
   color: var(--sc-text-3);
   font-size: 13.5px;
@@ -2865,6 +2874,104 @@
   white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.usageCritical {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--sc-warning) 36%, transparent);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-warning-soft);
+}
+
+.usageCriticalText {
+  margin: 0;
+  min-width: 0;
+  color: var(--sc-warning-text);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.plansModal {
+  display: grid;
+  gap: 16px;
+}
+
+.plansNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sc-radius-md, 10px);
+  background: var(--sc-warning-soft);
+  color: var(--sc-warning-text);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.plansGrid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .plansGrid {
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  }
+}
+
+.plansCard {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-surface);
+}
+
+.plansCard[data-current] {
+  border-color: color-mix(in srgb, var(--sc-accent) 45%, var(--sc-border));
+  background: color-mix(in srgb, var(--sc-accent) 6%, var(--sc-bg-elevated));
+}
+
+.plansCardHead {
+  display: grid;
+  gap: 4px;
+}
+
+.plansCardTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.plansCardPrice {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.plansCardLimits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  color: var(--sc-text-2, var(--sc-text-3));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.plansModalFoot {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .limitUsed {
@@ -2901,14 +3008,6 @@
 
 .limitBar_reached .limitBarFill {
   background: var(--sc-danger);
-}
-
-.limitFree {
-  margin: 0;
-  color: var(--sc-text-3);
-  font-size: 12px;
-  line-height: 1.35;
-  font-variant-numeric: tabular-nums;
 }
 
 .limitNote {

@@ -7,7 +7,9 @@ import { publishAppAction, updateAppDraftAction } from '@/app/app-actions'
 import { enableInventoryAction, enableStockOperationsAction } from '@/app/inventory-setup-actions'
 import { enableDispatchAction } from '@/app/dispatch-setup-actions'
 import { enableRepeatRequestsAction } from '@/app/portal-setup-actions'
+import { usePlansUpgrade } from '@/components/plans-upgrade'
 import { hasDispatchPreset } from '@/lib/templates/dispatch-app'
+import { isLimitReachedFailure } from '@/lib/limit-result'
 import { useRouter } from 'next/navigation'
 import { useUnsaved } from '@/lib/unsaved'
 import { createDraftSaveQueue } from '@/lib/draft-save-queue'
@@ -150,6 +152,7 @@ function PreviewChip({
 
 export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTitles, remotePreview = false, publishedAt, inventoryUpgradeTableId, dispatchUpgradeTableId, portalUpgradeTableId, business, canEdit = true, advanced = false, initialSection = 'content', previewInstruction, helpLinks }: Props) {
   const router = useRouter()
+  const { openPlans } = usePlansUpgrade()
   const [app, setApp] = useState<App>(initialApp)
   const [screenId, setScreenId] = useState(initialApp.homeScreenId ?? initialApp.screens[0]?.id ?? '')
   const [componentId, setComponentId] = useState<string | null>(null)
@@ -453,7 +456,12 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
         const saved = await saveDraft()
         if (!saved.ok) return
         const result = await publishAppAction(app.id, draftQueue.current())
-        setSave(result.ok ? { kind: 'note', text: 'Опубликовано. Рабочая ссылка доступна пользователям с настроенными правами.' } : { kind: 'error', text: result.error })
+        if (!result.ok && isLimitReachedFailure(result)) {
+          openPlans({ notice: result.error, resource: result.resource })
+          setSave({ kind: 'idle' })
+        } else {
+          setSave(result.ok ? { kind: 'note', text: 'Опубликовано. Рабочая ссылка доступна пользователям с настроенными правами.' } : { kind: 'error', text: result.error })
+        }
         if (result.ok) { setPublicationVersion(value => value + 1); router.refresh() }
       } catch { setSave({ kind: 'error', text: 'Не удалось подтвердить публикацию. Проверьте соединение и повторите публикацию.' }) }
       finally { publicationLock.current = false; setPublishing(false) }
@@ -827,7 +835,12 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
                 const saved = await saveDraft()
                 if (!saved.ok) return
                 const result = await publishAppAction(app.id, draftQueue.current())
-                setSave(result.ok ? { kind: 'note', text: 'Опубликовано' } : { kind: 'error', text: result.error })
+                if (!result.ok && isLimitReachedFailure(result)) {
+                  openPlans({ notice: result.error, resource: result.resource })
+                  setSave({ kind: 'idle' })
+                } else {
+                  setSave(result.ok ? { kind: 'note', text: 'Опубликовано' } : { kind: 'error', text: result.error })
+                }
               } catch { setSave({ kind: 'error', text: 'Не удалось подтвердить публикацию. Проверьте соединение и повторите публикацию.' }) }
               finally { setPublishing(false) }
             })

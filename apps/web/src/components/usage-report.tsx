@@ -1,21 +1,23 @@
 'use client'
 
 import {
+  USAGE_LABEL,
   graceReserve,
   graceUsed,
   isOverLimit,
-  nextPlan,
   usageRatio,
   type Plan,
+  type UsageKind,
 } from '@tableapp/schema'
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { recountUsageAction } from '@/app/usage-actions'
-import { Button, formatRuDate, formatRuTime, ruPlural } from '@/components/ui'
+import { usePlansUpgrade } from '@/components/plans-upgrade'
+import { Badge, Button, formatRuDate, formatRuTime } from '@/components/ui'
 import css from './apps-workspace.module.css'
 
 /**
- * Страница расхода: лимиты с тонкой полоской прогресса.
- * Порядок: сколько трачу → что будет дальше (следующий тариф).
+ * Страница расхода: компактные лимиты с полоской.
+ * Смена тарифа — в окне (`PlansUpgradeProvider`), не отдельным блоком внизу.
  */
 
 export type UsageNumbers = {
@@ -75,86 +77,66 @@ function fillPercent(used: number, limit: number): number {
   return Math.min(100, Math.max(ratio * 100, 2))
 }
 
-function LimitRow({
-  label,
-  used,
-  limit,
-  format = count,
-  reachedMessage,
-}: {
+type LimitItem = {
+  kind: UsageKind
   label: string
   used: number
   limit: number
-  format?: (value: number) => string
-  reachedMessage?: string
-}) {
-  const tone = barTone(used, limit)
-  const free = Math.max(0, limit - used)
-  const fill = fillPercent(used, limit)
-  const valueText = `${format(used)} из ${format(limit)}`
+  format: (value: number) => string
+}
+
+function LimitRow({ item }: { item: LimitItem }) {
+  const tone = barTone(item.used, item.limit)
+  const fill = fillPercent(item.used, item.limit)
+  const valueText = `${item.format(item.used)} / ${item.format(item.limit)}`
 
   return (
     <li className={css.limitRow}>
       <div className={css.limitHead}>
-        <span className={css.limitLabel}>{label}</span>
-        <span className={`${css.limitValue} ${css[`limitTone_${tone}`]}`}>
-          <span className={css.limitUsed}>{format(used)}</span>
-          {' из '}
-          {format(limit)}
+        <span className={css.limitLabel}>{item.label}</span>
+        <span className={css.limitValueHead}>
+          <span className={`${css.limitValue} ${css[`limitTone_${tone}`]}`}>
+            <span className={css.limitUsed}>{item.format(item.used)}</span>
+            {' / '}
+            {item.format(item.limit)}
+          </span>
+          {tone === 'reached' ? <Badge tone="bad">Заполнено</Badge> : null}
         </span>
       </div>
       <div
         className={`${css.limitBar} ${css[`limitBar_${tone}`]}`}
         role="progressbar"
-        aria-label={label}
+        aria-label={item.label}
         aria-valuemin={0}
-        aria-valuenow={used}
-        aria-valuemax={limit}
+        aria-valuenow={item.used}
+        aria-valuemax={item.limit}
         aria-valuetext={valueText}
       >
         <span className={css.limitBarFill} style={{ width: `${fill}%` }} />
       </div>
-      <p className={css.limitFree}>свободно {format(free)}</p>
-      {tone === 'reached' && reachedMessage ? (
-        <p className={`${css.limitNote} ${css.limitTone_reached}`}>{reachedMessage}</p>
-      ) : null}
     </li>
   )
 }
 
-function ReserveRow({ used, limit }: { used: number; limit: number }) {
-  const tone = barTone(used, limit)
-  const free = Math.max(0, limit - used)
-  const fill = fillPercent(used, limit)
-  const valueText = `${count(used)} из ${count(limit)}`
-
-  return (
-    <li className={`${css.limitRow} ${css.limitReserve}`}>
-      <div className={css.limitHead}>
-        <span className={css.limitLabel}>Аварийный резерв</span>
-        <span className={`${css.limitValue} ${css.limitTone_warning}`}>
-          <span className={css.limitUsed}>{count(used)}</span>
-          {' из '}
-          {count(limit)}
-        </span>
-      </div>
-      <div
-        className={`${css.limitBar} ${css[`limitBar_${tone === 'ok' ? 'warning' : tone}`]}`}
-        role="progressbar"
-        aria-label="Аварийный резерв"
-        aria-valuemin={0}
-        aria-valuenow={used}
-        aria-valuemax={limit}
-        aria-valuetext={valueText}
-      >
-        <span className={css.limitBarFill} style={{ width: `${fill}%` }} />
-      </div>
-      <p className={css.limitFree}>свободно {count(free)}</p>
-      <p className={`${css.limitNote} ${css.limitTone_warning}`}>
-        Только для заказов из приложения.
-      </p>
-    </li>
-  )
+function criticalBanner(items: LimitItem[]): { text: string; kind: UsageKind } | null {
+  const hot = items
+    .map(item => ({ item, ratio: usageRatio(item.used, item.limit), tone: barTone(item.used, item.limit) }))
+    .filter(entry => entry.tone !== 'ok')
+    .sort((a, b) => b.ratio - a.ratio)
+  if (hot.length === 0) return null
+  if (hot.length === 1) {
+    const { item } = hot[0]!
+    const name = USAGE_LABEL[item.kind]
+    return {
+      kind: item.kind,
+      text: `${name} заканчиваются: ${item.format(item.used)} из ${item.format(item.limit)}`,
+    }
+  }
+  const names = hot.map(entry => USAGE_LABEL[entry.item.kind].toLocaleLowerCase('ru-RU'))
+  return {
+    kind: hot[0]!.item.kind,
+    text: `Заканчиваются лимиты: ${names.join(', ')}`,
+  }
 }
 
 export function UsageReport({
@@ -168,14 +150,31 @@ export function UsageReport({
   byTable: TableRow[]
   canRecount: boolean
 }) {
+  const { openPlans } = usePlansUpgrade()
   const [pending, startTransition] = useTransition()
   const [recounted, setRecounted] = useState<string | null>(null)
-  const upgrade = nextPlan(plan.id)
   const reserveSize = graceReserve(plan.limits.rows)
   const reserveUsed = graceUsed(usage.rows, plan.limits.rows)
   const over = isOverLimit(usage.rows, plan.limits.rows)
   const biggest = byTable.filter(table => table.rows > 0).slice(0, 8)
-  const nextApps = upgrade?.name ?? 'следующем'
+
+  const items = useMemo<LimitItem[]>(
+    () => [
+      { kind: 'rows', label: USAGE_LABEL.rows, used: usage.rows, limit: plan.limits.rows, format: count },
+      { kind: 'fileBytes', label: USAGE_LABEL.fileBytes, used: usage.fileBytes, limit: plan.limits.fileBytes, format: bytes },
+      {
+        kind: 'publishedApps',
+        label: 'Опубликованные приложения',
+        used: usage.publishedApps,
+        limit: plan.limits.publishedApps,
+        format: count,
+      },
+      { kind: 'tables', label: USAGE_LABEL.tables, used: usage.tables, limit: plan.limits.tables, format: count },
+    ],
+    [plan.limits, usage.fileBytes, usage.publishedApps, usage.rows, usage.tables],
+  )
+
+  const banner = criticalBanner(items)
 
   return (
     <div className={css.usageStack}>
@@ -189,6 +188,15 @@ export function UsageReport({
         </section>
       ) : null}
 
+      {banner ? (
+        <div className={css.usageCritical} role="status">
+          <p className={css.usageCriticalText}>{banner.text}</p>
+          <Button type="button" variant="primary" size="sm" onClick={() => openPlans()}>
+            Сменить тариф
+          </Button>
+        </div>
+      ) : null}
+
       <section className={css.usageSection} aria-labelledby="usage-plan-title">
         <header className={css.usageSectionHead}>
           <h2 id="usage-plan-title" className={css.teamTitle}>Тариф «{plan.name}»</h2>
@@ -198,32 +206,9 @@ export function UsageReport({
         </header>
 
         <ul className={css.limitList}>
-          <LimitRow
-            label="Строки"
-            used={usage.rows}
-            limit={plan.limits.rows}
-            reachedMessage="Лимит исчерпан — удалите строки или смените тариф"
-          />
-          {over ? <ReserveRow used={reserveUsed} limit={reserveSize} /> : null}
-          <LimitRow
-            label="Файлы"
-            used={usage.fileBytes}
-            limit={plan.limits.fileBytes}
-            format={bytes}
-            reachedMessage="Лимит исчерпан — удалите файлы или смените тариф"
-          />
-          <LimitRow
-            label="Опубликованные приложения"
-            used={usage.publishedApps}
-            limit={plan.limits.publishedApps}
-            reachedMessage={`Лимит исчерпан — новые приложения на тарифе «${nextApps}»`}
-          />
-          <LimitRow
-            label="Таблицы"
-            used={usage.tables}
-            limit={plan.limits.tables}
-            reachedMessage="Лимит исчерпан — удалите таблицу или смените тариф"
-          />
+          {items.map(item => (
+            <LimitRow key={item.kind} item={item} />
+          ))}
         </ul>
       </section>
 
@@ -239,33 +224,6 @@ export function UsageReport({
             ))}
           </ul>
           <p className={css.teamFoot}>Служебные записи в лимит не входят.</p>
-        </section>
-      ) : null}
-
-      {upgrade ? (
-        <section className={css.usageNext} aria-labelledby="usage-next">
-          <h2 id="usage-next" className={css.teamTitle}>Следующий тариф — «{upgrade.name}»</h2>
-          <ul className={css.usageNextGrid}>
-            <li>
-              {count(upgrade.limits.rows)}{' '}
-              {ruPlural(upgrade.limits.rows, 'строка', 'строки', 'строк')}
-            </li>
-            <li>{bytes(upgrade.limits.fileBytes)} файлов</li>
-            <li>
-              {upgrade.limits.publishedApps}{' '}
-              {ruPlural(upgrade.limits.publishedApps, 'приложение', 'приложения', 'приложений')}
-            </li>
-            <li>
-              {upgrade.limits.tables}{' '}
-              {ruPlural(upgrade.limits.tables, 'таблица', 'таблицы', 'таблиц')}
-            </li>
-          </ul>
-          <p className={css.usageNextPrice}>
-            <span className={css.usageNextAmount}>
-              {upgrade.monthlyPrice === 0 ? 'бесплатно' : `${count(upgrade.monthlyPrice)} ₽ в месяц`}
-            </span>
-            <span className={css.teamFoot}> · оплата скоро</span>
-          </p>
         </section>
       ) : null}
 
@@ -295,5 +253,15 @@ export function UsageReport({
         ) : null}
       </footer>
     </div>
+  )
+}
+
+/** Кнопка в шапке страницы /usage. */
+export function ChangePlanButton() {
+  const { openPlans } = usePlansUpgrade()
+  return (
+    <Button type="button" variant="primary" size="sm" onClick={() => openPlans()}>
+      Сменить тариф
+    </Button>
   )
 }

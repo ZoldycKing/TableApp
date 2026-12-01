@@ -1,9 +1,12 @@
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { PlansUpgradeProvider } from '@/components/plans-upgrade'
 import { PlatformShell } from '@/components/shell/platform-shell'
 import { modeFromCookie, SIDEBAR_COOKIE } from '@/components/shell/variant'
 import { loadBusinessNavigation } from '@/lib/business-navigation'
+import { paymentsMode } from '@/lib/payments/provider'
+import { activePlan } from '@/lib/plan'
 import { OwnerHelp } from './owner-help'
 
 export type ChromeMember = { email: string; workspaceName: string; role: string }
@@ -39,13 +42,27 @@ export async function AppChrome({
    */
   wide?: boolean
 }) {
-  const [store, businesses] = await Promise.all([cookies(), loadBusinessNavigation()])
+  const [store, businesses, plan] = await Promise.all([
+    cookies(),
+    loadBusinessNavigation(),
+    activeWorkspaceId ? activePlan(activeWorkspaceId) : Promise.resolve(null),
+  ])
 
   /*
    * Куки нет — панель спрятана: место на экране принадлежит работе. Старые
    * значения читаются дальше, разбор один и лежит рядом с самой панелью.
    */
   const mode = modeFromCookie(store.get(SIDEBAR_COOKIE)?.value)
+  const body = (
+    <>
+      <nav aria-label="Текущее пространство" className={`mx-auto flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 px-5 pt-5 text-sm sm:px-6 ${wide ? '' : 'w-full max-w-6xl'}`}>
+        <span className="text-ink-muted">Пространство</span>
+        <Link href="/app" className="min-w-0 break-words font-medium text-accent-700 underline-offset-4 hover:underline">{member.workspaceName}</Link>
+      </nav>
+      {children}
+      <OwnerHelp />
+    </>
+  )
 
   return (
     <PlatformShell
@@ -57,12 +74,15 @@ export async function AppChrome({
       businesses={businesses}
       initialMode={mode}
     >
-      <nav aria-label="Текущее пространство" className={`mx-auto flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 px-5 pt-5 text-sm sm:px-6 ${wide ? '' : 'w-full max-w-6xl'}`}>
-        <span className="text-ink-muted">Пространство</span>
-        <Link href="/app" className="min-w-0 break-words font-medium text-accent-700 underline-offset-4 hover:underline">{member.workspaceName}</Link>
-      </nav>
-      {children}
-      <OwnerHelp />
+      {plan ? (
+        <PlansUpgradeProvider
+          planId={plan.id}
+          paymentsMode={paymentsMode()}
+          canPay={member.role === 'owner'}
+        >
+          {body}
+        </PlansUpgradeProvider>
+      ) : body}
     </PlatformShell>
   )
 }

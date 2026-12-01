@@ -6,6 +6,7 @@ import { appSchema, byPosition, newId, normalizeFieldOptions, normalizeView, SLU
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { mayIncrease, noteRemoved } from '@/lib/limits'
+import { isLimitReachedFailure, limitFailureFromDetails } from '@/lib/limit-result'
 import { authorizeApp, authorizeTableStructure, authorizeWorkspace } from '@/lib/authorize'
 import { slugify } from '@/lib/app-builder'
 import { lockAppSlugs, uniqueSlug } from '@/lib/app-slug'
@@ -148,7 +149,7 @@ export async function publishAppAction(appId: string, expectedDraft?: unknown): 
     // Updating an existing publication does not consume another application slot.
     if (!app.published) {
       const allowed = await mayIncrease({ workspaceId: auth.member.workspaceId, resource: 'publishedApps', tx: context.tx })
-      if (!allowed.ok) return allowed
+      if (!allowed.ok) return limitFailureFromDetails(allowed.details)
     }
     if (app.published) await recordConfigVersion(context.tx, app, app.published, 'baseline', auth.member.userId)
     await recordConfigVersion(context.tx, app, safeApp, 'published', auth.member.userId)
@@ -157,8 +158,14 @@ export async function publishAppAction(appId: string, expectedDraft?: unknown): 
       .where(eq(apps.id, appId))
     return { ok: true as const, slug: app.slug }
   })
-  if (result.ok) { revalidatePath('/apps'); revalidatePath(`/apps/${appId}`); revalidatePath(`/a/${result.slug}`) }
-  return result
+  if (result.ok) {
+    revalidatePath('/apps')
+    revalidatePath(`/apps/${appId}`)
+    revalidatePath(`/a/${result.slug}`)
+    return { ok: true as const }
+  }
+  if (isLimitReachedFailure(result)) return result
+  return { ok: false as const, error: result.error }
 }
 
 /** Before the first publication only. A published address stays reserved after unpublishing too. */

@@ -3,17 +3,24 @@
 import {
   applyImportFixes,
   applyStructureFixes,
+  applyValueFixes,
   buildFromRows,
   computePendingFormulas,
   defaultStructureFixes,
+  defaultValueFixes,
   detectStructure,
+  detectValues,
   fileIssueText,
   formulaFixStatus,
   normalizeAddress,
   openStructureCount,
   parseCsv,
+  problemCellsForGrid,
   probeFile,
   recommendedStructureFixes,
+  recommendedValueFixes,
+  rememberClosed,
+  valueIssueKey,
   type ErrorPolicy,
   type FileIssue,
   type ImportFixes,
@@ -21,6 +28,8 @@ import {
   type SheetInfo,
   type StructureFixes,
   type StructureIssue,
+  type ValueFixes,
+  type ValueIssue,
 } from '@tableapp/import'
 import { isComputed, newId, type Field, type FieldType } from '@tableapp/schema'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
@@ -62,6 +71,7 @@ import {
   SheetPicker,
   SheetTabs,
   Summary,
+  ValueIssuesBar,
   type ClashKind,
   type SheetRepairUi,
 } from './parts'
@@ -297,6 +307,14 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     // не меняется, а лишний пересчёт на файле в двадцать тысяч строк заметен.
   }, [setup?.name, setup?.grid, setup?.typeOverrides, setup?.nameOverrides])
   const preview = previewState.preview
+  const valueIssues = useMemo(
+    () => (setup ? detectValues(setup.grid) : []),
+    [setup?.grid],
+  )
+  const valueProblemCells = useMemo(
+    () => problemCellsForGrid(valueIssues, setup?.valueFixes ?? defaultValueFixes(), setup?.grid[0]?.length ?? 0),
+    [valueIssues, setup?.valueFixes, setup?.grid],
+  )
 
   const reset = () => {
     setFile(null)
@@ -339,6 +357,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
         nameOverrides: {},
         destination: { kind: 'new', name: uniqueName(name, taken) },
         mapping: {},
+        valueFixes: defaultValueFixes(),
         outcome: null,
       }
 
@@ -745,6 +764,74 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     setSetups((previous) => previous.map((item) => (item.name === name ? { ...item, ...change } : item)))
   }
 
+  const onValueFix = (issue: ValueIssue) => {
+    if (!setup) return
+    const one = recommendedValueFixes([issue])
+    let valueFixes: ValueFixes = {
+      ...setup.valueFixes,
+      ...one,
+      resolved: { ...(setup.valueFixes.resolved ?? {}), ...(one.resolved ?? {}) },
+      cellEdits: { ...(setup.valueFixes.cellEdits ?? {}) },
+    }
+    valueFixes = rememberClosed(valueFixes, [issue])
+    // Только эта проблема: колоночные правки не затрагивают соседние столбцы.
+    const nextGrid = applyValueFixes(setup.grid, [issue], one)
+    const dataRows = Math.max(0, nextGrid.length - 1)
+    patch(setup.name, {
+      grid: nextGrid,
+      valueFixes,
+      info: { ...setup.info, rows: dataRows },
+    })
+  }
+
+  const onValueUndo = (issue: ValueIssue) => {
+    if (!setup) return
+    const resolved = { ...(setup.valueFixes.resolved ?? {}) }
+    delete resolved[valueIssueKey(issue)]
+    const closed = (setup.valueFixes.closed ?? []).filter((item) => valueIssueKey(item) !== valueIssueKey(issue))
+    patch(setup.name, { valueFixes: { ...setup.valueFixes, resolved, closed } })
+  }
+
+  const onValueAutofix = () => {
+    if (!setup) return
+    const issues = detectValues(setup.grid)
+    const open = issues.filter((issue) => !(setup.valueFixes.resolved ?? {})[valueIssueKey(issue)])
+    if (open.length === 0) return
+    const one = recommendedValueFixes(open)
+    let valueFixes: ValueFixes = {
+      ...setup.valueFixes,
+      ...one,
+      resolved: { ...(setup.valueFixes.resolved ?? {}), ...(one.resolved ?? {}) },
+      cellEdits: { ...(setup.valueFixes.cellEdits ?? {}) },
+    }
+    valueFixes = rememberClosed(valueFixes, open)
+    const nextGrid = applyValueFixes(setup.grid, open, one)
+    const dataRows = Math.max(0, nextGrid.length - 1)
+    patch(setup.name, {
+      grid: nextGrid,
+      valueFixes,
+      info: { ...setup.info, rows: dataRows },
+    })
+    toast.push(`Исправлено ${open.length} из ${open.length}`, 'ok')
+  }
+
+  const onPreviewCellChange = (row: number, col: number, value: string) => {
+    if (!setup) return
+    const grid = setup.grid.map((line) => [...line])
+    while (grid.length <= row) grid.push([])
+    const line = grid[row]!
+    while (line.length <= col) line.push('')
+    line[col] = value
+    const key = `${row}:${col}`
+    patch(setup.name, {
+      grid,
+      valueFixes: {
+        ...setup.valueFixes,
+        cellEdits: { ...(setup.valueFixes.cellEdits ?? {}), [key]: value },
+      },
+    })
+  }
+
   const chooseTable = (tableId: string | null) => {
     if (!setup || !preview) return
     if (tableId === null) {
@@ -993,7 +1080,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
               <p className={css.dropErrorText}>{error}</p>
             </div>
           </div>
-          <div>
+          <div className={css.dropErrorActions}>
             <Button
               type="button"
               size="sm"
@@ -1203,6 +1290,15 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
             </p>
           ) : null}
 
+          <ValueIssuesBar
+            issues={valueIssues}
+            fixes={setup.valueFixes}
+            busy={busy}
+            onFix={onValueFix}
+            onUndo={onValueUndo}
+            onAutofix={onValueAutofix}
+          />
+
           <div className={css.checkLayout}>
           <div className={css.stack}>
             <div className={css.toolbar} style={{ marginTop: 0 }}>
@@ -1226,6 +1322,8 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
               targetFields={targetFields}
               busy={busy}
               editing={editingColumns}
+              problemCells={valueProblemCells}
+              onCellChange={onPreviewCellChange}
               onName={(index, value) =>
                 patch(setup.name, { nameOverrides: { ...setup.nameOverrides, [index]: value } })
               }

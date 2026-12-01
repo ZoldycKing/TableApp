@@ -7,6 +7,7 @@ import type {
   SheetNote,
   StructureFixes,
   StructureIssue,
+  ValueFixes,
 } from '@tableapp/import'
 import {
   defaultFixes,
@@ -86,6 +87,8 @@ export type SheetSetup = {
    * правки заголовка, причём молча — на экране галочки, а в таблице пусто.
    */
   mapping: Record<number, string>
+  /** Правки значений на шаге «Проверка» (каталог C). */
+  valueFixes: ValueFixes
   outcome: SheetOutcomeView | null
 }
 

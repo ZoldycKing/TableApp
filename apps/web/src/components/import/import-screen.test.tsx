@@ -23,6 +23,7 @@ const setupOf = (patch: Partial<SheetSetup> & Pick<SheetSetup, 'name' | 'destina
   typeOverrides: {},
   nameOverrides: {},
   mapping: {},
+  valueFixes: { resolved: {}, cellEdits: {} },
   ...patch,
 })
 const quota = { rowsLeft: 2000, tablesLeft: 10 }
@@ -146,7 +147,7 @@ describe('first import', () => {
     const preview = await ui.findByRole('table', { name: 'Предпросмотр данных' })
     expect(ui.queryByText('В книге один лист')).toBeNull()
     expect(within(preview).queryByRole('combobox')).toBeNull()
-    expect(within(preview).getByText('Ежедневник А5')).toBeTruthy()
+    expect(within(preview).getByDisplayValue('Ежедневник А5')).toBeTruthy()
     expect(mocks.import).not.toHaveBeenCalled()
     const columns = ui.getByRole('button', { name: 'Настроить колонки' }) as HTMLButtonElement
     await waitFor(() => expect(columns.disabled).toBe(false))

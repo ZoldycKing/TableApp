@@ -10,6 +10,8 @@ import { builderV2LogoUrl } from '@/lib/builder-v2-logo-types'
 import css from './app-frame.module.css'
 import presentation from '@/components/runtime/app-presentation.module.css'
 import { Avatar } from '@/components/ui/avatar'
+import { AppIcon, type AppIconSize } from '@/components/ui/app-icon'
+import type { AppMark } from '@tableapp/schema/app-marks'
 import { BuilderV2RecordAvatar } from './record-visuals'
 import { BookingJourneyProvider } from './booking-journey'
 import { PhoneMockup } from '@/components/phone-mockup'
@@ -31,11 +33,12 @@ export function BuilderV2Account({email,authenticated,slug,preview=false}:{email
   if(!authenticated)return <a className={css.signIn} href={href}>Войти</a>
   return <details className={css.account} ref={root} onKeyDown={event=>{if(event.key==='Escape'&&root.current?.open){event.preventDefault();root.current.open=false;root.current.querySelector('summary')?.focus()}}}><summary aria-label="Аккаунт" title="Аккаунт"><Avatar id={email || slug} size={28} /></summary><div><small>Вы вошли как</small><span>{email}</span>{!preview&&<a href={href}>Сменить почту</a>}</div></details>
 }
-export function BuilderV2AppMark({ logo, icon = 'apps' }: { logo?: string; icon?: string }) {
+export function BuilderV2AppMark({ logo, mark, name, accent, size = 'sm' }: { logo?: string; mark?: AppMark | null; name: string; accent?: string; size?: AppIconSize }) {
   const [failed, setFailed] = useState<string>()
   const image = logo && failed !== logo ? logo : undefined
-  return <span className={css.appIcon} data-custom={Boolean(image)} aria-hidden>
-    {image ? <img src={image} alt="" width={40} height={40} onError={() => setFailed(image)} /> : <ProtoIcon name={icon} size={22} />}
+  if (!image) return <span className={css.appIcon} data-custom="false" aria-hidden><AppIcon mark={mark} name={name} accent={accent} size={size} /></span>
+  return <span className={css.appIcon} data-custom="true" aria-hidden>
+    <img src={image} alt="" width={40} height={40} onError={() => setFailed(image)} />
   </span>
 }
 
@@ -149,7 +152,7 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const rest=screens.slice(limit),overflow=rest.length>0,activeExtra=rest.some(screen=>screen.id===sectionId)
   const appName = (app.name || 'Моё приложение').replaceAll(' · ', '\u00A0·\u00A0')
   const sectionScreen = app.screens.find(screen => screen.id === sectionId)
-  const mark = <BuilderV2AppMark logo={builderV2LogoUrl(app, draftLogo)} icon={app.appearance?.icon} />
+  const mark = <BuilderV2AppMark logo={builderV2LogoUrl(app, draftLogo)} mark={app.appearance?.mark} name={app.name} accent={app.theme.accent} />
   const account = headerAction ? <span className={css.headerAction}>{headerAction}</span> : null
   const resolvedDevice = forcePhone || (!forceDesktop && compact) ? 'phone' : 'desktop'
   const frame = <div className={css.container} data-app-frame="" data-phone={forcePhone || undefined} data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-contained={contained || undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>

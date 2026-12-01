@@ -204,7 +204,7 @@ export function generateApp(input: {
     workspaceId: input.workspaceId,
     name: input.name,
     slug: input.slug,
-    theme: { accent: 'blue', scheme: 'auto', logoKey: null, iconKey: null },
+    theme: { accent: 'scatta', scheme: 'auto', logoKey: null, iconKey: null },
     // Умолчание закрытое: доступ выдаёт владелец, добавляя адреса.
     accessMode: 'allowlist',
     allowlist: [],

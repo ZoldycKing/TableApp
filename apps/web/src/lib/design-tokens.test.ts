@@ -74,7 +74,7 @@ const LIGHT_EXPECTED: Record<string, string> = {
   '--sc-bg-beige': '#EFE8DC', '--sc-bg-dark': '#17181A', '--sc-text': '#141516', '--sc-text-2': '#2B2D30',
   '--sc-text-3': '#6E7076', '--sc-text-4': '#A3A5AA', '--sc-border-subtle': '#ECECE8', '--sc-border': '#E3E3DF',
   '--sc-border-control': '#A3A5AA', '--sc-accent': '#266DF0', '--sc-accent-hover': '#1B4DB3', '--sc-accent-pressed': '#1B4DB3',
-  '--sc-accent-soft': '#E9F0FE', '--sc-accent-text': '#266DF0', '--sc-on-accent': '#FFFFFF', '--sc-focus': '#266DF0',
+  '--sc-accent-soft': '#E9F0FE', '--sc-accent-text': '#2462D6', '--sc-on-accent': '#FFFFFF', '--sc-focus': '#266DF0',
   '--sc-danger': '#C8402B', '--sc-danger-hover': '#A83422', '--sc-danger-soft': '#FBECEA', '--sc-danger-text': '#C8402B',
   '--sc-warning': '#A86A00', '--sc-warning-soft': '#F8EEDC', '--sc-warning-text': '#A86A00',
   '--sc-success': '#16794A', '--sc-success-soft': '#E3EEE6', '--sc-success-text': '#16794A',
@@ -133,11 +133,13 @@ describe('design tokens layers', () => {
   it('defines the brand inputs and their dependents on the brand scope', () => {
     const scope = blocks.find(b => b.selectors.includes('[data-brand-scope]'))
     expect(scope).toBeDefined()
-    for (const name of ['--sc-accent', '--sc-accent-hover', '--sc-accent-soft', '--sc-on-accent', '--sc-focus', '--sc-focus-ring']) {
+    for (const name of ['--sc-accent', '--sc-accent-hover', '--sc-accent-soft', '--sc-accent-text', '--sc-on-accent', '--sc-focus', '--sc-focus-ring']) {
       expect(scope!.decls.has(name), name).toBe(true)
     }
     expect(light('--sc-brand')).toBe('#266DF0')
+    expect(light('--sc-brand-text')).toBe('#2462D6')
     expect(dark('--sc-brand-night')).toBe('#9DB8F4')
+    expect(dark('--sc-brand-night-text')).toBe('#9DB8F4')
   })
 
   it('defines the type, space, z-index and motion scales', () => {

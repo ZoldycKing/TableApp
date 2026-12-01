@@ -40,6 +40,7 @@
   --sc-p-blue-300: #9DB8F4;
   --sc-p-blue-400: #7EA2EE;
   --sc-p-blue-500: #266DF0;
+  --sc-p-blue-600: #2462D6;
   --sc-p-blue-700: #1B4DB3;
   --sc-p-blue-900: #1A2744;
   --sc-p-red-50: #FBECEA;
@@ -104,7 +105,8 @@
   --sc-brand: var(--sc-p-blue-500);
   --sc-brand-hover: var(--sc-p-blue-700);
   --sc-brand-soft: var(--sc-p-blue-50);
-  --sc-brand-text: var(--sc-p-blue-500);
+  --sc-brand-text: var(--sc-p-blue-600);
+  --sc-brand-focus: var(--sc-p-blue-500);
   --sc-on-brand: var(--sc-p-paper-0);
 
   /* 3. Brand inputs, dark. Derived from the same accent, lightened for dark surfaces. */
@@ -112,6 +114,8 @@
   --sc-brand-night-hover: var(--sc-p-blue-200);
   --sc-brand-night-pressed: var(--sc-p-blue-400);
   --sc-brand-night-soft: var(--sc-p-blue-900);
+  --sc-brand-night-text: var(--sc-p-blue-300);
+  --sc-brand-night-focus: var(--sc-p-blue-300);
   --sc-on-brand-night: var(--sc-p-night-ink);
 
   /* 2. Semantic, light */
@@ -184,12 +188,12 @@
   --sc-accent-hover: light-dark(var(--sc-brand-hover), var(--sc-brand-night-hover));
   --sc-accent-pressed: light-dark(var(--sc-brand-hover), var(--sc-brand-night-pressed));
   --sc-accent-soft: light-dark(var(--sc-brand-soft), var(--sc-brand-night-soft));
-  --sc-accent-text: light-dark(var(--sc-brand-text), var(--sc-brand-night));
+  --sc-accent-text: light-dark(var(--sc-brand-text), var(--sc-brand-night-text));
   --sc-on-accent: light-dark(var(--sc-on-brand), var(--sc-on-brand-night));
-  --sc-focus: light-dark(var(--sc-brand), var(--sc-brand-night));
+  --sc-focus: light-dark(var(--sc-brand-focus), var(--sc-brand-night-focus));
   --sc-focus-ring: light-dark(
-    0 0 0 3px color-mix(in srgb, var(--sc-brand) 28%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--sc-brand-night) 30%, transparent)
+    0 0 0 3px color-mix(in srgb, var(--sc-brand-focus) 28%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--sc-brand-night-focus) 30%, transparent)
   );
 }
 

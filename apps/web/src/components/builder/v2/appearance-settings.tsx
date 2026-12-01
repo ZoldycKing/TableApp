@@ -6,7 +6,7 @@ import {ProtoIcon} from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import ui from './view.module.css'
 import shell from './app-frame.module.css'
-import {BUILDER_V2_COLORS,BUILDER_V2_ICONS} from './appearance'
+import {BUILDER_V2_COLORS,BUILDER_V2_DEFAULT_ACCENT,BUILDER_V2_ICONS} from './appearance'
 import { BuilderV2AppMark } from './app-frame'
 import { SHOP_LOW_STOCK_THRESHOLD } from '@/lib/builder-v2-shop-stock'
 import { DurationField } from '@/components/ui/duration-field'
@@ -166,7 +166,7 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
     </fieldset>
     {!logo && <BuilderV2IconPicker label="Иконка приложения" value={appearance.icon} onChange={icon=>setAppearance({ icon })}/>}
     <Select label="Тема" value={app.theme.scheme} onValue={scheme => onChange({ ...app, theme: { ...app.theme, scheme: scheme as AppV2['theme']['scheme'] } })} options={[{ value: 'light', label: 'Светлая' }, { value: 'dark', label: 'Тёмная' }, { value: 'auto', label: 'Как на устройстве' }]} />
-    <fieldset className={shell.colorField}><legend>Цвет приложения</legend><div className={shell.swatches}>{Object.entries(BUILDER_V2_COLORS).map(([id,[name,color]])=><button type="button" key={id} aria-label={`Цвет: ${name}`} title={name} aria-pressed={app.theme.accent===id} style={{'--swatch':color} as React.CSSProperties} onClick={()=>onChange({...app,theme:{...app.theme,accent:id as AppV2['theme']['accent']}})}>{app.theme.accent===id&&<ProtoIcon name="check"/>}</button>)}</div></fieldset>
+    <fieldset className={shell.colorField}><legend>Цвет приложения</legend><div className={shell.swatches}><button type="button" aria-label="Цвет: Scatta" title="Scatta" aria-pressed={app.theme.accent===BUILDER_V2_DEFAULT_ACCENT} style={{'--swatch':'var(--sc-brand)'} as React.CSSProperties} onClick={()=>onChange({...app,theme:{...app.theme,accent:BUILDER_V2_DEFAULT_ACCENT}})}>{app.theme.accent===BUILDER_V2_DEFAULT_ACCENT&&<ProtoIcon name="check"/>}</button>{Object.entries(BUILDER_V2_COLORS).map(([id,[name,color]])=><button type="button" key={id} aria-label={`Цвет: ${name}`} title={name} aria-pressed={app.theme.accent===id} style={{'--swatch':color} as React.CSSProperties} onClick={()=>onChange({...app,theme:{...app.theme,accent:id as AppV2['theme']['accent']}})}>{app.theme.accent===id&&<ProtoIcon name="check"/>}</button>)}</div></fieldset>
     <Select label="Вид на компьютере" value={appearance.presentation ?? 'workspace'} onValue={value => setAppearance({ presentation: value === 'centered' ? 'centered' : 'workspace' })} options={[{ value: 'workspace', label: 'Рабочее пространство' }, { value: 'centered', label: 'По центру с нижним меню' }]} />
     {appearance.presentation !== 'centered' && <Select label="Меню на компьютере" value={appearance.navigation} onValue={navigation => setAppearance({ navigation: navigation as typeof appearance.navigation })} options={[{ value: 'sidebar', label: 'Сбоку' }, { value: 'tabs', label: 'Сверху' }, { value: 'bottom', label: 'Снизу' }]} />}
     <Select label="Плотность списка" value={appearance.density ?? 'regular'} onValue={value => setAppearance({ density: value === 'compact' ? 'compact' : 'regular' })} options={[{ value: 'regular', label: 'Обычная' }, { value: 'compact', label: 'Компактная' }]} />

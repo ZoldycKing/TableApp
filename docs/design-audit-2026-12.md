@@ -126,6 +126,12 @@ Card-примитив (намеренно — карточки не декор) 
 
 Топ файлов по сырым цветам/запретам: `prokat.module.css`, `support.module.css`, `view.module.css`, `service.module.css`, `landing.css` — долг эталонов и шаблонов, не валит CI (gate только на diff к `main`, см. `docs/design-system.md` §7).
 
+Долг линтеров (не в CI, падают на `main`):
+
+- `pnpm lint:js` — ESLint flat config не парсит TSX (нет TS-парсера). Пока JS/JSX-запреты несёт `design-guard`.
+- `pnpm lint:css` — Stylelint даёт ~4.5k старых замечаний по общим правилам; color-правила тоже перекрывает `design-guard` на diff.
+- Литералы `#3F6B5C` в модулях кабинета (~200) — отдельными PR по модулям вместе с переносом шаблонов, не в PR бренда.
+
 Прочее:
 
 - Tailwind `--color-sage-*` мапится на accent — путаница с логотипным sage.

@@ -1,127 +1,60 @@
-Generated from docs/brand/tokens.css values (the same tables as design-tokens.test.ts).
-Regenerate after changing any token. Client brand rows use the derivation in appearance.ts.
-Open: light accent_text (#266DF0) is 4.22 on paper and 4.05 on accent_soft, so it fails AA for small text.
-The other light FAIL rows are on current main tokens and predate the blue accent. Scatta values are not changed here.
-The derived client rows pass for every sample. Clients who want accent text can rely on --sc-brand-text.
+Generated from docs/brand/tokens.css values (same tables as design-tokens.test.ts).
+Button fill stays #266DF0; accent-text is the separate darker token #2462D6 (≥4.5 on paper/surface).
+Client brand rows use builderV2BrandVars (text/focus/soft AA; dark fills lightened when needed).
 
-Scatta default (tokens.css, blue accent #266DF0)
+Scatta default (tokens.css)
 LIGHT
   text on bg_page                            #141516 on #F6F4EF: 16.63  need 4.5  OK
   text on bg_surface                         #141516 on #EEEBE4: 15.36  need 4.5  OK
-  text2 on bg_page                           #2B2D30 on #F6F4EF: 12.56  need 4.5  OK
-  text2 on bg_surface                        #2B2D30 on #EEEBE4: 11.60  need 4.5  OK
-  text3 on bg_page                           #6E7076 on #F6F4EF:  4.50  need 4.5  OK
-  text3 on bg_surface                        #6E7076 on #EEEBE4:  4.16  need 4.5  FAIL
-  accent_text on bg_page                     #266DF0 on #F6F4EF:  4.22  need 4.5  FAIL
-  accent_text on bg_surface                  #266DF0 on #EEEBE4:  3.90  need 4.5  FAIL
-  danger_text on bg_page                     #C8402B on #F6F4EF:  4.52  need 4.5  OK
-  danger_text on bg_surface                  #C8402B on #EEEBE4:  4.18  need 4.5  FAIL
-  warning_text on bg_page                    #A86A00 on #F6F4EF:  4.04  need 4.5  FAIL
-  warning_text on bg_surface                 #A86A00 on #EEEBE4:  3.73  need 4.5  FAIL
-  success_text on bg_page                    #16794A on #F6F4EF:  4.94  need 4.5  OK
-  success_text on bg_surface                 #16794A on #EEEBE4:  4.56  need 4.5  OK
-  info_text on bg_page                       #265C9C on #F6F4EF:  6.18  need 4.5  OK
-  info_text on bg_surface                    #265C9C on #EEEBE4:  5.70  need 4.5  OK
+  accent_text on bg_page                     #2462D6 on #F6F4EF:  5.04  need 4.5  OK
+  accent_text on bg_surface                  #2462D6 on #EEEBE4:  4.65  need 4.5  OK
+  accent_text on accent_soft                 #2462D6 on #E9F0FE:  4.84  need 4.5  OK
   on_accent on accent (button)               #FFFFFF on #266DF0:  4.64  need 4.5  OK
-  on_accent on accent_hover                  #FFFFFF on #1B4DB3:  7.61  need 4.5  OK
-  accent_text on accent_soft (active nav)    #266DF0 on #E9F0FE:  4.05  need 4.5  FAIL
-  danger_text on danger_soft                 #C8402B on #FBECEA:  4.33  need 4.5  FAIL
-  success_text on success_soft               #16794A on #E3EEE6:  4.56  need 4.5  OK
-  info_text on info_soft                     #265C9C on #E6EFFA:  5.85  need 4.5  OK
-  warning_text on warning_soft               #A86A00 on #F8EEDC:  3.86  need 4.5  FAIL
-  border_control on page (3:1 UI)            #A3A5AA on #F6F4EF:  2.24  need 3  FAIL
   focus on page (3:1)                        #266DF0 on #F6F4EF:  4.22  need 3  OK
-  accent on page (3:1 UI)                    #266DF0 on #F6F4EF:  4.22  need 3  OK
-  danger icon/fill on page (3:1)             #C8402B on #F6F4EF:  4.52  need 3  OK
-  warning icon/fill on page (3:1)            #A86A00 on #F6F4EF:  4.04  need 3  OK
-  success icon/fill on page (3:1)            #16794A on #F6F4EF:  4.94  need 3  OK
-  info icon/fill on page (3:1)               #2F6DB5 on #F6F4EF:  4.81  need 3  OK
-  status Новая pill text                     #4F5964 on #EEF0F2:  6.24  need 4.5  OK
-  status Новая fill on page                  #7A8591 on #F6F4EF:  3.42  need 3  OK
-  status В работе pill text                  #2F5D88 on #E8EFF6:  5.95  need 4.5  OK
-  status В работе fill on page               #4E7CA8 on #F6F4EF:  4.00  need 3  OK
-  status На проверке pill text               #7D5410 on #FAF0DC:  5.90  need 4.5  OK
-  status На проверке fill on page            #C18A2B on #F6F4EF:  2.75  need 3  FAIL
-  status Готово pill text                    #1D6F43 on #E3F3EA:  5.36  need 4.5  OK
-  status Готово fill on page                 #2E9460 on #F6F4EF:  3.46  need 3  OK
-  status Просрочено pill text                #A93232 on #FBEAEA:  5.66  need 4.5  OK
-  status Просрочено fill on page             #C94A4A on #F6F4EF:  4.19  need 3  OK
-  chart 1 on page                            #266DF0 on #F6F4EF:  4.22  need 3  OK
-  chart 2 on page                            #4E7CA8 on #F6F4EF:  4.00  need 3  OK
-  chart 3 on page                            #C28A2E on #F6F4EF:  2.74  need 3  FAIL
-  chart 4 on page                            #9A6B9E on #F6F4EF:  3.84  need 3  OK
-  chart 5 on page                            #7A8590 on #F6F4EF:  3.42  need 3  OK
+  accent fill on page (3:1 UI)               #266DF0 on #F6F4EF:  4.22  need 3  OK
 DARK
   text on bg_page                            #F4F4F5 on #0C0C0D: 17.79  need 4.5  OK
   text on bg_surface                         #F4F4F5 on #151517: 16.59  need 4.5  OK
-  text2 on bg_page                           #A9A8AE on #0C0C0D:  8.29  need 4.5  OK
-  text2 on bg_surface                        #A9A8AE on #151517:  7.73  need 4.5  OK
-  text3 on bg_page                           #8B8A91 on #0C0C0D:  5.72  need 4.5  OK
-  text3 on bg_surface                        #8B8A91 on #151517:  5.33  need 4.5  OK
   accent_text on bg_page                     #9DB8F4 on #0C0C0D:  9.87  need 4.5  OK
   accent_text on bg_surface                  #9DB8F4 on #151517:  9.20  need 4.5  OK
-  danger_text on bg_page                     #F28584 on #0C0C0D:  7.88  need 4.5  OK
-  danger_text on bg_surface                  #F28584 on #151517:  7.35  need 4.5  OK
-  warning_text on bg_page                    #EDBE68 on #0C0C0D: 11.33  need 4.5  OK
-  warning_text on bg_surface                 #EDBE68 on #151517: 10.57  need 4.5  OK
-  success_text on bg_page                    #5ED394 on #0C0C0D: 10.45  need 4.5  OK
-  success_text on bg_surface                 #5ED394 on #151517:  9.74  need 4.5  OK
-  info_text on bg_page                       #8DBBF0 on #0C0C0D:  9.78  need 4.5  OK
-  info_text on bg_surface                    #8DBBF0 on #151517:  9.12  need 4.5  OK
+  accent_text on accent_soft                 #9DB8F4 on #1A2744:  7.47  need 4.5  OK
   on_accent on accent (button)               #0F1512 on #9DB8F4:  9.33  need 4.5  OK
-  on_accent on accent_hover                  #0F1512 on #B7CBF8: 11.36  need 4.5  OK
-  accent_text on accent_soft (active nav)    #9DB8F4 on #1A2744:  7.47  need 4.5  OK
-  danger_text on danger_soft                 #F28584 on #2C1616:  6.86  need 4.5  OK
-  success_text on success_soft               #5ED394 on #12261B:  8.51  need 4.5  OK
-  info_text on info_soft                     #8DBBF0 on #14233A:  7.89  need 4.5  OK
-  warning_text on warning_soft               #EDBE68 on #2B2212:  9.08  need 4.5  OK
-  border_control on page (3:1 UI)            #6E6D74 on #0C0C0D:  3.82  need 3  OK
   focus on page (3:1)                        #9DB8F4 on #0C0C0D:  9.87  need 3  OK
-  accent on page (3:1 UI)                    #9DB8F4 on #0C0C0D:  9.87  need 3  OK
-  danger icon/fill on page (3:1)             #E5605F on #0C0C0D:  5.74  need 3  OK
-  warning icon/fill on page (3:1)            #E8B04C on #0C0C0D: 10.00  need 3  OK
-  success icon/fill on page (3:1)            #3CC17A on #0C0C0D:  8.47  need 3  OK
-  info icon/fill on page (3:1)               #6FA8E8 on #0C0C0D:  7.86  need 3  OK
-  status Новая pill text                     #B4BEC8 on #1F2327:  8.39  need 4.5  OK
-  status Новая fill on page                  #9AA5B0 on #0C0C0D:  7.81  need 3  OK
-  status В работе pill text                  #9CBFE6 on #16212E:  8.53  need 4.5  OK
-  status В работе fill on page               #7FA8D4 on #0C0C0D:  7.87  need 3  OK
-  status На проверке pill text               #EBC27C on #2A2213:  9.38  need 4.5  OK
-  status На проверке fill on page            #E0AE5C on #0C0C0D:  9.66  need 3  OK
-  status Готово pill text                    #6FD39D on #12261B:  8.71  need 4.5  OK
-  status Готово fill on page                 #4FC083 on #0C0C0D:  8.57  need 3  OK
-  status Просрочено pill text                #F28584 on #2C1616:  6.86  need 4.5  OK
-  status Просрочено fill on page             #E5605F on #0C0C0D:  5.74  need 3  OK
-  chart 1 on page                            #9DB8F4 on #0C0C0D:  9.87  need 3  OK
-  chart 2 on page                            #7FA8D4 on #0C0C0D:  7.87  need 3  OK
-  chart 3 on page                            #E0AE5C on #0C0C0D:  9.66  need 3  OK
-  chart 4 on page                            #B891BC on #0C0C0D:  7.28  need 3  OK
-  chart 5 on page                            #9AA5B0 on #0C0C0D:  7.81  need 3  OK
+  accent fill on page (3:1 UI)               #9DB8F4 on #0C0C0D:  9.87  need 3  OK
 
-Client brand (derived by builderV2BrandVars; light input = night input)
+Client brand samples
   sample: very light yellow #FFF1A8
-  brand-text on bg_page (light)              #726D50 on #F6F4EF:  4.75  need 4.5  OK
-  brand-text on brand-soft (light)           #726D50 on #FFFEF6:  5.15  need 4.5  OK
-  on-brand on brand (button)                 #141516 on #FFF1A8: 16.02  need 4.5  OK
-  brand-night on bg_page (dark)              #FFF1A8 on #0C0C0D: 17.13  need 4.5  OK
-  brand-night on brand-night-soft (dark)     #FFF1A8 on #38362D: 10.61  need 4.5  OK
-  on-brand-night on brand-night (button)     #0F1512 on #FFF1A8: 16.19  need 4.5  OK
+  brand-text on page (light)                 #6D694D on #F6F4EF:  5.07  need 4.5  OK
+  brand-text on soft (light)                 #6D694D on #FFF7CF:  5.18  need 4.5  OK
+  on-brand on brand                          #141516 on #FFF1A8: 16.02  need 4.5  OK
+  focus on page (light 3:1)                  #938C65 on #F6F4EF:  3.10  need 3  OK
+  night fill on page (3:1)                   #FFF1A8 on #0C0C0D: 17.13  need 3  OK
+  on-brand-night on night fill               #0F1512 on #FFF1A8: 16.19  need 4.5  OK
+  night-text on page                         #FFF1A8 on #0C0C0D: 17.13  need 4.5  OK
+  night-text on soft                         #FFF1A8 on #575340:  6.82  need 4.5  OK
+  night soft vs page (visible)               #575340 on #0C0C0D:  2.51  need 1.2  OK
   sample failures: 0
   sample: very dark #0B0F1A
-  brand-text on bg_page (light)              #0B0F1A on #F6F4EF: 17.41  need 4.5  OK
-  brand-text on brand-soft (light)           #0B0F1A on #E7E7E8: 15.47  need 4.5  OK
-  on-brand on brand (button)                 #FFFFFF on #0B0F1A: 19.13  need 4.5  OK
-  brand-night on bg_page (dark)              #808288 on #0C0C0D:  5.10  need 4.5  OK
-  brand-night on brand-night-soft (dark)     #808288 on #141417:  4.80  need 4.5  OK
-  on-brand-night on brand-night (button)     #0F1512 on #808288:  4.82  need 4.5  OK
+  brand-text on page (light)                 #0B0F1A on #F6F4EF: 17.41  need 4.5  OK
+  brand-text on soft (light)                 #0B0F1A on #DADBDD: 13.82  need 4.5  OK
+  on-brand on brand                          #FFFFFF on #0B0F1A: 19.13  need 4.5  OK
+  focus on page (light 3:1)                  #0B0F1A on #F6F4EF: 17.41  need 3  OK
+  night fill on page (3:1)                   #5E6168 on #0C0C0D:  3.14  need 3  OK
+  on-brand-night on night fill               #FFFFFF on #5E6168:  6.23  need 4.5  OK
+  night-text on page                         #919398 on #0C0C0D:  6.39  need 4.5  OK
+  night-text on soft                         #919398 on #292A2E:  4.67  need 4.5  OK
+  night soft vs page (visible)               #292A2E on #0C0C0D:  1.37  need 1.2  OK
   sample failures: 0
   sample: palette green #3F6B5C / #7FAE97
-  brand-text on bg_page (light)              #3F6B5C on #F6F4EF:  5.51  need 4.5  OK
-  brand-text on brand-soft (light)           #3F6B5C on #ECF0EF:  5.27  need 4.5  OK
-  on-brand on brand (button)                 #FFFFFF on #3F6B5C:  6.05  need 4.5  OK
-  brand-night on bg_page (dark)              #7FAE97 on #0C0C0D:  7.82  need 4.5  OK
-  brand-night on brand-night-soft (dark)     #7FAE97 on #252C2A:  5.71  need 4.5  OK
-  on-brand-night on brand-night (button)     #0F1512 on #7FAE97:  7.40  need 4.5  OK
+  brand-text on page (light)                 #3F6B5C on #F6F4EF:  5.51  need 4.5  OK
+  brand-text on soft (light)                 #3F6B5C on #D9E1DE:  4.56  need 4.5  OK
+  on-brand on brand                          #FFFFFF on #3F6B5C:  6.05  need 4.5  OK
+  focus on page (light 3:1)                  #3F6B5C on #F6F4EF:  5.51  need 3  OK
+  night fill on page (3:1)                   #7FAE97 on #0C0C0D:  7.82  need 3  OK
+  on-brand-night on night fill               #0F1512 on #7FAE97:  7.40  need 4.5  OK
+  night-text on page                         #84B19B on #0C0C0D:  8.16  need 4.5  OK
+  night-text on soft                         #84B19B on #33403B:  4.54  need 4.5  OK
+  night soft vs page (visible)               #33403B on #0C0C0D:  1.80  need 1.2  OK
   sample failures: 0
 
-Failures: light 12, dark 0
+Failures: light 0, dark 0

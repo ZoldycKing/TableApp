@@ -18,7 +18,7 @@ export default async function FeaturesPage() {
   const app = loadDemoApp()
   const client = loadDemoRuntime(asRole('client',DEMO_CLIENT_EMAIL,companyOf(app,DEMO_CLIENT_EMAIL)))
   const staff = loadDemoRuntime(asRole('staff'))
-  client.app.theme.accent='green'; staff.app.theme.accent='green'
+  client.app.theme.accent='scatta'; staff.app.theme.accent='scatta'
   return <MarketingShell signedIn={Boolean(member)}><div className={styles.page}>
     <Appear className={styles.intro}><div><span className={styles.eyebrow}>Возможности в действии</span><h1>Ваши данные.<br />Работа вашего бизнеса.</h1><p>Управляйте заказами, клиентами и рабочими задачами. Выбирайте виды таблиц, настраивайте расчёты и доступ команды.</p></div><Link href="/templates" className={styles.primary}>Открыть шаблоны<ArrowUpRightIcon size={20} aria-hidden /></Link></Appear>
     <section className={styles.featureSection} id="dannye" aria-labelledby="views-title"><Appear className={styles.featureTitle}><div><span className={styles.eyebrow}>01 / Таблицы в кабинете</span><h2 id="views-title">Одни рабочие задачи.<br />Разные способы смотреть.</h2></div><p>Строки таблицы, карточки на доске или записи в календаре. Выберите подходящий вид. Во всех представлениях остаются те же данные.</p></Appear><ViewsStory /></section>

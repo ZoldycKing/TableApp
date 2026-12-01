@@ -562,8 +562,12 @@ export type ScreenOf<T extends ScreenType> = Extract<Screen, { type: T }>
 export const ACCESS_MODES = ['public', 'allowlist'] as const
 export type AccessMode = (typeof ACCESS_MODES)[number]
 
+/** Accent for an app theme. Palette colors plus product default Scatta (no client brand override). */
+export const APP_ACCENTS = [...COLORS, 'scatta'] as const
+export type AppAccent = (typeof APP_ACCENTS)[number]
+
 export const appThemeSchema = z.object({
-  accent: z.enum(COLORS).default('blue'),
+  accent: z.enum(APP_ACCENTS).default('scatta'),
   scheme: z.enum(['light', 'dark', 'auto']).default('auto'),
   logoKey: z.string().nullable().default(null),
   iconKey: z.string().nullable().default(null),

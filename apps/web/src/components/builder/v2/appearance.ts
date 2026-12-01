@@ -21,14 +21,20 @@ export const BUILDER_V2_ICONS = [
 ] as const
 export type Rgb = readonly [number, number, number]
 
+/** Product default: no client brand override; tokens.css Scatta values apply. */
+export const BUILDER_V2_DEFAULT_ACCENT = 'scatta' as const
+
 // Mirror of primitive tokens in docs/brand/tokens.css, used only for the AA math below.
 const INK: Rgb = [20, 21, 22]
 const WHITE: Rgb = [255, 255, 255]
 const PAPER: Rgb = [246, 244, 239]
+const SURFACE: Rgb = [238, 235, 228]
 const NIGHT_PAGE: Rgb = [12, 12, 13]
 const NIGHT_SURFACE: Rgb = [21, 21, 23]
 const NIGHT_INK: Rgb = [15, 21, 18]
 const TEXT_MIN_CONTRAST = 4.5
+const FOCUS_MIN_CONTRAST = 3
+const SOFT_MIN_CONTRAST = 1.2
 
 const toRgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
 const toHex = (color: Rgb) => `#${color.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`
@@ -51,13 +57,27 @@ function labelOn(fill: Rgb, options: readonly Rgb[]) {
   return options.reduce((best, option) => (contrastRatio(fill, option) > contrastRatio(fill, best) ? option : best))
 }
 
-/** Moves a color toward `toward` in small steps until it reads on every surface in `against`. */
-function ensureContrast(color: Rgb, toward: Rgb, against: readonly Rgb[]) {
+/** Moves a color toward `toward` until it meets `min` against every surface in `against`. */
+function ensureContrast(color: Rgb, toward: Rgb, against: readonly Rgb[], min = TEXT_MIN_CONTRAST) {
   for (let step = 0; step <= 50; step++) {
     const candidate = mix(color, toward, step / 50)
-    if (against.every(surface => contrastRatio(candidate, surface) >= TEXT_MIN_CONTRAST)) return candidate
+    if (against.every(surface => contrastRatio(candidate, surface) >= min)) return candidate
   }
   return toward
+}
+
+function softTint(fill: Rgb, base: Rgb, page: Rgb, startAmount: number, darkToward: Rgb) {
+  for (let amount = startAmount; amount <= 0.55; amount += 0.05) {
+    const soft = mix(base, fill, amount)
+    if (contrastRatio(soft, page) >= SOFT_MIN_CONTRAST) return soft
+  }
+  // Very light fills barely tint white/paper — fall back to a darkened fill so the badge stays visible.
+  const tint = ensureContrast(fill, darkToward, [page], FOCUS_MIN_CONTRAST)
+  for (let amount = 0.12; amount <= 0.4; amount += 0.04) {
+    const soft = mix(page, tint, amount)
+    if (contrastRatio(soft, page) >= SOFT_MIN_CONTRAST) return soft
+  }
+  return mix(page, tint, 0.22)
 }
 
 /**
@@ -65,20 +85,40 @@ function ensureContrast(color: Rgb, toward: Rgb, against: readonly Rgb[]) {
  * yields every `--sc-brand*` value; components read only the semantic roles on top of them.
  */
 export function builderV2BrandVars(light: Rgb, night: Rgb = light): Record<string, string> {
-  const soft = mix(light, WHITE, 0.9)
-  const nightSoft = mix(night, NIGHT_SURFACE, 0.85)
-  const nightText = ensureContrast(night, WHITE, [nightSoft, NIGHT_PAGE])
+  const soft = softTint(light, WHITE, PAPER, 0.1, INK)
+  const brandText = ensureContrast(light, INK, [soft, PAPER, SURFACE])
+  const onBrand = labelOn(light, [WHITE, INK])
+  const focus = ensureContrast(light, INK, [PAPER], FOCUS_MIN_CONTRAST)
+
+  // Dark fill must read as a primary button: ≥3:1 on the page and a ≥4.5 label.
+  let nightFill = night
+  for (let step = 0; step <= 50; step++) {
+    const candidate = mix(night, WHITE, step / 50)
+    const label = labelOn(candidate, [NIGHT_INK, WHITE])
+    if (contrastRatio(candidate, NIGHT_PAGE) >= FOCUS_MIN_CONTRAST && contrastRatio(candidate, label) >= TEXT_MIN_CONTRAST) {
+      nightFill = candidate
+      break
+    }
+  }
+  const nightSoft = softTint(nightFill, NIGHT_SURFACE, NIGHT_PAGE, 0.28, WHITE)
+  const nightText = ensureContrast(nightFill, WHITE, [nightSoft, NIGHT_PAGE, NIGHT_SURFACE])
+  const onNight = labelOn(nightFill, [NIGHT_INK, WHITE])
+  const nightFocus = ensureContrast(nightFill, WHITE, [NIGHT_PAGE], FOCUS_MIN_CONTRAST)
+
   return {
     '--sc-brand': toHex(light),
     '--sc-brand-hover': toHex(mix(light, INK, 0.25)),
     '--sc-brand-soft': toHex(soft),
-    '--sc-brand-text': toHex(ensureContrast(light, INK, [soft, PAPER])),
-    '--sc-on-brand': toHex(labelOn(light, [WHITE, INK])),
-    '--sc-brand-night': toHex(nightText),
-    '--sc-brand-night-hover': toHex(mix(nightText, WHITE, 0.25)),
-    '--sc-brand-night-pressed': toHex(mix(nightText, NIGHT_PAGE, 0.2)),
+    '--sc-brand-text': toHex(brandText),
+    '--sc-brand-focus': toHex(focus),
+    '--sc-on-brand': toHex(onBrand),
+    '--sc-brand-night': toHex(nightFill),
+    '--sc-brand-night-hover': toHex(mix(nightFill, WHITE, 0.25)),
+    '--sc-brand-night-pressed': toHex(mix(nightFill, NIGHT_PAGE, 0.2)),
     '--sc-brand-night-soft': toHex(nightSoft),
-    '--sc-on-brand-night': toHex(labelOn(nightText, [NIGHT_INK, WHITE])),
+    '--sc-brand-night-text': toHex(nightText),
+    '--sc-brand-night-focus': toHex(nightFocus),
+    '--sc-on-brand-night': toHex(onNight),
   }
 }
 
@@ -99,9 +139,10 @@ export function builderV2BrandKitSamples(): { label: string; vars: Record<string
 }
 
 export function builderV2ThemeStyle(theme: AppV2['theme'], appearance?: AppV2['appearance']): CSSProperties {
-  const color = BUILDER_V2_COLORS[theme.accent as keyof typeof BUILDER_V2_COLORS]
+  const accent = theme.accent
+  const color = accent !== BUILDER_V2_DEFAULT_ACCENT ? BUILDER_V2_COLORS[accent as keyof typeof BUILDER_V2_COLORS] : undefined
   return {
-    ...(color ? builderV2AccentBrandVars(theme.accent as keyof typeof BUILDER_V2_COLORS) : {}),
+    ...(color ? builderV2AccentBrandVars(accent as keyof typeof BUILDER_V2_COLORS) : {}),
     /** @deprecated Read `--sc-brand` and the `--sc-accent*` roles. Kept for the transition period. */
     ...(color ? { '--v2-brand': color[1] } : {}),
     ...(appearance?.density === 'compact' ? { '--v2-row-padding': '8px 12px', '--v2-list-gap': '8px' } : {}),

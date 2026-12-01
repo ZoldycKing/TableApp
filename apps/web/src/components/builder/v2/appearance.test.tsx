@@ -80,7 +80,8 @@ it('keeps every offered primary color readable in both light and dark themes',()
  const luminance=(hex:string)=>hex.slice(1).match(/../g)!.map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i]!,0)
  const contrast=(a:string,b:string)=>{const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
  for(const [id,[,light,dark]]of Object.entries(BUILDER_V2_COLORS)){expect(contrast(light,'#ffffff'),id).toBeGreaterThanOrEqual(4.5);expect(contrast(dark,'#18231b'),id).toBeGreaterThanOrEqual(4.5)}
- expect(builderV2ThemeStyle(appV2Fixture().theme)).toHaveProperty('--v2-brand',BUILDER_V2_COLORS.blue[1])
+ expect(builderV2ThemeStyle(appV2Fixture().theme)).not.toHaveProperty('--v2-brand')
+ expect(builderV2ThemeStyle({...appV2Fixture().theme,accent:'blue'})).toHaveProperty('--v2-brand',BUILDER_V2_COLORS.blue[1])
 })
 it('provides a compact account disclosure with a keyboard return and an ordinary guest sign-in link',()=>{
  const view=render(<BuilderV2Account email="anna@example.invalid" authenticated slug="my-work"/>),summary=screen.getByText('',{selector:'summary'})

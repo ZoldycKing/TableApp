@@ -42,8 +42,8 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
 function StarterPreview({ example }: { example: ReturnType<typeof templateExampleFromDefinition> }) {
   const role = templatePreviewRole(example)
   const initial = templateAppPreview(example, role)
-  initial.runtime.app.theme.accent = 'green'
+  initial.runtime.app.theme.accent = 'scatta'
   const signedIn = role === 'guest' && (example.app.customer || example.app.booking) ? templateAppPreview(example, 'client', 'irina@example.com', 'Ирина') : null
-  if (signedIn) signedIn.runtime.app.theme.accent = 'green'
+  if (signedIn) signedIn.runtime.app.theme.accent = 'scatta'
   return <div className={styles.runtimeTheme}><DeferredTemplatePreview initial={initial} signedIn={signedIn} /></div>
 }

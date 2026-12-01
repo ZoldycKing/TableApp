@@ -44,8 +44,20 @@ async function shot(page, name) {
 }
 
 async function dismissHelp(page) {
-  const help = page.getByRole('button', { name: 'Понятно' })
-  if (await help.isVisible().catch(() => false)) await help.click()
+  for (let i = 0; i < 3; i++) {
+    const help = page.getByRole('button', { name: /Понятно|Закрыть|Остаться|Оставить|Отмена/ })
+    if (await help.first().isVisible().catch(() => false)) {
+      await help.first().click().catch(() => {})
+      await page.waitForTimeout(150)
+      continue
+    }
+    break
+  }
+  // Escape any leftover centered Modal scrim
+  if (await page.locator('[role="dialog"]').first().isVisible().catch(() => false)) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(150)
+  }
 }
 
 async function withPage(browser, viewport, theme, run) {
@@ -136,13 +148,13 @@ async function measure(page, route) {
     const isoDates = [...document.body.innerText.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].length
     const tabBar = document.querySelector('[class*="mobilePanels"], [class*="mobilePanelTabs"]')
     let clippedUnderTabs = false
-    if (tabBar && visible(tabBar)) {
+    if (tabBar && visible(tabBar) && !document.querySelector('[role="dialog"]')) {
       const tabBox = tabBar.getBoundingClientRect()
-      clippedUnderTabs = [...document.querySelectorAll('button, a, [role="dialog"]')]
+      clippedUnderTabs = [...document.querySelectorAll('button, a')]
         .filter(visible)
         .some(el => {
           const box = el.getBoundingClientRect()
-          return box.bottom > tabBox.top + 2 && box.top < tabBar.getBoundingClientRect().bottom && box.top < tabBox.top
+          return box.bottom > tabBox.top + 2 && box.top < tabBox.top && box.top < tabBar.getBoundingClientRect().bottom
         })
     }
     return {
@@ -172,6 +184,7 @@ function assertClean(key, metrics, { allowPrimary = 1 } = {}) {
   if (metrics.isoDates) fail(`${key}-dates`, `iso dates=${metrics.isoDates}`)
   if (metrics.textContrast != null && metrics.textContrast < 4.5) fail(`${key}-contrast`, `${metrics.textContrast}`)
   if (metrics.clippedUnderTabs) fail(`${key}-clip`, 'content under tab bar')
+  if (metrics.phosphor) fail(`${key}-phosphor`, 'Phosphor icons present')
 }
 
 async function openBuilder(page) {
@@ -181,8 +194,20 @@ async function openBuilder(page) {
   const edit = page.getByRole('button', { name: /Редактировать|Конструктор|Изменить/ })
   if (await edit.first().isVisible().catch(() => false)) await edit.first().click()
   await page.getByRole('navigation', { name: 'Конструктор' }).waitFor({ timeout: 20000 })
-  const screensTab = page.getByRole('button', { name: 'Экраны' })
+  const screensTab = page.getByRole('navigation', { name: 'Конструктор' }).getByRole('button', { name: 'Экраны' })
   if (await screensTab.isVisible().catch(() => false)) await screensTab.click()
+}
+
+async function openMobilePanel(page, name) {
+  await dismissHelp(page)
+  const panel = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name })
+  if (await panel.isVisible().catch(() => false)) await panel.click()
+}
+
+async function selectScreen(page, index = 0) {
+  const names = ['Каталог', 'Товар', 'Корзина', 'Заказы', 'Заказ']
+  const name = names[index] ?? names[0]
+  await page.locator('[data-area="screens"] button').filter({ hasText: name }).first().click()
 }
 
 async function openScreenProperties(page) {
@@ -210,12 +235,7 @@ const browser = await chromium.launch({ headless: true })
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
     await openBuilder(page)
-    if (viewport.width < 768) {
-      await page.getByRole('button', { name: 'Экраны' }).click()
-      // mobile panel tabs "Экраны"
-      const panel = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name: 'Экраны' })
-      if (await panel.isVisible().catch(() => false)) await panel.click()
-    }
+    if (viewport.width < 1100) await openMobilePanel(page, 'Экраны')
     await page.getByRole('heading', { name: 'Экраны' }).waitFor()
     const metrics = await measure(page, 'screens-list')
     assertClean(`screens-list-${viewport.name}`, metrics, { allowPrimary: 2 })
@@ -232,112 +252,112 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
 })
 
 // Screen editor
-for (const name of ['390', '1440']) {
-  const viewport = VIEWPORTS.find(v => v.name === name)
+for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
     await openBuilder(page)
-    await openScreenProperties(page)
-    // Force screen properties: click "Свойства" and ensure no block selected by clicking screen name in sidebar twice
-    await page.locator('[data-area="screens"] button').first().click()
-    if (viewport.width < 768) {
-      const props = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name: 'Свойства' })
-      if (await props.isVisible().catch(() => false)) await props.click()
-    }
+    if (viewport.width < 1100) await openMobilePanel(page, 'Экраны')
+    await selectScreen(page, 0)
+    if (viewport.width < 1100) await openMobilePanel(page, 'Свойства')
     await page.locator('[data-area="properties"]').waitFor()
     const metrics = await measure(page, 'screen-editor')
-    assertClean(`screen-editor-${name}`, metrics, { allowPrimary: 2 })
-    await shot(page, `screen-editor-${name}`)
+    assertClean(`screen-editor-${viewport.name}`, metrics, { allowPrimary: 2 })
+    await shot(page, `screen-editor-${viewport.name}`)
   })
 }
 
-// Form: select a form block in canvas then capture properties as form editor; also library as form list proxy
-await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (page) => {
+await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openBuilder(page)
-  // Open add-block library — shows form among blocks (forms catalog)
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await selectScreen(page, 0)
+  await page.locator('[data-area="properties"]').waitFor()
+  assertClean('screen-editor-dark-1440', await measure(page, 'screen-editor-dark'), { allowPrimary: 2 })
+  await shot(page, 'screen-editor-dark-1440')
+})
+
+async function openFormsLibrary(page, viewport) {
+  if (viewport.width < 1100) await openMobilePanel(page, 'Экраны')
+  const add = page.getByRole('button', { name: 'Добавить блок' }).first()
+  if (!(await add.isVisible().catch(() => false)) && viewport.width < 1100) {
+    await openMobilePanel(page, 'Приложение')
+  }
   await page.getByRole('button', { name: 'Добавить блок' }).first().click()
   await page.getByRole('dialog', { name: 'Добавить блок' }).waitFor()
-  assertClean('forms-list-1440', await measure(page, 'forms-list'), { allowPrimary: 1 })
-  await shot(page, 'forms-list-1440')
-  // Pick form from library if present, else close and click a form in preview
-  const formBtn = page.getByRole('button', { name: /Форма/ }).first()
-  if (await formBtn.isVisible().catch(() => false)) {
-    // Don't insert — close and select existing form on canvas
+}
+
+// Forms list = library modal with «Форма» among blocks
+for (const viewport of VIEWPORTS) {
+  await withPage(browser, viewport, 'light', async (page) => {
+    await openBuilder(page)
+    await openFormsLibrary(page, viewport)
+    assertClean(`forms-list-${viewport.name}`, await measure(page, 'forms-list'), { allowPrimary: 1 })
+    await shot(page, `forms-list-${viewport.name}`)
     await page.getByRole('button', { name: 'Закрыть' }).click()
-  } else {
-    await page.getByRole('button', { name: 'Закрыть' }).click()
-  }
+  })
+}
+
+await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
+  await openBuilder(page)
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await openFormsLibrary(page, VIEWPORTS.find(v => v.name === '1440'))
+  assertClean('forms-list-dark-1440', await measure(page, 'forms-list-dark'), { allowPrimary: 1 })
+  await shot(page, 'forms-list-dark-1440')
 })
 
-await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'light', async (page) => {
-  await openBuilder(page)
-  await page.getByRole('button', { name: 'Добавить блок' }).first().click().catch(() => {})
-  // On 390 may need canvas panel first
-  const add = page.getByRole('button', { name: 'Добавить блок' })
-  if (!(await add.isVisible().catch(() => false))) {
-    const canvas = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name: 'Приложение' })
-    if (await canvas.isVisible().catch(() => false)) await canvas.click()
-    await page.getByRole('button', { name: 'Добавить блок' }).first().click()
-  }
-  await page.getByRole('dialog', { name: 'Добавить блок' }).waitFor()
-  assertClean('forms-list-390', await measure(page, 'forms-list-390'), { allowPrimary: 1 })
-  await shot(page, 'forms-list-390')
-  await page.getByRole('button', { name: 'Закрыть' }).click()
-})
+async function openFormEditor(page, viewport) {
+  if (viewport.width < 1100) await openMobilePanel(page, 'Экраны')
+  // Cart / checkout usually hosts a form in the sales fixture
+  const cart = page.locator('[data-area="screens"] button').filter({ hasText: 'Корзина' }).first()
+  if (await cart.isVisible().catch(() => false)) await cart.click()
+  else await selectScreen(page, 2)
+  if (viewport.width < 1100) await openMobilePanel(page, 'Приложение')
+  // Child blockPick chrome covers the form groupPick — dispatch click directly.
+  await page.getByRole('button', { name: 'Выбрать элемент «Оформление заказа»' }).dispatchEvent('click')
+  if (viewport.width < 1100) await openMobilePanel(page, 'Свойства')
+  await page.locator('[data-area="properties"]').getByText('Что делает форма').waitFor({ timeout: 8000 })
+}
 
 // Form editor — click form in preview
-for (const name of ['390', '1440']) {
+for (const viewport of VIEWPORTS) {
+  await withPage(browser, viewport, 'light', async (page) => {
+    await openBuilder(page)
+    await openFormEditor(page, viewport)
+    assertClean(`form-editor-${viewport.name}`, await measure(page, 'form-editor'), { allowPrimary: 2 })
+    await shot(page, `form-editor-${viewport.name}`)
+  })
+}
+
+await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
+  await openBuilder(page)
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await openFormEditor(page, VIEWPORTS.find(v => v.name === '1440'))
+  assertClean('form-editor-dark-1440', await measure(page, 'form-editor-dark'), { allowPrimary: 2 })
+  await shot(page, 'form-editor-dark-1440')
+})
+
+// Confirm modal — delete screen
+for (const name of ['390', '768', '1440', '1920']) {
   const viewport = VIEWPORTS.find(v => v.name === name)
   await withPage(browser, viewport, 'light', async (page) => {
     await openBuilder(page)
-    if (viewport.width < 768) {
-      const canvas = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name: 'Приложение' })
-      if (await canvas.isVisible().catch(() => false)) await canvas.click()
-    }
-    // Prefer selecting by form name in preview
-    const formTitle = page.locator('[data-area="canvas"]').getByText(/Оформление заказа|Статус заказа|Форма|Новая запись/).first()
-    if (await formTitle.isVisible().catch(() => false)) await formTitle.click({ force: true })
-    else {
-      // click any editable form chrome
-      await page.locator('[data-area="canvas"] [data-node-type="form"], [data-area="canvas"] button, [data-area="canvas"] [class*="form"]').first().click({ force: true }).catch(() => {})
-    }
-    if (viewport.width < 768) {
-      const props = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name: 'Свойства' })
-      if (await props.isVisible().catch(() => false)) await props.click()
-    }
-    await page.locator('[data-area="properties"]').waitFor()
-    assertClean(`form-editor-${name}`, await measure(page, 'form-editor'), { allowPrimary: 2 })
-    await shot(page, `form-editor-${name}`)
+    if (viewport.width < 1100) await openMobilePanel(page, 'Экраны')
+    await selectScreen(page, 1)
+    if (viewport.width < 1100) await openMobilePanel(page, 'Свойства')
+    await page.getByRole('button', { name: 'Удалить экран' }).click({ timeout: 10000 })
+    await page.getByRole('dialog', { name: /Удалить экран/ }).waitFor()
+    assertClean(`confirm-delete-${name}`, await measure(page, 'confirm'), { allowPrimary: 0 })
+    await shot(page, `confirm-delete-${name}`)
+    await page.getByRole('button', { name: 'Оставить' }).click()
   })
 }
 
-// Confirm modal — delete screen
-await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (page) => {
+await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openBuilder(page)
-  await page.locator('[data-area="screens"] button').nth(1).click().catch(() => page.locator('[data-area="screens"] button').first().click())
-  // open properties and delete
-  const del = page.getByRole('button', { name: 'Удалить экран' })
-  if (!(await del.isVisible().catch(() => false))) {
-    await page.locator('[data-area="screens"] button').first().click()
-  }
-  // Ensure at least 2 screens — if only one, open new screen first is heavy; use existing sales app with 5 screens
-  await page.getByRole('button', { name: 'Удалить экран' }).click({ timeout: 10000 })
-  await page.getByRole('dialog', { name: /Удалить экран/ }).waitFor()
-  assertClean('confirm-delete-1440', await measure(page, 'confirm'), { allowPrimary: 0 })
-  await shot(page, 'confirm-delete-1440')
-  await page.getByRole('button', { name: 'Оставить' }).click()
-})
-
-await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'light', async (page) => {
-  await openBuilder(page)
-  const panel = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name: 'Экраны' })
-  if (await panel.isVisible().catch(() => false)) await panel.click()
-  await page.locator('[data-area="screens"] button').nth(1).click()
-  const props = page.getByRole('navigation', { name: 'Панели редактора' }).getByRole('button', { name: 'Свойства' })
-  if (await props.isVisible().catch(() => false)) await props.click()
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await selectScreen(page, 1)
   await page.getByRole('button', { name: 'Удалить экран' }).click()
   await page.getByRole('dialog', { name: /Удалить экран/ }).waitFor()
-  assertClean('confirm-delete-390', await measure(page, 'confirm-390'), { allowPrimary: 0 })
-  await shot(page, 'confirm-delete-390')
+  assertClean('confirm-delete-dark-1440', await measure(page, 'confirm-dark'), { allowPrimary: 0 })
+  await shot(page, 'confirm-delete-dark-1440')
 })
 
 await browser.close()

@@ -203,7 +203,7 @@ function RelationInput({ context, field, id, errorId }: { context: FormContext; 
       </ul>}
     </div>
   }
-  const options = [
+  const selectOptions = [
     ...selected
       .filter(selectedId => !visible.values.some(item => item.id === selectedId))
       .map(selectedId => ({
@@ -219,7 +219,7 @@ function RelationInput({ context, field, id, errorId }: { context: FormContext; 
     {field.allowMultiple ? (
       <fieldset>
         <legend>{field.label}</legend>
-        {options.map(option => (
+        {selectOptions.map(option => (
           <Checkbox
             key={option.value}
             label={option.label}
@@ -237,7 +237,7 @@ function RelationInput({ context, field, id, errorId }: { context: FormContext; 
         value={selected[0] ?? ''}
         placeholder={emptyLabel}
         onValue={value => context.change(field.fieldId, value ? [value] : [])}
-        options={[{ value: '', label: emptyLabel }, ...options]}
+        options={[{ value: '', label: emptyLabel }, ...selectOptions]}
       />
     )}
     {visible.loading && !context.disabled && <span role="status" className={ui.hint}>{loadingLabel}</span>}

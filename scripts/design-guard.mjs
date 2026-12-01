@@ -29,6 +29,8 @@ const WEB = join(ROOT, 'apps/web')
 const TOKEN_ALLOWLIST = new Set([
   'docs/brand/tokens.css',
   'apps/web/src/app/globals.css',
+  // Pins the expected resolved token values; the hex literals are the contract.
+  'apps/web/src/lib/design-tokens.test.ts',
 ])
 
 const COLOR_RE = /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgb|rgba|hsl|hsla)\s*\(/g

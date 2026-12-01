@@ -423,14 +423,14 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 
 | Команда | Что делает |
 | --- | --- |
-| `pnpm design-guard:ci` | Только **новые/изменённые** файлы vs `origin/main...HEAD`. Падает на сырых цветах, native `<select>` / date-input, `window.confirm`/`alert`. Шаг **Design guards** в `.github/workflows/ci.yml`. |
+| `pnpm design-guard:ci` | Проверяет **добавленные строки** vs `origin/main...HEAD` (новые файлы — целиком). Падает на сырых цветах, native `<select>` / date-input, `window.confirm`/`alert`. Шаг **Design guards** в `.github/workflows/ci.yml`. |
 | `pnpm design-guard:full` | Полный отчёт по `apps/web`: число нарушений по правилам + топ файлов (exit 0). |
-| `pnpm lint:js` | ESLint flat (`eslint.config.mjs`, next/core-web-vitals) — запрет native select/date и `window.confirm`/`alert` в JSX. |
-| `pnpm lint:css` | Stylelint (`stylelint.config.mjs`) — `color-no-hex` и запрет `rgb`/`hsl` вне allowlist. |
+| `pnpm lint:js` | ESLint flat (`eslint.config.mjs`) — запрет native select/date и `window.confirm`/`alert` в JSX. **Не в CI и сейчас падает**: конфиг не парсит TSX (нет TS-парсера). Пока проверку несёт `design-guard`. |
+| `pnpm lint:css` | Stylelint (`stylelint.config.mjs`) — `color-no-hex` и запрет `rgb`/`hsl` вне allowlist. **Не в CI и сейчас падает**: общие стилевые правила дают ~4.5k старых замечаний. Пока проверку несёт `design-guard`. |
 
 Сырые `#hex` / `rgb()` / `hsl()` разрешены только в источниках токенов: `docs/brand/tokens.css`, `apps/web/src/app/globals.css`. В продуктовом коде — только `var(--sc-*)` (и алиасы kit). Нативные `<select>`, `<input type="date|time|datetime-local">`, `window.confirm` / `window.alert` — запрещены; брать kit (`Select`, `DateField`/`TimeField`, Modal/toast).
 
-Старый долг (~тысячи попаданий) **не** валит CI: gate смотрит только diff к `main`. Полный срез — в `docs/design-audit-2026-12.md` (обновлять числа после крупных волн миграции).
+Старый долг (~тысячи попаданий) **не** валит CI: gate смотрит только строки, добавленные относительно `main`, даже если файл уже был в PR. Поэтому правка в общем файле (например, `ui.module.css`) не требует переписывать его старые строки; но новый hex в любой строке падает. Полный срез — в `docs/design-audit-2026-12.md` (обновлять числа после крупных волн миграции).
 
 ## 8. Чек-лист приёмки нового экрана / PR
 

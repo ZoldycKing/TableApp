@@ -40,7 +40,8 @@ export function PrepareApp({ tables, initialSelected, showTitle = true, onPendin
       {showTitle ? <h2 className={css.rowTitle}>Создайте приложение из таблиц</h2> : null}
       <p className={css.hint}>Каждая выбранная таблица станет разделом приложения.</p>
 
-      <fieldset disabled={pending} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+      <fieldset disabled={pending} className={css.stack} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+        <legend className={css.rowMeta} style={{ fontWeight: 500, color: 'var(--sc-text)' }}>Кто будет пользоваться</legend>
         <RadioGroup
           label="Кто будет пользоваться"
           value={purpose}

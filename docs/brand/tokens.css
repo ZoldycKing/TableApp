@@ -1,103 +1,236 @@
+/*
+ * Scatta design tokens. Three layers, in this order:
+ *   1. primitive  --sc-p-*    raw palette values. The only place with hex / rgb literals.
+ *   2. semantic   --sc-*      roles (text, surface, border, status). Reference primitives only.
+ *   3. brand      --sc-brand* the client accent. Inputs are --sc-brand (light) and
+ *                             --sc-brand-night (dark). The values here are Scatta defaults;
+ *                             a client brand root sets the derived ones from the same input
+ *                             (docs/design-system.md §1.8). Brand-scoped elements re-declare
+ *                             the accent semantics, so the values take effect on that root.
+ * Scales (type, space, z-index, motion) are plain values in the semantic layer.
+ * Contract: docs/design-system.md §1.7 and §1.8.
+ */
+
 :root {
+  /* 1. Primitives */
+  --sc-p-paper-0: #FFFFFF;
+  --sc-p-paper-50: #F6F4EF;
+  --sc-p-paper-100: #EEEBE4;
+  --sc-p-paper-150: #EFE8DC;
+  --sc-p-paper-200: #ECECE8;
+  --sc-p-paper-300: #E3E3DF;
+  --sc-p-ink-300: #A3A5AA;
+  --sc-p-ink-500: #6E7076;
+  --sc-p-ink-800: #2B2D30;
+  --sc-p-ink-900: #141516;
+  --sc-p-ink-950: #17181A;
+  --sc-p-night-0: #0C0C0D;
+  --sc-p-night-1: #151517;
+  --sc-p-night-2: #1E1E21;
+  --sc-p-night-3: #212125;
+  --sc-p-night-4: #2E2E33;
+  --sc-p-night-5: #6E6D74;
+  --sc-p-night-6: #8B8A91;
+  --sc-p-night-7: #A9A8AE;
+  --sc-p-night-8: #F4F4F5;
+  --sc-p-night-ink: #0F1512;
+  --sc-p-blue-50: #E9F0FE;
+  --sc-p-blue-100: #E7EEFA;
+  --sc-p-blue-200: #B7CBF8;
+  --sc-p-blue-300: #9DB8F4;
+  --sc-p-blue-400: #7EA2EE;
+  --sc-p-blue-500: #266DF0;
+  --sc-p-blue-700: #1B4DB3;
+  --sc-p-blue-900: #1A2744;
+  --sc-p-red-50: #FBECEA;
+  --sc-p-red-200: #F28584;
+  --sc-p-red-300: #EE7A79;
+  --sc-p-red-400: #E5605F;
+  --sc-p-red-500: #C8402B;
+  --sc-p-red-700: #A83422;
+  --sc-p-red-900: #2C1616;
+  --sc-p-amber-50: #F8EEDC;
+  --sc-p-amber-200: #EDBE68;
+  --sc-p-amber-400: #E8B04C;
+  --sc-p-amber-600: #A86A00;
+  --sc-p-amber-900: #2B2212;
+  --sc-p-green-50: #E3EEE6;
+  --sc-p-green-300: #5ED394;
+  --sc-p-green-400: #3CC17A;
+  --sc-p-green-600: #16794A;
+  --sc-p-green-950: #12261B;
+  --sc-p-info-50: #E6EFFA;
+  --sc-p-info-200: #8DBBF0;
+  --sc-p-info-400: #6FA8E8;
+  --sc-p-info-600: #2F6DB5;
+  --sc-p-info-700: #265C9C;
+  --sc-p-info-900: #14233A;
+  --sc-p-sage-400: #7FAE97;
+  --sc-p-sage-500: #3F6B5C;
+  --sc-p-terra-400: #E08A5E;
+  --sc-p-terra-500: #C4623A;
+  --sc-p-slate-50: #EEF0F2;
+  --sc-p-slate-200: #B4BEC8;
+  --sc-p-slate-400: #9AA5B0;
+  --sc-p-slate-500: #7A8591;
+  --sc-p-slate-700: #4F5964;
+  --sc-p-slate-900: #1F2327;
+  --sc-p-steel-50: #E8EFF6;
+  --sc-p-steel-200: #9CBFE6;
+  --sc-p-steel-400: #7FA8D4;
+  --sc-p-steel-500: #4E7CA8;
+  --sc-p-steel-700: #2F5D88;
+  --sc-p-steel-900: #16212E;
+  --sc-p-gold-50: #FAF0DC;
+  --sc-p-gold-200: #EBC27C;
+  --sc-p-gold-400: #E0AE5C;
+  --sc-p-gold-500: #C18A2B;
+  --sc-p-gold-800: #7D5410;
+  --sc-p-gold-900: #2A2213;
+  --sc-p-emerald-50: #E3F3EA;
+  --sc-p-emerald-200: #6FD39D;
+  --sc-p-emerald-400: #4FC083;
+  --sc-p-emerald-500: #2E9460;
+  --sc-p-emerald-700: #1D6F43;
+  --sc-p-rose-50: #FBEAEA;
+  --sc-p-rose-500: #C94A4A;
+  --sc-p-rose-700: #A93232;
+  --sc-p-ochre-500: #C28A2E;
+  --sc-p-plum-300: #B891BC;
+  --sc-p-plum-500: #9A6B9E;
+  --sc-p-gray-500: #7A8590;
+
+  /* 3. Brand inputs, light. Default = Scatta accent. */
+  --sc-brand: var(--sc-p-blue-500);
+  --sc-brand-hover: var(--sc-p-blue-700);
+  --sc-brand-soft: var(--sc-p-blue-50);
+  --sc-on-brand: var(--sc-p-paper-0);
+
+  /* 3. Brand inputs, dark. Derived from the same accent, lightened for dark surfaces. */
+  --sc-brand-night: var(--sc-p-blue-300);
+  --sc-brand-night-hover: var(--sc-p-blue-200);
+  --sc-brand-night-pressed: var(--sc-p-blue-400);
+  --sc-brand-night-soft: var(--sc-p-blue-900);
+  --sc-on-brand-night: var(--sc-p-night-ink);
+
+  /* 2. Semantic, light */
   color-scheme: light;
   --sc-font: "IBM Plex Sans", system-ui, sans-serif;
   --sc-font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --sc-radius-sm: 6px; --sc-radius-md: 10px; --sc-radius-lg: 14px; --sc-radius-xl: 16px; --sc-radius-full: 9999px;
-  --sc-bg-page: #F6F4EF;
-  --sc-bg-surface: #EEEBE4;
-  --sc-bg-elevated: #FFFFFF;
-  --sc-bg-blue: #E7EEFA;
-  --sc-bg-beige: #EFE8DC;
-  --sc-bg-dark: #17181A;
-  --sc-text: #141516;
-  --sc-text-2: #2B2D30;
-  --sc-text-3: #6E7076;
-  --sc-text-4: #A3A5AA;
-  --sc-border-subtle: #ECECE8;
-  --sc-border: #E3E3DF;
-  --sc-border-control: #A3A5AA;
-  --sc-accent: #266DF0;
-  --sc-accent-hover: #1B4DB3;
-  --sc-accent-pressed: #1B4DB3;
-  --sc-accent-soft: #E9F0FE;
-  --sc-accent-text: #266DF0;
-  --sc-on-accent: #FFFFFF;
-  --sc-focus: #266DF0;
-  --sc-danger: #C8402B;
-  --sc-danger-hover: #A83422;
-  --sc-danger-soft: #FBECEA;
-  --sc-danger-text: #C8402B;
-  --sc-warning: #A86A00;
-  --sc-warning-soft: #F8EEDC;
-  --sc-warning-text: #A86A00;
-  --sc-success: #16794A;
-  --sc-success-soft: #E3EEE6;
-  --sc-success-text: #16794A;
-  --sc-info: #2F6DB5;
-  --sc-info-soft: #E6EFFA;
-  --sc-info-text: #265C9C;
-  --sc-logo-sage: #3F6B5C;
-  --sc-logo-terracotta: #C4623A;
-  --sc-logo-dot: #C4623A; /* terracotta point in lockup; not a UI accent */
-  --sc-shadow-hairline: 0 0 0 1px rgba(20, 21, 22, 0.08);
-  --sc-shadow-float: 0 30px 80px -30px rgba(20, 21, 22, 0.28), 0 12px 24px -12px rgba(20, 21, 22, 0.10);
+  --sc-bg-page: var(--sc-p-paper-50);
+  --sc-bg-surface: var(--sc-p-paper-100);
+  --sc-bg-elevated: var(--sc-p-paper-0);
+  --sc-bg-blue: var(--sc-p-blue-100);
+  --sc-bg-beige: var(--sc-p-paper-150);
+  --sc-bg-dark: var(--sc-p-ink-950);
+  --sc-text: var(--sc-p-ink-900);
+  --sc-text-2: var(--sc-p-ink-800);
+  --sc-text-3: var(--sc-p-ink-500);
+  --sc-text-4: var(--sc-p-ink-300);
+  --sc-border-subtle: var(--sc-p-paper-200);
+  --sc-border: var(--sc-p-paper-300);
+  --sc-border-control: var(--sc-p-ink-300);
+  --sc-danger: var(--sc-p-red-500);
+  --sc-danger-hover: var(--sc-p-red-700);
+  --sc-danger-soft: var(--sc-p-red-50);
+  --sc-danger-text: var(--sc-p-red-500);
+  --sc-warning: var(--sc-p-amber-600);
+  --sc-warning-soft: var(--sc-p-amber-50);
+  --sc-warning-text: var(--sc-p-amber-600);
+  --sc-success: var(--sc-p-green-600);
+  --sc-success-soft: var(--sc-p-green-50);
+  --sc-success-text: var(--sc-p-green-600);
+  --sc-info: var(--sc-p-info-600);
+  --sc-info-soft: var(--sc-p-info-50);
+  --sc-info-text: var(--sc-p-info-700);
+  --sc-logo-sage: var(--sc-p-sage-500);
+  --sc-logo-terracotta: var(--sc-p-terra-500);
+  --sc-logo-dot: var(--sc-p-terra-500); /* terracotta point in lockup; not a UI accent */
+  --sc-shadow-hairline: 0 0 0 1px color-mix(in srgb, var(--sc-p-ink-900) 8%, transparent);
+  --sc-shadow-float: 0 30px 80px -30px color-mix(in srgb, var(--sc-p-ink-900) 28%, transparent), 0 12px 24px -12px color-mix(in srgb, var(--sc-p-ink-900) 10%, transparent);
   --sc-ease: cubic-bezier(.16, 1, .3, 1);
-  --sc-st-new: #7A8591; --sc-st-new-bg: #EEF0F2; --sc-st-new-text: #4F5964; /* Новая */
-  --sc-st-progress: #4E7CA8; --sc-st-progress-bg: #E8EFF6; --sc-st-progress-text: #2F5D88; /* В работе */
-  --sc-st-review: #C18A2B; --sc-st-review-bg: #FAF0DC; --sc-st-review-text: #7D5410; /* На проверке */
-  --sc-st-done: #2E9460; --sc-st-done-bg: #E3F3EA; --sc-st-done-text: #1D6F43; /* Готово */
-  --sc-st-overdue: #C94A4A; --sc-st-overdue-bg: #FBEAEA; --sc-st-overdue-text: #A93232; /* Просрочено */
-  --sc-chart-1: #266DF0;
-  --sc-chart-2: #4E7CA8;
-  --sc-chart-3: #C28A2E;
-  --sc-chart-4: #9A6B9E;
-  --sc-chart-5: #7A8590;
-  --sc-focus-ring: 0 0 0 3px rgba(38,109,240,.28);
+  --sc-st-new: var(--sc-p-slate-500); --sc-st-new-bg: var(--sc-p-slate-50); --sc-st-new-text: var(--sc-p-slate-700); /* Новая */
+  --sc-st-progress: var(--sc-p-steel-500); --sc-st-progress-bg: var(--sc-p-steel-50); --sc-st-progress-text: var(--sc-p-steel-700); /* В работе */
+  --sc-st-review: var(--sc-p-gold-500); --sc-st-review-bg: var(--sc-p-gold-50); --sc-st-review-text: var(--sc-p-gold-800); /* На проверке */
+  --sc-st-done: var(--sc-p-emerald-500); --sc-st-done-bg: var(--sc-p-emerald-50); --sc-st-done-text: var(--sc-p-emerald-700); /* Готово */
+  --sc-st-overdue: var(--sc-p-rose-500); --sc-st-overdue-bg: var(--sc-p-rose-50); --sc-st-overdue-text: var(--sc-p-rose-700); /* Просрочено */
+  --sc-chart-1: var(--sc-p-blue-500);
+  --sc-chart-2: var(--sc-p-steel-500);
+  --sc-chart-3: var(--sc-p-ochre-500);
+  --sc-chart-4: var(--sc-p-plum-500);
+  --sc-chart-5: var(--sc-p-gray-500);
+
+  /* Scales. Values follow docs/design-system.md §1.5, §2.2, §1.6. */
+  --sc-space-1: 4px; --sc-space-2: 8px; --sc-space-3: 12px; --sc-space-4: 16px;
+  --sc-space-5: 24px; --sc-space-6: 32px; --sc-space-7: 40px;
+  --sc-fs-caption: 12px; --sc-fs-small: 13px; --sc-fs-body: 14px; --sc-fs-field: 15px;
+  --sc-fs-button: 14.5px; --sc-fs-modal-title: 18px; --sc-fs-screen-title: 28px;
+  --sc-fw-regular: 400; --sc-fw-medium: 500; --sc-fw-semibold: 600;
+  --sc-track-title: -0.03em;
+  --sc-z-grid: 4; --sc-z-nav: 5; --sc-z-fab: 6; --sc-z-menu: 8; --sc-z-select: 30;
+  --sc-z-sheet: 40; --sc-z-modal: 70; --sc-z-skip: 80;
+  --sc-dur-fast: 150ms; --sc-dur-base: 250ms; --sc-dur-slow: 450ms;
 }
 
-[data-theme="dark"] {
-  --sc-bg-page: #0C0C0D;
-  --sc-bg-surface: #151517;
-  --sc-bg-elevated: #1E1E21;
-  --sc-text: #F4F4F5;
-  --sc-text-2: #A9A8AE;
-  --sc-text-3: #8B8A91;
-  --sc-border-subtle: #212125;
-  --sc-border: #2E2E33;
-  --sc-border-control: #6E6D74;
-  --sc-accent: #9DB8F4;
-  --sc-accent-hover: #B7CBF8;
-  --sc-accent-pressed: #7EA2EE;
-  --sc-accent-soft: #1A2744;
-  --sc-accent-text: #9DB8F4;
-  --sc-on-accent: #0F1512;
-  --sc-focus: #9DB8F4;
-  --sc-danger: #E5605F;
-  --sc-danger-hover: #EE7A79;
-  --sc-danger-soft: #2C1616;
-  --sc-danger-text: #F28584;
-  --sc-warning: #E8B04C;
-  --sc-warning-soft: #2B2212;
-  --sc-warning-text: #EDBE68;
-  --sc-success: #3CC17A;
-  --sc-success-soft: #12261B;
-  --sc-success-text: #5ED394;
-  --sc-info: #6FA8E8;
-  --sc-info-soft: #14233A;
-  --sc-info-text: #8DBBF0;
-  --sc-logo-sage: #7FAE97;
-  --sc-logo-terracotta: #E08A5E;
-  --sc-logo-dot: #E08A5E;
-  --sc-st-new: #9AA5B0; --sc-st-new-bg: #1F2327; --sc-st-new-text: #B4BEC8; /* Новая */
-  --sc-st-progress: #7FA8D4; --sc-st-progress-bg: #16212E; --sc-st-progress-text: #9CBFE6; /* В работе */
-  --sc-st-review: #E0AE5C; --sc-st-review-bg: #2A2213; --sc-st-review-text: #EBC27C; /* На проверке */
-  --sc-st-done: #4FC083; --sc-st-done-bg: #12261B; --sc-st-done-text: #6FD39D; /* Готово */
-  --sc-st-overdue: #E5605F; --sc-st-overdue-bg: #2C1616; --sc-st-overdue-text: #F28584; /* Просрочено */
-  --sc-chart-1: #9DB8F4;
-  --sc-chart-2: #7FA8D4;
-  --sc-chart-3: #E0AE5C;
-  --sc-chart-4: #B891BC;
-  --sc-chart-5: #9AA5B0;
-  --sc-focus-ring: 0 0 0 3px rgba(157,184,244,.30);
+/* Brand-dependent semantics. Re-declared on every brand scope, because a custom property
+   holds its already-resolved value for descendants. */
+:root,
+[data-brand-scope] {
+  --sc-accent: var(--sc-brand);
+  --sc-accent-hover: var(--sc-brand-hover);
+  --sc-accent-pressed: var(--sc-brand-hover);
+  --sc-accent-soft: var(--sc-brand-soft);
+  --sc-accent-text: var(--sc-brand);
+  --sc-on-accent: var(--sc-on-brand);
+  --sc-focus: var(--sc-brand);
+  --sc-focus-ring: 0 0 0 3px color-mix(in srgb, var(--sc-brand) 28%, transparent);
+}
+
+[data-theme="dark"],
+[data-brand-scope][data-scheme="dark"] {
   color-scheme: dark;
+  --sc-bg-page: var(--sc-p-night-0);
+  --sc-bg-surface: var(--sc-p-night-1);
+  --sc-bg-elevated: var(--sc-p-night-2);
+  --sc-text: var(--sc-p-night-8);
+  --sc-text-2: var(--sc-p-night-7);
+  --sc-text-3: var(--sc-p-night-6);
+  --sc-border-subtle: var(--sc-p-night-3);
+  --sc-border: var(--sc-p-night-4);
+  --sc-border-control: var(--sc-p-night-5);
+  --sc-accent: var(--sc-brand-night);
+  --sc-accent-hover: var(--sc-brand-night-hover);
+  --sc-accent-pressed: var(--sc-brand-night-pressed);
+  --sc-accent-soft: var(--sc-brand-night-soft);
+  --sc-accent-text: var(--sc-brand-night);
+  --sc-on-accent: var(--sc-on-brand-night);
+  --sc-focus: var(--sc-brand-night);
+  --sc-focus-ring: 0 0 0 3px color-mix(in srgb, var(--sc-brand-night) 30%, transparent);
+  --sc-danger: var(--sc-p-red-400);
+  --sc-danger-hover: var(--sc-p-red-300);
+  --sc-danger-soft: var(--sc-p-red-900);
+  --sc-danger-text: var(--sc-p-red-200);
+  --sc-warning: var(--sc-p-amber-400);
+  --sc-warning-soft: var(--sc-p-amber-900);
+  --sc-warning-text: var(--sc-p-amber-200);
+  --sc-success: var(--sc-p-green-400);
+  --sc-success-soft: var(--sc-p-green-950);
+  --sc-success-text: var(--sc-p-green-300);
+  --sc-info: var(--sc-p-info-400);
+  --sc-info-soft: var(--sc-p-info-900);
+  --sc-info-text: var(--sc-p-info-200);
+  --sc-logo-sage: var(--sc-p-sage-400);
+  --sc-logo-terracotta: var(--sc-p-terra-400);
+  --sc-logo-dot: var(--sc-p-terra-400);
+  --sc-st-new: var(--sc-p-slate-400); --sc-st-new-bg: var(--sc-p-slate-900); --sc-st-new-text: var(--sc-p-slate-200);
+  --sc-st-progress: var(--sc-p-steel-400); --sc-st-progress-bg: var(--sc-p-steel-900); --sc-st-progress-text: var(--sc-p-steel-200);
+  --sc-st-review: var(--sc-p-gold-400); --sc-st-review-bg: var(--sc-p-gold-900); --sc-st-review-text: var(--sc-p-gold-200);
+  --sc-st-done: var(--sc-p-emerald-400); --sc-st-done-bg: var(--sc-p-green-950); --sc-st-done-text: var(--sc-p-emerald-200);
+  --sc-st-overdue: var(--sc-p-red-400); --sc-st-overdue-bg: var(--sc-p-red-900); --sc-st-overdue-text: var(--sc-p-red-200);
+  --sc-chart-1: var(--sc-p-blue-300);
+  --sc-chart-2: var(--sc-p-steel-400);
+  --sc-chart-3: var(--sc-p-gold-400);
+  --sc-chart-4: var(--sc-p-plum-300);
+  --sc-chart-5: var(--sc-p-slate-400);
 }

@@ -18,8 +18,8 @@ import { PhoneMockup } from '@/components/phone-mockup'
 export const AppFrameDeviceContext = createContext<'auto' | 'desktop' | 'phone'>('auto')
 
 export function BuilderV2Theme({app,children,className='',as:Tag='div'}:{app:Pick<AppV2,'theme'|'appearance'>;children:ReactNode;className?:string;as?:'div'|'main'}) {
-  const theme={className:css.theme??'',style:builderV2ThemeStyle(app.theme, app.appearance),scheme:app.theme.scheme}
-  return <BuilderThemeContext.Provider value={theme}><Tag className={`${css.theme} ${className}`} data-scheme={theme.scheme} style={theme.style}>{children}</Tag></BuilderThemeContext.Provider>
+  const theme={className:css.theme??'',style:builderV2ThemeStyle(app.theme, app.appearance),scheme:app.theme.scheme,brandScope:true}
+  return <BuilderThemeContext.Provider value={theme}><Tag className={`${css.theme} ${className}`} data-scheme={theme.scheme} data-brand-scope="" style={theme.style}>{children}</Tag></BuilderThemeContext.Provider>
 }
 export function BuilderV2Account({email,authenticated,slug,preview=false}:{email?:string|null;authenticated:boolean;slug:string;preview?:boolean}) {
   const root=useRef<HTMLDetailsElement>(null)

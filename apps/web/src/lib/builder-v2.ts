@@ -12,7 +12,7 @@ export const builderV2Enabled = () => process.env.NODE_ENV !== 'production' || p
 
 export function newBuilderV2App(input: { id: string; workspaceId: string; name: string; slug: string; email: string }): AppV2 {
   const home = newId('screen')
-  return { formatVersion: 2, id: input.id, workspaceId: input.workspaceId, name: input.name, slug: input.slug, purpose: 'personal', appearance: {navigation:'sidebar',icon:'apps'}, theme: { accent: 'green', scheme: 'light', logoKey: null, iconKey: null },
+  return { formatVersion: 2, id: input.id, workspaceId: input.workspaceId, name: input.name, slug: input.slug, purpose: 'personal', appearance: {navigation:'sidebar',icon:'apps'}, theme: { accent: 'scatta', scheme: 'light', logoKey: null, iconKey: null },
     roles: [{ id: 'owner', name: 'Владелец' }], authentication: { mode: 'invite_only', defaultRoleId: null, members: [{ email: input.email.trim().toLowerCase(), roleIds: ['owner'], company: '' }] },
     homeScreenId: home, screens: [{ id: home, name: 'Главная', icon: 'home', navigation: true, audience: { kind: 'roles', roleIds: ['owner'] }, contextTableId: null, rootIds: [], events: { enter: null } }], nodes: [], sources: [], workflows: [], policy: { tables: [], workflows: [] } }
 }

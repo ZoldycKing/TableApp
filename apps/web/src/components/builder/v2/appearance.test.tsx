@@ -51,7 +51,7 @@ it('does not render an empty navigation and applies phone width to the container
 it('passes only the application presentation to a portaled dialog and preserves the editor outside the theme',()=>{
  const app=appV2Fixture();app.theme={...app.theme,scheme:'dark',accent:'violet'}
  render(<><div data-testid="chrome">Редактор</div><BuilderV2Theme app={app}><PrototypeDialog title="Проверка" onClose={vi.fn()}>Содержимое</PrototypeDialog></BuilderV2Theme></>)
- const dialog=screen.getByRole('dialog',{name:'Проверка'});expect(dialog.getAttribute('data-scheme')).toBe('dark');expect(dialog.style.getPropertyValue('--v2-brand')).toBe(BUILDER_V2_COLORS.violet[1]);expect(screen.getByTestId('chrome').getAttribute('data-scheme')).toBeNull()
+ const dialog=screen.getByRole('dialog',{name:'Проверка'});expect(dialog.getAttribute('data-scheme')).toBe('dark');expect(dialog.hasAttribute('data-brand-scope')).toBe(true);expect(dialog.style.getPropertyValue('--sc-brand')).toBe(BUILDER_V2_COLORS.violet[1].toUpperCase());expect(screen.getByTestId('chrome').getAttribute('data-scheme')).toBeNull()
 })
 it('updates appearance without changing screen audiences, authentication or grants',()=>{
  const app=appV2Fixture(),change=vi.fn();render(<BuilderV2AppearanceSettings app={app} onChange={change} onScreens={vi.fn()} onUploadLogo={vi.fn()}/>)
@@ -80,7 +80,8 @@ it('keeps every offered primary color readable in both light and dark themes',()
  const luminance=(hex:string)=>hex.slice(1).match(/../g)!.map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i]!,0)
  const contrast=(a:string,b:string)=>{const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
  for(const [id,[,light,dark]]of Object.entries(BUILDER_V2_COLORS)){expect(contrast(light,'#ffffff'),id).toBeGreaterThanOrEqual(4.5);expect(contrast(dark,'#18231b'),id).toBeGreaterThanOrEqual(4.5)}
- expect(builderV2ThemeStyle(appV2Fixture().theme)).toHaveProperty('--v2-brand',BUILDER_V2_COLORS.blue[1])
+ expect(builderV2ThemeStyle(appV2Fixture().theme)).not.toHaveProperty('--v2-brand')
+ expect(builderV2ThemeStyle({...appV2Fixture().theme,accent:'blue'})).toHaveProperty('--v2-brand',BUILDER_V2_COLORS.blue[1])
 })
 it('provides a compact account disclosure with a keyboard return and an ordinary guest sign-in link',()=>{
  const view=render(<BuilderV2Account email="anna@example.invalid" authenticated slug="my-work"/>),summary=screen.getByText('',{selector:'summary'})

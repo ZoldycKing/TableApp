@@ -96,7 +96,7 @@ export function moveSection(app: App, id: string, delta: -1 | 1): App {
 type TablesAppInput = { id: string; workspaceId: string; name: string; slug: string; email: string; sources: SectionSource[] }
 export function tablesApp(input: TablesAppInput, purpose: 'personal' | 'business'): App {
   let app = appSchema.parse({ id: input.id, workspaceId: input.workspaceId, name: input.name, slug: input.slug, purpose,
-    theme: { accent: 'green' }, roles: purpose === 'personal' ? [{ id: 'manager', name: 'Владелец', isDefault: true }]
+    theme: { accent: 'scatta' }, roles: purpose === 'personal' ? [{ id: 'manager', name: 'Владелец', isDefault: true }]
       : [{ id: 'manager', name: 'Владелец', isDefault: false }, { id: 'staff', name: 'Сотрудник', isDefault: true }], accessMode: 'allowlist',
     allowlist: [{ email: input.email.trim().toLowerCase(), roleId: 'manager', company: '' }] })
   for (const source of input.sources) app = putSection(app, { source, type: 'list', name: source.table.name, icon: sectionIcon(source.table.name) }).app

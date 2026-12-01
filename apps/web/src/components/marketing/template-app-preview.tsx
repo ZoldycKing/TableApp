@@ -10,8 +10,8 @@ export function TemplateAppPreview({ example, role, email, name, title, note, ta
   const initialPreview = templateAppPreview(example, role, email, name)
   const { runtime } = initialPreview
   const signedIn = role === 'guest' && (example.app.customer || example.app.booking) ? templateAppPreview(example, 'client', 'irina@example.com', 'Ирина') : null
-  runtime.app.theme.accent = 'green'
-  if (signedIn) signedIn.runtime.app.theme.accent = 'green'
+  runtime.app.theme.accent = 'scatta'
+  if (signedIn) signedIn.runtime.app.theme.accent = 'scatta'
   const initial = runtime.app.screens.find(screen => screen.id === screenId)?.id ?? (tableId ? runtime.app.screens.find(screen => (screen.type === 'list' || screen.type === 'tiles') &&
     example.views.find(view => view.id === screen.source.viewId)?.tableId === tableId)?.id : undefined)
   return <figure className="m-0 min-w-0 max-w-full">

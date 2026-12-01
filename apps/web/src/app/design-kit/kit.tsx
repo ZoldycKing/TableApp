@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button, type ButtonVariant } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { DurationField } from '@/components/ui/duration-field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MetricStrip } from '@/components/ui/metric-strip'
 import { TextField } from '@/components/ui/field'
+import { builderV2BrandKitSamples } from '@/components/builder/v2/appearance'
 import { formatMoney, formatMoneyOrZero } from '@/lib/money'
 import { Modal } from '@/components/ui/modal'
 import { DateField, DateRangeField, TimeField } from '@/components/ui/pickers'
@@ -265,6 +266,65 @@ export function DesignKit() {
           <p style={{ margin: 0 }}>Центрированная модалка kit. Дата {day.split('-').reverse().join('.')} в {time}.</p>
         </Modal>
       </Section>
+      <Section title="Бренд клиента">
+        <p style={{ margin: 0, color: 'var(--sc-text-2)', fontSize: 14, lineHeight: 1.5 }}>
+          Клиент выбирает один цвет. От него выводятся кнопка, бейдж, ссылка и фокус; статусы и нейтрали не меняются.
+          Крайние цвета ниже проверяют, что текст остаётся читаемым.
+        </p>
+        <div style={{ display: 'grid', gap: 12 }}>
+          {builderV2BrandKitSamples().map(sample => (
+            <div key={sample.label} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
+              <BrandPreview label={sample.label} vars={sample.vars} scheme="light" />
+              <BrandPreview label={sample.label} vars={sample.vars} scheme="dark" />
+            </div>
+          ))}
+        </div>
+      </Section>
     </main>
+  )
+}
+
+function BrandPreview({ label, vars, scheme }: { label: string; vars: Record<string, string>; scheme: 'light' | 'dark' }) {
+  return (
+    <div
+      data-brand-scope=""
+      data-scheme={scheme}
+      style={{
+        ...vars,
+        colorScheme: scheme,
+        display: 'grid',
+        gap: 12,
+        padding: 16,
+        borderRadius: 12,
+        border: '1px solid var(--sc-border)',
+        background: 'var(--sc-bg-page)',
+        color: 'var(--sc-text)',
+      } as CSSProperties}
+    >
+      <span style={{ fontSize: 12, color: 'var(--sc-text-3)' }}>{label} · {scheme === 'light' ? 'светлая' : 'тёмная'}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+        <button
+          type="button"
+          style={{
+            padding: '8px 14px',
+            border: 0,
+            borderRadius: 8,
+            background: 'var(--sc-accent)',
+            color: 'var(--sc-on-accent)',
+            font: 'inherit',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Записать
+        </button>
+        <a href="#brand-preview" style={{ color: 'var(--sc-accent-text)', fontWeight: 500 }}>Ссылка</a>
+        <span style={{ padding: '2px 10px', borderRadius: 999, background: 'var(--sc-accent-soft)', color: 'var(--sc-accent-text)', fontSize: 13 }}>
+          Бейдж
+        </span>
+        <span style={{ padding: '6px 10px', borderRadius: 8, boxShadow: 'var(--sc-focus-ring)', fontSize: 13 }}>Фокус</span>
+      </div>
+      <span style={{ fontSize: 12, color: 'var(--sc-success)' }}>Статус «успех» не зависит от бренда</span>
+    </div>
   )
 }

@@ -1,0 +1,14 @@
+/* Accent text (links / eyebrows / labels) uses the AA text token; fills stay on --acc. */
+.scatta-land {
+  --acc-text: var(--sc-accent-text);
+}
+.scatta-land .nw,
+.scatta-land .it.own .ex,
+.scatta-land .step .big,
+.scatta-land .pok .mono,
+.scatta-land .hl .eb,
+.scatta-land .tch .cap,
+.scatta-land .sl .step.on .big,
+.scatta-land .tone-b .deco {
+  color: var(--acc-text);
+}

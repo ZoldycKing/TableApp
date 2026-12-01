@@ -21,15 +21,20 @@ export function AppIcon({ mark, name, templateId, accent, size = 'md', label }: 
   label?: string
 }) {
   const resolved = resolveAppMark(mark, { name, templateId })
-  const tint = accent && accent in BUILDER_V2_COLORS ? builderV2AccentBrandVars(accent as keyof typeof BUILDER_V2_COLORS) : undefined
-  const style = tint as CSSProperties | undefined
+  const tint = accent && accent in BUILDER_V2_COLORS ? builderV2AccentBrandVars(accent as keyof typeof BUILDER_V2_COLORS) : null
+  const style = tint ? {
+    '--tile-soft': tint['--sc-brand-soft'],
+    '--tile-text': tint['--sc-brand-text'],
+    '--tile-soft-night': tint['--sc-brand-night-soft'],
+    '--tile-text-night': tint['--sc-brand-night-text'],
+  } as CSSProperties : undefined
   const letter = resolved === APP_MARK_LETTER
   return (
     <span
       className={css.appTile}
       data-size={size}
       data-kind={letter ? 'letter' : 'glyph'}
-      data-brand-scope=""
+      data-tint={tint ? '' : undefined}
       style={style}
       role={label ? 'img' : undefined}
       aria-label={label}

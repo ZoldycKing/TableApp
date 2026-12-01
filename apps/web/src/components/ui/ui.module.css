@@ -697,6 +697,8 @@
   line-height: 1;
   user-select: none;
 }
+.appTile[data-tint] { background: var(--tile-soft); color: var(--tile-text); }
+:is([data-theme='dark'], [data-scheme='dark']) .appTile[data-tint] { background: var(--tile-soft-night); color: var(--tile-text-night); }
 .appTile[data-size='sm'] { --tile: 28px; }
 .appTile[data-size='md'] { --tile: 36px; }
 .appTile[data-size='lg'] { --tile: 48px; }

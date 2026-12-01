@@ -15,8 +15,8 @@
 
 | Статус | Строк в таблице |
 | --- | ---: |
-| По макету | 8 |
-| Частично | 28 |
+| По макету | 9 |
+| Частично | 27 |
 | Старый стиль | 10 |
 | Служебные / не снято / редирект на логин | 9 |
 | **Всего строк** | **55** |
@@ -40,7 +40,7 @@
 | `/prokat-shot?view=booking` | по макету | Форма брони | `prokat-booking-*` |
 | `/design-lab` | по макету | Витрина kit | `design-lab-*` |
 | `/not-found` (любой 404) | частично | Общий Scatta chrome ок; sage в крупном «404»; карточки-навигация | `not-found-*` |
-| `/login` | частично | Токены ок; выбранный сегмент с sage-бордером (логотипный цвет в UI) | `login-*` |
+| `/login` | по макету | Kit: Segmented (accent blue), TextField, Button; логотип lockup с terracotta-точкой; состояния empty/error/loading/code | `login-*` + `artifacts/login-kit/` |
 | `/features` | частично | Маркетинг-шелл с **синими** CTA и плавающей шапкой — отличается от чёрных пилюль `/` | `features-*` |
 | `/how-it-works` | частично | То же расхождение CTA/nav с эталоном `/` | `how-it-works-*` |
 | `/solutions` | частично | Внутренние маркетинговые страницы Elaya/Scatta mix | `solutions-*` |
@@ -134,8 +134,8 @@ Radio · Chip · Segmented · Toast · Skeleton · Card-примитив (нам
 
 | PR | Экраны | Фокус |
 | --- | ---: | --- |
-| 2.0 | Фундамент kit | Токены sage≠accent, `lib/money`, Radio/Chip/Segmented/Toast/Skeleton/Tooltip, `/design-kit` — **этот PR** |
-| 2.1 | `/login` | Убрать sage с UI-сегментов; выровнять поля/кнопки под kit |
+| 2.0 | Фундамент kit | Токены sage≠accent, `lib/money`, Radio/Chip/Segmented/Toast/Skeleton/Tooltip, `/design-kit` — **сделано (#57)** |
+| 2.1 | `/login` | Убрать sage с UI-сегментов; выровнять поля/кнопки под kit — **этот PR** |
 | 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` |
 | 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне |
 | 2.4 | `/tables` + `/import` | Список таблиц и импорт под layout-shell |

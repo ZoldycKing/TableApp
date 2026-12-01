@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui'
 
 /**
  * «Отправить ещё раз».
@@ -38,11 +39,13 @@ export function ResendCode({
   const ready = left <= 0 && !busy && !sending
 
   return (
-    <div className="space-y-2">
-      <button
+    <div style={{ display: 'grid', gap: 8 }}>
+      <Button
         type="button"
+        variant="secondary"
         disabled={!ready}
-        aria-busy={sending}
+        loading={sending}
+        style={{ width: '100%' }}
         onClick={async () => {
           setSending(true)
           setNote(null)
@@ -54,17 +57,16 @@ export function ResendCode({
             setSending(false)
           }
         }}
-        className="w-full rounded-xl border border-sand-300 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-sand-100 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {sending
           ? 'Отправляем…'
           : left > 0
             ? `Отправить ещё раз через ${left} с`
             : 'Отправить ещё раз'}
-      </button>
+      </Button>
 
       {note ? (
-        <p aria-live="polite" className="text-center text-xs text-[var(--color-ink-muted)]">
+        <p aria-live="polite" style={{ margin: 0, textAlign: 'center', fontSize: 12, color: 'var(--sc-text-3)' }}>
           {note}
         </p>
       ) : null}

@@ -8,15 +8,23 @@ export function Segmented({
   onValue,
   options,
   disabled = false,
+  fullWidth = false,
 }: {
   label: string
   value: string
   onValue: (value: string) => void
   options: { value: string; label: string; disabled?: boolean }[]
   disabled?: boolean
+  /** Stretch across the form row (login intent, filters). */
+  fullWidth?: boolean
 }) {
   return (
-    <div className={css.segmented} role="radiogroup" aria-label={label}>
+    <div
+      className={css.segmented}
+      role="radiogroup"
+      aria-label={label}
+      data-full={fullWidth || undefined}
+    >
       {options.map(option => (
         <button
           key={option.value}

@@ -1,0 +1,53 @@
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 32px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-stretch: 90%;
+  color: var(--sc-text);
+  text-wrap: balance;
+  font-family: var(--font-scatta-sans), var(--sc-font);
+}
+
+.lead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  color: var(--sc-text-3);
+  text-wrap: pretty;
+}
+
+.alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sc-danger) 28%, transparent);
+  background: var(--sc-danger-soft);
+  color: var(--sc-danger-text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sc-warning) 28%, transparent);
+  background: var(--sc-warning-soft);
+  color: var(--sc-warning-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.codeInput {
+  text-align: center;
+  letter-spacing: 0.28em;
+  font-size: 18px !important;
+}

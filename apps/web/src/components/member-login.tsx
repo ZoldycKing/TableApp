@@ -10,28 +10,52 @@ import {
   type LoginIntent,
 } from '@/app/auth-actions'
 import { ResendCode } from '@/components/resend-code'
+import { Button, Segmented, TextField } from '@/components/ui'
+import css from './member-login.module.css'
+
+const INTENT_OPTIONS = [
+  { value: 'owner', label: 'Своё пространство' },
+  { value: 'staff', label: 'Рабочее приложение' },
+] as const
 
 export function MemberLogin({
   initialError,
   next,
+  initialNowhere = false,
+  demo,
 }: {
   initialError: string | null
   /** Куда вернуть человека после входа: он пришёл сюда за конкретным делом. */
   next?: string | null
+  /** Редирект с `/auth?notice=nowhere` — почта подтверждена, но доступа ещё нет. */
+  initialNowhere?: boolean
+  /**
+   * Только для визуальных скринов вне production (`?demo=` на `/login`):
+   * `code` — шаг ввода кода, `code-error` — неверный код.
+   */
+  demo?: 'code' | 'code-error' | null
 }) {
   const router = useRouter()
   const home = next ?? '/app'
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const [email, setEmail] = useState(demo ? 'demo@example.invalid' : '')
+  const [code, setCode] = useState(demo === 'code-error' ? '000000' : '')
   const [intent, setIntent] = useState<LoginIntent>('owner')
-  const [nowhere, setNowhere] = useState(false)
+  const [nowhere, setNowhere] = useState(initialNowhere)
   const [totp, setTotp] = useState(false)
   const [second, setSecond] = useState('')
-  const [error, setError] = useState<string | null>(initialError)
-  const [sent, setSent] = useState<{ hint: string | null } | null>(null)
+  const [error, setError] = useState<string | null>(
+    demo === 'code-error' ? 'Неверный код. Осталось попыток: 4' : initialError,
+  )
+  const [fieldError, setFieldError] = useState<string | null>(
+    demo === 'code-error' ? 'Неверный код. Осталось попыток: 4' : null,
+  )
+  const [sent, setSent] = useState<{ hint: string | null } | null>(
+    demo === 'code' || demo === 'code-error' ? { hint: null } : null,
+  )
   const [pending, startTransition] = useTransition()
   const run = (work: () => Promise<void>) => {
     setError(null)
+    setFieldError(null)
     startTransition(async () => {
       try { await work() }
       catch { setError('Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.') }
@@ -41,73 +65,77 @@ export function MemberLogin({
   if (totp) {
     return (
       <form
-        className="space-y-3"
+        className={css.form}
         onSubmit={(event) => {
           event.preventDefault()
           setError(null)
+          setFieldError(null)
           run(async () => {
             const result = await consumeTotpAction(second)
-            if (!result.ok) setError(result.error)
+            if (!result.ok) {
+              setFieldError(result.error)
+              setError(result.error)
+            }
             else if (result.go === 'apps') router.push('/my')
             else router.push(home)
           })
         }}
       >
-        <h1 className="text-2xl font-semibold tracking-tight">Код из приложения</h1>
-        <p className="text-sm text-[var(--color-ink-muted)]">
+        <h1 className={css.title}>Код из приложения</h1>
+        <p className={css.lead}>
           На этой почте включён второй фактор. Введите код из приложения-аутентификатора
           или один из резервных кодов.
         </p>
 
-        <input
+        <TextField
+          id="login-totp"
+          label="Код из приложения"
           inputMode="text"
           autoComplete="one-time-code"
           required
           autoFocus
+          mono
           value={second}
           onChange={(event) => setSecond(event.target.value)}
           placeholder="123456"
-          className="w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.2em] outline-none transition-colors focus:border-accent-400 focus:bg-white"
+          disabled={pending}
+          error={fieldError ?? undefined}
+          className={css.codeInput}
         />
 
-        {error ? (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
-          </p>
-        ) : null}
+        {error && !fieldError ? <p role="alert" className={css.alert}>{error}</p> : null}
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-xl bg-ink px-4 py-3 text-sm font-medium text-sand-50 transition-all hover:-translate-y-px hover:bg-ink/90 disabled:translate-y-0 disabled:opacity-40"
-        >
-          {pending ? 'Проверяем…' : 'Войти'}
-        </button>
+        <Button type="submit" variant="primary" loading={pending} style={{ width: '100%' }}>
+          Войти
+        </Button>
       </form>
     )
   }
 
   if (nowhere) {
     return (
-      <div className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Почта подтверждена</h1>
-        <p className="text-sm text-[var(--color-ink-muted)]">
-          Адрес {email} пока не добавлен ни в одно рабочее приложение. Попросите
+      <div className={css.form}>
+        <h1 className={css.title}>Почта подтверждена</h1>
+        <p className={css.lead}>
+          Адрес {email || 'из письма'} пока не добавлен ни в одно рабочее приложение. Попросите
           руководителя внести его — после этого вход сработает сам, ничего
           настраивать не нужно.
         </p>
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          style={{ width: '100%' }}
           onClick={() => {
             setNowhere(false)
             setSent(null)
             setCode('')
             setIntent('owner')
+            setError(null)
+            setFieldError(null)
           }}
-          className="w-full rounded-xl border border-sand-300 px-4 py-3 text-sm font-medium transition-colors hover:bg-sand-100"
         >
           Создать своё пространство
-        </button>
+        </Button>
       </div>
     )
   }
@@ -115,13 +143,15 @@ export function MemberLogin({
   if (sent) {
     return (
       <form
-        className="space-y-3"
+        className={css.form}
         onSubmit={(event) => {
           event.preventDefault()
           setError(null)
+          setFieldError(null)
           run(async () => {
             const result = await consumeMemberCodeAction(code)
             if (!result.ok) {
+              setFieldError(result.error)
               setError(result.error)
               return
             }
@@ -132,47 +162,39 @@ export function MemberLogin({
           })
         }}
       >
-        <h1 className="text-2xl font-semibold tracking-tight">Введите код</h1>
-        <p className="text-sm text-[var(--color-ink-muted)]">
+        <h1 className={css.title}>Введите код</h1>
+        <p className={css.lead}>
           Отправили код на {email}. Он действует {LOGIN_CODE_TTL_MINUTES} минут. В письме есть и ссылка —
           если открыли его здесь же, достаточно нажать на неё.
         </p>
 
-        {sent.hint ? (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            {sent.hint}
-          </p>
-        ) : null}
+        {sent.hint ? <p className={css.note}>{sent.hint}</p> : null}
 
         {/*
           Код принимается только в этом браузере: попытка привязана кукой.
           Поэтому поле показывается сразу здесь, а не на отдельной странице.
         */}
-        <input
+        <TextField
+          id="login-code"
+          label="Код из письма"
           inputMode="numeric"
           autoComplete="one-time-code"
           required
           autoFocus
+          mono
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="123456"
-          className="w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.3em] outline-none transition-colors focus:border-accent-400 focus:bg-white"
+          disabled={pending}
+          error={fieldError ?? undefined}
+          className={css.codeInput}
         />
 
-        {error ? (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
-          </p>
-        ) : null}
+        {error && !fieldError ? <p role="alert" className={css.alert}>{error}</p> : null}
 
-        <button
-          type="submit"
-          disabled={pending}
-          aria-busy={pending}
-          className="w-full rounded-xl bg-ink px-4 py-3 text-sm font-medium text-sand-50 transition-all hover:-translate-y-px hover:bg-ink/90 disabled:translate-y-0 disabled:opacity-40"
-        >
-          {pending ? 'Проверяем…' : 'Войти'}
-        </button>
+        <Button type="submit" variant="primary" loading={pending} style={{ width: '100%' }}>
+          Войти
+        </Button>
 
         {/*
           Письмо задерживается или теряется в спаме — об этом надо дать
@@ -185,9 +207,11 @@ export function MemberLogin({
             const again = await requestMemberLoginAction(email, intent)
             if (!again.ok) {
               setError(again.error)
+              setFieldError(again.error)
               return null
             }
             setError(null)
+            setFieldError(null)
             setCode('')
             return again.via === 'console'
               ? 'Код напечатан в консоли сервера'
@@ -195,36 +219,48 @@ export function MemberLogin({
           }}
         />
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          style={{ width: '100%' }}
           onClick={() => {
             setSent(null)
             setCode('')
             setError(null)
+            setFieldError(null)
           }}
-          className="w-full text-sm text-[var(--color-ink-muted)] underline"
         >
           Ввести другой адрес
-        </button>
+        </Button>
       </form>
     )
   }
 
   return (
     <form
-      className="space-y-3"
+      className={css.form}
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
         setError(null)
+        setFieldError(null)
+        const trimmed = email.trim()
+        if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+          setFieldError('Введите корректный адрес почты')
+          return
+        }
         run(async () => {
           const result = await requestMemberLoginAction(email, intent)
           if (result.ok) setSent({ hint: result.hint })
-          else setError(result.error)
+          else {
+            setFieldError(result.error)
+            setError(result.error)
+          }
         })
       }}
     >
-      <h1 className="text-2xl font-semibold tracking-tight">Вход в Scatta</h1>
-      <p className="text-sm text-[var(--color-ink-muted)]">
+      <h1 className={css.title}>Вход в Scatta</h1>
+      <p className={css.lead}>
         Введите почту — пришлём код. Пароль не нужен.
       </p>
 
@@ -233,68 +269,45 @@ export function MemberLogin({
         не по ссылке приложения, молча заводил себе пустое пространство.
         На доступ выбор не влияет — его даёт список, который ведёт владелец.
       */}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(
-          [
-            { id: 'owner', title: 'Своё пространство', hint: 'Я веду таблицы и делаю приложение' },
-            { id: 'staff', title: 'Рабочее приложение', hint: 'Мне дали доступ по почте' },
-          ] as const
-        ).map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            onClick={() => setIntent(option.id)}
-            className={`rounded-xl border px-3.5 py-3 text-left transition-all ${
-              intent === option.id
-                ? 'border-accent-400 bg-white shadow-soft'
-                : 'border-sand-300 bg-sand-50 hover:border-sand-400'
-            }`}
-          >
-            <span className="block text-sm font-medium">{option.title}</span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--color-ink-muted)]">{option.hint}</span>
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Куда входите"
+        value={intent}
+        onValue={(value) => setIntent(value as LoginIntent)}
+        options={[...INTENT_OPTIONS]}
+        disabled={pending}
+        fullWidth
+      />
 
       {/*
         Подпись, а не подсказка внутри поля: подсказка исчезает на первом же
         символе, и человек, вернувшийся к форме, видит адрес без объяснения,
         что это за поле. Читающим с экрана она даёт имя поля.
       */}
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-medium text-ink">Ваша почта</span>
-        <input
-          type="email"
-          required
-          autoFocus
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="name@example.ru"
-          disabled={pending}
-          className="min-h-11 w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-base outline-none transition-colors focus:border-accent-400 focus:bg-white"
-        />
-        <span className="mt-1.5 block text-xs text-ink-muted">
-          {intent === 'owner'
-            ? 'Подойдёт личная или рабочая почта.'
-            : 'Укажите почту, на которую вам дали доступ.'}
-        </span>
-      </label>
-
-      {error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      ) : null}
-
-      <button
-        type="submit"
+      <TextField
+        id="login-email"
+        label="Ваша почта"
+        type="email"
+        autoFocus
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        placeholder="name@example.ru"
         disabled={pending}
-        aria-busy={pending}
-        className="w-full rounded-xl bg-ink px-4 py-3 text-sm font-medium text-sand-50 transition-all hover:-translate-y-px hover:bg-ink/90 disabled:translate-y-0 disabled:opacity-40"
-      >
-        {pending ? 'Отправляем…' : 'Получить код'}
-      </button>
+        error={fieldError ?? undefined}
+        hint={
+          fieldError
+            ? undefined
+            : intent === 'owner'
+              ? 'Подойдёт личная или рабочая почта.'
+              : 'Укажите почту, на которую вам дали доступ.'
+        }
+      />
+
+      {error && !fieldError ? <p role="alert" className={css.alert}>{error}</p> : null}
+
+      <Button type="submit" variant="primary" loading={pending} style={{ width: '100%' }}>
+        Получить код
+      </Button>
     </form>
   )
 }

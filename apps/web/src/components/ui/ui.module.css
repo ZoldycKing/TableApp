@@ -62,7 +62,8 @@
 }
 
 .stack { display: grid; gap: 6px; min-width: 0; }
-.stack span, .hint { color: var(--sc-text-3); font-size: 13px; }
+.hint { color: var(--sc-text-3); font-size: 13px; }
+.stack .errorHint, .errorHint { color: var(--sc-danger-text); font-size: 13px; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .label { color: var(--sc-text); font-size: 13.5px; font-weight: 500; }
 .field, .trigger, .control {
@@ -82,6 +83,10 @@
 .field::placeholder { color: var(--sc-text-4); }
 .field[aria-invalid='true'] { border-color: var(--sc-danger); }
 .field:disabled { background: var(--sc-bg-surface); color: var(--sc-text-3); }
+.field:focus, .field:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
 .mono { font-family: var(--font-scatta-mono), var(--sc-font-mono); font-variant-numeric: tabular-nums; }
 
 .anchor { position: relative; min-width: 0; }
@@ -420,17 +425,34 @@
 .chip[data-tone='ok'][aria-pressed='true'] { border-color: var(--sc-success); color: var(--sc-success); background: var(--sc-success-soft); }
 .chip[data-tone='bad'][aria-pressed='true'] { border-color: var(--sc-danger); color: var(--sc-danger); background: var(--sc-danger-soft); }
 
-/* Segmented */
+/* Segmented — selected uses UI accent blue (not logo sage). Labels never wrap. */
 .segmented {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 2px;
   padding: 3px;
   border-radius: 12px;
   background: var(--sc-bg-surface);
   border: 1px solid var(--sc-border-subtle);
+  max-width: 100%;
+}
+.segmented[data-full='true'] {
+  display: flex;
+  width: 100%;
+}
+.segmented[data-full='true'] .segment {
+  flex: 1 1 0;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
+  min-height: 40px;
+  /* Compact so long RU labels stay one line down to ~360 in form panels */
+  padding: 0 6px;
+  font-size: 12.5px;
 }
 .segment {
+  display: inline-flex;
+  align-items: center;
   min-height: 34px;
   padding: 0 14px;
   border: 0;
@@ -439,13 +461,15 @@
   color: var(--sc-text-3);
   font-size: 13.5px;
   font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
 .segment:hover { color: var(--sc-text); }
 .segment[aria-checked='true'] {
-  background: var(--sc-bg-elevated);
-  color: var(--sc-text);
-  box-shadow: var(--sc-shadow-hairline);
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+  box-shadow: inset 0 0 0 1px var(--sc-accent);
 }
 .segment:disabled { opacity: 0.45; cursor: not-allowed; }
 .segment:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; }

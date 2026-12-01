@@ -23,12 +23,26 @@
     "db:seed:owner": "pnpm --filter @tableapp/db seed:owner",
     "db:seed:photo": "pnpm --filter @tableapp/db seed:photo",
     "db:backup": "tsx scripts/backup.mts",
-    "db:backup:verify": "tsx packages/db/scripts/backup-verify.mts"
+    "db:backup:verify": "tsx packages/db/scripts/backup-verify.mts",
+    "design-guard": "node scripts/design-guard.mjs",
+    "design-guard:ci": "node scripts/design-guard.mjs --ci",
+    "design-guard:full": "node scripts/design-guard.mjs --full",
+    "lint:design": "node scripts/design-guard.mjs --full",
+    "lint:js": "eslint apps/web/src --max-warnings=0",
+    "lint:css": "stylelint \"apps/web/src/**/*.{css,module.css}\""
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@next/eslint-plugin-next": "^16.4.6",
     "@types/node": "^26.6.2",
     "@vitejs/plugin-react": "^6.1.1",
     "agentation-mcp": "1.3.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "stylelint": "^18.1.0",
+    "stylelint-config-standard": "^41.1.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.0.1"

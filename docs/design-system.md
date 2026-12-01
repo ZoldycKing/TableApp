@@ -402,22 +402,38 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 
 ---
 
-## 7. Чек-лист приёмки нового экрана
+## 7. Проверки в CI и локально
 
-1. Только токены `--sc-*` (или алиасы из kit); sage/terracotta не в UI.
+Заслон против регрессий дизайна (без переписывания старых экранов):
+
+| Команда | Что делает |
+| --- | --- |
+| `pnpm design-guard:ci` | Только **новые/изменённые** файлы vs `origin/main...HEAD`. Падает на сырых цветах, native `<select>` / date-input, `window.confirm`/`alert`. Шаг **Design guards** в `.github/workflows/ci.yml`. |
+| `pnpm design-guard:full` | Полный отчёт по `apps/web`: число нарушений по правилам + топ файлов (exit 0). |
+| `pnpm lint:js` | ESLint flat (`eslint.config.mjs`, next/core-web-vitals) — запрет native select/date и `window.confirm`/`alert` в JSX. |
+| `pnpm lint:css` | Stylelint (`stylelint.config.mjs`) — `color-no-hex` и запрет `rgb`/`hsl` вне allowlist. |
+
+Сырые `#hex` / `rgb()` / `hsl()` разрешены только в источниках токенов: `docs/brand/tokens.css`, `apps/web/src/app/globals.css`. В продуктовом коде — только `var(--sc-*)` (и алиасы kit). Нативные `<select>`, `<input type="date|time|datetime-local">`, `window.confirm` / `window.alert` — запрещены; брать kit (`Select`, `DateField`/`TimeField`, Modal/toast).
+
+Старый долг (~тысячи попаданий) **не** валит CI: gate смотрит только diff к `main`. Полный срез — в `docs/design-audit-2026-12.md` (обновлять числа после крупных волн миграции).
+
+## 8. Чек-лист приёмки нового экрана / PR
+
+1. Только токены `--sc-*` (или алиасы из kit); sage/terracotta не в UI; **нет** новых hex/rgb/hsl вне файлов токенов.
 2. Шрифт Plex Sans / Mono; даты `дд.мм.гггг`; деньги без копеек (`ru-RU` RUB, 0 fraction).
 3. Крупный CTA кабинета по макету — `brand` (чёрная пилюля); действия в формах/модалках — `primary` (синий).
-4. Селекты кастомные, не нативные.
+4. Селекты и дата/время — kit, не нативные; без `window.confirm`/`alert`.
 5. На телефоне (<760): шапка, таббар, FAB clearance, контент не обрезан `overflow: hidden` предком без скролла.
 6. Проверка на 390 и 1440; нет наложений интерактива; фокус видим.
 7. Состояния: empty / loading / error покрыты.
 8. Компонент взят из `ui/` или shell; новый дубль не плодить.
 9. Модалки центрированные; панели поверх сетки — opaque + z-index.
 10. Скрин в PR + соответствие этому документу.
+11. Локально: `pnpm design-guard:ci` зелёный на вашем diff (то же, что CI).
 
 ---
 
-## 8. Карта компонентов → код
+## 9. Карта компонентов → код
 
 | Компонент | Путь | Статус |
 | --- | --- | --- |
@@ -451,7 +467,7 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 
 ---
 
-## 9. Связанные артефакты
+## 10. Связанные артефакты
 
 - Свотчи и PNG: `docs/brand/`
 - Аудит расхождений: `docs/design-audit-2026-12.md`

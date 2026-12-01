@@ -3,6 +3,7 @@
 import type { Field, ViewOf } from '@tableapp/schema'
 import { calendarDay, fieldTimeZone } from '@tableapp/schema'
 import { useMemo, useState } from 'react'
+import { Select } from '@/components/ui'
 import { formatCell } from '@/lib/format'
 import type { TableRow } from '@/lib/table-store'
 
@@ -79,19 +80,16 @@ export function CalendarView({ view, fields, rows, titleField, onConfigChange, r
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-[var(--color-ink-muted)]">Дата из поля</span>
-        <select
+        <Select
+          label="Дата из поля"
+          labelHidden
           disabled={readOnly}
           value={dateField.id}
-          onChange={(event) => { if (!readOnly) onConfigChange({ ...view.config, dateFieldId: event.target.value }) }}
-          className="rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400"
-        >
-          {candidates.map((field) => (
-            <option key={field.id} value={field.id}>
-              {field.name}
-            </option>
-          ))}
-        </select>
+          options={candidates.map((field) => ({ value: field.id, label: field.name }))}
+          onValue={(fieldId) => {
+            if (!readOnly) onConfigChange({ ...view.config, dateFieldId: fieldId })
+          }}
+        />
 
         <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => shift(-1)} className="rounded px-2 py-1 hover:bg-[var(--color-surface-muted)]">

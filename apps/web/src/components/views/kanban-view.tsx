@@ -11,6 +11,7 @@ import {
   type KanbanColumn,
 } from '@/lib/kanban'
 import type { TableRow } from '@/lib/table-store'
+import { Select } from '@/components/ui'
 import { CHOICE_COLORS, RowCard } from './card'
 
 type KanbanProps = {
@@ -69,19 +70,16 @@ export function KanbanView({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-sm">
-        <span className="text-[var(--color-ink-muted)]">Колонки по полю</span>
-        <select
+        <Select
+          label="Колонки по полю"
+          labelHidden
           disabled={readOnly}
           value={stackField.id}
-          onChange={(event) => { if (!readOnly) onConfigChange({ ...view.config, stackFieldId: event.target.value }) }}
-          className="rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400"
-        >
-          {candidates.map((field) => (
-            <option key={field.id} value={field.id}>
-              {field.name}
-            </option>
-          ))}
-        </select>
+          options={candidates.map((field) => ({ value: field.id, label: field.name }))}
+          onValue={(fieldId) => {
+            if (!readOnly) onConfigChange({ ...view.config, stackFieldId: fieldId })
+          }}
+        />
       </div>
 
       <div className="flex gap-3 overflow-x-auto pb-2">
@@ -121,22 +119,23 @@ export function KanbanView({
                   footer={
                     // Перетаскивание недоступно с клавиатуры, поэтому у колонки
                     // всегда есть явный выбор — он же работает на телефоне.
-                    readOnly ? undefined : <select
-                      value={columnKeyOf(stackField, row)}
-                      onChange={(event) => {
-                        if (readOnly) return
-                        const target = columns.find((candidate) => candidate.key === event.target.value)
-                        if (!target) return
-                        onSetCell(row.id, stackField.id, target.key === EMPTY_COLUMN_KEY ? null : target.value)
-                      }}
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-surface px-1.5 py-1 text-xs outline-none focus:border-accent-400"
-                    >
-                      {columns.map((candidate) => (
-                        <option key={candidate.key} value={candidate.key}>
-                          {candidate.label}
-                        </option>
-                      ))}
-                    </select>
+                    readOnly ? undefined : (
+                      <Select
+                        label="Колонка"
+                        labelHidden
+                        value={columnKeyOf(stackField, row)}
+                        options={columns.map((candidate) => ({
+                          value: candidate.key,
+                          label: candidate.label,
+                        }))}
+                        onValue={(key) => {
+                          if (readOnly) return
+                          const target = columns.find((candidate) => candidate.key === key)
+                          if (!target) return
+                          onSetCell(row.id, stackField.id, target.key === EMPTY_COLUMN_KEY ? null : target.value)
+                        }}
+                      />
+                    )
                   }
                 />
               ))}

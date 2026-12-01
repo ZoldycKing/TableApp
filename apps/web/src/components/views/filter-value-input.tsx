@@ -1,6 +1,7 @@
 'use client'
 
 import type { Field, FilterOp } from '@tableapp/schema'
+import { DateField, Select } from '@/components/ui'
 
 const SET_OPS: FilterOp[] = ['is_any_of', 'is_none_of', 'has_any_of', 'has_all_of', 'has_none_of', 'is_exactly']
 
@@ -55,31 +56,32 @@ export function FilterValueInput({
       )
     }
     return (
-      <select
+      <Select
+        label="Значение"
+        labelHidden
         value={typeof value === 'string' ? value : ''}
-        onChange={(event) => onChange(event.target.value || null)}
-        className={INPUT_CLASS}
-      >
-        <option value="">—</option>
-        {choices.map((choice) => (
-          <option key={choice.id} value={choice.id}>
-            {choice.name}
-          </option>
-        ))}
-      </select>
+        placeholder="—"
+        options={[
+          { value: '', label: '—' },
+          ...choices.map((choice) => ({ value: choice.id, label: choice.name })),
+        ]}
+        onValue={(next) => onChange(next || null)}
+      />
     )
   }
 
   if (field.type === 'checkbox') {
     return (
-      <select
+      <Select
+        label="Значение"
+        labelHidden
         value={value === true ? 'true' : 'false'}
-        onChange={(event) => onChange(event.target.value === 'true')}
-        className={INPUT_CLASS}
-      >
-        <option value="true">отмечено</option>
-        <option value="false">не отмечено</option>
-      </select>
+        options={[
+          { value: 'true', label: 'отмечено' },
+          { value: 'false', label: 'не отмечено' },
+        ]}
+        onValue={(next) => onChange(next === 'true')}
+      />
     )
   }
 
@@ -90,13 +92,11 @@ export function FilterValueInput({
   if (isDate) {
     const asDate = typeof value === 'string' && value ? value.slice(0, 10) : ''
     return (
-      <input
-        type="date"
+      <DateField
+        label="Дата"
         value={asDate}
-        onChange={(event) =>
-          onChange(event.target.value ? new Date(event.target.value).toISOString() : null)
-        }
-        className={INPUT_CLASS}
+        onValue={(iso) => onChange(iso ? new Date(iso).toISOString() : null)}
+        className="min-w-36"
       />
     )
   }

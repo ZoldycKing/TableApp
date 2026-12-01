@@ -1,15 +1,18 @@
 'use client'
 
 import type { Field, GroupBy, Sort } from '@tableapp/schema'
-
-const SELECT_CLASS =
-  'rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400'
+import { Checkbox, Select } from '@/components/ui'
 
 /** Поля, по которым имеет смысл группировать: нужен конечный набор значений. */
 const GROUPABLE = new Set([
   'single_select', 'multi_select', 'checkbox', 'text', 'email', 'phone',
   'member', 'created_by', 'updated_by', 'number', 'date',
 ])
+
+const DIRECTION_OPTIONS = [
+  { value: 'asc', label: 'по возрастанию' },
+  { value: 'desc', label: 'по убыванию' },
+]
 
 export function SortEditor({
   fields,
@@ -32,39 +35,34 @@ export function SortEditor({
       ) : null}
 
       {sorts.map((sort, index) => (
-        <div key={sort.fieldId} className="flex items-center gap-2">
+        <div key={sort.fieldId} className="flex flex-wrap items-center gap-2">
           <span className="w-16 shrink-0 text-xs text-[var(--color-ink-muted)]">
             {index === 0 ? 'Сначала' : 'Затем'}
           </span>
-          <select
+          <Select
+            label="Поле сортировки"
+            labelHidden
             value={sort.fieldId}
-            onChange={(event) => {
-              const next = [...sorts]
-              next[index] = { ...sort, fieldId: event.target.value }
-              onChange(next)
-            }}
-            className={SELECT_CLASS}
-          >
-            {[fields.find((f) => f.id === sort.fieldId), ...available]
+            options={[fields.find((f) => f.id === sort.fieldId), ...available]
               .filter((field): field is Field => Boolean(field))
-              .map((field) => (
-                <option key={field.id} value={field.id}>
-                  {field.name}
-                </option>
-              ))}
-          </select>
-          <select
-            value={sort.direction}
-            onChange={(event) => {
+              .map((field) => ({ value: field.id, label: field.name }))}
+            onValue={(fieldId) => {
               const next = [...sorts]
-              next[index] = { ...sort, direction: event.target.value as 'asc' | 'desc' }
+              next[index] = { ...sort, fieldId }
               onChange(next)
             }}
-            className={SELECT_CLASS}
-          >
-            <option value="asc">по возрастанию</option>
-            <option value="desc">по убыванию</option>
-          </select>
+          />
+          <Select
+            label="Направление сортировки"
+            labelHidden
+            value={sort.direction}
+            options={DIRECTION_OPTIONS}
+            onValue={(direction) => {
+              const next = [...sorts]
+              next[index] = { ...sort, direction: direction as 'asc' | 'desc' }
+              onChange(next)
+            }}
+          />
           <button
             type="button"
             onClick={() => onChange(sorts.filter((_, i) => i !== index))}
@@ -108,39 +106,34 @@ export function GroupEditor({
       ) : null}
 
       {groupBy.map((group, index) => (
-        <div key={group.fieldId} className="flex items-center gap-2">
+        <div key={group.fieldId} className="flex flex-wrap items-center gap-2">
           <span className="w-16 shrink-0 text-xs text-[var(--color-ink-muted)]">
             {index === 0 ? 'По полю' : 'Затем'}
           </span>
-          <select
+          <Select
+            label="Поле группировки"
+            labelHidden
             value={group.fieldId}
-            onChange={(event) => {
-              const next = [...groupBy]
-              next[index] = { ...group, fieldId: event.target.value }
-              onChange(next)
-            }}
-            className={SELECT_CLASS}
-          >
-            {[candidates.find((f) => f.id === group.fieldId), ...available]
+            options={[candidates.find((f) => f.id === group.fieldId), ...available]
               .filter((field): field is Field => Boolean(field))
-              .map((field) => (
-                <option key={field.id} value={field.id}>
-                  {field.name}
-                </option>
-              ))}
-          </select>
-          <select
-            value={group.direction}
-            onChange={(event) => {
+              .map((field) => ({ value: field.id, label: field.name }))}
+            onValue={(fieldId) => {
               const next = [...groupBy]
-              next[index] = { ...group, direction: event.target.value as 'asc' | 'desc' }
+              next[index] = { ...group, fieldId }
               onChange(next)
             }}
-            className={SELECT_CLASS}
-          >
-            <option value="asc">по возрастанию</option>
-            <option value="desc">по убыванию</option>
-          </select>
+          />
+          <Select
+            label="Направление группировки"
+            labelHidden
+            value={group.direction}
+            options={DIRECTION_OPTIONS}
+            onValue={(direction) => {
+              const next = [...groupBy]
+              next[index] = { ...group, direction: direction as 'asc' | 'desc' }
+              onChange(next)
+            }}
+          />
           <button
             type="button"
             onClick={() => onChange(groupBy.filter((_, i) => i !== index))}
@@ -179,19 +172,17 @@ export function FieldVisibilityEditor({
   return (
     <div className="space-y-1">
       {fields.map((field) => (
-        <label key={field.id} className="flex cursor-pointer items-center gap-2 py-0.5 text-sm">
-          <input
-            type="checkbox"
-            checked={!hidden.has(field.id)}
-            onChange={() => {
-              const next = new Set(hidden)
-              if (next.has(field.id)) next.delete(field.id)
-              else next.add(field.id)
-              onChange([...next])
-            }}
-          />
-          {field.name}
-        </label>
+        <Checkbox
+          key={field.id}
+          checked={!hidden.has(field.id)}
+          onChecked={(checked) => {
+            const next = new Set(hidden)
+            if (checked) next.delete(field.id)
+            else next.add(field.id)
+            onChange([...next])
+          }}
+          label={field.name}
+        />
       ))}
       <div className="flex gap-2 pt-1">
         <button

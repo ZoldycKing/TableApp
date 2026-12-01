@@ -2,11 +2,9 @@
 
 import type { Field, FilterCondition, FilterGroup, FilterOp } from '@tableapp/schema'
 import { isGroup, isUnary, newId, operatorsFor } from '@tableapp/schema'
+import { Select } from '@/components/ui'
 import { OP_LABELS } from '@/lib/field-labels'
 import { FilterValueInput } from './filter-value-input'
-
-const SELECT_CLASS =
-  'rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400'
 
 type Props = {
   fields: Field[]
@@ -42,20 +40,20 @@ export function FilterBuilder({ fields, group, onChange, onRemove, depth = 0 }: 
       <div className="space-y-2">
         {group.conditions.map((node, index) => (
           <div key={isGroup(node) ? node.id : node.id} className="flex flex-wrap items-start gap-2">
-            <div className="w-16 shrink-0 pt-1 text-xs text-[var(--color-ink-muted)]">
+            <div className="w-24 shrink-0 pt-1 text-xs text-[var(--color-ink-muted)]">
               {index === 0 ? (
                 'Где'
               ) : index === 1 ? (
-                <select
+                <Select
+                  label="Связка условий"
+                  labelHidden
                   value={group.conjunction}
-                  onChange={(event) =>
-                    onChange({ ...group, conjunction: event.target.value as 'and' | 'or' })
-                  }
-                  className={`${SELECT_CLASS} w-full px-1 py-0.5 text-xs`}
-                >
-                  <option value="and">и</option>
-                  <option value="or">или</option>
-                </select>
+                  options={[
+                    { value: 'and', label: 'и' },
+                    { value: 'or', label: 'или' },
+                  ]}
+                  onValue={(value) => onChange({ ...group, conjunction: value as 'and' | 'or' })}
+                />
               ) : (
                 <span className="pl-1">{group.conjunction === 'and' ? 'и' : 'или'}</span>
               )}
@@ -140,35 +138,26 @@ function ConditionRow({
 
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      <select
+      <Select
+        label="Поле"
+        labelHidden
         value={condition.fieldId}
-        onChange={(event) => {
-          const next = fields.find((f) => f.id === event.target.value)
-          // Смена поля может сделать оператор невозможным — берём первый допустимый.
+        options={fields.map((f) => ({ value: f.id, label: f.name }))}
+        onValue={(fieldId) => {
+          const next = fields.find((f) => f.id === fieldId)
           const ops = next ? operatorsFor(next.type) : []
           const op = ops.includes(condition.op) ? condition.op : (ops[0] ?? 'is')
-          onChange({ ...condition, fieldId: event.target.value, op, value: null })
+          onChange({ ...condition, fieldId, op, value: null })
         }}
-        className={SELECT_CLASS}
-      >
-        {fields.map((f) => (
-          <option key={f.id} value={f.id}>
-            {f.name}
-          </option>
-        ))}
-      </select>
+      />
 
-      <select
+      <Select
+        label="Оператор"
+        labelHidden
         value={condition.op}
-        onChange={(event) => onChange({ ...condition, op: event.target.value as FilterOp, value: null })}
-        className={SELECT_CLASS}
-      >
-        {operators.map((op) => (
-          <option key={op} value={op}>
-            {OP_LABELS[op] ?? op}
-          </option>
-        ))}
-      </select>
+        options={operators.map((op) => ({ value: op, label: OP_LABELS[op] ?? op }))}
+        onValue={(op) => onChange({ ...condition, op: op as FilterOp, value: null })}
+      />
 
       {isUnary(condition.op) ? null : (
         <FilterValueInput

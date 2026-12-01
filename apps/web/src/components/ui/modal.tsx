@@ -1,6 +1,6 @@
 'use client'
 
-import { XIcon } from '@phosphor-icons/react'
+import { IconX } from '@tabler/icons-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import css from './ui.module.css'
@@ -65,7 +65,7 @@ export function Modal({
             <h2 id={titleId}>{title}</h2>
             {description ? <p className={css.modalDesc}>{description}</p> : null}
           </div>
-          <button type="button" className={css.iconButton} aria-label="Закрыть" onClick={onClose}><XIcon size={18} /></button>
+          <button type="button" className={css.iconButton} aria-label="Закрыть" onClick={onClose}><IconX size={18} /></button>
         </div>
         <div className={css.modalBody}>{children}</div>
         {footer ? <div className={css.modalFoot}>{footer}</div> : null}

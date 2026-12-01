@@ -81,6 +81,9 @@ importers:
       '@tableapp/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@tabler/icons-react':
+        specifier: 3.55.0
+        version: 3.55.0(react@19.3.0)
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.2(better-sqlite3@12.11.1)(postgres@3.4.9)
@@ -1480,6 +1483,14 @@ packages:
 
   '@swc/helpers@0.5.23':
     resolution: {integrity: sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw==}
+
+  '@tabler/icons-react@3.55.0':
+    resolution: {integrity: sha512-TP9yU6JrXBeVbgf3u7nqBR9qKZCetn+alXJFd+JU7KmNVefabQbnmVLzsvXnM0FTFP/a7P35jZQUN+QTLALdfw==}
+    peerDependencies:
+      react: '>= 16'
+
+  '@tabler/icons@3.55.0':
+    resolution: {integrity: sha512-ngGMQcduaI9os/6YY7tcWaJamGBNSwZXdpPtfuqw+zV42//tb1JFMZNqJoFeXnLQU9EwHqX9UfR9vxUodNKZkg==}
 
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
@@ -5168,6 +5179,13 @@ snapshots:
   '@swc/helpers@0.5.23':
     dependencies:
       tslib: 2.8.1
+
+  '@tabler/icons-react@3.55.0(react@19.3.0)':
+    dependencies:
+      '@tabler/icons': 3.55.0
+      react: 19.3.0
+
+  '@tabler/icons@3.55.0': {}
 
   '@tailwindcss/node@4.3.3':
     dependencies:

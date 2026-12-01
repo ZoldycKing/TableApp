@@ -31,7 +31,7 @@ export function AppMarkPicker({ value, name, accent, onChange }: {
         <strong>Значок приложения</strong>
         <span>{chosen ? APP_MARK_LABELS[chosen] : `Авто: ${automatic}`}</span>
       </div>
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>Изменить</Button>
+      <div className={css.action}><Button variant="secondary" size="sm" onClick={() => setOpen(true)}>Изменить</Button></div>
     </div>
     <Modal title="Значок приложения" open={open} onClose={close}>
       <div className={css.grid}>

@@ -35,10 +35,14 @@ const NIGHT_INK: Rgb = [15, 21, 18]
 const TEXT_MIN_CONTRAST = 4.5
 const FOCUS_MIN_CONTRAST = 3
 const SOFT_MIN_CONTRAST = 1.2
+/** Must match `--sc-focus-ring` amounts in docs/brand/tokens.css. */
+export const LIGHT_FOCUS_RING_AMOUNT = 0.82
+export const DARK_FOCUS_RING_AMOUNT = 0.85
 
 const toRgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
 const toHex = (color: Rgb) => `#${color.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`
 const mix = (from: Rgb, to: Rgb, amount: number) => [0, 1, 2].map(i => from[i]! + (to[i]! - from[i]!) * amount) as unknown as Rgb
+const roundRgb = (color: Rgb) => color.map(v => Math.round(v)) as unknown as Rgb
 
 function luminance(color: Rgb) {
   const [r, g, b] = color.map(v => {
@@ -53,8 +57,87 @@ export function contrastRatio(a: Rgb, b: Rgb) {
   return (light! + 0.05) / (dark! + 0.05)
 }
 
+/** CIE76 ΔE — enough to assert two brand fills stay visually distinct. */
+export function deltaE76(a: Rgb, b: Rgb) {
+  const toLab = (color: Rgb) => {
+    const lin = color.map(v => {
+      const s = v / 255
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    })
+    const x = (lin[0]! * 0.4124564 + lin[1]! * 0.3575761 + lin[2]! * 0.1804375) / 0.95047
+    const y = (lin[0]! * 0.2126729 + lin[1]! * 0.7151522 + lin[2]! * 0.072175)
+    const z = (lin[0]! * 0.0193339 + lin[1]! * 0.119192 + lin[2]! * 0.9503041) / 1.08883
+    const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (841 / 108) * t + 4 / 29)
+    const fx = f(x), fy = f(y), fz = f(z)
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)] as const
+  }
+  const [l1, a1, b1] = toLab(a)
+  const [l2, a2, b2] = toLab(b)
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2)
+}
+
 function labelOn(fill: Rgb, options: readonly Rgb[]) {
   return options.reduce((best, option) => (contrastRatio(fill, option) > contrastRatio(fill, best) ? option : best))
+}
+
+function rgbToHsl(color: Rgb): [number, number, number] {
+  const r = color[0]! / 255, g = color[1]! / 255, b = color[2]! / 255
+  const max = Math.max(r, g, b), min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  if (max === min) return [0, 0, l]
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  let h = 0
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6
+  else if (max === g) h = ((b - r) / d + 2) / 6
+  else h = ((r - g) / d + 4) / 6
+  return [h, s, l]
+}
+
+function hslToRgb(h: number, s: number, l: number): Rgb {
+  if (s === 0) {
+    const v = l * 255
+    return [v, v, v] as unknown as Rgb
+  }
+  const hue = (p: number, q: number, t: number) => {
+    let tt = t
+    if (tt < 0) tt += 1
+    if (tt > 1) tt -= 1
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt
+    if (tt < 1 / 2) return q
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6
+    return p
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+  const p = 2 * l - q
+  return [hue(p, q, h + 1 / 3) * 255, hue(p, q, h) * 255, hue(p, q, h - 1 / 3) * 255] as unknown as Rgb
+}
+
+/**
+ * Keeps hue/saturation; binary-searches HSL lightness until `min` contrast holds on every
+ * surface. Lightens toward white or darkens toward black — never mixes to a fixed gray.
+ */
+function meetContrastByLightness(color: Rgb, against: readonly Rgb[], min: number, direction: 'lighter' | 'darker') {
+  const start = roundRgb(color)
+  if (against.every(surface => contrastRatio(start, surface) >= min)) return start
+  const [h, s, l] = rgbToHsl(color)
+  let lo = direction === 'lighter' ? l : 0
+  let hi = direction === 'lighter' ? 1 : l
+  let best = direction === 'lighter' ? WHITE : INK
+  for (let step = 0; step < 24; step++) {
+    const mid = (lo + hi) / 2
+    const candidate = roundRgb(hslToRgb(h, s, mid))
+    if (against.every(surface => contrastRatio(candidate, surface) >= min)) {
+      best = candidate
+      if (direction === 'lighter') hi = mid
+      else lo = mid
+    } else if (direction === 'lighter') {
+      lo = mid
+    } else {
+      hi = mid
+    }
+  }
+  return best
 }
 
 /** Moves a color toward `toward` until it meets `min` against every surface in `against`. */
@@ -64,6 +147,85 @@ function ensureContrast(color: Rgb, toward: Rgb, against: readonly Rgb[], min = 
     if (against.every(surface => contrastRatio(candidate, surface) >= min)) return candidate
   }
   return toward
+}
+
+/**
+ * Dark-theme button fill from the primary brand color (not a separate pastel night pair).
+ * Keep the brand as-is when it already clears UI contrast (≥3:1) and an AA label exists;
+ * otherwise raise HSL lightness just enough — hue stays, yellows stay gold.
+ */
+function nightBrandFill(brand: Rgb) {
+  const labels = [NIGHT_INK, WHITE] as const
+  const ok = (fill: Rgb) =>
+    contrastRatio(fill, NIGHT_PAGE) >= FOCUS_MIN_CONTRAST
+    && contrastRatio(fill, labelOn(fill, labels)) >= TEXT_MIN_CONTRAST
+  const start = roundRgb(brand)
+  if (ok(start)) return start
+  const [h, s, l] = rgbToHsl(brand)
+  let lo = l, hi = 1, best = WHITE
+  for (let step = 0; step < 24; step++) {
+    const mid = (lo + hi) / 2
+    const candidate = roundRgb(hslToRgb(h, s, mid))
+    if (ok(candidate)) {
+      best = candidate
+      hi = mid
+    } else {
+      lo = mid
+    }
+  }
+  return best
+}
+
+/** Effective focus-ring color: `color-mix(focus amount%, transparent)` over the page. */
+export function focusRingColor(focus: Rgb, page: Rgb, amount: number) {
+  return roundRgb(mix(page, focus, amount))
+}
+
+/**
+ * Focus token strong enough that the translucent ring still clears ≥3:1 on the page.
+ * Solid focus alone at 3:1 disappears once mixed into transparent at the CSS amount.
+ */
+function brandFocusForRing(brand: Rgb, page: Rgb, amount: number, direction: 'lighter' | 'darker') {
+  // Ring target stays ≥3:1 (UI); on dark pages aim a bit higher so 85%-mix rings read clearly.
+  const ringMin = direction === 'lighter' ? 4.5 : FOCUS_MIN_CONTRAST
+  const ok = (focus: Rgb) =>
+    contrastRatio(focus, page) >= FOCUS_MIN_CONTRAST
+    && contrastRatio(focusRingColor(focus, page, amount), page) >= ringMin
+  const start = roundRgb(brand)
+  if (ok(start)) return start
+  const [h, s, l] = rgbToHsl(brand)
+  let lo = direction === 'lighter' ? l : 0
+  let hi = direction === 'lighter' ? 1 : l
+  let best = direction === 'lighter' ? WHITE : INK
+  for (let step = 0; step < 24; step++) {
+    const mid = (lo + hi) / 2
+    const candidate = roundRgb(hslToRgb(h, s, mid))
+    if (ok(candidate)) {
+      best = candidate
+      if (direction === 'lighter') hi = mid
+      else lo = mid
+    } else if (direction === 'lighter') {
+      lo = mid
+    } else {
+      hi = mid
+    }
+  }
+  return best
+}
+
+/**
+ * Soft badge fill: keep a brand tint, but darken toward the page so the shared
+ * `--sc-brand-night-text` stays clearly AA (≥4.5) on the badge — not barely.
+ */
+function nightBrandSoft(fill: Rgb, text: Rgb) {
+  const base = softTint(fill, NIGHT_SURFACE, NIGHT_PAGE, 0.28, WHITE)
+  let best = base
+  for (let amount = 0; amount <= 0.95; amount += 0.04) {
+    const candidate = roundRgb(mix(base, NIGHT_PAGE, amount))
+    if (contrastRatio(candidate, NIGHT_PAGE) < SOFT_MIN_CONTRAST) break
+    if (contrastRatio(text, candidate) >= TEXT_MIN_CONTRAST) best = candidate
+  }
+  return best
 }
 
 function softTint(fill: Rgb, base: Rgb, page: Rgb, startAmount: number, darkToward: Rgb) {
@@ -82,31 +244,27 @@ function softTint(fill: Rgb, base: Rgb, page: Rgb, startAmount: number, darkTowa
 }
 
 /**
- * The client brand contract (docs/design-system.md §1.8). One pair of inputs (light and night)
- * yields every `--sc-brand*` value; components read only the semantic roles on top of them.
+ * Client brand contract. `light` is the single brand input the client picked.
+ * Dark roles are derived from that same color (kept when ≥3:1 on the night page;
+ * otherwise lightness is raised just to the threshold so hues stay distinct).
+ * The optional second argument is ignored — kept so call sites stay stable.
  */
-export function builderV2BrandVars(light: Rgb, night: Rgb = light): Record<string, string> {
+export function builderV2BrandVars(light: Rgb, _night: Rgb = light): Record<string, string> {
   const soft = softTint(light, WHITE, PAPER, 0.1, INK)
-  const brandText = ensureContrast(light, INK, [soft, PAPER, SURFACE])
+  // Badge + link share --sc-brand-text: must clear soft, paper and surface at AA.
+  const brandText = meetContrastByLightness(light, [soft, PAPER, SURFACE], TEXT_MIN_CONTRAST, 'darker')
   const onBrand = labelOn(light, [WHITE, INK])
-  const focus = ensureContrast(light, INK, [PAPER], FOCUS_MIN_CONTRAST)
+  const focus = brandFocusForRing(light, PAPER, LIGHT_FOCUS_RING_AMOUNT, 'darker')
 
-  // Dark fill must read as a primary button on the night page (≥4.5) with a ≥4.5 label.
-  // A 3:1 gray fill passes UI chrome rules but looks disabled; light brands already clear 4.5.
-  // Round to the stored 8-bit hex before checking, so AA still holds after toHex.
-  let nightFill = night
-  for (let step = 0; step <= 50; step++) {
-    const candidate = mix(night, WHITE, step / 50).map(v => Math.round(v)) as unknown as Rgb
-    const label = labelOn(candidate, [NIGHT_INK, WHITE])
-    if (contrastRatio(candidate, NIGHT_PAGE) >= TEXT_MIN_CONTRAST && contrastRatio(candidate, label) >= TEXT_MIN_CONTRAST) {
-      nightFill = candidate
-      break
-    }
-  }
-  const nightSoft = softTint(nightFill, NIGHT_SURFACE, NIGHT_PAGE, 0.28, WHITE)
-  const nightText = ensureContrast(nightFill, WHITE, [nightSoft, NIGHT_PAGE, NIGHT_SURFACE])
+  const nightFill = nightBrandFill(light)
+  // Link/badge share one text token: clear page/surface, darken soft for headroom, then
+  // lift text past the bare 4.5 floor on soft so the badge isn't “barely AA”.
+  let nightText = meetContrastByLightness(light, [NIGHT_PAGE, NIGHT_SURFACE], TEXT_MIN_CONTRAST, 'lighter')
+  const nightSoft = nightBrandSoft(nightFill, nightText)
+  nightText = meetContrastByLightness(nightText, [nightSoft], 5.5, 'lighter')
+  nightText = meetContrastByLightness(nightText, [nightSoft, NIGHT_PAGE, NIGHT_SURFACE], TEXT_MIN_CONTRAST, 'lighter')
   const onNight = labelOn(nightFill, [NIGHT_INK, WHITE])
-  const nightFocus = ensureContrast(nightFill, WHITE, [NIGHT_PAGE], FOCUS_MIN_CONTRAST)
+  const nightFocus = brandFocusForRing(light, NIGHT_PAGE, DARK_FOCUS_RING_AMOUNT, 'lighter')
 
   return {
     '--sc-brand': toHex(light),
@@ -116,7 +274,7 @@ export function builderV2BrandVars(light: Rgb, night: Rgb = light): Record<strin
     '--sc-brand-focus': toHex(focus),
     '--sc-on-brand': toHex(onBrand),
     '--sc-brand-night': toHex(nightFill),
-    '--sc-brand-night-hover': toHex(mix(nightFill, WHITE, 0.25)),
+    '--sc-brand-night-hover': toHex(mix(nightFill, WHITE, 0.18)),
     '--sc-brand-night-pressed': toHex(mix(nightFill, NIGHT_PAGE, 0.2)),
     '--sc-brand-night-soft': toHex(nightSoft),
     '--sc-brand-night-text': toHex(nightText),
@@ -126,8 +284,8 @@ export function builderV2BrandVars(light: Rgb, night: Rgb = light): Record<strin
 }
 
 export function builderV2AccentBrandVars(accent: keyof typeof BUILDER_V2_COLORS): Record<string, string> {
-  const [, light, dark] = BUILDER_V2_COLORS[accent]
-  return builderV2BrandVars(toRgb(light), toRgb(dark))
+  const [, light] = BUILDER_V2_COLORS[accent]
+  return builderV2BrandVars(toRgb(light))
 }
 
 /** Preview colors for /design-kit: the Scatta default and palette entries, plus two extremes. */

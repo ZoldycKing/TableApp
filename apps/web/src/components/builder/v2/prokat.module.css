@@ -67,6 +67,9 @@
 .dayNow { position: absolute; left: 52px; right: 0; z-index: 3; height: 0; border-top: 1.5px solid #266DF0; pointer-events: none; }
 .dayNow:before { content: ""; position: absolute; left: -5px; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: #266DF0; }
 .dayLegend { display: flex; gap: 16px; align-items: center; margin-top: auto; padding: 10px 16px 12px 52px; border-top: 1px solid #ECECE8; color: #6E7076; font-size: 12px; }
+/* Extra clearance so the legend can scroll above the phone FAB (bottom:100px, h:54). */
+.root[data-phone] .dayLegend { padding-bottom: 72px; }
+.root[data-phone] .dayBoard { padding-bottom: 8px; }
 .dayLegend span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .dayLegend i { width: 12px; height: 12px; border-radius: 4px; }
 .dayLegend i[data-tone='a'] { background: #EDF2FE; box-shadow: inset 2px 0 0 #266DF0; }

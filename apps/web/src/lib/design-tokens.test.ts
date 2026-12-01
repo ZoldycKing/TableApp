@@ -7,7 +7,9 @@ const css = readFileSync(new URL('../../../../docs/brand/tokens.css', import.met
 type Block = { selectors: string[]; decls: Map<string, string> }
 
 function parseBlocks(source: string): Block[] {
-  return [...source.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selectorText, body]) => {
+  return [...source.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(match => {
+    const selectorText = match[1] ?? ''
+    const body = match[2] ?? ''
     const decls = new Map<string, string>()
     for (const raw of body.split(';')) {
       const at = raw.indexOf(':')

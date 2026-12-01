@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ImportScreen } from './import-screen'
 import { Results } from './parts'
 import { PrepareApp } from '../prepare-app'
+import type { Field } from '@tableapp/schema'
 import type { SheetSetup } from '@/lib/import-plan'
 
 const mocks = vi.hoisted(() => ({ inspect: vi.fn(), read: vi.fn(), quota: vi.fn(), import: vi.fn(), create: vi.fn(), push: vi.fn() }))
@@ -41,6 +42,63 @@ async function clickWhenEnabled(ui: ReturnType<typeof render>, name: string) {
   await waitFor(() => expect((ui.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false), { timeout: 10000 })
   fireEvent.click(ui.getByRole('button', { name }))
 }
+
+describe('name clash choice', () => {
+  const existing = [{ id: 'tbl_existing', name: 'Товары', fields: [{ id: 'f_title', name: 'Товар', type: 'text' }] as unknown as Field[] }]
+
+  it('blocks upload until a radio option is chosen, then shows the outcome', async () => {
+    const ui = render(<ImportScreen tables={existing} />)
+    upload(ui)
+    await ui.findByRole('radio', { name: /Добавить строки в существующие/ })
+    expect(await ui.findByText('Выберите, что делать с дубликатами')).toBeTruthy()
+    expect((ui.getByRole('button', { name: 'Загрузить данные' }) as HTMLButtonElement).disabled).toBe(true)
+
+    await waitFor(() => expect((ui.getByRole('radio', { name: /Добавить строки в существующие/ }) as HTMLInputElement).disabled).toBe(false))
+    fireEvent.click(ui.getByRole('radio', { name: /Добавить строки в существующие/ }))
+    await waitFor(() => expect((ui.getByRole('button', { name: 'Загрузить данные' }) as HTMLButtonElement).disabled).toBe(false))
+    expect(ui.queryByText('Выберите, что делать с дубликатами')).toBeNull()
+    expect(ui.getByText(/Строки запишутся в существующие таблицы «Товары»/)).toBeTruthy()
+    expect((ui.getByRole('radio', { name: /Добавить строки в существующие/ }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('shows the duplicate hint in the red tariff plaque only while the choice is open', async () => {
+    const tight = { rowsLeft: 2000, tablesLeft: 0 }
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota: tight })
+    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota: tight })
+    mocks.quota.mockResolvedValue(tight)
+    const ui = render(<ImportScreen tables={existing} />)
+    upload(ui)
+    expect(await ui.findByText(/Новых таблиц 1, а в тарифе осталось 0\./)).toBeTruthy()
+    fireEvent.click(ui.getByRole('radio', { name: /Добавить \(2\) к названию/ }))
+    await waitFor(() => expect(ui.queryByText(/Для совпадающих названий выберите/)).toBeNull())
+    expect(ui.getByText(/Новых таблиц 1, а в тарифе осталось 0\./)).toBeTruthy()
+  })
+
+  it('clears the tariff table limit when rows go into existing tables', async () => {
+    const tight = { rowsLeft: 2000, tablesLeft: 0 }
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet()], quota: tight })
+    mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid }], quota: tight })
+    mocks.quota.mockResolvedValue(tight)
+    const ui = render(<ImportScreen tables={existing} />)
+    upload(ui)
+    await ui.findByRole('radio', { name: /Добавить строки в существующие/ })
+    expect(ui.getByText(/Новых таблиц 1, а в тарифе осталось 0\./)).toBeTruthy()
+    expect(ui.getByText(/Для совпадающих названий выберите «Добавить строки в существующие»/)).toBeTruthy()
+
+    fireEvent.click(ui.getByRole('radio', { name: /Добавить строки в существующие/ }))
+    await waitFor(() => expect(ui.queryByText(/Новых таблиц 1, а в тарифе осталось 0\./)).toBeNull())
+  })
+
+  it('switches between options without stacking renames', async () => {
+    const ui = render(<ImportScreen tables={existing} />)
+    upload(ui)
+    fireEvent.click(await ui.findByRole('radio', { name: /Добавить \(2\) к названию/ }))
+    expect(await ui.findByText(/Листы станут новыми таблицами: «Товары \(2\)»/)).toBeTruthy()
+    fireEvent.click(ui.getByRole('radio', { name: /Добавить строки в существующие/ }))
+    await waitFor(() => expect(ui.getByText(/Строки запишутся в существующие таблицы «Товары»/)).toBeTruthy())
+    expect(ui.queryByText(/Товары \(2\) \(2\)/)).toBeNull()
+  })
+})
 
 describe('first import', () => {
   it('offers the automatic starter link after confirmed import without asking for the same tables again', async () => {
@@ -99,7 +157,7 @@ describe('first import', () => {
     await clickWhenEnabled(ui, 'Загрузить данные')
     const create = await ui.findByRole('button', { name: 'Создать приложение' })
     expect(mocks.import.mock.calls[0]![0].fields.some((field: { name: string }) => field.name === 'Цена, ₽')).toBe(true)
-    expect(ui.getByRole('link', { name: 'Открыть таблицу «Товары»' }).getAttribute('href')).toBe('/t/tbl_imported')
+    expect((await ui.findByRole('link', { name: 'Открыть таблицу «Товары»' })).getAttribute('href')).toBe('/t/tbl_imported')
     expect(ui.queryByRole('link', { name: /Продолжить подготовку/ })).toBeNull()
     fireEvent.click(create)
     await waitFor(() => expect(mocks.create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ tableIds: ['tbl_imported'], name: 'Товары' })))
@@ -198,4 +256,26 @@ describe('continue from saved data', () => {
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()
     expect(mocks.create).not.toHaveBeenCalled()
   })
+})
+
+describe('проблемы листов', () => {
+  it('автоисправление снимает ошибки вычисления и называет, сколько решено', async () => {
+    const errored = {
+      ...sheet('Ошибки'),
+      notes: [{ kind: 'errors', count: 1, cells: ['B2: #DIV/0!'] }],
+      errorCells: [{ address: 'B2', error: '#DIV/0!', formula: 'A1/0', row: 2, col: 2 }],
+    }
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet(), errored], quota })
+    const ui = render(<ImportScreen />)
+    upload(ui)
+    const autofix = await ui.findByRole('button', { name: 'Исправить автоматически' }, { timeout: 10000 })
+    expect(ui.getByText('Найдено 1 проблема в 1 листе')).toBeTruthy()
+    fireEvent.click(ui.getByRole('checkbox', { name: 'Ошибки' }))
+    expect(ui.getByText('Осталась 1 нерешённая проблема — импортируется как есть')).toBeTruthy()
+    await waitFor(() => expect((autofix as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(autofix)
+    await ui.findByText('Исправлено 1 из 1', {}, { timeout: 10000 })
+    expect(ui.queryByText(/Осталась/)).toBeNull()
+    expect(ui.getByText('Исправлено')).toBeTruthy()
+  }, 20000)
 })

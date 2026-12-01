@@ -7,13 +7,22 @@ import {
   blockerText,
   byFieldId,
   defaultSelection,
+  emptyFixes,
+  errorsDoneText,
+  existingNameClashes,
+  formulasDoneText,
   guessMapping,
   importLabel,
   isImportable,
+  renamedClashNames,
   noteText,
   MAX_FILE_BYTES,
   planIssues,
+  problemsWord,
+  sheetProblems,
+  sheetsLocative,
   tooBig,
+  unresolvedCaption,
   uniqueName,
   type SheetPlan,
 } from './import-plan'
@@ -95,7 +104,7 @@ describe('причина отказа называет числа', () => {
 
   it('формулы: сколько ячеек и какие именно', () => {
     const text = noteText({ kind: 'formulas', count: 7, cells: ['B2', 'B3', 'B4', 'B5', 'B6'] })
-    expect(text).toMatch(/^В 7 ячейках/)
+    expect(text).toMatch(/^В 7 ячейках формулы без значений: B2, B3/)
     expect(text).toContain('B2')
     // Показали пять из семи — об остальных надо сказать, а не умолчать.
     expect(text).toContain('и другие')
@@ -108,13 +117,17 @@ describe('причина отказа называет числа', () => {
     expect(blockerText({ kind: 'empty' })).toMatch(/^На листе нет данных\./)
   })
 
-  it('ошибка вычисления называет ячейку и код', () => {
-    expect(noteText({ kind: 'errors', count: 1, cells: ['B2: #DIV/0!'] })).toBe('B2: #DIV/0!.')
+  it('ошибка вычисления называет ячейку и расшифровывает код, без точки в конце', () => {
+    expect(noteText({ kind: 'errors', count: 1, cells: ['B2: #DIV/0!'] }))
+      .toBe('Ошибка вычисления в B2 (#DIV/0! — деление на ноль)')
     expect(noteText({
       kind: 'errors',
       count: 5,
       cells: ['B2: #DIV/0!', 'C3: #N/A', 'D4: #REF!'],
-    })).toBe('B2: #DIV/0!, C3: #N/A, D4: #REF!, ещё 2.')
+    })).toBe(
+      'Ошибки вычисления в B2 (#DIV/0! — деление на ноль), C3 (#N/A — значение не найдено), D4 (#REF! — ссылка на удалённую ячейку), ещё 2',
+    )
+    expect(noteText({ kind: 'errors', count: 1, cells: ['A1: #ZZZ!'] })).toBe('Ошибка вычисления в A1 (#ZZZ!)')
   })
 
   it('шапка без строк — подсказка про пустую таблицу с колонками', () => {
@@ -175,6 +188,17 @@ describe('что мешает запустить импорт', () => {
     expect(blocked(issues)).toBe(false)
     expect(issues).toHaveLength(1)
     expect(issues[0]!.level).toBe('warn')
+    expect(issues[0]!.text).toContain('Таблицы с такими названиями уже есть')
+    expect(issues[0]!.code).toBe('name-clash')
+    expect(existingNameClashes(
+      [plan({ sheet: 'Продажи', destination: { kind: 'new', name: 'Продажи' } })],
+      ['Продажи'],
+    )).toEqual(['Продажи'])
+  })
+
+  it('uniqueName добавляет (2) к занятому названию', () => {
+    expect(uniqueName('Продажи', ['Продажи'])).toBe('Продажи (2)')
+    expect(uniqueName('Продажи', ['Продажи', 'Продажи (2)'])).toBe('Продажи (3)')
   })
 
   it('лист без единой сопоставленной колонки не пойдёт', () => {
@@ -291,5 +315,82 @@ describe('предел размера файла', () => {
     const message = tooBig(16 * 1024 * 1024)
     expect(message).toContain('16')
     expect(message).toContain('15 МБ')
+  })
+})
+
+describe('проблемы листа', () => {
+  const info = (formulas: string[], errors: string[]) => ({
+    name: 'Итоги',
+    hidden: false,
+    rows: 3,
+    columns: 2,
+    header: [],
+    blockers: [],
+    notes: [],
+    pendingFormulas: formulas.map((address, index) => ({ address, formula: 'A1+1', row: index + 1, col: 2 })),
+    errorCells: errors.map((address) => ({ address, error: '#DIV/0!', formula: 'A1/0', row: 1, col: 3 })),
+  }) as unknown as SheetInfo
+
+  it('без выбранной политики ошибки открыты, с пересчитанными формулами — только они', () => {
+    const sheet = info(['B2', 'B3'], ['C2'])
+    expect(sheetProblems(sheet, emptyFixes(), false)).toEqual({ total: 3, open: 3 })
+    expect(sheetProblems(sheet, { ...emptyFixes(), formulaValues: { B2: '1', B3: '2' } }, true)).toEqual({ total: 3, open: 0 })
+  })
+
+  it('ручная политика открыта, пока не введены все значения', () => {
+    const sheet = info([], ['C2', 'C3'])
+    const manual = { ...emptyFixes(), errorPolicy: 'manual' as const, errorValues: { C2: '5' } }
+    expect(sheetProblems(sheet, manual, true).open).toBe(1)
+    expect(sheetProblems(sheet, { ...manual, errorValues: { C2: '5', C3: '' } }, true).open).toBe(1)
+    expect(sheetProblems(sheet, { ...manual, errorValues: { C2: '5', C3: '7' } }, true).open).toBe(0)
+  })
+
+  it('число проблем склоняется', () => {
+    expect(problemsWord(1)).toBe('проблема')
+    expect(problemsWord(2)).toBe('проблемы')
+    expect(problemsWord(5)).toBe('проблем')
+    expect(problemsWord(11)).toBe('проблем')
+    expect(problemsWord(21)).toBe('проблема')
+    expect(sheetsLocative(1)).toBe('листе')
+    expect(sheetsLocative(2)).toBe('листах')
+  })
+
+  it('подпись про нерешённые проблемы склоняется', () => {
+    expect(unresolvedCaption(1)).toBe('Осталась 1 нерешённая проблема — импортируется как есть')
+    expect(unresolvedCaption(2)).toBe('Осталось 2 нерешённые проблемы — импортируются как есть')
+    expect(unresolvedCaption(5)).toBe('Осталось 5 нерешённых проблем — импортируются как есть')
+  })
+})
+
+describe('итоги проблем листа', () => {
+  it('формулы называют адреса, а не «всё заполнено»', () => {
+    expect(formulasDoneText(['B2', 'B3'])).toBe('Формулы в B2, B3 посчитаны.')
+    expect(formulasDoneText(['B2'])).toBe('Формула в B2 посчитана.')
+  })
+
+  it('ошибки называют ячейку и выбранное действие', () => {
+    expect(errorsDoneText('blank', ['B2'])).toBe('B2 оставлена пустой')
+    expect(errorsDoneText('zero', ['B2', 'B3'])).toBe('B2, B3 заменены на 0')
+    expect(errorsDoneText('text', ['B2'])).toBe('B2 оставлена текстом')
+    expect(errorsDoneText('manual', ['B2'])).toBe('B2 заменена введённым значением')
+  })
+
+  it('имена после «(2)» считаются так же, как их выставит экран', () => {
+    expect(renamedClashNames(['Продажи', 'Итоги'])).toEqual(['Продажи (2)', 'Итоги (2)'])
+  })
+})
+
+describe('совпадения названий таблиц', () => {
+  it('все совпавшие названия — одно предупреждение, а не строка на лист', () => {
+    const plans: SheetPlan[] = [
+      { sheet: 'Продажи', rows: 3, destination: { kind: 'new', name: 'Продажи' } },
+      { sheet: 'Итоги', rows: 2, destination: { kind: 'new', name: 'Итоги' } },
+      { sheet: 'Прочее', rows: 1, destination: { kind: 'new', name: 'Прочее' } },
+    ]
+    const issues = planIssues(plans, { rowsLeft: null, tablesLeft: null, existingTables: ['продажи', 'Итоги'] })
+    const clashes = issues.filter((issue) => issue.text.startsWith('Таблицы с такими названиями'))
+    expect(clashes).toHaveLength(1)
+    expect(clashes[0]!.text).toContain('«Продажи», «Итоги»')
+    expect(clashes[0]!.level).toBe('warn')
   })
 })

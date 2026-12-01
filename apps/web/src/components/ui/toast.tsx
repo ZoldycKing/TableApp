@@ -15,6 +15,7 @@ type ToastItem = {
 
 type ToastApi = {
   push: (message: string, tone?: Tone) => void
+  clear: () => void
 }
 
 const ToastContext = createContext<ToastApi | null>(null)
@@ -25,7 +26,9 @@ export function useToast() {
   return api
 }
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+const TOAST_LIFETIME_MS = 4000
+
+export function ToastProvider({ children, placement = 'bottom' }: { children: ReactNode; placement?: 'bottom' | 'top' }) {
   const [items, setItems] = useState<ToastItem[]>([])
   const push = useCallback((message: string, tone: Tone = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -34,19 +37,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: string) => {
     setItems(current => current.filter(item => item.id !== id))
   }, [])
-  const api = useMemo(() => ({ push }), [push])
+  const clear = useCallback(() => setItems([]), [])
+  const api = useMemo(() => ({ push, clear }), [push, clear])
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <ToastHost items={items} onDismiss={dismiss} />
+      <ToastHost items={items} onDismiss={dismiss} placement={placement} />
     </ToastContext.Provider>
   )
 }
 
-function ToastHost({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: string) => void }) {
+function ToastHost({ items, onDismiss, placement }: { items: ToastItem[]; onDismiss: (id: string) => void; placement: 'bottom' | 'top' }) {
   if (typeof document === 'undefined' || items.length === 0) return null
   return createPortal(
-    <div className={css.toastHost} aria-live="polite">
+    <div className={css.toastHost} data-placement={placement} aria-live="polite">
       {items.map(item => <Toast key={item.id} item={item} onDismiss={onDismiss} />)}
     </div>,
     document.body,
@@ -56,7 +60,7 @@ function ToastHost({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: s
 function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: string) => void }) {
   const labelId = useId()
   useEffect(() => {
-    const timer = window.setTimeout(() => onDismiss(item.id), 4200)
+    const timer = window.setTimeout(() => onDismiss(item.id), TOAST_LIFETIME_MS)
     return () => window.clearTimeout(timer)
   }, [item.id, onDismiss])
   return (

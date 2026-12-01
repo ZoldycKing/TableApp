@@ -34,6 +34,7 @@ const PATHS: Record<string, string> = {
   check: 'M5 12.5 9.5 17 19 7.5',
   plus: 'M12 5v14M5 12h14',
   upload: 'M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14',
+  warning: 'M12 4 2.5 20h19L12 4ZM12 10v4.5M12 17.2v.1',
 }
 
 export type ShellIconName = keyof typeof PATHS | (string & {})

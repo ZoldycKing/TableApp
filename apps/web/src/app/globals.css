@@ -72,10 +72,6 @@
   --shadow-lift: var(--sc-shadow-float);
 }
 
-:root {
-  color-scheme: light;
-}
-
 @theme static {
   --color-app-canvas: var(--sc-bg-page);
   --color-app-control: var(--sc-bg-surface);

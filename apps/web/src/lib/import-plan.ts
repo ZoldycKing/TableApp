@@ -6,7 +6,7 @@ import type {
   SheetInfo,
   SheetNote,
 } from '@tableapp/import'
-import { defaultFixes } from '@tableapp/import'
+import { defaultFixes, formulaFixStatus, normalizeAddress } from '@tableapp/import'
 import { isComputed, type Field, type FieldType } from '@tableapp/schema'
 
 /**
@@ -34,7 +34,12 @@ export type SheetPlan = {
   destination: Destination
 }
 
-export type PlanIssue = { level: 'block' | 'warn'; text: string }
+export type PlanIssue = {
+  level: 'block' | 'warn'
+  text: string
+  /** Для экрана: совпадения названий показывает свой блок выбора, лимит — красную плашку. */
+  code?: 'name-clash' | 'tariff'
+}
 
 /** Чем кончился лист. `repeat` — повтор, который ничего не записал заново. */
 export type SheetOutcomeView = {
@@ -236,19 +241,47 @@ export function noteText(note: SheetNote): string {
     case 'formulas': {
       const cells = note.cells.join(', ')
       const extra = note.count > note.cells.length ? ' и другие' : ''
-      const where = note.count === 1 ? 'ячейке' : 'ячейках'
-      const what = note.count === 1 ? 'формула без значения' : 'формулы без значений'
-      return `В ${note.count} ${where} (${cells}${extra}) ${what}.`
+      if (note.count === 1) return `В ячейке ${cells} формула без значения`
+      return `В ${note.count} ячейках формулы без значений: ${cells}${extra}`
     }
     case 'errors': {
-      // cells уже в виде «B2: #DIV/0!»; больше трёх — «ещё N».
-      const shown = note.cells
-      const more = note.count > shown.length ? note.count - shown.length : 0
-      const list = shown.join(', ')
-      if (more > 0) return `${list}, ещё ${more}.`
-      return `${list}.`
+      const shown = note.cells.map(errorCellText).join(', ')
+      const more = note.count > note.cells.length ? note.count - note.cells.length : 0
+      const head = note.count === 1 ? 'Ошибка вычисления в' : 'Ошибки вычисления в'
+      return more > 0 ? `${head} ${shown}, ещё ${more}` : `${head} ${shown}`
     }
   }
+}
+
+const ERROR_CODES: Record<string, string> = {
+  '#DIV/0!': 'деление на ноль',
+  '#N/A': 'значение не найдено',
+  '#VALUE!': 'неверный тип значения',
+  '#REF!': 'ссылка на удалённую ячейку',
+  '#NAME?': 'неизвестное имя функции',
+  '#NUM!': 'неверное число',
+  '#NULL!': 'пустое пересечение диапазонов',
+}
+
+/** «B2: #DIV/0!» → «B2 (#DIV/0! — деление на ноль)»; неизвестный код — без пояснения. */
+export function errorCellText(cell: string): string {
+  const [address, code = ''] = cell.split(': ')
+  const meaning = ERROR_CODES[code.trim().toUpperCase()]
+  return meaning ? `${address} (${code} — ${meaning})` : `${address} (${code})`
+}
+
+export function problemsWord(count: number): string {
+  const tens = count % 100
+  const ones = count % 10
+  if (tens >= 11 && tens <= 14) return 'проблем'
+  if (ones === 1) return 'проблема'
+  if (ones >= 2 && ones <= 4) return 'проблемы'
+  return 'проблем'
+}
+
+/** «Найдено 3 проблемы в 2 листах», «Осталась 1 нерешённая проблема». */
+export function sheetsLocative(count: number): string {
+  return count === 1 ? 'листе' : 'листах'
 }
 
 /** Что делать с листом, который не берём. */
@@ -289,6 +322,26 @@ export function uniqueName(base: string, taken: readonly string[]): string {
   return `${clean} (${Date.now()})`
 }
 
+/** Новые таблицы, чьи имена уже есть в пространстве (без учёта регистра). */
+export function existingNameClashes(
+  plans: readonly SheetPlan[],
+  existingTables: readonly string[],
+): string[] {
+  const found: string[] = []
+  const seen = new Set<string>()
+  for (const plan of plans) {
+    if (plan.destination.kind !== 'new') continue
+    const name = plan.destination.name.trim()
+    const key = name.toLowerCase()
+    if (!name || seen.has(key)) continue
+    if (existingTables.some((existing) => existing.trim().toLowerCase() === key)) {
+      seen.add(key)
+      found.push(name)
+    }
+  }
+  return found
+}
+
 /**
  * Что не так с планом импорта.
  *
@@ -303,6 +356,7 @@ export function planIssues(plans: readonly SheetPlan[], context: PlanContext): P
 
   const byTable = new Map<string, string[]>()
   const byName = new Map<string, string[]>()
+  const clashes: string[] = []
   let newTables = 0
   let totalRows = 0
 
@@ -334,11 +388,16 @@ export function planIssues(plans: readonly SheetPlan[], context: PlanContext): P
     byName.set(name.toLowerCase(), list)
 
     if (context.existingTables.some((existing) => existing.trim().toLowerCase() === name.toLowerCase())) {
-      issues.push({
-        level: 'warn',
-        text: `В пространстве уже есть таблица «${name}». Будет создана вторая с тем же названием.`,
-      })
+      clashes.push(name)
     }
+  }
+
+  if (clashes.length > 0) {
+    issues.push({
+      level: 'warn',
+      code: 'name-clash',
+      text: `Таблицы с такими названиями уже есть: ${clashes.map((name) => `«${name}»`).join(', ')}.`,
+    })
   }
 
   for (const [tableId, sheets] of byTable) {
@@ -370,14 +429,19 @@ export function planIssues(plans: readonly SheetPlan[], context: PlanContext): P
   if (context.rowsLeft !== null && totalRows > context.rowsLeft) {
     issues.push({
       level: 'block',
+      code: 'tariff',
       text: `Во всех выбранных листах ${number.format(totalRows)} ${rowsWord(totalRows)}, а в тарифе осталось место под ${number.format(context.rowsLeft)}. Снимите выбор с части листов или освободите место.`,
     })
   }
 
   if (context.tablesLeft !== null && newTables > context.tablesLeft) {
+    const hint = clashes.length > 0
+      ? ' Для совпадающих названий выберите «Добавить строки в существующие»: новые таблицы тогда не создаются.'
+      : ' Часть листов можно добавить в существующие таблицы.'
     issues.push({
       level: 'block',
-      text: `Новых таблиц ${newTables}, а в тарифе осталось ${context.tablesLeft}. Часть листов можно добавить в существующие таблицы.`,
+      code: 'tariff',
+      text: `Новых таблиц ${newTables}, а в тарифе осталось ${context.tablesLeft}.${hint}`,
     })
   }
 
@@ -386,4 +450,63 @@ export function planIssues(plans: readonly SheetPlan[], context: PlanContext): P
 
 export function blocked(issues: readonly PlanIssue[]): boolean {
   return issues.some((issue) => issue.level === 'block')
+}
+
+export type SheetProblems = { total: number; open: number }
+
+/**
+ * Проблемы листа, которые чинятся на этом экране: формулы без значения и
+ * ошибки вычисления. Ошибка решена, когда человек выбрал политику; при
+ * «вручную» — когда введены все значения. Непригодный лист сюда не входит:
+ * его одним нажатием не чинят.
+ */
+export function sheetProblems(info: SheetInfo, fixes: ImportFixes, errorChosen: boolean): SheetProblems {
+  const formulas = info.pendingFormulas ?? []
+  const errors = info.errorCells ?? []
+  const formulaOpen = formulas.length - formulaFixStatus(formulas, fixes.formulaValues).fixed
+  const errorOpen = !errorChosen
+    ? errors.length
+    : fixes.errorPolicy === 'manual'
+      ? errors.filter((cell) => !filled(fixes.errorValues, cell.address)).length
+      : 0
+  return { total: formulas.length + errors.length, open: formulaOpen + errorOpen }
+}
+
+function filled(values: Record<string, string>, address: string): boolean {
+  const value = values[normalizeAddress(address)] ?? values[address]
+  return value !== undefined && String(value).trim() !== ''
+}
+
+/** Подпись под кнопкой проверки, пока часть проблем не решена. */
+export function unresolvedCaption(count: number): string {
+  const tens = count % 100
+  const ones = count % 10
+  if (ones === 1 && tens !== 11) return `Осталась ${count} нерешённая проблема — импортируется как есть`
+  if (ones >= 2 && ones <= 4 && (tens < 12 || tens > 14)) return `Осталось ${count} нерешённые проблемы — импортируются как есть`
+  return `Осталось ${count} нерешённых проблем — импортируются как есть`
+}
+
+/** Итог по формулам: «Формулы в B2, B3 посчитаны.» — адреса вместо общего «всё заполнено». */
+export function formulasDoneText(addresses: readonly string[]): string {
+  if (addresses.length === 1) return `Формула в ${addresses[0]} посчитана.`
+  return `Формулы в ${addresses.join(', ')} посчитаны.`
+}
+
+/** Итог по ошибкам вычисления: «B2 оставлена пустой», «B2, B3 заменены на 0». */
+export function errorsDoneText(policy: ErrorPolicy, addresses: readonly string[]): string {
+  const one = addresses.length === 1
+  const list = addresses.join(', ')
+  const verdict: Record<ErrorPolicy, [string, string]> = {
+    blank: ['оставлена пустой', 'оставлены пустыми'],
+    zero: ['заменена на 0', 'заменены на 0'],
+    text: ['оставлена текстом', 'оставлены текстом'],
+    manual: ['заменена введённым значением', 'заменены введёнными значениями'],
+  }
+  const [singular, plural] = verdict[policy]
+  return one ? `${list} ${singular}` : `${list} ${plural}`
+}
+
+/** Имена, которые получат таблицы при «Добавить (2) к названию». */
+export function renamedClashNames(names: readonly string[]): string[] {
+  return names.map((name) => `${name} (2)`)
 }

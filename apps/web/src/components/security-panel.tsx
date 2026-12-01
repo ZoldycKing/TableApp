@@ -8,6 +8,19 @@ import {
   startTotpSetupAction,
   type TotpSetup,
 } from '@/app/security-actions'
+import {
+  Badge,
+  Button,
+  EmptyState,
+  formatRuDate,
+  formatRuTime,
+  PageHeader,
+  TextField,
+  ToastProvider,
+  useToast,
+} from '@/components/ui'
+import { ShellIcon } from './shell/icons'
+import css from './apps-workspace.module.css'
 
 export type DeviceRow = {
   id: string
@@ -59,11 +72,19 @@ function deviceName(agent: string | null): string {
   return system ? `${browser} · ${system}` : browser
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+function stamped(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const day = formatRuDate(
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+  )
+  const clock = formatRuTime(
+    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
+  )
+  return day && clock ? `${day}, ${clock}` : day || clock
 }
 
-export function SecurityPanel({
+function SecurityPanelBody({
   currentSessionId,
   totpEnabled,
   recoveryLeft,
@@ -78,149 +99,157 @@ export function SecurityPanel({
   staffDevices: DeviceRow[]
   log: LogRow[]
 }) {
+  const toast = useToast()
   const [pending, startTransition] = useTransition()
   const [setup, setSetup] = useState<TotpSetup | null>(null)
   const [code, setCode] = useState('')
   const [recovery, setRecovery] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
 
   const all = [...devices, ...staffDevices]
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-10 px-5 py-10 sm:px-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Безопасность</h1>
-        <p className="mt-2 text-sm text-[var(--color-ink-muted)]">
-          Где открыт вход, что происходило с вашей почтой и второй фактор.
-        </p>
-      </div>
+    <main className={css.root}>
+      <PageHeader
+        title="Безопасность"
+        subtitle="Где открыт вход, что происходило с вашей почтой и второй фактор."
+      />
 
-      <section>
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-lg font-semibold">Устройства</h2>
-          <button
+      <section className={css.teamSection} aria-labelledby="security-devices">
+        <header className={css.teamHead}>
+          <h2 id="security-devices" className={css.teamTitle}>Устройства</h2>
+          <Button
             type="button"
-            disabled={pending || all.length <= 1}
+            variant="secondary"
+            size="sm"
+            loading={pending}
+            disabled={all.length <= 1}
             onClick={() =>
               startTransition(async () => {
                 const result = await revokeOtherSessionsAction()
-                setNotice(`Завершено сеансов: ${result.closed}`)
+                toast.push(`Завершено сеансов: ${result.closed}`, 'ok')
               })
             }
-            className="rounded-lg border border-sand-300 px-3 py-1.5 text-sm transition-colors hover:bg-sand-100 disabled:opacity-40"
           >
             Выйти на других устройствах
-          </button>
-        </div>
+          </Button>
+        </header>
 
-        {notice ? <p className="mt-3 text-sm text-accent-700">{notice}</p> : null}
-
-        <ul className="mt-4 divide-y divide-sand-200 rounded-xl border border-sand-200 bg-surface">
-          {all.map((device) => (
-            <li key={device.id} className="flex items-center justify-between gap-4 px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">
-                  {deviceName(device.userAgent)}
-                  {device.id === currentSessionId ? (
-                    <span className="ml-2 rounded-full bg-accent-100 px-2 py-0.5 text-[11px] text-accent-700">
-                      это устройство
-                    </span>
-                  ) : null}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-[var(--color-ink-muted)]">
-                  {device.kind === 'staff' ? 'Вход в приложения · ' : ''}
-                  {device.ip ?? 'адрес неизвестен'} · с {when(device.createdAt)}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {all.length === 0 ? (
+          <EmptyState
+            icon={<ShellIcon name="shield" className="size-[18px]" />}
+            title="Нет активных сеансов"
+            hint="Здесь появятся устройства, с которых вы вошли."
+          />
+        ) : (
+          <ul className={css.panelList} aria-label="Устройства">
+            {all.map(device => (
+              <li key={device.id} className={css.memberRow}>
+                <div className={css.memberBody}>
+                  <div className={css.panelTop}>
+                    <p className={css.panelName}>{deviceName(device.userAgent)}</p>
+                    {device.id === currentSessionId ? <Badge tone="info">это устройство</Badge> : null}
+                  </div>
+                  <p className={css.memberEmail}>
+                    {device.kind === 'staff' ? 'Вход в приложения · ' : ''}
+                    {device.ip ?? 'адрес неизвестен'}
+                    {' · с '}
+                    {stamped(device.createdAt)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <section>
-        <h2 className="text-lg font-semibold">Второй фактор</h2>
-        <p className="mt-2 text-sm text-[var(--color-ink-muted)]">
+      <section className={css.teamSection} aria-labelledby="security-totp">
+        <h2 id="security-totp" className={css.teamTitle}>Второй фактор</h2>
+        <p className={css.teamMeta}>
           Код из приложения-аутентификатора в дополнение к письму. Нужен только
           для входа в рабочее пространство — сотрудникам в приложениях он
           не потребуется.
         </p>
 
         {recovery ? (
-          <div className="mt-4 rounded-xl border border-accent-300 bg-accent-50 p-4">
-            <p className="text-sm font-medium">Резервные коды</p>
-            <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
+          <div className={css.securityCard} role="status">
+            <p className={css.teamTitle}>Резервные коды</p>
+            <p className={css.teamFoot}>
               Показываются один раз. Сохраните их: каждый срабатывает однократно
               и пускает, если телефон потерян.
             </p>
-            <ul className="mt-3 grid grid-cols-2 gap-1.5 font-mono text-sm">
-              {recovery.map((item) => (
-                <li key={item} className="rounded bg-surface px-2 py-1 text-center">{item}</li>
+            <ul className={css.securityRecovery}>
+              {recovery.map(item => (
+                <li key={item} className={css.securityRecoveryCode}>{item}</li>
               ))}
             </ul>
-            <button
-              type="button"
-              onClick={() => setRecovery(null)}
-              className="mt-3 text-sm underline"
-            >
+            <Button type="button" variant="secondary" size="sm" onClick={() => setRecovery(null)}>
               Я сохранил коды
-            </button>
+            </Button>
           </div>
         ) : totpEnabled ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-sand-200 bg-surface p-4">
-            <p className="text-sm">
-              Включён. Резервных кодов осталось: <strong>{recoveryLeft}</strong>.
+          <div className={css.securityCard}>
+            <p className={css.hint}>
+              Включён. Резервных кодов осталось: <strong className={css.limitUsed}>{recoveryLeft}</strong>.
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
+            <div className={css.securityTotpRow}>
+              <TextField
+                label="Код из приложения"
+                labelHidden
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 value={code}
-                onChange={(event) => setCode(event.target.value)}
+                onChange={event => setCode(event.target.value)}
                 placeholder="Код из приложения"
-                className="w-44 rounded-lg border border-sand-300 px-3 py-2 text-sm outline-none focus:border-accent-400"
+                mono
               />
-              <button
+              <Button
                 type="button"
-                disabled={pending}
+                variant="secondary"
+                size="sm"
+                loading={pending}
                 onClick={() =>
                   startTransition(async () => {
                     setError(null)
                     const result = await disableTotpAction(code)
                     if (result.ok) {
                       setCode('')
-                      setNotice('Второй фактор выключен')
+                      toast.push('Второй фактор выключен', 'ok')
                     } else setError(result.error ?? 'Не удалось выключить')
                   })
                 }
-                className="rounded-lg border border-sand-300 px-3 py-2 text-sm transition-colors hover:bg-sand-100 disabled:opacity-40"
               >
                 Выключить
-              </button>
+              </Button>
             </div>
           </div>
         ) : setup ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-sand-200 bg-surface p-4">
-            <p className="text-sm">
+          <div className={css.securityCard}>
+            <p className={css.hint}>
               Отсканируйте код в приложении-аутентификаторе и введите шесть цифр,
               которые оно покажет.
             </p>
             {/* Картинка приходит как data:URI из серверного действия. */}
-            <img src={setup.qr} alt="QR-код для приложения-аутентификатора" className="rounded-lg" />
-            <p className="break-all font-mono text-xs text-[var(--color-ink-muted)]">
+            <img src={setup.qr} alt="QR-код для приложения-аутентификатора" className={css.securityQr} />
+            <p className={css.securitySecret}>
               Или введите ключ вручную: {setup.secret}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
+            <div className={css.securityTotpRow}>
+              <TextField
+                label="Код подтверждения"
+                labelHidden
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 autoFocus
                 value={code}
-                onChange={(event) => setCode(event.target.value)}
+                onChange={event => setCode(event.target.value)}
                 placeholder="123456"
-                className="w-40 rounded-lg border border-sand-300 px-3 py-2 text-center font-mono text-sm tracking-[0.2em] outline-none focus:border-accent-400"
+                mono
               />
-              <button
+              <Button
                 type="button"
-                disabled={pending}
+                size="sm"
+                loading={pending}
                 onClick={() =>
                   startTransition(async () => {
                     setError(null)
@@ -229,64 +258,82 @@ export function SecurityPanel({
                       setRecovery(result.recovery)
                       setSetup(null)
                       setCode('')
+                      toast.push('Второй фактор включён', 'ok')
                     } else setError(result.error)
                   })
                 }
-                className="rounded-lg bg-ink px-3 py-2 text-sm text-sand-50 transition-colors hover:bg-ink/90 disabled:opacity-40"
               >
                 Включить
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                setError(null)
-                setSetup(await startTotpSetupAction())
-              })
-            }
-            className="mt-4 rounded-lg border border-sand-300 px-3 py-2 text-sm transition-colors hover:bg-sand-100 disabled:opacity-40"
-          >
-            Настроить второй фактор
-          </button>
+          <div className={css.securityActs}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              loading={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  setError(null)
+                  setSetup(await startTotpSetupAction())
+                })
+              }
+            >
+              Настроить второй фактор
+            </Button>
+          </div>
         )}
 
-        {error ? (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
-          </p>
-        ) : null}
+        {error ? <p role="alert" className={css.alert}>{error}</p> : null}
       </section>
 
-      <section>
-        <h2 className="text-lg font-semibold">Журнал входов</h2>
-        <p className="mt-2 text-sm text-[var(--color-ink-muted)]">
+      <section className={css.teamSection} aria-labelledby="security-log">
+        <h2 id="security-log" className={css.teamTitle}>Журнал входов</h2>
+        <p className={css.teamMeta}>
           Последние тридцать событий по вашей почте, включая неудачные попытки.
         </p>
 
         {log.length === 0 ? (
-          <p className="mt-4 text-sm text-[var(--color-ink-muted)]">Пока пусто.</p>
+          <EmptyState
+            icon={<ShellIcon name="shield" className="size-[18px]" />}
+            title="Пока пусто"
+            hint="Здесь появятся входы, выходы и попытки с вашей почтой."
+          />
         ) : (
-          <ul className="mt-4 divide-y divide-sand-200 rounded-xl border border-sand-200 bg-surface text-sm">
-            {log.map((row) => (
-              <li key={row.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <span className="min-w-0 truncate">
+          <ul className={css.panelList} aria-label="Журнал входов">
+            {log.map(row => (
+              <li key={row.id} className={css.usageTableRow}>
+                <span className={css.panelName}>
                   {EVENT_LABELS[row.kind] ?? row.kind}
                   {row.circuit === 'staff' ? (
-                    <span className="ml-2 text-xs text-[var(--color-ink-muted)]">в приложении</span>
+                    <span className={css.panelMeta}> · в приложении</span>
                   ) : null}
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-[var(--color-ink-muted)]">
-                  {row.ip ?? '—'} · {when(row.createdAt)}
+                <span className={css.panelDate}>
+                  {row.ip ?? '—'} · {stamped(row.createdAt)}
                 </span>
               </li>
             ))}
           </ul>
         )}
       </section>
-    </div>
+    </main>
+  )
+}
+
+export function SecurityPanel(props: {
+  currentSessionId: string | null
+  totpEnabled: boolean
+  recoveryLeft: number
+  devices: DeviceRow[]
+  staffDevices: DeviceRow[]
+  log: LogRow[]
+}) {
+  return (
+    <ToastProvider>
+      <SecurityPanelBody {...props} />
+    </ToastProvider>
   )
 }

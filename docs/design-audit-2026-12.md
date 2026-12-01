@@ -58,26 +58,26 @@
 | `/service-shot` | частично | Тот же класс отклонений, что support | `service-shot-*` |
 | `/projects-shot` | частично | Доска/Гант; сегменты локальные; CTA синие | `projects-shot-*` |
 | `/dispatch-shot` | частично | KPI-карточки сверху; чипы приоритета; badges | `dispatch-shot-*` |
-| `/dispatch-shot/act-preview` | частично | Печатный акт — отдельный документный стиль | `dispatch-act-*` |
+| `/dispatch-shot/act-preview` | частично | PDF-акт шаблона «Заявки и выезды» (zayavki); отдельный документный стиль | `dispatch-act-*` |
 | `/apps/[id]/preview` (магазин) | частично | Таббар ок; сетка товарных карточек; цены с копейками | `apps-preview-*` |
 | `/apps/[id]` редактор | частично | Canvas/chrome конструктора + runtime магазина | `apps-editor-*` |
 | `/a/prodazhi` публичное | частично | Клиентская витрина; sage в app-mark; копейки | `published-*` |
 | `/apps/[id]/conversations` | частично | Оболочка сообщений приложения | `apps-conversations-*` |
-| `/help` (с сессией) | частично | Platform help на токенах | `help-auth-*` |
-| `/security` (с сессией) | частично | Platform settings | `security-auth-*` / `security-*` |
+| `/help` (с сессией) | по макету | Kit: PageHeader, TextField, Modal/Toast в OwnerHelp; Flat list статей | `help-auth-*` + `artifacts/security-help-kit/` |
+| `/security` (с сессией) | по макету | Kit: PageHeader, panelList, Badge, EmptyState, Toast; даты `formatRuDate` | `security-auth-*` + `artifacts/security-help-kit/` |
 | `/app` обзор пространства | по макету | Kit: hairline metrics, brand CTA, плоские ряды, EmptyState; chrome `AppChrome` | `app-home-*` + `artifacts/app-my-kit/` |
 | `/apps` список приложений | по макету | Kit: плоские ряды, Badge, EmptyState, Modal; CTA brand/secondary | `apps-list-*` + `artifacts/apps-kit/` |
 | `/apps/new` | по макету | Kit: Segmented режим, TextField/Radio/Checkbox, EmptyState | `apps-new-*` + `artifacts/apps-kit/` |
 | `/tables` | по макету | Kit: плоские ряды, даты DD.MM.YYYY, PageHeader | `tables-*` + `artifacts/tables-team-kit/` |
 | `/messages` | по макету | Kit EmptyState + Chip; плотный inbox; доступ через Checkbox | `messages-*` + `artifacts/messages-usage-kit/` |
 | `/team` | по макету | Kit: участники/роли без platform-форм | `team-*` + `artifacts/tables-team-kit/` |
-| `/usage` | по макету | Лимиты без progress-декора; mono-цифры; даты DD.MM.YYYY | `usage-*` + `artifacts/messages-usage-kit/` |
-| `/import` | старый стиль | Dropzone на пустом поле, platform chrome | `import-*` |
+| `/usage` | по макету | Лимиты без progress-декора; tabular-nums; даты DD.MM.YYYY | `usage-*` + `artifacts/messages-usage-kit/` |
+| `/import` | по макету | Kit: мастер импорта (#67) + каталоги A–D (#73/#77/#79) | `import-*` + `artifacts/import-catalog-*` |
 | `/setup` | старый стиль | Каталог/подготовка в legacy-плотности | `setup-*` |
 | `/my` (владелец) | по макету | Владелец/сотрудник отдельно от «Где вы клиент» (ссылки-only); kit EmptyState; без KPI-карточек | `my-*` + `artifacts/app-my-kit/` |
-| `/help` без сессии | служебный | Показ `/login` | `help-*` |
+| `/help` без сессии | служебный | Показ `/login` (кроме `?article=import` — маркетинговый гайд) | `help-*` |
 | `/security` без сессии | служебный | Показ `/login` | `security-public-*` |
-| `/apps/[id]/automations` | служебный | 404 «Такой страницы нет» | `apps-automations-*` |
+| `/apps/[id]/automations` | частично | Складская автоматизация (`StockAutomationPanel`), не 404 | `apps-automations-*` |
 | `/motion-lab` | служебный | Dev/marketing lab | `error-sim-*` |
 | `error.tsx` / `global-error.tsx` | служебный | Компоненты есть; live-экран ошибки рантайма не провоцировали | — |
 | `/builder-lab` | служебный | Dev-only прототип; не эталон кабинета | (не в основной пачке; доступен локально) |
@@ -139,15 +139,11 @@ Card-примитив (намеренно — карточки не декор) 
 
 ---
 
-## Показательные скрины «старый стиль»
+## Показательные скрины «старый стиль» (базовый снимок аудита)
 
-1. `artifacts/design-audit/usage-1440.png` — тариф: progress bars и upsell-card  
-2. `artifacts/design-audit/messages-1440.png` — пустое состояние в карточке  
-3. `artifacts/design-audit/tables-1440.png` — список таблиц platform  
-4. `artifacts/design-audit/apps-list-1440.png` — карточка приложения  
-5. `artifacts/design-audit/import-1440.png` — dropzone / пустой мастер  
+Исторические кадры до миграции: `usage-*`, `messages-*`, `tables-*`, `apps-list-*`, `import-*`, `security-auth-*`, `help-auth-*`.
 
-`/app` и `/my` после #59 — **по макету** (актуальные кадры: `artifacts/app-my-kit/`). Дополнительно «частично, но близко к старому витринному»: `published-390.png`, `apps-preview-390.png` (копейки, product cards).
+Актуальные kit-кадры: `artifacts/app-my-kit/`, `artifacts/apps-kit/`, `artifacts/tables-team-kit/`, `artifacts/messages-usage-kit/`, `artifacts/security-help-kit/`. Дополнительно «частично, но близко к старому витринному»: `published-390.png`, `apps-preview-390.png` (копейки, product cards).
 
 ---
 
@@ -162,10 +158,10 @@ Card-примитив (намеренно — карточки не декор) 
 | 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` — **сделано (#59)** |
 | 2.2a | CI design guard | eslint/stylelint + `design-guard` diff-only + полный отчёт; без переноса экранов — **этот PR** |
 | 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне — **сделано (этот PR)** |
-| 2.4 | `/tables` + `/import` | Список таблиц и импорт под layout-shell |
-| 2.5 | `/messages` + empty kit | Единый EmptyState; плотный список диалогов — **этот PR** |
-| 2.6 | `/team` + `/usage` | `/team` сделано (#80); `/usage` лимиты без progress + mono — **этот PR** |
-| 2.7 | `/security` + `/help` | Привести chrome к platform→Scatta cabinet |
+| 2.4 | `/tables` + `/import` | Список таблиц и импорт — **сделано (#67 + каталоги)** |
+| 2.5 | `/messages` + empty kit | Единый EmptyState; плотный список диалогов — **сделано (#81)** |
+| 2.6 | `/team` + `/usage` | `/team` (#80); `/usage` (#81) |
+| 2.7 | `/security` + `/help` | Привести chrome к platform→Scatta cabinet — **этот PR** |
 | 2.8 | Маркетинг inner (`/features`, `/how-it-works`, `/pricing`, `/templates*`) | Выровнять CTA/nav с эталоном `/` |
 | 2.9 | Support cabinet (`/support-shot` → runtime) | Primary пилюли, Badge→kit, сегменты |
 | 2.10 | Dispatch cabinet | KPI без карточек-декора; chips→общий Chip |

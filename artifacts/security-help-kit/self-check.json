@@ -1,0 +1,213 @@
+{
+  "shots": [
+    "security-390",
+    "help-390",
+    "security-1440",
+    "help-1440",
+    "security-dark-1440",
+    "help-dark-1440"
+  ],
+  "checks": {
+    "security-360": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "panelList": 1,
+      "theme": "light"
+    },
+    "help-360": {
+      "path": "/help",
+      "h1": "Как работать в Scatta",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "panelList": 0,
+      "theme": "light"
+    },
+    "security-390": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "panelList": 1,
+      "theme": "light"
+    },
+    "help-390": {
+      "path": "/help",
+      "h1": "Как работать в Scatta",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "panelList": 0,
+      "theme": "light"
+    },
+    "security-768": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "panelList": 1,
+      "theme": "light"
+    },
+    "help-768": {
+      "path": "/help",
+      "h1": "Как работать в Scatta",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "panelList": 0,
+      "theme": "light"
+    },
+    "security-1440": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "panelList": 1,
+      "theme": "light"
+    },
+    "help-1440": {
+      "path": "/help",
+      "h1": "Как работать в Scatta",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "panelList": 0,
+      "theme": "light"
+    },
+    "security-1920": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "panelList": 1,
+      "theme": "light"
+    },
+    "help-1920": {
+      "path": "/help",
+      "h1": "Как работать в Scatta",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "panelList": 0,
+      "theme": "light"
+    },
+    "security-dark-1440": {
+      "path": "/security",
+      "h1": "Безопасность",
+      "natives": 0,
+      "wraps": [],
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": true,
+      "panelList": 1,
+      "theme": "dark"
+    },
+    "help-dark-1440": {
+      "path": "/help",
+      "h1": "Как работать в Scatta",
+      "natives": 0,
+      "wraps": [],
+      "dates": [],
+      "badDates": 0,
+      "nativeDialog": false,
+      "empty": false,
+      "panelList": 0,
+      "theme": "dark"
+    },
+    "security-1440-detail": {
+      "h1": "Безопасность",
+      "emptyLog": true,
+      "dates": [
+        "01.12.2026",
+        "01.12.2026",
+        "01.12.2026"
+      ],
+      "buttons": [
+        {
+          "text": "Выйти на других устройствах",
+          "height": 36,
+          "nowrap": true
+        },
+        {
+          "text": "Настроить второй фактор",
+          "height": 36,
+          "nowrap": true
+        }
+      ],
+      "panelLists": 1,
+      "nativeDialog": false
+    },
+    "help-1440-detail": {
+      "h1": "Как работать в Scatta",
+      "hasSearch": true,
+      "hasNav": true,
+      "hasArticle": true,
+      "overview": true,
+      "overviewNowrap": true
+    }
+  },
+  "failures": [],
+  "ok": true
+}

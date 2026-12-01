@@ -42,6 +42,8 @@ const PATHS: Record<string, IconPaths> = {
   expand: 'M10 8l4 4-4 4M19.5 4.5v15',
   /** Tabler Icons (MIT) — check */
   check: 'M5 12l5 5l10 -10',
+  /** Tabler Icons (MIT) — arrow-right */
+  'arrow-right': 'M5 12h14M13 6l6 6l-6 6',
   plus: 'M12 5v14M5 12h14',
   upload: 'M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14',
   /**

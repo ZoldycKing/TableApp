@@ -21,6 +21,8 @@ export function Modal({
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const root = panel.current
     const focus =
       root?.querySelector<HTMLElement>('[data-autofocus]')
@@ -34,6 +36,7 @@ export function Modal({
     document.addEventListener('keydown', escape)
     return () => {
       document.removeEventListener('keydown', escape)
+      document.body.style.overflow = overflow
       previous?.focus()
     }
   }, [open, onClose])

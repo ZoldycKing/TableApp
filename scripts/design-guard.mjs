@@ -43,6 +43,15 @@ const HARD_LIGHT_BG_RE = /\bbg-white\b/g
 const LIGHT_ACTIVE_BG_RE =
   /(?:aria-current|aria-pressed|aria-selected|\[data-active\]|\[data-on\]|\.primary\b|\.publishButton\b)[^{\n]{0,120}\{[^}]{0,240}?(?:background(?:-color)?\s*:\s*(?:#fff(?:fff)?\b|#ffffff\b|white\b|#[fF][0-9a-fA-F]{5}\b)|background:\s*var\(--(?:pn-elevated|v2-surface))/g
 
+/**
+ * `:root { color-scheme: light }` outside the token file wins over `[data-theme="dark"]`
+ * (same specificity, later in the cascade). Native surfaces — dialogs, inputs, scrollbars —
+ * then stay light in dark theme. Only docs/brand/tokens.css may set the root scheme.
+ */
+const ROOT_LIGHT_SCHEME_RE = /(?:^|[\s,}]):root\s*\{[^}]*\bcolor-scheme\s*:\s*light\b/g
+/** Именованный белый фон (`background: white`) обходит COLOR_RE: в тёмной теме он остаётся белым. */
+const NAMED_WHITE_SURFACE_RE = /\bbackground(?:-color)?\s*:\s*white\b/gi
+
 const SCAN_EXT = new Set(['.css', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs'])
 const IGNORE_DIR = new Set(['node_modules', '.next', 'dist', 'coverage', 'artifacts'])
 
@@ -105,6 +114,16 @@ function collectFromText(fileRel, source) {
       for (const match of source.matchAll(HARD_LIGHT_BG_RE)) {
         hits.push({ rule: 'no-hardcoded-light-surface', line: lineOf(source, match.index), snippet: 'bg-white' })
       }
+    }
+  }
+  if (fileRel !== 'docs/brand/tokens.css' && /\.css$/.test(fileRel)) {
+    for (const match of source.matchAll(ROOT_LIGHT_SCHEME_RE)) {
+      hits.push({ rule: 'no-root-light-scheme', line: lineOf(source, match.index), snippet: ':root { color-scheme: light }' })
+    }
+  }
+  if (!fileRel.includes('/marketing/') && /\.css$/.test(fileRel)) {
+    for (const match of source.matchAll(NAMED_WHITE_SURFACE_RE)) {
+      hits.push({ rule: 'no-white-surface', line: lineOf(source, match.index), snippet: match[0].slice(0, 40) })
     }
   }
   if (!fileRel.includes('/marketing/') && /\.(css|module\.css|tsx|jsx)$/.test(fileRel)) {

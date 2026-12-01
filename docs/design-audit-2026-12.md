@@ -81,7 +81,7 @@
 | `/motion-lab` | служебный | Dev/marketing lab | `error-sim-*` |
 | `error.tsx` / `global-error.tsx` | служебный | Компоненты есть; live-экран ошибки рантайма не провоцировали | — |
 | `/builder-lab` | служебный | Dev-only прототип; не эталон кабинета | (не в основной пачке; доступен локально) |
-| `/pay/[id]` | не снят | Платёжный поток; нет стабильного демо-id в сессии | — |
+| `/pay/[id]` | по макету | Kit: PageHeader, Badge, Button; даты DD.MM.YYYY; states waiting/loading/error/success; `?demo=` вне prod | `pay-kit-*` + `artifacts/pay-kit/` |
 | `/tables/[tableId]`, `/t/[tableId]` | по макету | Kit: Segmented режим, Modal/фильтры/ячейки без native select/date, даты DD.MM.YYYY, один primary | `table-sheet-*` + `artifacts/table-sheet-kit/` |
 | `/import/[runId]` | не снят | Нужен активный run | — |
 | Empty states | по макету | Kit `EmptyState` на `/app`, `/my`, `/messages` | kit |

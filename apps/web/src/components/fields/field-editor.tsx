@@ -4,6 +4,7 @@ import type { Field, FieldType } from '@tableapp/schema'
 import { normalizeFieldOptions } from '@tableapp/schema'
 import { useEffect, useState, useTransition } from 'react'
 import { createFieldAction, deleteFieldAction, updateFieldAction } from '@/app/field-actions'
+import { Button, Select } from '@/components/ui'
 import { FIELD_LABELS } from '@/lib/field-labels'
 import type { TableSummary } from '@/lib/queries'
 import { ChoicesEditor, NumberOptions, RelationDerivedOptions, RelationOptions } from './field-options'
@@ -21,6 +22,13 @@ const TYPE_GROUPS: { label: string; types: FieldType[] }[] = [
   { label: 'Выбор и контакты', types: ['single_select', 'multi_select', 'email', 'phone', 'url'] },
   { label: 'Связи и вычисления', types: ['relation', 'formula', 'lookup', 'rollup', 'count'] },
 ]
+
+const TYPE_OPTIONS = TYPE_GROUPS.flatMap((group) =>
+  group.types.map((candidate) => ({
+    value: candidate,
+    label: `${group.label} · ${FIELD_LABELS[candidate]}`,
+  })),
+)
 
 type Props = {
   tableId: string
@@ -98,24 +106,12 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
             />
           </label>
 
-          <label className="space-y-1">
-            <span className="block text-xs font-medium text-[var(--color-ink-muted)]">Тип</span>
-            <select
-              value={type}
-              onChange={(event) => setType(event.target.value as FieldType)}
-              className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-accent-400"
-            >
-              {TYPE_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.types.map((candidate) => (
-                    <option key={candidate} value={candidate}>
-                      {FIELD_LABELS[candidate]}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Тип"
+            value={type}
+            options={TYPE_OPTIONS}
+            onValue={(value) => setType(value as FieldType)}
+          />
 
           {typeChanged ? (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -170,30 +166,16 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
         </div>
 
         <footer className="flex items-center gap-2 border-t border-[var(--color-border-subtle)] px-4 py-3">
-          <button
-            type="button"
-            onClick={save}
-            disabled={pending || name.trim() === ''}
-            className="rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
-          >
+          <Button type="button" onClick={save} disabled={pending || name.trim() === ''} loading={pending}>
             {pending ? 'Сохраняем…' : field ? 'Сохранить' : 'Создать поле'}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm hover:bg-[var(--color-surface-muted)]"
-          >
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Отмена
-          </button>
+          </Button>
           {field ? (
-            <button
-              type="button"
-              onClick={remove}
-              disabled={pending}
-              className="ml-auto rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-40"
-            >
+            <Button type="button" variant="danger" onClick={remove} disabled={pending} className="ml-auto">
               Удалить
-            </button>
+            </Button>
           ) : null}
         </footer>
       </div>

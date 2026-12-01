@@ -62,7 +62,7 @@ export default async function AppsPage() {
             <h1 className={css.title}>Приложения</h1>
             <p className={css.sub}>Приложения для ваших клиентов и команды.</p>
           </div>
-          {canCreate ? (
+          {canCreate && cards.length > 0 ? (
             <div className={css.acts}>
               <Button href="/apps/new" size="sm">Создать приложение</Button>
             </div>

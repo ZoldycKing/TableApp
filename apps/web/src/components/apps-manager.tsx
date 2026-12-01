@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from 'react'
 import { deleteAppAction } from '@/app/app-actions'
 import { Avatar, Badge, Button, EmptyState, Modal, Skeleton, formatRuDate, ruCount } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
+import { ShellIcon } from '@/components/shell/icons'
 import css from './apps-workspace.module.css'
 
 export type AppCardItem = {
@@ -78,13 +79,16 @@ export function AppsManager({
 
   if (!apps.length) {
     return (
-      <EmptyState
-        title="Приложений пока нет"
-        hint={canEdit
-          ? 'Соберите приложение из таблиц или с нуля в конструкторе.'
-          : 'Когда владелец подготовит приложение, оно появится здесь.'}
-        action={canCreate ? <Button href="/apps/new" size="sm">Создать приложение</Button> : undefined}
-      />
+      <div className={css.emptyBox}>
+        <EmptyState
+          icon={<ShellIcon name="apps" className="size-[18px]" />}
+          title="Приложений пока нет"
+          hint={canEdit
+            ? 'Соберите приложение из таблиц или с нуля в конструкторе.'
+            : 'Когда владелец подготовит приложение, оно появится здесь.'}
+          action={canCreate ? <Button href="/apps/new" size="sm">Создать приложение</Button> : undefined}
+        />
+      </div>
     )
   }
 
@@ -101,45 +105,45 @@ export function AppsManager({
                 <Link href={`/apps/${app.id}`} className={css.cardHit} aria-label={`Открыть «${app.name}»`} />
                 <Avatar id={app.id} size={36} label={`Значок ${app.name}`} />
                 <div className={css.cardBody}>
-                  <div className={css.cardTitle}>
+                  <div className={css.cardTop}>
                     <h2 className={css.cardName} title={app.name}>{app.name}</h2>
-                    {statusBadge(app.published, app.hasUnpublishedChanges)}
+                    {canEdit ? (
+                      <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
+                        <button
+                          type="button"
+                          className={css.menuTrigger}
+                          aria-label={`Действия с «${app.name}»`}
+                          aria-haspopup="menu"
+                          aria-expanded={open}
+                          onClick={() => setMenuId(current => current === app.id ? null : app.id)}
+                        >
+                          …
+                        </button>
+                        {open ? (
+                          <div className={css.menu} role="menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className={css.menuItem}
+                              onClick={() => {
+                                setMenuId(null)
+                                setRemoving(app)
+                                setError('')
+                              }}
+                            >
+                              Удалить
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
+                  <div>{statusBadge(app.published, app.hasUnpublishedChanges)}</div>
                   <p className={css.cardMeta}>
                     {ruCount(app.screens, 'экран', 'экрана', 'экранов')}
                     {updated ? ` · ${updated}` : ''}
                   </p>
                 </div>
-                {canEdit ? (
-                  <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
-                    <button
-                      type="button"
-                      className={css.menuTrigger}
-                      aria-label={`Действия с «${app.name}»`}
-                      aria-haspopup="menu"
-                      aria-expanded={open}
-                      onClick={() => setMenuId(current => current === app.id ? null : app.id)}
-                    >
-                      …
-                    </button>
-                    {open ? (
-                      <div className={css.menu} role="menu">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className={css.menuItem}
-                          onClick={() => {
-                            setMenuId(null)
-                            setRemoving(app)
-                            setError('')
-                          }}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : <span aria-hidden />}
               </article>
             </li>
           )

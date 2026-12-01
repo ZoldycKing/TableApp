@@ -15,7 +15,7 @@ const ACCESS = [
   {
     value: 'business' as const,
     title: 'Для команды',
-    hint: 'Сначала доступ будет только у вас. Коллег и права добавите перед публикацией.',
+    hint: 'Коллег и их права добавите перед публикацией.',
   },
   {
     value: 'personal' as const,
@@ -71,7 +71,7 @@ export function PrepareApp({
         title="Сначала нужны таблицы"
         hint="Импортируйте данные или соберите экраны с нуля в конструкторе."
         action={(
-          <div className={css.submitRow}>
+          <div className={css.emptyActions}>
             <Button href="/tables" variant="secondary" size="sm">Импортировать</Button>
             <Button href="/apps/new?builder=1" size="sm">С нуля</Button>
           </div>

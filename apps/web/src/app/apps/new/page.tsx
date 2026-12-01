@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { AppChrome } from '@/components/app-chrome'
 import { PrepareApp } from '@/components/prepare-app'
@@ -29,9 +30,9 @@ export default async function NewAppPage({ searchParams }: { searchParams: Promi
     >
       <main className={css.root}>
         <div className={css.back}>
-          <Button href={query.table ? `/t/${encodeURIComponent(query.table)}` : '/apps'} variant="ghost" size="sm">
+          <Link href={query.table ? `/t/${encodeURIComponent(query.table)}` : '/apps'} className={css.backLink}>
             ← Назад
-          </Button>
+          </Link>
         </div>
         <header className={css.top}>
           <div className={css.copy}>

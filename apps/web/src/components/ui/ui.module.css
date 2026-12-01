@@ -343,12 +343,16 @@
   .modal[data-size='lg'][data-sheet='true'] {
     width: 100%;
     max-width: none;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+    height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
+    max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
     border-radius: 16px 16px 0 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .modal[data-sheet='true'] .modalBody {
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
   @media (prefers-reduced-motion: no-preference) {
     .modal[data-sheet='true'] {

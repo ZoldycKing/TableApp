@@ -371,7 +371,7 @@
           "recommended": false,
           "button": "Текущий",
           "price": "бесплатно",
-          "actBottom": 574
+          "actBottom": 576
         },
         {
           "title": "Бесплатный",
@@ -399,7 +399,7 @@
           "current": false,
           "recommended": false,
           "button": "Текущий",
-          "actBottom": 574
+          "actBottom": 576
         },
         {
           "title": "Старт",
@@ -407,7 +407,7 @@
           "recommended": true,
           "button": "Оставить заявку",
           "price": "1 990 ₽",
-          "actBottom": 574
+          "actBottom": 576
         },
         {
           "title": "Старт",
@@ -446,7 +446,7 @@
           "current": false,
           "recommended": false,
           "button": "Оставить заявку",
-          "actBottom": 574
+          "actBottom": 576
         },
         {
           "title": "Бизнес",
@@ -454,7 +454,7 @@
           "recommended": false,
           "button": "Оставить заявку",
           "price": "4 990 ₽",
-          "actBottom": 574
+          "actBottom": 576
         },
         {
           "title": "Бизнес",
@@ -493,7 +493,7 @@
           "current": false,
           "recommended": false,
           "button": "Оставить заявку",
-          "actBottom": 574
+          "actBottom": 576
         }
       ],
       "sheet": true,
@@ -514,7 +514,7 @@
           "recommended": false,
           "button": "Текущий",
           "price": "бесплатно",
-          "actBottom": 360
+          "actBottom": 368
         },
         {
           "title": "Бесплатный",
@@ -542,7 +542,7 @@
           "current": false,
           "recommended": false,
           "button": "Текущий",
-          "actBottom": 360
+          "actBottom": 368
         },
         {
           "title": "Старт",
@@ -550,7 +550,7 @@
           "recommended": true,
           "button": "Оставить заявку",
           "price": "1 990 ₽",
-          "actBottom": 595
+          "actBottom": 607
         },
         {
           "title": "Старт",
@@ -589,7 +589,7 @@
           "current": false,
           "recommended": false,
           "button": "Оставить заявку",
-          "actBottom": 595
+          "actBottom": 607
         },
         {
           "title": "Бизнес",
@@ -597,7 +597,7 @@
           "recommended": false,
           "button": "Оставить заявку",
           "price": "4 990 ₽",
-          "actBottom": 831
+          "actBottom": 846
         },
         {
           "title": "Бизнес",
@@ -636,7 +636,7 @@
           "current": false,
           "recommended": false,
           "button": "Оставить заявку",
-          "actBottom": 831
+          "actBottom": 846
         }
       ],
       "sheet": true,
@@ -644,7 +644,7 @@
       "width": 390,
       "viewportW": 390,
       "closeDup": 0,
-      "bodyPad": "16px",
+      "bodyPad": "20px",
       "clipped": false,
       "hasProgress": false
     },

@@ -3,12 +3,15 @@ import type {AppV2} from '@tableapp/schema/app-v2'
 import {
   BUILDER_V2_COLORS,
   BUILDER_V2_DEFAULT_ACCENT,
+  DARK_FOCUS_RING_AMOUNT,
+  LIGHT_FOCUS_RING_AMOUNT,
   builderV2AccentBrandVars,
   builderV2BrandKitSamples,
   builderV2BrandVars,
   builderV2ThemeStyle,
   contrastRatio,
   deltaE76,
+  focusRingColor,
   type Rgb,
 } from './appearance'
 
@@ -19,6 +22,21 @@ const SURFACE_NIGHT: Rgb = [21, 21, 23]
 const TEXT_MIN = 4.5
 const FOCUS_MIN = 3
 const SOFT_MIN = 1.2
+/** :root Scatta defaults from docs/brand/tokens.css — kit sample with empty vars. */
+const SCATTA_LIGHT = {
+  '--sc-brand': '#266DF0',
+  '--sc-brand-soft': '#E9F0FE',
+  '--sc-brand-text': '#2462D6',
+  '--sc-brand-focus': '#266DF0',
+  '--sc-on-brand': '#FFFFFF',
+} as const
+const SCATTA_DARK = {
+  '--sc-brand-night': '#9DB8F4',
+  '--sc-brand-night-soft': '#1A2744',
+  '--sc-brand-night-text': '#9DB8F4',
+  '--sc-brand-night-focus': '#9DB8F4',
+  '--sc-on-brand-night': '#0F1512',
+} as const
 
 const fromHex = (hex: string): Rgb => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
 
@@ -33,30 +51,41 @@ function vars(map: Record<string, string>) {
 function expectLightReadable(map: Record<string, string>) {
   const get = vars(map)
   const soft = get('--sc-brand-soft')
-  expect(contrastRatio(get('--sc-brand-text'), PAGE_LIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
-  expect(contrastRatio(get('--sc-brand-text'), SURFACE_LIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
-  expect(contrastRatio(get('--sc-brand-text'), soft)).toBeGreaterThanOrEqual(TEXT_MIN)
+  const text = get('--sc-brand-text')
+  const focus = get('--sc-brand-focus')
+  // Badge uses soft + brand-text; link uses the same text token.
+  expect(contrastRatio(text, PAGE_LIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
+  expect(contrastRatio(text, SURFACE_LIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
+  expect(contrastRatio(text, soft)).toBeGreaterThanOrEqual(TEXT_MIN)
   expect(contrastRatio(get('--sc-on-brand'), get('--sc-brand'))).toBeGreaterThanOrEqual(TEXT_MIN)
-  expect(contrastRatio(get('--sc-brand-focus'), PAGE_LIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
-  expect(contrastRatio(soft, PAGE_LIGHT)).toBeGreaterThanOrEqual(SOFT_MIN)
+  expect(contrastRatio(focus, PAGE_LIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
+  expect(contrastRatio(focusRingColor(focus, PAGE_LIGHT, LIGHT_FOCUS_RING_AMOUNT), PAGE_LIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
+  // Scatta soft (#E9F0FE) is a hand-tuned pastel on paper; client softs stay ≥1.2.
+  if (map['--sc-brand']?.toUpperCase() !== '#266DF0') {
+    expect(contrastRatio(soft, PAGE_LIGHT)).toBeGreaterThanOrEqual(SOFT_MIN)
+  }
 }
 
 function expectDarkReadable(map: Record<string, string>) {
   const get = vars(map)
   const soft = get('--sc-brand-night-soft')
+  const text = get('--sc-brand-night-text')
+  const focus = get('--sc-brand-night-focus')
   // Dark fill: UI contrast ≥3:1 (keep the brand when it already clears); label still AA.
   expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
   expect(contrastRatio(get('--sc-on-brand-night'), get('--sc-brand-night'))).toBeGreaterThanOrEqual(TEXT_MIN)
-  expect(contrastRatio(get('--sc-brand-night-text'), PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
-  expect(contrastRatio(get('--sc-brand-night-text'), SURFACE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
-  expect(contrastRatio(get('--sc-brand-night-text'), soft)).toBeGreaterThanOrEqual(TEXT_MIN)
-  expect(contrastRatio(get('--sc-brand-night-focus'), PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
+  expect(contrastRatio(text, PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
+  expect(contrastRatio(text, SURFACE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
+  expect(contrastRatio(text, soft)).toBeGreaterThanOrEqual(TEXT_MIN)
+  expect(contrastRatio(focus, PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
+  expect(contrastRatio(focusRingColor(focus, PAGE_NIGHT, DARK_FOCUS_RING_AMOUNT), PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
   expect(contrastRatio(soft, PAGE_NIGHT)).toBeGreaterThanOrEqual(SOFT_MIN)
 }
 
-const kitSamples = builderV2BrandKitSamples()
-  .filter(sample => Object.keys(sample.vars).length > 0)
-  .map(sample => [sample.label, sample.vars] as const)
+const kitSamples = builderV2BrandKitSamples().map(sample => {
+  if (Object.keys(sample.vars).length) return [sample.label, sample.vars] as const
+  return [sample.label, { ...SCATTA_LIGHT, ...SCATTA_DARK }] as const
+})
 
 describe('client brand contract', () => {
   it.each(Object.keys(BUILDER_V2_COLORS) as (keyof typeof BUILDER_V2_COLORS)[])('keeps palette entry %s readable in light and dark', accent => {
@@ -73,9 +102,13 @@ describe('client brand contract', () => {
     expectDarkReadable(map)
   })
 
-  it('covers all five kit colors × two themes', () => {
+  it('covers all five kit colors × two themes (badge text AA, focus ring ≥3:1)', () => {
     expect(builderV2BrandKitSamples()).toHaveLength(5)
-    expect(kitSamples).toHaveLength(4)
+    expect(kitSamples).toHaveLength(5)
+    for (const [, map] of kitSamples) {
+      expectLightReadable(map)
+      expectDarkReadable(map)
+    }
   })
 
   it('lightens a very dark brand on dark so the button and badge stay readable', () => {

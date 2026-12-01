@@ -3884,7 +3884,7 @@
 .setupStep[data-done] .setupStepMark {
   border-color: var(--sc-accent);
   background: var(--sc-accent);
-  color: #fff;
+  color: var(--sc-on-accent);
 }
 
 .setupStepName {

@@ -9,7 +9,7 @@ import { payments } from '../src/schema.ts'
 const id = process.argv[2]
 const status = process.argv[3]
 const allowed = new Set(['pending', 'succeeded', 'canceled', 'refunded'])
-if (!id || !allowed.has(status)) {
+if (!id || !status || !allowed.has(status)) {
   console.error('usage: tsx scripts/set-payment-status.mts <id> <pending|succeeded|canceled|refunded>')
   process.exit(1)
 }

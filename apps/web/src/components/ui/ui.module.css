@@ -309,6 +309,10 @@
   background: var(--sc-bg-elevated);
   box-shadow: var(--sc-shadow-hairline), var(--sc-shadow-float);
 }
+.modal[data-size='lg'] {
+  width: min(40rem, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+}
 .modalHead, .modalFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
 .modalHead { border-bottom: 1px solid var(--sc-border-subtle); }
 .modalHead h2 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
@@ -679,4 +683,43 @@
 .tooltip[data-placement='bottom'] {
   top: calc(100% + 8px);
   bottom: auto;
+}
+
+/* App and table tiles: light brand tint behind a brand-colored mark. Tokens switch with the scheme. */
+.appTile {
+  --tile: 36px;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tile);
+  height: var(--tile);
+  flex-shrink: 0;
+  border-radius: calc(var(--tile) * 0.3);
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+  font-weight: 600;
+  font-size: calc(var(--tile) * 0.44);
+  line-height: 1;
+  user-select: none;
+}
+.appTile[data-tint] { background: var(--tile-soft); color: var(--tile-text); }
+/* В dark тонкие штрихи на soft выглядят бледнее solid-текста: чуть осветляем знак, контраст к плашке остаётся ≥3:1. */
+:is([data-theme='dark'], [data-scheme='dark']) .appTile {
+  color: color-mix(in srgb, var(--sc-accent-text) 58%, white);
+}
+:is([data-theme='dark'], [data-scheme='dark']) .appTile[data-tint] {
+  background: var(--tile-soft-night);
+  color: color-mix(in srgb, var(--tile-text-night) 58%, white);
+}
+.appTile[data-size='sm'] { --tile: 28px; }
+.appTile[data-size='md'] { --tile: 36px; }
+.appTile[data-size='xl'] { --tile: 40px; }
+.appTile[data-size='lg'] { --tile: 48px; }
+.appTile svg {
+  width: calc(var(--tile) * 0.58);
+  height: calc(var(--tile) * 0.58);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

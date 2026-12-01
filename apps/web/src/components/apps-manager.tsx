@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
+import type { AppMark } from '@tableapp/schema/app-marks'
 import { deleteAppAction } from '@/app/app-actions'
-import { Avatar, Badge, Button, EmptyState, Modal, Skeleton, formatRuDate, ruCount } from '@/components/ui'
+import { AppIcon, Badge, Button, EmptyState, Modal, Skeleton, formatRuDate, ruCount } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
 import { ShellIcon } from '@/components/shell/icons'
 import css from './apps-workspace.module.css'
@@ -16,6 +17,8 @@ export type AppCardItem = {
   updatedAt: string
   published: boolean
   hasUnpublishedChanges?: boolean
+  mark?: AppMark | null
+  accent?: string
 }
 
 function statusBadge(published: boolean, hasChanges?: boolean) {
@@ -103,7 +106,7 @@ export function AppsManager({
             <li key={app.id}>
               <article className={css.card}>
                 <Link href={`/apps/${app.id}`} className={css.cardHit} aria-label={`Открыть «${app.name}»`} />
-                <Avatar id={app.id} size={36} label={`Значок ${app.name}`} />
+                <AppIcon mark={app.mark} name={app.name} accent={app.accent} size="md" />
                 <div className={css.cardBody}>
                   <div className={css.cardTop}>
                     <h2 className={css.cardName} title={app.name}>{app.name}</h2>

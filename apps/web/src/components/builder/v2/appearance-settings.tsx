@@ -8,6 +8,7 @@ import ui from './view.module.css'
 import shell from './app-frame.module.css'
 import {BUILDER_V2_COLORS,BUILDER_V2_DEFAULT_ACCENT,BUILDER_V2_ICONS} from './appearance'
 import { BuilderV2AppMark } from './app-frame'
+import { AppMarkPicker } from './app-mark-picker'
 import { SHOP_LOW_STOCK_THRESHOLD } from '@/lib/builder-v2-shop-stock'
 import { DurationField } from '@/components/ui/duration-field'
 import { Select } from '@/components/ui/select'
@@ -149,7 +150,7 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
     {section === 'look' ? <><fieldset className={shell.logoField} disabled={pending}>
       <legend>Логотип приложения</legend>
       <div className={shell.logoHint}>
-        {logo && <BuilderV2AppMark logo={logo} icon={appearance.icon} />}
+        {logo && <BuilderV2AppMark logo={logo} mark={appearance.mark} name={app.name} accent={app.theme.accent} />}
         <p className={ui.hint}>PNG, JPEG или WebP до 2 МБ.</p>
       </div>
       <input ref={fileInput} type="file" hidden accept={BUILDER_V2_LOGO_MIME.join(',')} onChange={event => {
@@ -164,7 +165,7 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
         {logo && <button type="button" className={styles.textButton} onClick={() => { setError(''); setLogo(null) }}>Убрать логотип</button>}
       </div>
     </fieldset>
-    {!logo && <BuilderV2IconPicker label="Иконка приложения" value={appearance.icon} onChange={icon=>setAppearance({ icon })}/>}
+    {!logo && <AppMarkPicker value={appearance.mark} name={app.name} accent={app.theme.accent} onChange={mark => setAppearance({ mark })} />}
     <Select label="Тема" value={app.theme.scheme} onValue={scheme => onChange({ ...app, theme: { ...app.theme, scheme: scheme as AppV2['theme']['scheme'] } })} options={[{ value: 'light', label: 'Светлая' }, { value: 'dark', label: 'Тёмная' }, { value: 'auto', label: 'Как на устройстве' }]} />
     <fieldset className={shell.colorField}><legend>Цвет приложения</legend><div className={shell.swatches}><button type="button" aria-label="Цвет: Scatta" title="Scatta" aria-pressed={app.theme.accent===BUILDER_V2_DEFAULT_ACCENT} style={{'--swatch':'var(--sc-brand)'} as React.CSSProperties} onClick={()=>onChange({...app,theme:{...app.theme,accent:BUILDER_V2_DEFAULT_ACCENT}})}>{app.theme.accent===BUILDER_V2_DEFAULT_ACCENT&&<ProtoIcon name="check"/>}</button>{Object.entries(BUILDER_V2_COLORS).map(([id,[name,color]])=><button type="button" key={id} aria-label={`Цвет: ${name}`} title={name} aria-pressed={app.theme.accent===id} style={{'--swatch':color} as React.CSSProperties} onClick={()=>onChange({...app,theme:{...app.theme,accent:id as AppV2['theme']['accent']}})}>{app.theme.accent===id&&<ProtoIcon name="check"/>}</button>)}</div></fieldset>
     <Select label="Вид на компьютере" value={appearance.presentation ?? 'workspace'} onValue={value => setAppearance({ presentation: value === 'centered' ? 'centered' : 'workspace' })} options={[{ value: 'workspace', label: 'Рабочее пространство' }, { value: 'centered', label: 'По центру с нижним меню' }]} />

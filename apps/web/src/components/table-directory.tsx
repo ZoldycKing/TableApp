@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
 import { createTableAction, deleteTableAction, renameTableAction } from '@/app/actions'
-import { Avatar, Badge, Button, EmptyState, Modal, PageHeader, TextField, Skeleton, formatRuDate, ruCount } from '@/components/ui'
+import { AppIcon, Badge, Button, EmptyState, Modal, PageHeader, TextField, Skeleton, formatRuDate, ruCount } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
 import { ShellIcon } from '@/components/shell/icons'
 import type { DirectoryTable } from '@/lib/table-directory-data'
@@ -266,7 +266,7 @@ export function TableDirectory({ tables, canCreate }: {
                       className={css.cardHit}
                       aria-label={table.name}
                     />
-                    <Avatar id={table.id} size={36} label={`Значок ${table.name}`} />
+                    <AppIcon name={table.name} templateId={table.templateId} size="md" />
                     <div className={css.cardBody}>
                       <div className={css.cardTop}>
                         <h2 className={css.cardName} title={table.name}>{table.name}</h2>

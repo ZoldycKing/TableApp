@@ -1,5 +1,6 @@
 /** Dedicated entry: ordinary pages do not import the builder's new contracts. */
 export * from './schema'
+export * from './marks'
 export * from './values'
 export * from './validate'
 export * from './access'

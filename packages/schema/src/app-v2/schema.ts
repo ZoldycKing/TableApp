@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { appThemeSchema, bookingConfigSchema, SLUG_PATTERN } from '../app'
 import { appV2TeamCalendarShape } from './team-calendar'
 import { appV2BindingSchema, appV2ConditionSchema, appV2IdSchema as id, type AppV2Binding, type AppV2Condition } from './values'
+import { APP_MARK_VALUES } from './marks'
 
 export const appV2AudienceSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('public') }),
@@ -114,6 +115,8 @@ export const appV2Schema = z.strictObject({
   communications: z.strictObject({ enabled: z.boolean() }).optional(),
   appearance: z.strictObject({
     navigation: z.enum(['bottom', 'sidebar', 'tabs']), icon: z.string().min(1).max(64),
+    /** Значок приложения без логотипа. null или отсутствует — подбирается автоматически. */
+    mark: z.enum(APP_MARK_VALUES).nullable().optional(),
     density: z.enum(['regular', 'compact']).optional(),
     corners: z.enum(['rounded', 'subtle']).optional(),
     presentation: z.enum(['workspace', 'centered']).optional(),

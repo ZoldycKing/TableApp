@@ -2,6 +2,9 @@
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
+import { AppIcon } from '@/components/ui/app-icon'
+import { APP_MARK_KEYS, APP_MARK_LETTER } from '@tableapp/schema/app-marks'
+import { APP_MARK_LABELS } from '@/lib/app-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button, type ButtonVariant } from '@/components/ui/button'
 import { Checkbox, RadioGroup, Switch } from '@/components/ui/choice'
@@ -280,7 +283,51 @@ export function DesignKit() {
           ))}
         </div>
       </Section>
+      <Section title="Иконки приложений и таблиц">
+        <p style={{ margin: 0, color: 'var(--sc-text-2)', fontSize: 14, lineHeight: 1.5 }}>
+          Собственный набор: линии на сетке 24, толщина 1.75, скруглённые концы. Фон — светлый оттенок бренда, знак — бренд-цвет.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 12 }}>
+          <IconSetSheet scheme="light" />
+          <IconSetSheet scheme="dark" />
+        </div>
+      </Section>
     </main>
+  )
+}
+
+function IconSetSheet({ scheme }: { scheme: 'light' | 'dark' }) {
+  return (
+    <div
+      data-brand-scope=""
+      data-scheme={scheme}
+      style={{
+        colorScheme: scheme,
+        display: 'grid',
+        gap: 14,
+        padding: 16,
+        borderRadius: 12,
+        border: '1px solid var(--sc-border)',
+        background: 'var(--sc-bg-page)',
+        color: 'var(--sc-text)',
+      } as CSSProperties}
+    >
+      <span style={{ fontSize: 12, color: 'var(--sc-text-3)' }}>{scheme === 'light' ? 'светлая' : 'тёмная'}</span>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <AppIcon mark="shop" name="Магазин" size="sm" />
+        <AppIcon mark="shop" name="Магазин" size="md" />
+        <AppIcon mark="shop" name="Магазин" size="lg" />
+        <AppIcon mark={APP_MARK_LETTER} name="Ромашка" size="md" />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 10 }}>
+        {APP_MARK_KEYS.map(mark => (
+          <div key={mark} style={{ display: 'grid', justifyItems: 'center', gap: 6, fontSize: 12, textAlign: 'center', color: 'var(--sc-text-2)' }}>
+            <AppIcon mark={mark} name={APP_MARK_LABELS[mark]} size="lg" />
+            <span>{APP_MARK_LABELS[mark]}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

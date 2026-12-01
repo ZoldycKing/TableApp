@@ -18,7 +18,7 @@ export async function PublishedBuilderV2Page({slug,query}:{slug:string;query:{sc
       const logo = builderV2LogoUrl(meta)
       return <BuilderV2Theme as="main" app={meta} className={ui.preview}>
         <div className={ui.publishedLogin} data-v2-login>
-          {logo && <div className={ui.loginMark}><BuilderV2AppMark logo={logo} icon={meta.appearance?.icon}/></div>}
+          {logo && <div className={ui.loginMark}><BuilderV2AppMark logo={logo} mark={meta.appearance?.mark} name={meta.name} accent={meta.theme.accent}/></div>}
           <AppLogin slug={slug} appName={meta.name} accent={meta.theme.accent} initialError={query.error??null} purpose="app"/>
         </div>
       </BuilderV2Theme>

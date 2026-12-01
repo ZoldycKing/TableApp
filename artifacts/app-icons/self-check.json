@@ -1,0 +1,218 @@
+{
+  "apps-360": {
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "overflowX": false,
+    "tiles": 13,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "apps-390": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "tiles": 13,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "apps-768": {
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflowX": false,
+    "tiles": 13,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "apps-1440": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflowX": false,
+    "tiles": 13,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "apps-dark-1440": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflowX": false,
+    "tiles": 13,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "apps-1920": {
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflowX": false,
+    "tiles": 13,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "tables-360": {
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "overflowX": false,
+    "tiles": 10,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "tables-390": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "tiles": 10,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "tables-768": {
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflowX": false,
+    "tiles": 10,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "tables-1440": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflowX": false,
+    "tiles": 10,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "tables-1920": {
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflowX": false,
+    "tiles": 10,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      36
+    ]
+  },
+  "app-header-360": {
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "overflowX": false,
+    "tiles": 2,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      28,
+      0
+    ]
+  },
+  "app-header-390": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "tiles": 2,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      28,
+      0
+    ]
+  },
+  "app-header-768": {
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflowX": false,
+    "tiles": 2,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      28,
+      0
+    ]
+  },
+  "app-header-1440": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflowX": false,
+    "tiles": 2,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      0,
+      28
+    ]
+  },
+  "app-header-1920": {
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflowX": false,
+    "tiles": 2,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      0,
+      28
+    ]
+  },
+  "picker-1440": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflowX": false,
+    "tiles": 34,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      0,
+      552,
+      28,
+      40,
+      36
+    ],
+    "modalBodyFound": true,
+    "modalScrolls": false,
+    "modalClientH": 638,
+    "modalScrollH": 638,
+    "dialogW": 640,
+    "pressedHasCheck": true,
+    "autoLabel": "Автоматически: Стоматология",
+    "specialCount": 30
+  },
+  "picker-390": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "tiles": 34,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      0,
+      40,
+      36
+    ],
+    "modalBodyFound": true,
+    "modalScrolls": true,
+    "modalClientH": 655,
+    "modalScrollH": 1073,
+    "dialogW": 358,
+    "pressedHasCheck": true,
+    "autoLabel": "Автоматически: Стоматология",
+    "specialCount": 30
+  },
+  "icon-sheet": {
+    "tiles": 64,
+    "clippedGlyphs": 0,
+    "tileWidths": [
+      28,
+      36,
+      48
+    ]
+  }
+}

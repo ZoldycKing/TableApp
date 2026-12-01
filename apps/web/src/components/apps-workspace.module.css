@@ -554,6 +554,10 @@
   gap: 14px;
 }
 
+.dropErrorActions [data-variant='secondary'] {
+  box-shadow: inset 0 0 0 1px var(--sc-border-control);
+}
+
 .dropIcon {
   display: grid;
   place-items: center;

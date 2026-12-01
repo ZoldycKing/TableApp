@@ -1080,7 +1080,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
               <p className={css.dropErrorText}>{error}</p>
             </div>
           </div>
-          <div>
+          <div className={css.dropErrorActions}>
             <Button
               type="button"
               size="sm"

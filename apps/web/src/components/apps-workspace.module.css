@@ -2828,10 +2828,7 @@
 
 .limitRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: 12px;
-  row-gap: 4px;
-  align-items: baseline;
+  gap: 6px;
   min-width: 0;
   padding: 12px 14px;
   border-bottom: 1px solid var(--sc-border);
@@ -2845,6 +2842,15 @@
   background: var(--sc-warning-soft);
 }
 
+.limitHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
 .limitLabel {
   min-width: 0;
   font-size: 14px;
@@ -2853,7 +2859,6 @@
 }
 
 .limitValue {
-  justify-self: end;
   color: var(--sc-text-3);
   font-size: 13.5px;
   line-height: 1.35;
@@ -2868,40 +2873,60 @@
   font-variant-numeric: tabular-nums;
 }
 
-.limitPct {
-  justify-self: end;
-  min-width: 3.5ch;
+.limitBar {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sc-border) 70%, var(--sc-bg-muted, var(--sc-bg-surface)));
+}
+
+.limitBarFill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: var(--sc-accent);
+  transition: width 160ms ease;
+}
+
+.limitBar_ok .limitBarFill {
+  background: var(--sc-accent);
+}
+
+.limitBar_warning .limitBarFill {
+  background: var(--sc-warning);
+}
+
+.limitBar_reached .limitBarFill {
+  background: var(--sc-danger);
+}
+
+.limitFree {
+  margin: 0;
   color: var(--sc-text-3);
-  font-size: 13.5px;
+  font-size: 12px;
   line-height: 1.35;
-  text-align: right;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .limitNote {
-  grid-column: 1 / -1;
   margin: 0;
   font-size: 12.5px;
-  line-height: 1.4;
-}
-
-.limitRowUsers .limitUsersValue {
-  grid-column: 2 / -1;
-  justify-self: end;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 0 8px;
-  text-align: right;
-}
-
-.limitMuted {
-  color: var(--sc-text-3);
-  font-size: 13.5px;
-  font-weight: 400;
   line-height: 1.35;
+}
+
+.limitTone_ok {
+  color: var(--sc-text-3);
+}
+
+.limitTone_warning {
+  color: var(--sc-warning-text);
+}
+
+.limitTone_reached {
+  color: var(--sc-danger-text);
 }
 
 .limitOk {

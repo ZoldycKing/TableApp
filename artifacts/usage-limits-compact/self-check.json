@@ -1,0 +1,396 @@
+{
+  "shots": [
+    "usage-390",
+    "usage-1440",
+    "usage-dark-1440"
+  ],
+  "checks": {
+    "usage-360": {
+      "h1": "Тариф и лимиты",
+      "subtitle": "",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "width": "2%",
+          "height": 6,
+          "barWidth": 302
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 302
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 302
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "width": "90%",
+          "height": 6,
+          "barWidth": 302
+        }
+      ],
+      "users": false,
+      "pctCol": 0,
+      "freeLines": [
+        "свободно 1 979",
+        "свободно 250 МБ",
+        "свободно 1",
+        "свободно 1"
+      ],
+      "nextFit": false,
+      "priceHint": true,
+      "oldPrice": false,
+      "serviceFoot": true,
+      "longFoot": false,
+      "pageSub": false,
+      "theme": "light"
+    },
+    "usage-390": {
+      "h1": "Тариф и лимиты",
+      "subtitle": "",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "width": "2%",
+          "height": 6,
+          "barWidth": 320
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 320
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 320
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "width": "90%",
+          "height": 6,
+          "barWidth": 320
+        }
+      ],
+      "users": false,
+      "pctCol": 0,
+      "freeLines": [
+        "свободно 1 979",
+        "свободно 250 МБ",
+        "свободно 1",
+        "свободно 1"
+      ],
+      "nextFit": false,
+      "priceHint": true,
+      "oldPrice": false,
+      "serviceFoot": true,
+      "longFoot": false,
+      "pageSub": false,
+      "theme": "light"
+    },
+    "usage-768": {
+      "h1": "Тариф и лимиты",
+      "subtitle": "",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "width": "2%",
+          "height": 6,
+          "barWidth": 598
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 598
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 598
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "width": "90%",
+          "height": 6,
+          "barWidth": 598
+        }
+      ],
+      "users": false,
+      "pctCol": 0,
+      "freeLines": [
+        "свободно 1 979",
+        "свободно 250 МБ",
+        "свободно 1",
+        "свободно 1"
+      ],
+      "nextFit": false,
+      "priceHint": true,
+      "oldPrice": false,
+      "serviceFoot": true,
+      "longFoot": false,
+      "pageSub": false,
+      "theme": "light"
+    },
+    "usage-1440": {
+      "h1": "Тариф и лимиты",
+      "subtitle": "",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "width": "2%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "width": "90%",
+          "height": 6,
+          "barWidth": 1074
+        }
+      ],
+      "users": false,
+      "pctCol": 0,
+      "freeLines": [
+        "свободно 1 979",
+        "свободно 250 МБ",
+        "свободно 1",
+        "свободно 1"
+      ],
+      "nextFit": false,
+      "priceHint": true,
+      "oldPrice": false,
+      "serviceFoot": true,
+      "longFoot": false,
+      "pageSub": false,
+      "theme": "light"
+    },
+    "usage-1920": {
+      "h1": "Тариф и лимиты",
+      "subtitle": "",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "width": "2%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "width": "90%",
+          "height": 6,
+          "barWidth": 1074
+        }
+      ],
+      "users": false,
+      "pctCol": 0,
+      "freeLines": [
+        "свободно 1 979",
+        "свободно 250 МБ",
+        "свободно 1",
+        "свободно 1"
+      ],
+      "nextFit": false,
+      "priceHint": true,
+      "oldPrice": false,
+      "serviceFoot": true,
+      "longFoot": false,
+      "pageSub": false,
+      "theme": "light"
+    },
+    "usage-dark-1440": {
+      "h1": "Тариф и лимиты",
+      "subtitle": "",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "width": "2%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "width": "0%",
+          "height": 6,
+          "barWidth": 1074
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "width": "90%",
+          "height": 6,
+          "barWidth": 1074
+        }
+      ],
+      "users": false,
+      "pctCol": 0,
+      "freeLines": [
+        "свободно 1 979",
+        "свободно 250 МБ",
+        "свободно 1",
+        "свободно 1"
+      ],
+      "nextFit": false,
+      "priceHint": true,
+      "oldPrice": false,
+      "serviceFoot": true,
+      "longFoot": false,
+      "pageSub": false,
+      "theme": "dark"
+    },
+    "usage-1440-detail": {
+      "bars": [
+        {
+          "label": "Строки",
+          "now": 21,
+          "max": 2000,
+          "width": "2%",
+          "free": "свободно 1 979",
+          "value": "21 из 2 000",
+          "fullWidth": true,
+          "nativeProgress": false
+        },
+        {
+          "label": "Файлы",
+          "now": 0,
+          "max": 262144000,
+          "width": "0%",
+          "free": "свободно 250 МБ",
+          "value": "0 Б из 250 МБ",
+          "fullWidth": true,
+          "nativeProgress": false
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": 0,
+          "max": 1,
+          "width": "0%",
+          "free": "свободно 1",
+          "value": "0 из 1",
+          "fullWidth": true,
+          "nativeProgress": false
+        },
+        {
+          "label": "Таблицы",
+          "now": 9,
+          "max": 10,
+          "width": "90%",
+          "free": "свободно 1",
+          "value": "9 из 10",
+          "fullWidth": true,
+          "nativeProgress": false
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "serviceFoot": true,
+      "longFoot": false,
+      "pageSub": false,
+      "fit": false,
+      "price": true,
+      "overviewNowrap": true,
+      "recountNowrap": true,
+      "overviewH": 36,
+      "recountH": 36
+    }
+  },
+  "failures": [],
+  "ok": true
+}

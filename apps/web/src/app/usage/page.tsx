@@ -54,7 +54,6 @@ export default async function UsagePage() {
       <main className={css.root}>
         <PageHeader
           title="Тариф и лимиты"
-          subtitle={`Сколько занимает пространство «${member.workspaceName}».`}
           actions={<Button href="/app" variant="secondary" size="sm">К обзору пространства</Button>}
         />
 

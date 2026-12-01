@@ -48,14 +48,8 @@ const LEGEND: { tone: GanttBarTone | 'today'; label: string }[] = [
 /** Phone breakpoint: viewports below 768px. */
 const NARROW_QUERY = '(max-width: 767px)'
 
-function isNarrowViewport() {
-  return typeof window !== 'undefined'
-    && typeof window.matchMedia === 'function'
-    && window.matchMedia(NARROW_QUERY).matches
-}
-
 function useNarrow() {
-  const [narrow, setNarrow] = useState(isNarrowViewport)
+  const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     const media = window.matchMedia(NARROW_QUERY)

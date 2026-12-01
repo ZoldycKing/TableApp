@@ -27,6 +27,11 @@
 .cardMeta { align-items: center; }
 .personLine { justify-content: flex-start; align-items: center; min-height: 20px; }
 .personLine span, .fileName { min-width: 0; overflow-wrap: anywhere; line-height: 20px; }
+.personLine > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .due { flex: none; display: inline-flex; align-items: center; min-height: 20px; color: var(--v2-muted, #526075); font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .due[data-overdue] { color: var(--sc-st-overdue-text); font-weight: 750; }
 .subtasks { flex: none; margin-left: auto; color: var(--v2-muted, #526075); font-size: 12px; font-weight: 650; white-space: nowrap; }

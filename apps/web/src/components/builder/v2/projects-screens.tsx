@@ -87,7 +87,7 @@ export function boardNextStatus(status: string): string | null {
 const BOARD_NARROW_QUERY = '(max-width: 767px)'
 
 function useBoardNarrow() {
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(BOARD_NARROW_QUERY).matches)
+  const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     const media = window.matchMedia(BOARD_NARROW_QUERY)

@@ -183,7 +183,9 @@
 .account summary { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--v2-line); border-radius: 12px; cursor: pointer; color: var(--v2-accent); list-style: none; }
 .account summary::-webkit-details-marker { display: none; }
 .account summary:hover { background: var(--v2-soft); }
-.account > div { display: grid; gap: 8px; position: absolute; z-index: 8; top: calc(100% + 8px); right: 0; width: min(280px,calc(100cqw - 32px)); padding: 16px; border: 1px solid var(--v2-line); border-radius: 12px; background: var(--v2-surface); box-shadow: 0 8px 24px #00000014; overflow-wrap: anywhere; }
+/* Must not set display on the panel while closed — it overrides UA details hiding. */
+.account > div { display: none; gap: 8px; position: absolute; z-index: 8; top: calc(100% + 8px); right: 0; width: min(280px,calc(100cqw - 32px)); padding: 16px; border: 1px solid var(--v2-line); border-radius: 12px; background: var(--v2-surface); box-shadow: 0 8px 24px #00000014; overflow-wrap: anywhere; }
+.account[open] > div { display: grid; }
 .account small { color: var(--v2-muted); }
 .account a, .signIn { min-height: 44px; display: inline-flex; align-items: center; color: var(--v2-accent); }
 .account summary:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 3px; }

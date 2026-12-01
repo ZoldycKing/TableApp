@@ -67,7 +67,8 @@ button.hoursQuiet:hover { color: var(--v2-ink); }
 .hoursMenu { min-width: 0; }
 .hoursMenu > summary { cursor: pointer; list-style: none; }
 .hoursMenu > summary::-webkit-details-marker { display: none; }
-.hoursMenu > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hoursMenu > div { display: none; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hoursMenu[open] > div { display: flex; }
 .hoursMenu button { min-height: 32px; padding: 4px 8px; border: 1px solid var(--v2-line); border-radius: 8px; background: var(--v2-surface); color: var(--v2-ink); font: inherit; font-size: 11px; cursor: pointer; }
 .exception { position: absolute; bottom: 8px; left: 6px; right: 6px; text-align: center; color: var(--v2-muted); font-size: 10px; }
 .buffer { position: absolute; z-index: 3; border-radius: 7px; pointer-events: none; background: repeating-linear-gradient(-45deg, transparent, transparent 4px, color-mix(in srgb, var(--v2-ink) 14%, transparent) 4px, color-mix(in srgb, var(--v2-ink) 14%, transparent) 5px); }

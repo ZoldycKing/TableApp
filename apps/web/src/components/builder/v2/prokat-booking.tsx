@@ -66,7 +66,7 @@ function shiftIso(iso: string, days: number) {
 }
 
 function usePhone(force?: boolean) {
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches)
+  const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(max-width: 759px)')

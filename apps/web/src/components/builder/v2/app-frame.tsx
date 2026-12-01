@@ -48,7 +48,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const menu=builderV2Menu(app)
   const forceDesktop = deviceMode === 'desktop'
   const forcePhone = deviceMode === 'phone' || phone
-  const [compact,setCompact]=useState(()=>forcePhone||(!forceDesktop&&typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 1023px)').matches))
+  // SSR and the first client render must match — never read matchMedia in useState.
+  const [compact,setCompact]=useState(()=>forcePhone)
   useLayoutEffect(()=>{
     if(forcePhone){setCompact(true);return}
     if(forceDesktop){setCompact(false);return}

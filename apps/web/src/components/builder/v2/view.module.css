@@ -1243,7 +1243,24 @@
 @container builder-cards (max-width: 299px) { .cards { grid-template-columns: minmax(0,1fr); } }
 @container builder-cards (min-width: 700px) { .cards { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @container builder-cards (min-width: 1050px) { .cards { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-@media (max-width: 700px) { .preview { padding: 12px; } .context { padding: 12px; } .saving { flex: 1; text-align: center; font-size: 12px; } .widePreview { display: none; } .compactPreview { display: inline; } }
+@media (max-width: 700px) {
+  .preview { padding: 12px; }
+  .preview.standalonePreview {
+    padding: 0;
+    gap: 0;
+    background: var(--v2-bg, #fff);
+  }
+  .preview.standalonePreview > header { padding: 10px 16px; }
+  .standalonePreview .previewBody :global([data-app-frame]) > :global(section) {
+    border-radius: 0;
+    box-shadow: none;
+    min-height: 0;
+  }
+  .context { padding: 12px; }
+  .saving { flex: 1; text-align: center; font-size: 12px; }
+  .widePreview { display: none; }
+  .compactPreview { display: inline; }
+}
 
 .recordButton { display: grid; grid-template-columns: minmax(0, 1fr) 16px; gap: 4px 12px; width: 100%; min-height: 44px; border: 0; padding: 0; background: transparent; text-align: left; color: inherit; font: inherit; cursor: pointer; }
 .recordButton strong, .recordButton small { grid-column: 1; overflow-wrap: break-word; word-break: normal; }

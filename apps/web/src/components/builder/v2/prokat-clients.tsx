@@ -34,7 +34,8 @@ const dayNumber = (key: number) => {
 }
 
 function useNarrow(device: 'auto' | 'desktop' | 'phone') {
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches)
+  // SSR/first paint must match — sync from matchMedia only after mount.
+  const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(max-width: 759px)')

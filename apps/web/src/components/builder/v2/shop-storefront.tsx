@@ -362,7 +362,7 @@ export function ShopCatalogShell({
           onSortChange={value => setSort(value as ShopCatalogSort)}
           countMatches={draft => rows.filter(row => shopCatalogMatches(row, draft, fields, shop, search)).length}
         />
-        <div className={shell.panel}>
+        <div className={shell.panel} data-shell-panel="">
           <div className={shell.catalogResultBar}>
             <ListFilterChips filters={filterDefs} values={filterValues} onValuesChange={setFilterValues} />
             <ListSortControl sort={sort} sortOptions={SHOP_CATALOG_SORTS} onSortChange={value => setSort(value as ShopCatalogSort)} />

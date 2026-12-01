@@ -25,15 +25,24 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+/** The screen disables its actions while a transition is pending, so a control can render before it accepts clicks. */
+async function clickWhenEnabled(ui: ReturnType<typeof render>, name: string) {
+  await waitFor(() => expect((ui.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false), { timeout: 10000 })
+  fireEvent.click(ui.getByRole('button', { name }))
+}
+
 describe('first import', () => {
-  it('opens the automatic starter after confirmed import without asking for the same tables again', async () => {
+  it('offers the automatic starter link after confirmed import without asking for the same tables again', async () => {
     const ui = render(<ImportScreen automaticApp />)
     upload(ui)
-    fireEvent.click(await ui.findByRole('button', { name: 'Загрузить данные' }))
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(expect.stringMatching(/^\/import\/run_[a-z0-9]+\?table=tbl_imported$/)))
+    await ui.findByRole('button', { name: 'Загрузить данные' }, { timeout: 10000 })
+    await clickWhenEnabled(ui, 'Загрузить данные')
+    const openApp = await ui.findByRole('link', { name: 'Открыть приложение' }, { timeout: 10000 })
+    expect(openApp.getAttribute('href')).toMatch(/^\/import\/run_[a-z0-9]+\?table=tbl_imported$/)
+    expect(mocks.push).not.toHaveBeenCalled()
     expect(mocks.create).not.toHaveBeenCalled()
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()
-  })
+  }, 20000)
 
   it('waits for a failed sheet to be retried and keeps the selected first section', async () => {
     mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet(), sheet('Архив')], quota })
@@ -42,17 +51,25 @@ describe('first import', () => {
     const ui = render(<ImportScreen automaticApp />)
     upload(ui)
     fireEvent.click(await ui.findByRole('checkbox', { name: /Архив/ }))
-    fireEvent.click(ui.getByRole('button', { name: 'Проверить выбранные данные' }))
-    fireEvent.change(await ui.findByLabelText('Первым откроется раздел'), { target: { value: 'Архив' } })
-    fireEvent.click(ui.getByRole('button', { name: 'Загрузить 2 листа' }))
-    const retry = await ui.findByRole('button', { name: 'Повторить загрузку: 1' })
+    await clickWhenEnabled(ui, 'Проверить выбранные данные')
+    await ui.findByRole('button', { name: 'Первым откроется раздел' }, { timeout: 10000 })
+    await waitFor(() => {
+      const trigger = ui.getByRole('button', { name: 'Первым откроется раздел' }) as HTMLButtonElement
+      if (!ui.queryByRole('option', { name: 'Архив' }) && !trigger.disabled) fireEvent.click(trigger)
+      expect(ui.getByRole('option', { name: 'Архив' })).toBeTruthy()
+    }, { timeout: 10000 })
+    fireEvent.click(ui.getByRole('option', { name: 'Архив' }))
+    await clickWhenEnabled(ui, 'Загрузить 2 листа')
+    const retry = await ui.findByRole('button', { name: 'Повторить загрузку: 1' }, { timeout: 10000 })
     expect(mocks.push).not.toHaveBeenCalled()
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()
-    fireEvent.click(retry)
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(expect.stringMatching(/\?table=tbl_archive$/)))
+    await clickWhenEnabled(ui, 'Повторить загрузку: 1')
+    const openApp = await ui.findByRole('link', { name: 'Открыть приложение' }, { timeout: 10000 })
+    expect(openApp.getAttribute('href')).toMatch(/\?table=tbl_archive$/)
+    expect(mocks.push).not.toHaveBeenCalled()
     expect(mocks.import).toHaveBeenCalledTimes(3)
     expect(mocks.import.mock.calls[1]![0].runId).toBe(mocks.import.mock.calls[2]![0].runId)
-  })
+  }, 20000)
 
   it('previews a single visible sheet directly, keeps column controls optional and opens an app on the imported table', async () => {
     const ui = render(<ImportScreen />)
@@ -68,7 +85,7 @@ describe('first import', () => {
     fireEvent.change(within(preview).getByRole('textbox', { name: 'Название колонки 3' }), { target: { value: 'Цена, ₽' } })
     fireEvent.click(ui.getByRole('button', { name: 'Завершить настройку колонок' }))
     expect(within(preview).getByText('Цена, ₽')).toBeTruthy()
-    fireEvent.click(ui.getByRole('button', { name: 'Загрузить данные' }))
+    await clickWhenEnabled(ui, 'Загрузить данные')
     const create = await ui.findByRole('button', { name: 'Создать приложение' })
     expect(mocks.import.mock.calls[0]![0].fields.some((field: { name: string }) => field.name === 'Цена, ₽')).toBe(true)
     expect(ui.getByRole('link', { name: 'Открыть таблицу «Товары»' }).getAttribute('href')).toBe('/t/tbl_imported')
@@ -82,10 +99,10 @@ describe('first import', () => {
     mocks.inspect.mockResolvedValue({ ok: true, sheets: kind === 'hidden' ? [sheet('Товары', true)] : [sheet(), sheet('Архив')], quota })
     const ui = render(<ImportScreen />)
     upload(ui)
-    const choice = await ui.findByRole('checkbox', { name: /Товары/ }) as HTMLInputElement
+    const choice = await ui.findByRole('checkbox', { name: /Товары/ })
     await waitFor(() => expect(ui.getByRole('button', { name: kind === 'hidden' ? 'Выберите лист' : 'Проверить выбранные данные' })).toBeTruthy())
     expect(mocks.read).not.toHaveBeenCalled()
-    expect(choice.checked).toBe(kind !== 'hidden')
+    expect(choice.getAttribute('aria-checked')).toBe(String(kind !== 'hidden'))
     if (kind === 'hidden') fireEvent.click(choice)
     fireEvent.click(ui.getByRole('button', { name: 'Проверить выбранные данные' }))
     await ui.findByRole('table', { name: 'Предпросмотр данных' })
@@ -96,10 +113,11 @@ describe('first import', () => {
     mocks.import.mockRejectedValueOnce(new Error('connection lost')).mockResolvedValueOnce({ ok: true, tableId: 'tbl_imported', tableName: 'Товары', added: 2, repeat: true })
     const ui = render(<ImportScreen />)
     upload(ui)
-    fireEvent.click(await ui.findByRole('button', { name: 'Загрузить данные' }))
+    await ui.findByRole('button', { name: 'Загрузить данные' })
+    await clickWhenEnabled(ui, 'Загрузить данные')
     const retry = await ui.findByRole('button', { name: 'Повторить загрузку: 1' })
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()
-    fireEvent.click(retry)
+    await clickWhenEnabled(ui, 'Повторить загрузку: 1')
     await ui.findByRole('button', { name: 'Создать приложение' })
     expect(mocks.import).toHaveBeenCalledTimes(2)
     expect(mocks.import.mock.calls[0]![0].runId).toBe(mocks.import.mock.calls[1]![0].runId)
@@ -122,7 +140,7 @@ describe('continue from saved data', () => {
     mocks.create.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
     const setup: SheetSetup = { name: 'Товары', grid, info: sheet(), typeOverrides: {}, nameOverrides: {}, destination: { kind: 'new', name: 'Товары' }, mapping: {}, outcome: { status: 'done', tableId: 'tbl_imported', added: 2, text: 'Добавлено 2 строки' } }
     const more = vi.fn()
-    const ui = render(<Results setups={[setup]} busy={false} more={1} onMore={more} onRetry={() => {}} />)
+    const ui = render(<Results setups={[setup]} busy={false} more={1} onMore={more} onRetry={() => {}} onReset={() => {}} />)
     fireEvent.click(ui.getByRole('button', { name: 'Создать приложение' }))
     const next = ui.getByRole('button', { name: 'Загрузить остальные листы: 1' }) as HTMLButtonElement
     expect(next.disabled).toBe(true)
@@ -163,7 +181,7 @@ describe('continue from saved data', () => {
 
   it('returns to the existing app after importing from its setup and opens the data editor directly', () => {
     const setup: SheetSetup = { name: 'Товары', grid, info: sheet(), typeOverrides: {}, nameOverrides: {}, destination: { kind: 'existing', tableId: 'tbl_existing' }, mapping: {}, outcome: { status: 'done', tableId: 'tbl_existing', added: 2, text: 'Добавлено 2 строки' } }
-    const ui = render(<Results setups={[setup]} busy={false} more={0} onMore={() => {}} onRetry={() => {}} returnAppId="existing-app" />)
+    const ui = render(<Results setups={[setup]} busy={false} more={0} onMore={() => {}} onRetry={() => {}} onReset={() => {}} returnAppId="existing-app" />)
     expect(ui.getByRole('link', { name: 'Вернуться к настройке приложения' }).getAttribute('href')).toBe('/setup?app=existing-app&step=data')
     expect(ui.getByRole('link', { name: 'Открыть таблицу «Товары»' }).getAttribute('href')).toBe('/t/tbl_existing')
     expect(ui.queryByRole('button', { name: 'Создать приложение' })).toBeNull()

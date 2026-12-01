@@ -2,10 +2,10 @@
 
 import type { ImportPreview, SheetInfo } from '@tableapp/import'
 import type { Field, FieldType } from '@tableapp/schema'
-import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { tableWorkLink } from '@/lib/table-work-link'
-import { ownerPrimary, ownerSecondary } from '@/components/owner-ui'
+import { Badge, Button, Checkbox, Select, TextField } from '@/components/ui'
+import { ShellIcon } from '@/components/shell/icons'
 import { PrepareApp } from '@/components/prepare-app'
 import { FIELD_LABELS, IMPORTABLE_TYPES } from '@/lib/field-labels'
 import { formatCell } from '@/lib/format'
@@ -19,41 +19,24 @@ import {
   type PlanIssue,
   type SheetSetup,
 } from '@/lib/import-plan'
+import css from '@/components/apps-workspace.module.css'
 
 /**
  * Части экрана импорта.
  *
  * Здесь только показ: ни одного серверного действия и ни одного решения.
- * Решения — в `import-screen.tsx` и в `lib/import-plan.ts`, и это не вкусовое
- * разделение. Правило «лист либо целиком, либо никак» должно проверяться
- * без браузера, а список листов с флажками — не то место, где такому правилу
- * можно доверять.
+ * Решения — в `import-screen.tsx` и в `lib/import-plan.ts`.
  */
 
 const number = new Intl.NumberFormat('ru-RU')
 
 export const PREVIEW_LIMIT = 50
 
-/** Метка состояния листа. Цвет несёт то же, что и слово: без цвета понятно. */
 function Tag({ tone, children }: { tone: 'plain' | 'warn' | 'bad' | 'good'; children: ReactNode }) {
-  const look =
-    tone === 'bad'
-      ? 'border-red-200 bg-red-50 text-red-800'
-      : tone === 'warn'
-        ? 'border-amber-200 bg-amber-50 text-amber-900'
-        : tone === 'good'
-          ? 'border-accent-300 bg-accent-50 text-accent-700'
-          : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] text-[var(--color-ink-muted)]'
-  return <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${look}`}>{children}</span>
+  const map = { plain: 'neutral', warn: 'wait', bad: 'bad', good: 'ok' } as const
+  return <Badge tone={map[tone]}>{children}</Badge>
 }
 
-/**
- * Выбор листов книги.
- *
- * Флажок у каждого листа, и ни один не ставится за человека, кроме первого
- * пригодного видимого. Скрытый лист прячут намеренно — решать за автора
- * книги, что лист снова нужен, мы не будем.
- */
 export function SheetPicker({
   sheets,
   selected,
@@ -64,60 +47,45 @@ export function SheetPicker({
   onToggle: (name: string, next: boolean) => void
 }) {
   return (
-    <ul className="space-y-3">
+    <ul className={css.sheetList}>
       {sheets.map((sheet) => {
         const ok = isImportable(sheet)
         const checked = selected.includes(sheet.name)
-
         return (
-          <li key={sheet.name}>
-            <label
-              className={`flex gap-3 rounded-xl border p-4 ${
-                ok
-                  ? 'cursor-pointer border-[var(--color-border-subtle)] bg-[var(--color-surface)] hover:border-accent-400'
-                  : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]'
-              }`}
-            >
-              <input
-                type="checkbox"
-                className="mt-1 size-4 shrink-0 accent-[var(--color-ink)]"
-                checked={checked}
-                disabled={!ok}
-                onChange={(event) => onToggle(sheet.name, event.target.checked)}
-              />
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{sheet.name}</span>
-                  {sheet.hidden ? <Tag tone="warn">скрытый лист</Tag> : null}
-                  {ok ? null : <Tag tone="bad">не импортируется</Tag>}
+          <li key={sheet.name} className={css.sheetRow} data-disabled={ok ? undefined : true}>
+            <Checkbox
+              checked={checked}
+              disabled={!ok}
+              label={sheet.name}
+              labelHidden
+              onChecked={(next) => onToggle(sheet.name, next)}
+            />
+            <div className={css.sectionCopy}>
+              <p className={css.sectionName} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                <span>{sheet.name}</span>
+                {sheet.hidden ? <Tag tone="warn">скрытый лист</Tag> : null}
+                {ok ? null : <Tag tone="bad">не импортируется</Tag>}
+              </p>
+              <p className={css.sectionMeta}>
+                {number.format(sheet.rows)} {rowsWord(sheet.rows)} · {sheet.columns} {columnsWord(sheet.columns)}
+              </p>
+              {sheet.header.length > 0 ? (
+                <p className={css.sectionMeta} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sheet.header.join(', ')}>
+                  {sheet.header.join(' · ')}
                 </p>
-
-                <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-                  {number.format(sheet.rows)} {rowsWord(sheet.rows)} · {sheet.columns} {columnsWord(sheet.columns)}
+              ) : null}
+              {sheet.blockers.map((blocker) => (
+                <p key={blocker.kind} className={css.alert} style={{ marginTop: 8 }}>
+                  {blockerText(blocker)}
+                  {blockerAdvice(blocker) ? ` ${blockerAdvice(blocker)}` : ''}
                 </p>
-
-                {sheet.header.length > 0 ? (
-                  <p className="mt-1 truncate text-xs text-[var(--color-ink-muted)]" title={sheet.header.join(', ')}>
-                    {sheet.header.join(' · ')}
-                  </p>
-                ) : null}
-
-                {sheet.blockers.map((blocker) => (
-                  <p key={blocker.kind} className="mt-2 text-sm text-red-800">
-                    {blockerText(blocker)}
-                    {blockerAdvice(blocker) ? (
-                      <span className="text-[var(--color-ink-muted)]"> {blockerAdvice(blocker)}</span>
-                    ) : null}
-                  </p>
-                ))}
-
-                {sheet.notes.map((note) => (
-                  <p key={note.kind} className="mt-2 text-sm text-amber-900">
-                    {noteText(note)}
-                  </p>
-                ))}
-              </div>
-            </label>
+              ))}
+              {sheet.notes.map((note) => (
+                <p key={note.kind} className={css.warn} style={{ marginTop: 8 }}>
+                  {noteText(note)}
+                </p>
+              ))}
+            </div>
           </li>
         )
       })}
@@ -125,7 +93,6 @@ export function SheetPicker({
   )
 }
 
-/** Переключение между выбранными листами. Настройки каждого сохраняются. */
 export function SheetTabs({
   setups,
   active,
@@ -136,9 +103,8 @@ export function SheetTabs({
   onSelect: (name: string) => void
 }) {
   if (setups.length < 2) return null
-
   return (
-    <div className="mb-4 flex flex-wrap gap-2">
+    <div className={css.tabRow}>
       {setups.map((setup) => {
         const done = setup.outcome?.status === 'done' || setup.outcome?.status === 'repeat'
         const failed = setup.outcome?.status === 'failed'
@@ -148,15 +114,11 @@ export function SheetTabs({
             type="button"
             onClick={() => onSelect(setup.name)}
             aria-current={setup.name === active ? 'true' : undefined}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${
-              setup.name === active
-                ? 'border-ink bg-ink text-white'
-                : 'border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-muted)]'
-            }`}
+            className={css.sheetTab}
           >
             {setup.name}
-            {done ? <span className="ml-1.5 text-xs">✓</span> : null}
-            {failed ? <span className="ml-1.5 text-xs">!</span> : null}
+            {done ? <span aria-hidden>✓</span> : null}
+            {failed ? <span aria-hidden>!</span> : null}
           </button>
         )
       })}
@@ -164,7 +126,6 @@ export function SheetTabs({
   )
 }
 
-/** Куда лист ложится: новая таблица или уже существующая. */
 export function Destination({
   setup,
   preview,
@@ -181,38 +142,30 @@ export function Destination({
   onTable: (tableId: string | null) => void
 }) {
   const mapped = Object.keys(setup.mapping).length
-
   return (
-    <div className={`grid gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] p-4 ${tables.length ? 'sm:grid-cols-2' : ''}`}>
-      {tables.length ? <label className="block">
-        <span className="text-sm font-medium">Куда</span>
-        <select
+    <div className={tables.length ? `${css.panelBox} ${css.panelSplit}` : css.panelBox}>
+      {tables.length ? (
+        <Select
+          label="Куда"
           value={setup.destination.kind === 'new' ? 'new' : setup.destination.tableId}
           disabled={busy}
-          onChange={(event) => onTable(event.target.value === 'new' ? null : event.target.value)}
-          className="mt-1 w-full rounded-lg border border-[var(--color-border-subtle)] bg-white px-2 py-2 text-sm"
-        >
-          <option value="new">Создать новую таблицу</option>
-          {tables.map((table) => (
-            <option key={table.id} value={table.id}>
-              Добавить в «{table.name}»
-            </option>
-          ))}
-        </select>
-      </label> : null}
+          onValue={(value) => onTable(value === 'new' ? null : value)}
+          options={[
+            { value: 'new', label: 'Создать новую таблицу' },
+            ...tables.map(table => ({ value: table.id, label: `Добавить в «${table.name}»` })),
+          ]}
+        />
+      ) : null}
 
       {setup.destination.kind === 'new' ? (
-        <label className="block">
-          <span className="text-sm font-medium">Название таблицы</span>
-          <input
-            value={setup.destination.name}
-            disabled={busy}
-            onChange={(event) => onName(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-[var(--color-border-subtle)] bg-white px-2 py-2 text-sm"
-          />
-        </label>
+        <TextField
+          label="Название таблицы"
+          value={setup.destination.name}
+          disabled={busy}
+          onChange={(event) => onName(event.target.value)}
+        />
       ) : (
-        <p className="self-end text-sm text-[var(--color-ink-muted)]">
+        <p className={css.hint} style={{ alignSelf: 'end' }}>
           Колонок сопоставлено: {mapped} из {preview.fields.length}. Выберите соответствие в шапке
           таблицы ниже; остальные колонки не перенесутся.
         </p>
@@ -221,13 +174,6 @@ export function Destination({
   )
 }
 
-/**
- * Предпросмотр листа.
- *
- * Та же таблица, что была раньше: слева направо колонки файла, сверху — что
- * с ними станет. В режиме «добавить в таблицу» вместо типа выбирается колонка
- * назначения: тип там уже задан, и менять его импортом нельзя.
- */
 export function PreviewTable({
   preview,
   setup,
@@ -248,83 +194,64 @@ export function PreviewTable({
   editing?: boolean
 }) {
   const append = setup.destination.kind === 'existing'
-
   return (
-    <div className="overflow-x-auto rounded-xl border border-[var(--color-border-subtle)]">
-      <table aria-label="Предпросмотр данных" className="w-full border-collapse text-sm">
+    <div className={css.previewScroll}>
+      <table aria-label="Предпросмотр данных" className={css.previewTable}>
         <thead>
-          <tr className="bg-[var(--color-surface-muted)]">
-            {preview.fields.map((field, index) => (
-              <th
-                key={field.id}
-                className="min-w-44 border-b border-[var(--color-border-subtle)] px-3 py-2 text-left align-top"
-              >
+          <tr>
+            {preview.fields.map((field, index) => {
+              const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
+              return (
+              <th key={field.id} className={numeric ? css.numCell : undefined}>
                 {append ? (
-                  <>
-                    <p className="truncate font-medium" title={field.name}>
-                      {field.name}
-                    </p>
-                    <select
-                      aria-label={`Колонка Scatta для «${field.name}»`}
+                  <div className={css.stack} style={{ gap: 6 }}>
+                    <p className={css.sectionName} title={field.name}>{field.name}</p>
+                    <Select
+                      label={`Колонка Scatta для «${field.name}»`}
+                      labelHidden
                       value={setup.mapping[index] ?? ''}
                       disabled={busy}
-                      onChange={(event) => onMap(index, event.target.value)}
-                      className={`mt-1 w-full rounded border bg-white px-1.5 py-1 text-xs font-normal ${
-                        setup.mapping[index]
-                          ? 'border-accent-400 text-ink'
-                          : 'border-[var(--color-border-subtle)] text-[var(--color-ink-muted)]'
-                      }`}
-                    >
-                      <option value="">не переносить</option>
-                      {targetFields.map((candidate) => (
-                        <option key={candidate.id} value={candidate.id}>
-                          {candidate.name}
-                        </option>
-                      ))}
-                    </select>
-                  </>
+                      placeholder="не переносить"
+                      onValue={(value) => onMap(index, value)}
+                      options={[
+                        { value: '', label: 'не переносить' },
+                        ...targetFields.map(candidate => ({ value: candidate.id, label: candidate.name })),
+                      ]}
+                    />
+                  </div>
                 ) : editing ? (
-                  <>
-                    <input
-                      aria-label={`Название колонки ${index + 1}`}
+                  <div className={css.stack} style={{ gap: 6 }}>
+                    <TextField
+                      label={`Название колонки ${index + 1}`}
+                      labelHidden
                       value={setup.nameOverrides[index] ?? field.name}
                       disabled={busy}
                       onChange={(event) => onName(index, event.target.value)}
-                      className="w-full bg-transparent font-medium outline-none focus:underline"
                     />
-                    <select
-                      aria-label={`Тип колонки «${field.name}»`}
+                    <Select
+                      label={`Тип колонки «${field.name}»`}
+                      labelHidden
                       value={field.type}
                       disabled={busy}
-                      onChange={(event) => onType(index, event.target.value as FieldType)}
-                      className="mt-1 w-full rounded border border-[var(--color-border-subtle)] bg-white px-1.5 py-1 text-xs font-normal text-[var(--color-ink-muted)]"
-                    >
-                      {IMPORTABLE_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {FIELD_LABELS[type]}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                ) : <span className="font-medium">{field.name}</span>}
+                      onValue={(value) => onType(index, value as FieldType)}
+                      options={IMPORTABLE_TYPES.map(type => ({ value: type, label: FIELD_LABELS[type] }))}
+                    />
+                  </div>
+                ) : <span>{field.name}</span>}
               </th>
-            ))}
+              )
+            })}
           </tr>
         </thead>
         <tbody>
           {preview.rows.slice(0, PREVIEW_LIMIT).map((row, rowIndex) => (
-            <tr key={rowIndex} className="even:bg-[var(--color-surface-muted)]/40">
+            <tr key={rowIndex}>
               {preview.fields.map((field) => {
-                // Пустая ячейка при непустом исходнике означает, что значение
-                // не удалось привести к выбранному типу — это видно сразу.
                 const text = formatCell(field, row[field.id])
+                const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
                 return (
-                  <td
-                    key={field.id}
-                    className="max-w-80 truncate border-b border-[var(--color-border-subtle)] px-3 py-1.5"
-                    title={text}
-                  >
-                    {text || <span className="text-[var(--color-ink-muted)]">—</span>}
+                  <td key={field.id} title={text} className={numeric ? css.numCell : undefined}>
+                    {text || <span style={{ color: 'var(--sc-text-3)' }}>—</span>}
                   </td>
                 )
               })}
@@ -336,56 +263,48 @@ export function PreviewTable({
   )
 }
 
-/** Сводка перед запуском: что именно произойдёт и что этому мешает. */
 export function Summary({
   lines,
   issues,
+  afterNote,
+  children,
 }: {
   lines: readonly string[]
   issues: readonly PlanIssue[]
+  afterNote?: string
+  children?: ReactNode
 }) {
   return (
-    <div className="rounded-xl border border-[var(--color-border-subtle)] p-4">
-      <h2 className="text-sm font-medium">Что произойдёт</h2>
-      <ul className="mt-2 space-y-1 text-sm text-[var(--color-ink-soft)]">
+    <div className={css.planNote}>
+      <h2 className={css.planNoteTitle}>Что произойдёт</h2>
+      <ul className={css.list} style={{ margin: 0 }}>
         {lines.map((line) => (
-          <li key={line}>{line}</li>
+          <li key={line} className={css.hint}>{line}</li>
         ))}
       </ul>
-
       {issues.length > 0 ? (
-        <ul className="mt-3 space-y-2 text-sm">
+        <ul className={css.list} style={{ margin: 0 }}>
           {issues.map((issue) => (
-            <li
-              key={issue.text}
-              className={`rounded-lg border px-3 py-2 ${
-                issue.level === 'block'
-                  ? 'border-red-200 bg-red-50 text-red-800'
-                  : 'border-amber-200 bg-amber-50 text-amber-900'
-              }`}
-            >
+            <li key={issue.text} className={issue.level === 'block' ? css.alert : css.warn}>
               {issue.text}
             </li>
           ))}
         </ul>
       ) : null}
-
-      {/*
-        Сказано до запуска, а не после: человек, который ждёт от импорта
-        перенесённую книгу целиком, должен узнать правду здесь.
-      */}
-      <p className="mt-3 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+      <p className={css.hint}>
         Переносятся значения ячеек. Формулы Excel и связи нужно будет настроить в Scatta.
       </p>
+      {afterNote ? <p className={css.hint}>{afterNote}</p> : null}
+      {children}
     </div>
   )
 }
 
-/** Чем всё кончилось — по листу на строку, с числами и ссылками. */
 export function Results({
   setups,
   onRetry,
   onMore,
+  onReset,
   busy,
   more,
   returnAppId,
@@ -395,6 +314,7 @@ export function Results({
   setups: readonly SheetSetup[]
   onRetry: () => void
   onMore: () => void
+  onReset: () => void
   busy: boolean
   more: number
   returnAppId?: string
@@ -404,67 +324,86 @@ export function Results({
   const failed = setups.filter((setup) => setup.outcome?.status === 'failed')
   const [preparing, setPreparing] = useState(false)
   const ready = [...new Map(setups.flatMap(setup => setup.outcome?.tableId && ['done', 'repeat'].includes(setup.outcome.status)
-    ? [[setup.outcome.tableId, { id: setup.outcome.tableId, name: setup.destination.kind === 'new' ? setup.destination.name : setup.name }] as const] : [])).values()]
+    ? [[setup.outcome.tableId, { id: setup.outcome.tableId, name: setup.outcome.tableName || (setup.destination.kind === 'new' ? setup.destination.name : setup.name) }] as const] : [])).values()]
+  const firstOk = setups.find(setup => setup.outcome?.tableId && (setup.outcome.status === 'done' || setup.outcome.status === 'repeat'))
+  const firstTableHref = firstOk?.outcome?.tableId ? tableWorkLink(firstOk.outcome.tableId, true) : null
+  const openAppHref = appHref || (returnAppId ? `/setup?app=${encodeURIComponent(returnAppId)}&step=data` : null)
 
   return (
-    <section className="mt-6">
-      <h2 className="text-lg font-medium">{failed.length ? 'Проверьте результат загрузки' : 'Данные в Scatta'}</h2>
+    <section>
+      <h2 className={css.groupLabel} style={{ fontSize: 16 }}>
+        {failed.length ? 'Проверьте результат загрузки' : 'Данные в Scatta'}
+      </h2>
 
-      <ul className="mt-3 space-y-2">
+      <ul className={css.resultList}>
         {setups.map((setup) => {
           const outcome = setup.outcome
           const ok = outcome?.status === 'done' || outcome?.status === 'repeat'
+          const tableName = outcome?.tableName
+            || (setup.destination.kind === 'new' ? setup.destination.name : setup.name)
           return (
             <li
               key={setup.name}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
-                ok
-                  ? 'border-accent-300 bg-accent-50'
-                  : outcome?.status === 'failed'
-                    ? 'border-red-200 bg-red-50'
-                    : 'border-[var(--color-border-subtle)]'
-              }`}
+              className={css.resultRow}
+              data-ok={ok || undefined}
+              data-bad={outcome?.status === 'failed' || undefined}
             >
-              <span className="min-w-0">
-                <span className="font-medium">{setup.name}</span>
-                <span className="text-[var(--color-ink-soft)]"> — {outcome ? outcome.text : 'ещё не импортирован'}</span>
-              </span>
-              {ok && outcome?.tableId ? (
-                <Link
-                  href={tableWorkLink(outcome.tableId, true)}
-                  aria-label={`Открыть таблицу «${setup.destination.kind === 'new' ? setup.destination.name : setup.name}»`}
-                  className="shrink-0 rounded-lg border border-[var(--color-border-subtle)] bg-white px-3 py-1.5 font-medium hover:bg-[var(--color-surface-muted)]"
-                >
-                  Открыть таблицу
-                </Link>
+              {ok ? (
+                <span className={css.resultIcon} aria-hidden>
+                  <ShellIcon name="check" className="size-[14px]" />
+                </span>
               ) : null}
+              <div className={css.resultCopy}>
+                {ok ? (
+                  <>
+                    <p className={css.resultTitle}>
+                      {setup.destination.kind === 'new'
+                        ? `Таблица «${tableName}» создана`
+                        : `Таблица «${tableName}» обновлена`}
+                    </p>
+                    <p className={css.resultMeta}>{outcome?.text ?? ''}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className={css.resultTitle}>{setup.name}</p>
+                    <p className={css.resultMeta}>{outcome ? outcome.text : 'Ещё не импортирован.'}</p>
+                  </>
+                )}
+              </div>
             </li>
           )
         })}
       </ul>
 
-      {ready.length ? <fieldset disabled={busy} className="mt-6 min-w-0">{automaticApp ? appHref ? <Link href={appHref} className={ownerPrimary}>Открыть приложение</Link> : null : returnAppId ? <div className="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6"><h3 className="text-lg font-semibold">Продолжите настройку приложения</h3><p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">Данные загружены. Вернитесь к настройке и проверьте разделы приложения.</p><Link href={`/setup?app=${encodeURIComponent(returnAppId)}&step=data`} className={`${ownerPrimary} mt-4`}>Вернуться к настройке приложения</Link></div> : <PrepareApp tables={ready} onPendingChange={setPreparing} />}</fieldset> : null}
+      {ready.length && !automaticApp && !returnAppId ? (
+        <fieldset disabled={busy} className={css.stack} style={{ border: 0, margin: '20px 0 0', padding: 0, minWidth: 0 }}>
+          <PrepareApp tables={ready} onPendingChange={setPreparing} />
+        </fieldset>
+      ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {failed.length > 0 ? (
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={busy || preparing}
-            className={ownerSecondary}
-          >
-            {busy ? 'Повторяем…' : `Повторить загрузку: ${failed.length}`}
-          </button>
+      <div className={css.resultActions}>
+        {openAppHref ? (
+          <Button href={openAppHref} disabled={busy || preparing}>
+            {returnAppId && !appHref ? 'Вернуться к настройке приложения' : 'Открыть приложение'}
+          </Button>
         ) : null}
-        {more > 0 ? (
-          <button
-            type="button"
-            onClick={onMore}
+        {firstTableHref ? (
+          <Button
+            href={firstTableHref}
+            variant="secondary"
             disabled={busy || preparing}
-            className="rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-surface-muted)] disabled:opacity-40"
+            aria-label={firstOk ? `Открыть таблицу «${firstOk.outcome?.tableName || (firstOk.destination.kind === 'new' ? firstOk.destination.name : firstOk.name)}»` : 'Открыть таблицу'}
           >
-            Загрузить остальные листы: {more}
-          </button>
+            Открыть таблицу
+          </Button>
+        ) : null}
+        <Button type="button" variant="ghost" onClick={more > 0 ? onMore : onReset} disabled={busy || preparing}>
+          {more > 0 ? `Загрузить остальные листы: ${more}` : 'Загрузить ещё'}
+        </Button>
+        {failed.length > 0 ? (
+          <Button type="button" variant="secondary" onClick={onRetry} disabled={busy || preparing} loading={busy}>
+            {`Повторить загрузку: ${failed.length}`}
+          </Button>
         ) : null}
       </div>
     </section>

@@ -1,0 +1,114 @@
+{
+  "renamed": {
+    "id": "tbl_x8uf4l3fyyru9mu7",
+    "from": "Позиции заказов"
+  },
+  "tables-390": {
+    "h1": "Таблицы",
+    "crumbLeft": 0,
+    "h1Left": 20,
+    "delta": 20,
+    "stepsText": "",
+    "dropBorder": null,
+    "dropHasIcon": false,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "logoRects": 4
+  },
+  "tables-768": {
+    "h1": "Таблицы",
+    "crumbLeft": 92,
+    "h1Left": 116,
+    "delta": 24,
+    "stepsText": "",
+    "dropBorder": null,
+    "dropHasIcon": false,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "logoRects": 4
+  },
+  "tables-1440": {
+    "h1": "Таблицы",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "stepsText": "",
+    "dropBorder": null,
+    "dropHasIcon": false,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "logoRects": 4
+  },
+  "tables-empty-1440": {
+    "h1": "Таблицы",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "stepsText": "",
+    "dropBorder": null,
+    "dropHasIcon": false,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "logoRects": 4
+  },
+  "import-file-1440": {
+    "h1": "Загрузите свою таблицу",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "stepsText": "1Файл2Листы3Проверка4Готово",
+    "dropBorder": "dashed",
+    "dropHasIcon": true,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "logoRects": 4
+  },
+  "import-390": {
+    "h1": "Загрузите свою таблицу",
+    "crumbLeft": 0,
+    "h1Left": 20,
+    "delta": 20,
+    "stepsText": "1Файл2Листы3Проверка4Готово",
+    "dropBorder": "dashed",
+    "dropHasIcon": true,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "logoRects": 4
+  },
+  "import-sheets-1440": {
+    "h1": "Выберите листы для загрузки",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "stepsText": "1Файл2Листы3Проверка4Готово",
+    "dropBorder": null,
+    "dropHasIcon": false,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "logoRects": 4
+  },
+  "import-check-1440": {
+    "h1": "Проверьте данные",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "stepsText": "1Файл2Листы3Проверка4Готово",
+    "dropBorder": null,
+    "dropHasIcon": false,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "logoRects": 4
+  },
+  "import-done-1440": {
+    "h1": "Результат загрузки",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "stepsText": "1Файл2Листы3Проверка4Готово",
+    "dropBorder": null,
+    "dropHasIcon": false,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "logoRects": 4
+  }
+}

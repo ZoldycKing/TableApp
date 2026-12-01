@@ -34,6 +34,8 @@ export type SheetOutcomeView = {
   text: string
   tableId: string | null
   added: number
+  /** Итоговое имя таблицы для карточки результата. */
+  tableName?: string | null
 }
 
 /**
@@ -185,27 +187,32 @@ export function defaultSelection(sheets: readonly SheetInfo[]): string[] {
 export function blockerText(blocker: SheetBlocker): string {
   switch (blocker.kind) {
     case 'empty':
-      return 'нет строк данных'
+      return 'На листе нет данных.'
     case 'rows':
-      return `${number.format(blocker.found)} ${rowsWord(blocker.found)} — больше предела ${number.format(blocker.limit)}`
+      return `На листе ${number.format(blocker.found)} ${rowsWord(blocker.found)} — больше предела ${number.format(blocker.limit)}.`
     case 'columns':
-      return `${blocker.found} ${columnsWord(blocker.found)} — больше предела ${blocker.limit}`
-    case 'formulas':
-      return `формул без сохранённого результата: ${blocker.count} (${blocker.cells.join(', ')}${
-        blocker.count > blocker.cells.length ? ' и другие' : ''
-      })`
+      return `На листе ${blocker.found} ${columnsWord(blocker.found)} — больше предела ${blocker.limit}.`
+    case 'formulas': {
+      const cells = blocker.cells.join(', ')
+      const extra = blocker.count > blocker.cells.length ? ' и другие' : ''
+      const where = blocker.count === 1 ? 'ячейке' : 'ячейках'
+      const what = blocker.count === 1 ? 'формула без значения' : 'формулы без значений'
+      return `В ${blocker.count} ${where} (${cells}${extra}) ${what}.`
+    }
     case 'missing':
-      return 'листа нет в книге'
+      return 'Этого листа нет в книге.'
     case 'unreadable':
-      return `лист не читается: ${blocker.message}`
+      return `Лист не читается: ${blocker.message}.`
   }
 }
 
 /** Что стоит знать, но импорту не мешает. */
 export function noteText(note: SheetNote): string {
-  return `ошибок вычисления в ячейках: ${note.count} (${note.cells.join(', ')}${
-    note.count > note.cells.length ? ' и другие' : ''
-  }). Значения приедут как есть: «#DIV/0!» останется текстом`
+  const cells = note.cells.join(', ')
+  const extra = note.count > note.cells.length ? ' и другие' : ''
+  const where = note.count === 1 ? 'ячейке' : 'ячейках'
+  const what = note.count === 1 ? 'ошибка вычисления' : 'ошибки вычисления'
+  return `В ${note.count} ${where} (${cells}${extra}) ${what}. Значения приедут как есть: «#DIV/0!» останется текстом.`
 }
 
 /** Что делать с листом, который не берём. */
@@ -216,9 +223,9 @@ export function blockerAdvice(blocker: SheetBlocker): string | null {
     case 'columns':
       return 'Уберите лишние колонки или разнесите лист на несколько.'
     case 'formulas':
-      return 'Откройте книгу в Excel или совместимом редакторе, дайте ей пересчитаться и сохраните — тогда значения окажутся в файле. Формулы мы не вычисляем.'
+      return 'Откройте файл в Excel, сохраните и загрузите снова.'
     case 'empty':
-      return 'Импортировать из этого листа нечего — снимите с него выбор.'
+      return 'Снимите с него выбор.'
     default:
       return null
   }

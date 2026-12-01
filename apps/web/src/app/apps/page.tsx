@@ -8,7 +8,7 @@ import { listMemberships, requireWorkspaceMember as requireMember } from '@/lib/
 import { PRIVATE_PAGE } from '@/lib/seo'
 import { loadBusinessProfile } from '@/lib/business-profile'
 import { restrictedTables } from '@/lib/table-permissions'
-import { Button } from '@/components/ui'
+import { Button, PageHeader } from '@/components/ui'
 import css from '@/components/apps-workspace.module.css'
 
 /*
@@ -57,17 +57,11 @@ export default async function AppsPage() {
   return (
     <AppChrome {...chrome}>
       <main className={css.root}>
-        <header className={css.top}>
-          <div className={css.copy}>
-            <h1 className={css.title}>Приложения</h1>
-            <p className={css.sub}>Приложения для ваших клиентов и команды.</p>
-          </div>
-          {canCreate && cards.length > 0 ? (
-            <div className={css.acts}>
-              <Button href="/apps/new" size="sm">Создать приложение</Button>
-            </div>
-          ) : null}
-        </header>
+        <PageHeader
+          title="Приложения"
+          subtitle="Приложения для ваших клиентов и команды."
+          actions={canCreate && cards.length > 0 ? <Button href="/apps/new" size="sm">Создать приложение</Button> : undefined}
+        />
 
         <AppsCompanyTip profile={profile} canEdit={canEdit} />
 

@@ -1,6 +1,7 @@
 'use client'
 
 import type { Field, ViewOf } from '@tableapp/schema'
+import { Select } from '@/components/ui'
 import type { TableRow } from '@/lib/table-store'
 import { RowCard } from './card'
 
@@ -40,39 +41,35 @@ export function GalleryView({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-[var(--color-ink-muted)]">Размер карточек</span>
-        <select
+        <Select
+          label="Размер карточек"
+          labelHidden
           disabled={readOnly}
           value={view.config.cardSize}
-          onChange={(event) =>
-            !readOnly && onConfigChange({ ...view.config, cardSize: event.target.value as 'small' | 'medium' | 'large' })
-          }
-          className="rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400"
-        >
-          <option value="small">мелкие</option>
-          <option value="medium">средние</option>
-          <option value="large">крупные</option>
-        </select>
+          options={[
+            { value: 'small', label: 'мелкие' },
+            { value: 'medium', label: 'средние' },
+            { value: 'large', label: 'крупные' },
+          ]}
+          onValue={(cardSize) => {
+            if (!readOnly) onConfigChange({ ...view.config, cardSize: cardSize as 'small' | 'medium' | 'large' })
+          }}
+        />
 
         {covers.length > 0 ? (
-          <>
-            <span className="text-[var(--color-ink-muted)]">Обложка</span>
-            <select
-              disabled={readOnly}
-              value={coverField?.id ?? ''}
-              onChange={(event) =>
-                !readOnly && onConfigChange({ ...view.config, coverFieldId: event.target.value || null })
-              }
-              className="rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400"
-            >
-              <option value="">без обложки</option>
-              {covers.map((field) => (
-                <option key={field.id} value={field.id}>
-                  {field.name}
-                </option>
-              ))}
-            </select>
-          </>
+          <Select
+            label="Обложка"
+            labelHidden
+            disabled={readOnly}
+            value={coverField?.id ?? ''}
+            options={[
+              { value: '', label: 'без обложки' },
+              ...covers.map((field) => ({ value: field.id, label: field.name })),
+            ]}
+            onValue={(fieldId) => {
+              if (!readOnly) onConfigChange({ ...view.config, coverFieldId: fieldId || null })
+            }}
+          />
         ) : null}
       </div>
 

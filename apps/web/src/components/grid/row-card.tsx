@@ -4,6 +4,7 @@ import { dateInstant, fieldTimeZone, instantToWallClock, isComputed, type Attach
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useUnsaved } from '@/lib/unsaved'
 import { FileUpload } from '@/components/file-upload'
+import { Button, DateField, TimeField } from '@/components/ui'
 import type { TitleIndex } from '@/lib/table-export'
 import { cellText } from '@/lib/table-export'
 import { describeField, type RelatedTables } from '@/lib/field-help'
@@ -400,30 +401,47 @@ function DateInput({
 }) {
   const instant = dateInstant(value, zone)
   const wall = instant === null ? null : instantToWallClock(new Date(instant), zone)
-  const current = wall ? (withTime ? `${wall.date}T${wall.time}` : wall.date) : ''
+  const dateValue = wall?.date ?? ''
+  const timeValue = wall?.time ?? '12:00'
+
+  const apply = (date: string, time: string) => {
+    if (!date) return onChange(null)
+    const parsed = dateInstant(withTime ? `${date}T${time}` : date, zone)
+    if (parsed !== null) onChange(new Date(parsed).toISOString())
+  }
 
   return (
-    <div className="flex items-center gap-2">
-      <input
-        type={withTime ? 'datetime-local' : 'date'}
-        value={current}
-        onChange={(event) => {
-          const next = event.target.value
-          if (!next) return onChange(null)
-          const parsed = dateInstant(next, zone)
-          if (parsed !== null) onChange(new Date(parsed).toISOString())
-        }}
-        className={BOX}
+    <div className="flex flex-wrap items-start gap-2">
+      <DateField
+        label="Дата"
+        labelHidden
+        className="min-w-0 flex-1"
+        value={dateValue}
+        onValue={(next) => apply(next, timeValue)}
       />
-      {current ? (
-        <button
+      {withTime ? (
+        <TimeField
+          label="Время"
+          labelHidden
+          className="min-w-0 flex-1"
+          value={timeValue}
+          onValue={(next) => {
+            if (!dateValue) return
+            apply(dateValue, next)
+          }}
+        />
+      ) : null}
+      {dateValue ? (
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={() => onChange(null)}
           title="Очистить"
-          className="shrink-0 rounded-lg border border-[var(--color-border-subtle)] px-2.5 py-2 text-sm hover:bg-[var(--color-surface-muted)]"
+          aria-label="Очистить дату"
         >
           ×
-        </button>
+        </Button>
       ) : null}
     </div>
   )

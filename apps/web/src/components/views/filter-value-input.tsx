@@ -1,11 +1,12 @@
 'use client'
 
 import type { Field, FilterOp } from '@tableapp/schema'
+import { DateField, Select } from '@/components/ui'
 
 const SET_OPS: FilterOp[] = ['is_any_of', 'is_none_of', 'has_any_of', 'has_all_of', 'has_none_of', 'is_exactly']
 
 const INPUT_CLASS =
-  'min-w-36 rounded border border-[var(--color-border-subtle)] px-2 py-1 text-sm outline-none focus:border-accent-400'
+  'box-border min-h-9 w-full min-w-0 rounded-[var(--sc-radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm outline-none focus:border-accent-400'
 
 /** Поле ввода операнда подбирается по типу поля и выбранному оператору. */
 export function FilterValueInput({
@@ -55,31 +56,34 @@ export function FilterValueInput({
       )
     }
     return (
-      <select
-        value={typeof value === 'string' ? value : ''}
-        onChange={(event) => onChange(event.target.value || null)}
-        className={INPUT_CLASS}
-      >
-        <option value="">—</option>
-        {choices.map((choice) => (
-          <option key={choice.id} value={choice.id}>
-            {choice.name}
-          </option>
-        ))}
-      </select>
+        <Select
+          label="Значение"
+          labelHidden
+          compact
+          value={typeof value === 'string' ? value : ''}
+          placeholder="—"
+          options={[
+            { value: '', label: '—' },
+            ...choices.map((choice) => ({ value: choice.id, label: choice.name })),
+          ]}
+          onValue={(next) => onChange(next || null)}
+        />
     )
   }
 
   if (field.type === 'checkbox') {
     return (
-      <select
+      <Select
+        label="Значение"
+        labelHidden
+        compact
         value={value === true ? 'true' : 'false'}
-        onChange={(event) => onChange(event.target.value === 'true')}
-        className={INPUT_CLASS}
-      >
-        <option value="true">отмечено</option>
-        <option value="false">не отмечено</option>
-      </select>
+        options={[
+          { value: 'true', label: 'отмечено' },
+          { value: 'false', label: 'не отмечено' },
+        ]}
+        onValue={(next) => onChange(next === 'true')}
+      />
     )
   }
 
@@ -90,13 +94,12 @@ export function FilterValueInput({
   if (isDate) {
     const asDate = typeof value === 'string' && value ? value.slice(0, 10) : ''
     return (
-      <input
-        type="date"
+      <DateField
+        label="Дата"
+        labelHidden
         value={asDate}
-        onChange={(event) =>
-          onChange(event.target.value ? new Date(event.target.value).toISOString() : null)
-        }
-        className={INPUT_CLASS}
+        onValue={(iso) => onChange(iso ? new Date(iso).toISOString() : null)}
+        className="min-w-36"
       />
     )
   }

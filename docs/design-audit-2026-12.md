@@ -82,7 +82,7 @@
 | `error.tsx` / `global-error.tsx` | служебный | Компоненты есть; live-экран ошибки рантайма не провоцировали | — |
 | `/builder-lab` | служебный | Dev-only прототип; не эталон кабинета | (не в основной пачке; доступен локально) |
 | `/pay/[id]` | не снят | Платёжный поток; нет стабильного демо-id в сессии | — |
-| `/tables/[tableId]`, `/t/[tableId]` | не снят отдельно | Редактор таблицы — покрыт косвенно `/tables` + apps | — |
+| `/tables/[tableId]`, `/t/[tableId]` | по макету | Kit: Segmented режим, Modal/фильтры/ячейки без native select/date, даты DD.MM.YYYY, один primary | `table-sheet-*` + `artifacts/table-sheet-kit/` |
 | `/import/[runId]` | не снят | Нужен активный run | — |
 | Empty states | по макету | Kit `EmptyState` на `/app`, `/my`, `/messages` | kit |
 | Модалки (открытые) | частично | Kit Modal vs dialogs билдера — дубли; отдельный раунд скринов на этапе 2 | — |

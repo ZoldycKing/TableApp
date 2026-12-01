@@ -2,12 +2,21 @@
 
 import type { Field, FieldType, RollupFn } from '@tableapp/schema'
 import { COLORS, newId } from '@tableapp/schema'
+import { Checkbox, Select } from '@/components/ui'
 import { CHOICE_COLORS } from '@/components/views/card'
 import type { TableSummary } from '@/lib/queries'
 
 const INPUT =
   'w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-accent-500'
 const LABEL = 'block text-xs font-medium text-[var(--color-ink-muted)]'
+
+const NUMBER_FORMAT_OPTIONS = [
+  { value: 'plain', label: 'обычное число' },
+  { value: 'currency', label: 'деньги' },
+  { value: 'percent', label: 'проценты' },
+]
+
+const COLOR_OPTIONS = COLORS.map((color) => ({ value: color, label: color }))
 
 type Choice = { id: string; name: string; color: string }
 
@@ -25,21 +34,21 @@ export function ChoicesEditor({
       <span className={LABEL}>Варианты</span>
       {choices.map((choice, index) => (
         <div key={choice.id} className="flex items-center gap-1.5">
-          <select
-            value={choice.color}
-            onChange={(event) => {
-              const next = [...choices]
-              next[index] = { ...choice, color: event.target.value }
-              onChange(next)
-            }}
-            className={`w-24 rounded px-1.5 py-1 text-xs ${CHOICE_COLORS[choice.color] ?? CHOICE_COLORS.gray}`}
+          <div
+            className={`w-24 shrink-0 rounded ${CHOICE_COLORS[choice.color] ?? CHOICE_COLORS.gray}`}
           >
-            {COLORS.map((color) => (
-              <option key={color} value={color}>
-                {color}
-              </option>
-            ))}
-          </select>
+            <Select
+              label={`Цвет варианта ${index + 1}`}
+              labelHidden
+              value={choice.color}
+              options={COLOR_OPTIONS}
+              onValue={(color) => {
+                const next = [...choices]
+                next[index] = { ...choice, color }
+                onChange(next)
+              }}
+            />
+          </div>
           <input
             value={choice.name}
             onChange={(event) => {
@@ -83,18 +92,16 @@ export function NumberOptions({
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      <label className="space-y-1">
+      <div className="space-y-1">
         <span className={LABEL}>Формат</span>
-        <select
+        <Select
+          label="Формат числа"
+          labelHidden
           value={String(options.format ?? 'plain')}
-          onChange={(event) => onChange({ ...options, format: event.target.value })}
-          className={INPUT}
-        >
-          <option value="plain">обычное число</option>
-          <option value="currency">деньги</option>
-          <option value="percent">проценты</option>
-        </select>
-      </label>
+          options={NUMBER_FORMAT_OPTIONS}
+          onValue={(format) => onChange({ ...options, format })}
+        />
+      </div>
       <label className="space-y-1">
         <span className={LABEL}>Знаков после запятой</span>
         <input
@@ -121,32 +128,32 @@ export function RelationOptions({
   currentTableId: string
   onChange: (options: Record<string, unknown>) => void
 }) {
+  const tableOptions = [
+    { value: '', label: '— выберите таблицу —' },
+    ...tables.map((table) => ({
+      value: table.id,
+      label: `${table.name}${table.id === currentTableId ? ' (эта же)' : ''}`,
+    })),
+  ]
+
   return (
     <div className="space-y-2">
-      <label className="space-y-1">
+      <div className="space-y-1">
         <span className={LABEL}>Таблица</span>
-        <select
+        <Select
+          label="Таблица связи"
+          labelHidden
           value={String(options.tableId ?? '')}
-          onChange={(event) => onChange({ ...options, tableId: event.target.value })}
-          className={INPUT}
-        >
-          <option value="">— выберите таблицу —</option>
-          {tables.map((table) => (
-            <option key={table.id} value={table.id}>
-              {table.name}
-              {table.id === currentTableId ? ' (эта же)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={Boolean(options.allowMultiple)}
-          onChange={(event) => onChange({ ...options, allowMultiple: event.target.checked })}
+          options={tableOptions}
+          placeholder="— выберите таблицу —"
+          onValue={(tableId) => onChange({ ...options, tableId })}
         />
-        Можно выбрать несколько строк
-      </label>
+      </div>
+      <Checkbox
+        checked={Boolean(options.allowMultiple)}
+        onChecked={(allowMultiple) => onChange({ ...options, allowMultiple })}
+        label="Можно выбрать несколько строк"
+      />
     </div>
   )
 }
@@ -161,6 +168,11 @@ const ROLLUP_LABELS: Record<RollupFn, string> = {
   or: 'хотя бы один отмечен',
   concat: 'перечислить через запятую',
 }
+
+const ROLLUP_OPTIONS = (Object.keys(ROLLUP_LABELS) as RollupFn[]).map((fn) => ({
+  value: fn,
+  label: ROLLUP_LABELS[fn],
+}))
 
 /** Настройки Lookup, Rollup и количества связей: все три опираются на поле связи. */
 export function RelationDerivedOptions({
@@ -191,60 +203,60 @@ export function RelationDerivedOptions({
     )
   }
 
+  const relationOptions = [
+    { value: '', label: '— выберите связь —' },
+    ...relations.map((field) => ({ value: field.id, label: field.name })),
+  ]
+
+  const targetFieldOptions = [
+    { value: '', label: '— выберите поле —' },
+    ...targetFields.map((field) => ({ value: field.id, label: field.name })),
+  ]
+
   return (
     <div className="space-y-2">
-      <label className="space-y-1">
+      <div className="space-y-1">
         <span className={LABEL}>Через поле связи</span>
-        <select
+        <Select
+          label="Поле связи"
+          labelHidden
           value={String(options.relationFieldId ?? '')}
-          onChange={(event) => onChange({ ...options, relationFieldId: event.target.value, targetFieldId: '' })}
-          className={INPUT}
-        >
-          <option value="">— выберите связь —</option>
-          {relations.map((field) => (
-            <option key={field.id} value={field.id}>
-              {field.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={relationOptions}
+          placeholder="— выберите связь —"
+          onValue={(relationFieldId) =>
+            onChange({ ...options, relationFieldId, targetFieldId: '' })
+          }
+        />
+      </div>
 
       {type !== 'count' ? (
-        <label className="space-y-1">
+        <div className="space-y-1">
           <span className={LABEL}>
             Поле в таблице {targetTable ? `«${targetTable.name}»` : 'связи'}
           </span>
-          <select
+          <Select
+            label="Поле в связанной таблице"
+            labelHidden
             value={String(options.targetFieldId ?? '')}
-            onChange={(event) => onChange({ ...options, targetFieldId: event.target.value })}
+            options={targetFieldOptions}
+            placeholder="— выберите поле —"
             disabled={!relation}
-            className={INPUT}
-          >
-            <option value="">— выберите поле —</option>
-            {targetFields.map((field) => (
-              <option key={field.id} value={field.id}>
-                {field.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValue={(targetFieldId) => onChange({ ...options, targetFieldId })}
+          />
+        </div>
       ) : null}
 
       {type === 'rollup' ? (
-        <label className="space-y-1">
+        <div className="space-y-1">
           <span className={LABEL}>Что посчитать</span>
-          <select
+          <Select
+            label="Функция свёртки"
+            labelHidden
             value={String(options.fn ?? 'sum')}
-            onChange={(event) => onChange({ ...options, fn: event.target.value })}
-            className={INPUT}
-          >
-            {(Object.keys(ROLLUP_LABELS) as RollupFn[]).map((fn) => (
-              <option key={fn} value={fn}>
-                {ROLLUP_LABELS[fn]}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={ROLLUP_OPTIONS}
+            onValue={(fn) => onChange({ ...options, fn })}
+          />
+        </div>
       ) : null}
     </div>
   )

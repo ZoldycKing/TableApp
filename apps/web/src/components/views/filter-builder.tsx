@@ -1,12 +1,12 @@
 'use client'
 
+import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import type { Field, FilterCondition, FilterGroup, FilterOp } from '@tableapp/schema'
 import { isGroup, isUnary, newId, operatorsFor } from '@tableapp/schema'
+import { Button, Select } from '@/components/ui'
+import css from '@/components/ui/ui.module.css'
 import { OP_LABELS } from '@/lib/field-labels'
 import { FilterValueInput } from './filter-value-input'
-
-const SELECT_CLASS =
-  'rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400'
 
 type Props = {
   fields: Field[]
@@ -41,21 +41,22 @@ export function FilterBuilder({ fields, group, onChange, onRemove, depth = 0 }: 
 
       <div className="space-y-2">
         {group.conditions.map((node, index) => (
-          <div key={isGroup(node) ? node.id : node.id} className="flex flex-wrap items-start gap-2">
-            <div className="w-16 shrink-0 pt-1 text-xs text-[var(--color-ink-muted)]">
+          <div key={isGroup(node) ? node.id : node.id} className="flex flex-wrap items-center gap-2">
+            <div className="flex h-9 w-16 shrink-0 items-center text-xs text-[var(--color-ink-muted)]">
               {index === 0 ? (
                 'Где'
               ) : index === 1 ? (
-                <select
+                <Select
+                  label="Связка условий"
+                  labelHidden
+                  compact
                   value={group.conjunction}
-                  onChange={(event) =>
-                    onChange({ ...group, conjunction: event.target.value as 'and' | 'or' })
-                  }
-                  className={`${SELECT_CLASS} w-full px-1 py-0.5 text-xs`}
-                >
-                  <option value="and">и</option>
-                  <option value="or">или</option>
-                </select>
+                  options={[
+                    { value: 'and', label: 'и' },
+                    { value: 'or', label: 'или' },
+                  ]}
+                  onValue={(value) => onChange({ ...group, conjunction: value as 'and' | 'or' })}
+                />
               ) : (
                 <span className="pl-1">{group.conjunction === 'and' ? 'и' : 'или'}</span>
               )}
@@ -83,19 +84,25 @@ export function FilterBuilder({ fields, group, onChange, onRemove, depth = 0 }: 
         ))}
       </div>
 
-      <div className="mt-2 flex gap-2">
-        <button
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
+          className="inline-flex items-center gap-1.5"
           onClick={() =>
             onChange({ ...group, conditions: [...group.conditions, newCondition(fields)] })
           }
-          className="rounded px-2 py-1 text-sm text-accent-700 hover:bg-accent-50"
         >
-          + Условие
-        </button>
+          <PlusIcon size={14} aria-hidden />
+          Условие
+        </Button>
         {depth < 2 ? (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
+            className="inline-flex items-center gap-1.5"
             onClick={() =>
               onChange({
                 ...group,
@@ -105,19 +112,22 @@ export function FilterBuilder({ fields, group, onChange, onRemove, depth = 0 }: 
                 ],
               })
             }
-            className="rounded px-2 py-1 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]"
           >
-            + Группа условий
-          </button>
+            <PlusIcon size={14} aria-hidden />
+            Группа условий
+          </Button>
         ) : null}
         {onRemove ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            style={{ color: 'var(--sc-danger-text)' }}
             onClick={onRemove}
-            className="ml-auto rounded px-2 py-1 text-sm text-red-600 hover:bg-red-50"
           >
             Удалить группу
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
@@ -140,52 +150,52 @@ function ConditionRow({
 
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      <select
-        value={condition.fieldId}
-        onChange={(event) => {
-          const next = fields.find((f) => f.id === event.target.value)
-          // Смена поля может сделать оператор невозможным — берём первый допустимый.
-          const ops = next ? operatorsFor(next.type) : []
-          const op = ops.includes(condition.op) ? condition.op : (ops[0] ?? 'is')
-          onChange({ ...condition, fieldId: event.target.value, op, value: null })
-        }}
-        className={SELECT_CLASS}
-      >
-        {fields.map((f) => (
-          <option key={f.id} value={f.id}>
-            {f.name}
-          </option>
-        ))}
-      </select>
+      <div className="min-w-[8rem] flex-1 basis-36">
+        <Select
+          label="Поле"
+          labelHidden
+          compact
+          value={condition.fieldId}
+          options={fields.map((f) => ({ value: f.id, label: f.name }))}
+          onValue={(fieldId) => {
+            const next = fields.find((f) => f.id === fieldId)
+            const ops = next ? operatorsFor(next.type) : []
+            const op = ops.includes(condition.op) ? condition.op : (ops[0] ?? 'is')
+            onChange({ ...condition, fieldId, op, value: null })
+          }}
+        />
+      </div>
 
-      <select
-        value={condition.op}
-        onChange={(event) => onChange({ ...condition, op: event.target.value as FilterOp, value: null })}
-        className={SELECT_CLASS}
-      >
-        {operators.map((op) => (
-          <option key={op} value={op}>
-            {OP_LABELS[op] ?? op}
-          </option>
-        ))}
-      </select>
+      <div className="min-w-[7rem] flex-1 basis-28">
+        <Select
+          label="Оператор"
+          labelHidden
+          compact
+          value={condition.op}
+          options={operators.map((op) => ({ value: op, label: OP_LABELS[op] ?? op }))}
+          onValue={(op) => onChange({ ...condition, op: op as FilterOp, value: null })}
+        />
+      </div>
 
       {isUnary(condition.op) ? null : (
-        <FilterValueInput
-          field={field}
-          op={condition.op}
-          value={condition.value}
-          onChange={(value) => onChange({ ...condition, value })}
-        />
+        <div className="min-w-[8rem] flex-1 basis-36">
+          <FilterValueInput
+            field={field}
+            op={condition.op}
+            value={condition.value}
+            onChange={(value) => onChange({ ...condition, value })}
+          />
+        </div>
       )}
 
       <button
         type="button"
         onClick={onRemove}
+        aria-label="Удалить условие"
         title="Удалить условие"
-        className="rounded px-2 py-1 text-sm text-[var(--color-ink-muted)] hover:bg-red-50 hover:text-red-600"
+        className={css.iconButton}
       >
-        ×
+        <XIcon size={16} aria-hidden />
       </button>
     </div>
   )

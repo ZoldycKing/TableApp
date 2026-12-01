@@ -16,7 +16,7 @@ export default async function TableOverviewPage({ params }: { params: Promise<{ 
   const table = directory.find(item => item.id === tableId)
   if (!table) notFound()
   const memberships = await listMemberships(member.userId)
-  return <AppChrome member={{ email: member.email, workspaceName: member.workspaceName, role: member.role }} memberships={memberships} activeWorkspaceId={member.workspaceId}>
+  return <AppChrome trail="tables" member={{ email: member.email, workspaceName: member.workspaceName, role: member.role }} memberships={memberships} activeWorkspaceId={member.workspaceId}>
     <TableOverview key={table.id} table={table} canEdit={tablePermission(member,table.id)==='edit'} canConfigure={canEdit(member)}/>
   </AppChrome>
 }

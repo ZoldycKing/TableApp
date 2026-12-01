@@ -3,15 +3,13 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { APP_TIME_ZONE } from '@tableapp/schema'
 import { createAppAction } from '@/app/app-actions'
 import type { DirectoryRelation, DirectoryTable } from '@/lib/table-directory-data'
+import { Button, PageHeader, formatRuDate } from '@/components/ui'
 import { ShellIcon } from './shell/icons'
 import { tableWorkLink } from '@/lib/table-work-link'
-import { ownerPrimary } from './owner-ui'
 
 const FIELD_TYPES: Record<string, string> = { text: 'Текст', long_text: 'Длинный текст', number: 'Число', checkbox: 'Да / нет', email: 'Почта', phone: 'Телефон', url: 'Ссылка', member: 'Участник команды', date: 'Дата', datetime: 'Дата и время', single_select: 'Выбор из списка', multi_select: 'Несколько вариантов', relation: 'Связь с таблицей', attachment: 'Файлы', image: 'Изображение', formula: 'Формула', lookup: 'Данные по связи', rollup: 'Расчёт по связи', count: 'Количество по связи', created_time: 'Дата создания', updated_time: 'Дата изменения', created_by: 'Автор записи', updated_by: 'Автор изменения', row_id: 'Идентификатор записи' }
-const date = (value: string) => new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: APP_TIME_ZONE })
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
 
 function RelationGroup({ sourceId, links, tableId }: { sourceId: string; links: DirectoryRelation[]; tableId: string }) {
@@ -48,26 +46,32 @@ export function TableOverview({ table, canEdit,canConfigure=canEdit }: { table: 
     })
   }
   return <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
-    <Link href="/tables" className={`inline-flex items-center gap-2 rounded text-sm text-ink-muted hover:text-ink ${focus}`}><span aria-hidden="true">←</span> Все таблицы</Link>
-    <header className="mt-6">
-      <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">{table.name}</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">Сведения о таблице, её полях и связях.</p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Link href={tableWorkLink(table.id, canEdit)} className={ownerPrimary}><ShellIcon name="table" className="size-4" />Открыть таблицу</Link>
-        {!canEdit ? <span className="self-center text-sm text-ink-muted">У вас доступ только для просмотра</span> : null}
-      </div>
-    </header>
+    <div>
+      <PageHeader
+        title={table.name}
+        subtitle="Сведения о таблице, её полях и связях."
+        actions={(
+          <div className="flex flex-wrap items-center gap-3">
+            <Button href={tableWorkLink(table.id, canEdit)} className="inline-flex items-center gap-2">
+              <ShellIcon name="table" className="size-4" />
+              Открыть таблицу
+            </Button>
+            {!canEdit ? <span className="self-center text-sm text-ink-muted">У вас доступ только для просмотра</span> : null}
+          </div>
+        )}
+      />
+    </div>
 
     <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl border border-sand-200 bg-surface px-5 py-5 sm:grid-cols-4">
       <div><dt className="text-xs text-ink-muted">Записи</dt><dd className="mt-1 font-semibold tabular-nums text-ink">{table.rowCount.toLocaleString('ru-RU')}</dd></div>
       <div><dt className="text-xs text-ink-muted">Поля</dt><dd className="mt-1 font-semibold tabular-nums text-ink">{table.fieldCount}</dd></div>
-      <div><dt className="text-xs text-ink-muted">Создана</dt><dd className="mt-1 text-sm text-ink"><time dateTime={table.createdAt}>{date(table.createdAt)}</time></dd></div>
-      <div><dt className="text-xs text-ink-muted">Последнее изменение</dt><dd className="mt-1 text-sm text-ink"><time dateTime={table.updatedAt}>{date(table.updatedAt)}</time></dd></div>
+      <div><dt className="text-xs text-ink-muted">Создана</dt><dd className="mt-1 text-sm text-ink"><time dateTime={table.createdAt}>{formatRuDate(table.createdAt.slice(0, 10))}</time></dd></div>
+      <div><dt className="text-xs text-ink-muted">Последнее изменение</dt><dd className="mt-1 text-sm text-ink"><time dateTime={table.updatedAt}>{formatRuDate(table.updatedAt.slice(0, 10))}</time></dd></div>
     </dl>
 
     <section className="mt-9" aria-labelledby="table-apps-heading">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="table-apps-heading" className="text-lg font-semibold text-ink">Приложения на этих данных</h2>
-        {canConfigure ? <button type="button" onClick={createApp} disabled={pending} className={`inline-flex items-center gap-2 rounded-xl border border-sand-200 bg-surface px-3.5 py-2 text-sm font-medium hover:bg-sand-100 disabled:opacity-50 ${focus}`}><ShellIcon name="plus" className="size-4" />{pending ? 'Подготавливаем…' : 'Подготовить приложение'}</button> : null}</div>
+        {canConfigure ? <Button type="button" variant="secondary" onClick={createApp} disabled={pending} className="inline-flex items-center gap-2"><ShellIcon name="plus" className="size-4" />{pending ? 'Подготавливаем…' : 'Подготовить приложение'}</Button> : null}</div>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">{table.apps.length ? 'Приложение работает с теми же записями. Изменения данных будут доступны в его экранах.' : 'Подготовьте экраны для работы с данными, настройте доступ и проверьте результат перед публикацией.'}</p>
       {error ? <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
       {table.apps.length ? <ul className="mt-4 divide-y divide-sand-200 rounded-2xl border border-sand-200 bg-surface px-4 sm:px-5">{table.apps.map(app => <li key={app.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="break-words text-sm font-medium text-ink">{app.name}</p><p className="mt-1 text-xs text-ink-muted">{app.inPublished ? 'Используется в опубликованной версии' : 'Используется в черновике'}{app.inPublished && !app.inDraft ? ' · убрана из черновика' : ''}</p></div><Link href={`/apps/${app.id}`} className={`rounded-lg border border-sand-200 px-3 py-2 text-sm text-ink-soft hover:bg-sand-100 ${focus}`}>{canEdit ? 'Открыть настройки' : 'Посмотреть настройки'} →</Link></li>)}</ul> : null}

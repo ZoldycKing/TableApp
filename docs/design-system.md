@@ -51,17 +51,11 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 
 Тёмная тема: те же имена в `[data-theme="dark"]` (см. `docs/brand/tokens.css`). В кабинете шаблонов встречается локальный `data-scheme='dark'` с переопределениями в module CSS — не смешивать с глобальным `[data-theme]`.
 
-### 1.2. Бренд логотипа (только знак / lockup)
+### 1.2. Бренд логотипа (один на весь продукт)
 
-Sage и terracotta **не** используются как UI-акцент. Они живут в SVG логотипа:
+Источник правды — знак в шапке лендинга `/`: четыре скруглённых квадрата, нижний правый — `--sc-accent` (`#266DF0`). Компонент: `apps/web/src/components/marketing/logo.tsx` (`mark` = только знак, иначе знак + слово «Scatta»).
 
-| Цвет | Hex / токен | Где |
-| --- | --- | --- |
-| Sage (знак) | `#3F6B5C` / `--sc-logo-sage` | `apps/web/public/brand/svg/mark.svg`, `lockup.svg` |
-| Terracotta (точка) | `#C4623A` / `--sc-logo-dot` | точка в `lockup.svg` |
-| Wordmark | `#15151A` | слово «Scatta» в lockup |
-
-Компонент: `apps/web/src/components/marketing/logo.tsx`.
+Старые sage/terracotta SVG в `public/brand/svg/` — архив; **не** подключать в продукт. Sage/terracotta **не** UI-акцент.
 
 Запрет: не красить кнопки, чипы, прогресс-бары и фокус sage/terracotta. Акцент продукта — `#266DF0` / `accent-*`.
 
@@ -338,9 +332,11 @@ Sage и terracotta **не** используются как UI-акцент. О�
 
 | | |
 | --- | --- |
-| Runtime | `EmptyState` в `runtime/ui.tsx` (Tailwind, не kit) |
-| Platform | локальные тексты в карточках (`/messages` и др.) |
-| **В kit** | нет (этап экранов) |
+| **Kit** | `ui/empty-state.tsx` → `EmptyState` — title + optional hint + optional action; **без** декоративной карточки |
+| Runtime | `EmptyState` в `runtime/ui.tsx` (Tailwind) — мигрировать на kit в PR экранов |
+| Platform | не плодить локальные dashed-card empty; брать kit |
+
+Правило: одно предложение + одно действие (§6). Не оборачивать EmptyState в border/shadow «ради пустоты».
 
 ### 4.14. Скелетоны
 
@@ -388,6 +384,8 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Таблица с фильтрами | Тикеты support / клиенты | поиск, чипы, sort, mono-даты |
 | Форма в модалке | Новая бронь / kit Modal | центрированная, head/body/foot |
 | Дашборд «Сегодня» | `prokat-today.tsx` | KPI-ряд hairline, срочный блок, список выдачи, без декоративных карточек-статов ради декора |
+| Обзор пространства | `/app` → `business-overview.tsx` | тот же язык: top + next CTA `brand` + hairline metrics + плоские ряды; оболочка `AppChrome`/`PlatformShell` |
+| Платформенный `/my` | `my-home.tsx` | владелец/сотрудник отдельно от «Где вы клиент» (ссылки-only, без данных бизнеса) |
 | Настройки | `prokat` settings | секции `DetailSection`, формы |
 | Публичная клиентская | `/a/[slug]`, cabinet view | таббар телефона, каталог/статус заказа |
 | Авторизация | `/login` | одна колонка, код на почту; UI-акцент синий, без sage-бордеров выбора |
@@ -437,7 +435,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Menu / Popover | `components/shell/menu.tsx` | есть вне `ui/` |
 | Toast | `components/ui/toast.tsx` | есть |
 | Tooltip | `components/ui/tooltip.tsx` | есть |
-| EmptyState | `components/runtime/ui.tsx` | есть вне kit |
+| EmptyState | `components/ui/empty-state.tsx` (+ runtime до миграции) | есть |
 | Skeleton | `components/ui/skeleton.tsx` | есть |
 | Avatar | `components/ui/avatar.tsx` | есть; дубли |
 | Date/Time pickers | `components/ui/pickers.tsx` | есть |

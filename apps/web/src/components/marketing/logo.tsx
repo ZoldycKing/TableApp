@@ -1,26 +1,35 @@
+import type { CSSProperties } from 'react'
+
 /**
- * Логотип Scatta для светлых и тёмных поверхностей.
+ * Единый логотип Scatta — тот же знак, что в шапке лендинга `/`:
+ * четыре скруглённых квадрата, нижний правый — accent blue.
  *
- * В шапках — lockup (знак + слово). В узкой полоске кабинета и там,
- * где места мало, — только знак. Соотношение сторон не растягиваем.
- *
- * Высота задаётся через `--logo-h` (по умолчанию из prop `height`), чтобы
- * медиаправила могли уменьшить логотип на телефоне без inline-конфликта.
+ * `mark` — только знак (rail сайдбара / тесная шапка).
+ * Иначе — знак + слово «Scatta».
  */
 
-const LOCKUP_RATIO = 668.07 / 199
+function Mark({ size, reversed }: { size: number; reversed: boolean }) {
+  const ink = reversed ? '#FFFFFF' : '#141516'
+  return (
+    <svg
+      className="block shrink-0"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden
+    >
+      <rect x="2" y="2" width="9" height="9" rx="2.2" fill={ink} />
+      <rect x="13" y="2" width="9" height="9" rx="2.2" fill={ink} />
+      <rect x="2" y="13" width="9" height="9" rx="2.2" fill={ink} />
+      <rect x="13" y="13" width="9" height="9" rx="4.5" fill="#266DF0" />
+    </svg>
+  )
+}
 
 export function Logo({
   className = '',
-  /**
-   * Только знак: свёрнутая боковая панель и тесная шапка телефона.
-   */
   mark = false,
-  /**
-   * Lockup для тёмного фона (белый знак и слово).
-   */
   reversed = false,
-  /** Высота по умолчанию; CSS может переопределить через `--logo-h`. */
   height = 26,
 }: {
   className?: string
@@ -28,29 +37,36 @@ export function Logo({
   reversed?: boolean
   height?: number
 }) {
-  const src = mark
-    ? reversed
-      ? '/brand/svg/mark-reversed.svg'
-      : '/brand/svg/mark.svg'
-    : reversed
-      ? '/brand/svg/lockup-reversed.svg'
-      : '/brand/svg/lockup.svg'
-  const width = mark ? height : Math.round(height * LOCKUP_RATIO)
+  const style = {
+    ['--logo-h' as string]: `${height}px`,
+    height: 'var(--logo-h)',
+  } as CSSProperties
+
+  if (mark) {
+    return (
+      <span className={`inline-flex shrink-0 items-center ${className}`} style={style} role="img" aria-label="Scatta">
+        <Mark size={height} reversed={reversed} />
+      </span>
+    )
+  }
 
   return (
-    <img
-      src={src}
-      alt="Scatta"
-      width={width}
-      height={height}
-      draggable={false}
-      className={`block shrink-0 ${className}`}
+    <span
+      className={`inline-flex shrink-0 items-center gap-[0.45em] ${className}`}
       style={{
-        ['--logo-h' as string]: `${height}px`,
-        height: 'var(--logo-h)',
-        width: 'auto',
-        maxHeight: 'var(--logo-h)',
+        ...style,
+        color: reversed ? '#FFFFFF' : 'var(--sc-text, #141516)',
+        fontFamily: 'var(--font-scatta-sans), var(--sc-font)',
+        fontSize: `calc(var(--logo-h) * 0.72)`,
+        fontWeight: 600,
+        letterSpacing: '-0.03em',
+        lineHeight: 1,
       }}
-    />
+      role="img"
+      aria-label="Scatta"
+    >
+      <Mark size={height} reversed={reversed} />
+      <span aria-hidden>Scatta</span>
+    </span>
   )
 }

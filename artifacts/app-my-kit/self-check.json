@@ -1,0 +1,315 @@
+{
+  "app1920": {
+    "width": 1920,
+    "controls": 27,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
+    "h1": "Обзор пространства"
+  },
+  "app1440": {
+    "width": 1440,
+    "controls": 27,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
+    "h1": "Обзор пространства"
+  },
+  "app768": {
+    "width": 768,
+    "controls": 27,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
+    "h1": "Обзор пространства"
+  },
+  "app390": {
+    "width": 390,
+    "controls": 19,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
+    "h1": "Обзор пространства"
+  },
+  "app360": {
+    "width": 360,
+    "controls": 19,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "20px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
+    "h1": "Обзор пространства"
+  },
+  "my1920": {
+    "width": 1920,
+    "controls": 4,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "owner-corr@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
+    "h1": "Мой кабинет"
+  },
+  "my1440": {
+    "width": 1440,
+    "gaps": [
+      {
+        "between": "title-email",
+        "px": 6
+      },
+      {
+        "between": "email-signout",
+        "px": 14
+      }
+    ],
+    "maxHeaderGap": 14,
+    "headerGapOk": true,
+    "titleEmailGap": 6,
+    "emailSignoutGap": 14,
+    "align": {
+      "titleLeft": 456,
+      "btnTextLeft": 456,
+      "delta": 0
+    },
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "clientRects": 1
+    },
+    "overlaps": 0,
+    "buttonWrap": 0,
+    "native": 0,
+    "h1": "Мой кабинет"
+  },
+  "my768": {
+    "width": 768,
+    "gaps": [
+      {
+        "between": "title-email",
+        "px": 6
+      },
+      {
+        "between": "email-signout",
+        "px": 14
+      }
+    ],
+    "maxHeaderGap": 14,
+    "headerGapOk": true,
+    "titleEmailGap": 6,
+    "emailSignoutGap": 14,
+    "align": {
+      "titleLeft": 120,
+      "btnTextLeft": 120,
+      "delta": 0
+    },
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "clientRects": 1
+    },
+    "overlaps": 0,
+    "buttonWrap": 0,
+    "native": 0,
+    "h1": "Мой кабинет"
+  },
+  "my390": {
+    "width": 390,
+    "gaps": [
+      {
+        "between": "title-email",
+        "px": 6
+      },
+      {
+        "between": "email-signout",
+        "px": 14
+      }
+    ],
+    "maxHeaderGap": 14,
+    "headerGapOk": true,
+    "titleEmailGap": 6,
+    "emailSignoutGap": 14,
+    "align": {
+      "titleLeft": 24,
+      "btnTextLeft": 24,
+      "delta": 0
+    },
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "clientRects": 1
+    },
+    "overlaps": 0,
+    "buttonWrap": 0,
+    "native": 0,
+    "h1": "Мой кабинет"
+  },
+  "my360": {
+    "width": 360,
+    "gaps": [
+      {
+        "between": "title-email",
+        "px": 6
+      },
+      {
+        "between": "email-signout",
+        "px": 14
+      }
+    ],
+    "maxHeaderGap": 14,
+    "headerGapOk": true,
+    "titleEmailGap": 6,
+    "emailSignoutGap": 14,
+    "align": {
+      "titleLeft": 16,
+      "btnTextLeft": 16,
+      "delta": 0
+    },
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "clientRects": 1
+    },
+    "overlaps": 0,
+    "buttonWrap": 0,
+    "native": 0,
+    "h1": "Мой кабинет"
+  },
+  "myClient390": {
+    "width": 390,
+    "controls": 3,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "m.sidorova@yandex.ru"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
+    "h1": "Где вы бываете"
+  },
+  "myEmpty390": {
+    "width": 390,
+    "gaps": [
+      {
+        "between": "title-email",
+        "px": 6
+      },
+      {
+        "between": "email-signout",
+        "px": 14
+      }
+    ],
+    "maxHeaderGap": 14,
+    "headerGapOk": true,
+    "titleEmailGap": 6,
+    "emailSignoutGap": 14,
+    "align": {
+      "titleLeft": 24,
+      "btnTextLeft": 24,
+      "delta": 0
+    },
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "clientRects": 1
+    },
+    "overlaps": 0,
+    "buttonWrap": 0,
+    "native": 0,
+    "h1": "Мой кабинет"
+  },
+  "myEmpty1440": {
+    "width": 1440,
+    "controls": 3,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "empty-my-kit@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
+    "h1": "Мой кабинет"
+  }
+}

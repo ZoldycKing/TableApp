@@ -15,9 +15,9 @@
 
 | Статус | Строк в таблице |
 | --- | ---: |
-| По макету | 9 |
+| По макету | 11 |
 | Частично | 27 |
-| Старый стиль | 10 |
+| Старый стиль | 8 |
 | Служебные / не снято / редирект на логин | 9 |
 | **Всего строк** | **55** |
 
@@ -65,7 +65,7 @@
 | `/apps/[id]/conversations` | частично | Оболочка сообщений приложения | `apps-conversations-*` |
 | `/help` (с сессией) | частично | Platform help на токенах | `help-auth-*` |
 | `/security` (с сессией) | частично | Platform settings | `security-auth-*` / `security-*` |
-| `/app` обзор пространства | старый стиль | KPI-карточки, banner-card, rect blue buttons, platform-shell | `app-home-*` |
+| `/app` обзор пространства | по макету | Kit: hairline metrics, brand CTA, плоские ряды, EmptyState; chrome `AppChrome` | `app-home-*` + `artifacts/app-my-kit/` |
 | `/apps` список приложений | старый стиль | Карточка приложения + platform primary | `apps-list-*` |
 | `/apps/new` | старый стиль | Мастер создания в platform-языке | `apps-new-*` |
 | `/tables` | старый стиль | Список таблиц-карточек, rect CTA | `tables-*` |
@@ -74,7 +74,7 @@
 | `/usage` | старый стиль | Progress bars, upsell-card | `usage-*` |
 | `/import` | старый стиль | Dropzone на пустом поле, platform chrome | `import-*` |
 | `/setup` | старый стиль | Каталог/подготовка в legacy-плотности | `setup-*` |
-| `/my` (владелец) | старый стиль | Фактически обзор пространства; клиентский кабинет не отделён на демо-сессии | `my-*` |
+| `/my` (владелец) | по макету | Владелец/сотрудник отдельно от «Где вы клиент» (ссылки-only); kit EmptyState; без KPI-карточек | `my-*` + `artifacts/app-my-kit/` |
 | `/help` без сессии | служебный | Показ `/login` | `help-*` |
 | `/security` без сессии | служебный | Показ `/login` | `security-public-*` |
 | `/apps/[id]/automations` | служебный | 404 «Такой страницы нет» | `apps-automations-*` |
@@ -84,7 +84,7 @@
 | `/pay/[id]` | не снят | Платёжный поток; нет стабильного демо-id в сессии | — |
 | `/tables/[tableId]`, `/t/[tableId]` | не снят отдельно | Редактор таблицы — покрыт косвенно `/tables` + apps | — |
 | `/import/[runId]` | не снят | Нужен активный run | — |
-| Empty states (кроме messages) | частично | Нет единого EmptyState из kit | `messages-*` как пример |
+| Empty states (кроме messages) | частично | Kit `EmptyState` есть (`/app`, `/my`); runtime/messages ещё на старом | `messages-*` + kit |
 | Модалки (открытые) | частично | Kit Modal vs dialogs билдера — дубли; отдельный раунд скринов на этапе 2 | — |
 
 ---
@@ -135,8 +135,8 @@ Radio · Chip · Segmented · Toast · Skeleton · Card-примитив (нам
 | PR | Экраны | Фокус |
 | --- | ---: | --- |
 | 2.0 | Фундамент kit | Токены sage≠accent, `lib/money`, Radio/Chip/Segmented/Toast/Skeleton/Tooltip, `/design-kit` — **сделано (#57)** |
-| 2.1 | `/login` | Убрать sage с UI-сегментов; выровнять поля/кнопки под kit — **этот PR** |
-| 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` |
+| 2.1 | `/login` | Убрать sage с UI-сегментов; выровнять поля/кнопки под kit — **сделано (#58)** |
+| 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` — **этот PR** |
 | 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне |
 | 2.4 | `/tables` + `/import` | Список таблиц и импорт под layout-shell |
 | 2.5 | `/messages` + empty kit | Единый EmptyState; плотный список диалогов |

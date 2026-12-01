@@ -3,25 +3,28 @@
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import { signOutStaffEverywhereAction } from '@/app/auth-actions'
+import { Button } from '@/components/ui/button'
 
 /** Сотруднику хватает одной кнопки: телефон потерян — закрыть везде. */
-export function StaffSignOut() {
+export function StaffSignOut({ className }: { className?: string } = {}) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
 
   return (
-    <button
+    <Button
       type="button"
-      disabled={pending}
+      variant="ghost"
+      size="sm"
+      loading={pending}
+      className={className}
       onClick={() =>
         startTransition(async () => {
           await signOutStaffEverywhereAction()
           router.push('/login')
         })
       }
-      className="text-sm text-[var(--color-ink-muted)] underline transition-colors hover:text-ink disabled:opacity-40"
     >
-      {pending ? 'Выходим…' : 'Выйти на всех устройствах'}
-    </button>
+      Выйти везде
+    </Button>
   )
 }

@@ -1,0 +1,178 @@
+/* Platform /my — owner apps vs client businesses; hairline rows, kit empty */
+
+.page {
+  min-height: 100dvh;
+  background: var(--sc-bg-page);
+  color: var(--sc-text);
+  font-family: var(--font-scatta-sans), var(--sc-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  padding: 40px 24px 56px;
+  box-sizing: border-box;
+}
+
+.brand {
+  display: inline-flex;
+  margin-bottom: 28px;
+  transition: opacity 0.2s var(--sc-ease);
+}
+
+.brand:hover { opacity: 0.8; }
+
+/* Title → email → sign-out: tight stack, never stretch gaps */
+.top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 30px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-stretch: 90%;
+}
+
+.sub {
+  margin: 6px 0 0;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--sc-text-3);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.email {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.signOut {
+  margin: 14px 0 0;
+  flex: none;
+  align-self: flex-start;
+}
+
+/* Cancel ghost sm horizontal padding so label lines up with title/email */
+.signOutBtn {
+  margin-inline-start: -14px;
+}
+
+.sec {
+  margin-top: 28px;
+}
+
+.secHead {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.secTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.secHint {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--sc-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--sc-border-subtle);
+  color: inherit;
+  text-decoration: none;
+}
+
+.row:hover .rowTitle { color: var(--sc-accent-text); }
+
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+}
+
+.mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rowBody {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rowTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rowMetaRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rowMeta {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  flex: none;
+  color: var(--sc-text-4);
+}
+
+@media (max-width: 389px) {
+  .shell { padding: 28px 16px 48px; }
+}

@@ -118,7 +118,8 @@
 .container[data-phone="true"] .frame { height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; overflow: clip; }
 .container[data-phone="true"] .header { min-height: 40px; padding-block: 2px; }
 .container[data-phone="true"] .body { min-height: 0; overflow-y: auto; scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-.container[data-phone="true"] .body > * { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+/* Clearance for sticky bottom nav; FAB clearance is on .content via container query. */
+.container[data-phone="true"] .body > *:not([class*="content"]) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .container[data-phone="true"] .navigation { padding-bottom: calc(8px + var(--phone-home-gap, 20px)); }
 .container[data-phone="true"] .content,
 .container[data-device-force="phone"] .content {
@@ -364,12 +365,12 @@
   .navigation button svg { width: 22px; height: 22px; color: currentColor; }
   .navigation button[aria-current] { background: transparent; color: #141516; font-weight: 500; border-radius: 0; box-shadow: none; }
   .navigation button span { overflow: visible; text-overflow: unset; white-space: nowrap; }
-  /* Bottom tab (~84px) + phone FAB (bottom:100px, h:54) — keep list end clear of both. */
+  /* FAB at bottom:100px (h:54) — clear its top at scroll end without a blank sheet. */
   .container .content {
-    padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
   .container[data-contained="true"] .body {
-    scroll-padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
   /* Phone chrome: hide desktop-only header CTAs so FAB is the single primary action. */
   .frame :global([data-desktop-only]) { display: none; }
@@ -379,7 +380,7 @@
   .container .header > .chromeBar { min-height: 0; gap: 10px; padding-inline: 0; }
   .container .header .iconBtn { width: 30px; height: 30px; }
   .container .content {
-    padding-block: 0 calc(180px + env(safe-area-inset-bottom, 0px));
+    padding-block: 0 calc(96px + env(safe-area-inset-bottom, 0px));
     padding-inline: 16px;
     gap: 0;
   }

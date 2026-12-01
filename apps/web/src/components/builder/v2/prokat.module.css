@@ -33,9 +33,10 @@
 .dayChips button { flex: none; }
 .dayChips button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: #fff; color: #2B2D30; font-size: 13px; white-space: nowrap; box-shadow: inset 0 0 0 1px #E3E3DF; }
 .dayChips button[data-on] { background: #141516; color: #fff; box-shadow: none; }
-.dayLayout { display: grid; grid-template-columns: minmax(0, 1fr) 312px; min-height: 0; border-top: 1px solid #ECECE8; }
-.dayCal { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-.dayScroll { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.dayLayout { display: grid; grid-template-columns: minmax(0, 1fr) 312px; min-height: 0; border-top: 1px solid #ECECE8; align-items: start; }
+/* Grow with the day sheet — page/body scrolls. Do not clip hours/visits with overflow:hidden. */
+.dayCal { display: flex; flex-direction: column; min-width: 0; overflow: visible; }
+.dayScroll { min-width: 0; overflow-x: auto; overflow-y: visible; }
 .daySheet { min-width: 0; }
 .dayHead, .dayGrid { display: grid; }
 .dayHead { border-bottom: 1px solid #ECECE8; }
@@ -46,13 +47,15 @@
 .dayHead > div > span:first-child { flex: none; }
 .dayHead b { display: block; overflow: hidden; font-size: 13.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .dayHead small { display: block; overflow: hidden; color: #6E7076; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
-.dayGrid { position: relative; }
+/* Extra bottom room so the last hour slot / visit is not flush-cut against the legend. */
+.dayGrid { position: relative; padding-bottom: 12px; box-sizing: content-box; }
 .dayHours { position: sticky; left: 0; z-index: 3; background: #fff; }
 .dayHours span, .dayNowTag { position: absolute; right: 10px; font-family: var(--font-scatta-mono), ui-monospace, monospace; font-size: 11px; color: #6E7076; transform: translateY(-50%); white-space: nowrap; }
 .dayNowTag { z-index: 4; padding: 2px 5px; border-radius: 6px; background: #266DF0; color: #fff; font-weight: 500; }
-.dayCol { position: relative; overflow: hidden; border-left: 1px solid #ECECE8; background: linear-gradient(#ECECE8, #ECECE8) 0 0 / 100% 51px; background-repeat: repeat-y; }
+/* Visits stay in-flow of the column height; detail panel covers bleed via z-index + opaque bg. */
+.dayCol { position: relative; z-index: 1; overflow: visible; border-left: 1px solid #ECECE8; background: linear-gradient(#ECECE8, #ECECE8) 0 0 / 100% 51px; background-repeat: repeat-y; }
 .dayCol[data-off] { background: repeating-linear-gradient(#ECECE8 0 1px, transparent 1px 51px), repeating-linear-gradient(135deg, #F7F7F4 0 6px, #fff 6px 12px); }
-.dayVisit { position: absolute; left: 3px; right: 3px; overflow: hidden; padding: 5px 8px; border: 0; border-radius: 8px; background: #EDF2FE; color: #1B4DB3; font-size: 12px; line-height: 1.28; text-align: left; box-shadow: inset 2px 0 0 #266DF0; }
+.dayVisit { position: absolute; left: 3px; right: 3px; z-index: 1; overflow: hidden; padding: 5px 8px; border: 0; border-radius: 8px; background: #EDF2FE; color: #1B4DB3; font-size: 12px; line-height: 1.28; text-align: left; box-shadow: inset 2px 0 0 #266DF0; }
 .dayVisit b, .dayVisit small, .dayVisit span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dayVisit b { font-weight: 500; }
 .dayVisit small { opacity: 0.8; }
@@ -66,18 +69,36 @@
 .dayFree { position: absolute; left: 3px; right: 3px; display: flex; align-items: center; justify-content: center; border: 1px dashed #B9CBF3; border-radius: 8px; background: rgba(233,240,254,.5); color: #266DF0; font-size: 12px; font-weight: 500; }
 .dayNow { position: absolute; left: 52px; right: 0; z-index: 3; height: 0; border-top: 1.5px solid #266DF0; pointer-events: none; }
 .dayNow:before { content: ""; position: absolute; left: -5px; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: #266DF0; }
-.dayLegend { display: flex; gap: 16px; align-items: center; margin-top: auto; padding: 10px 16px 12px 52px; border-top: 1px solid #ECECE8; color: #6E7076; font-size: 12px; }
-/* Extra clearance so the legend can scroll above the phone FAB (bottom:100px, h:54). */
-.root[data-phone] .dayLegend { padding-bottom: 72px; }
-.root[data-phone] .dayBoard { padding-bottom: 8px; }
-.dayLegend span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.dayLegend i { width: 12px; height: 12px; border-radius: 4px; }
+.dayLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 16px 12px 52px;
+  border-top: 1px solid #ECECE8;
+  color: #6E7076;
+  font-size: 12px;
+}
+.root[data-phone] .dayBoard { padding-bottom: 0; }
+.dayLegend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.dayLegend i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
 .dayLegend i[data-tone='a'] { background: #EDF2FE; box-shadow: inset 2px 0 0 #266DF0; }
 .dayLegend i[data-tone='p'] { background: #F4F4F1; box-shadow: inset 2px 0 0 #C3C4C7; }
 .dayLegend i[data-tone='w'] { background: #FBF1DC; box-shadow: inset 2px 0 0 #D9A23A; }
 .dayLegend i[data-tone='br'] { background: repeating-linear-gradient(135deg, #F1F1EE 0 3px, #fff 3px 6px); box-shadow: inset 0 0 0 1px #E3E3DF; }
 .dayLegend em { margin-left: auto; font-style: normal; }
-.dayDetail { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 15px; padding: 18px 22px; border-left: 1px solid #ECECE8; background: #FCFCFB; }
+/* Opaque panel above the board — covers visit bleed without clipping the calendar. */
+.dayDetail {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 18px 22px;
+  border-left: 1px solid #ECECE8;
+  background: #FCFCFB;
+  isolation: isolate;
+}
 .dayDetailTop { display: flex; align-items: center; justify-content: space-between; }
 .dayDetailTop em { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; background: #E9F0FE; color: #1B4DB3; font-size: 12px; font-style: normal; font-weight: 500; }
 .dayDetailTop em:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -128,9 +149,22 @@
 .dayBoard[data-phone] .dayToolbar { flex-wrap: wrap; padding: 12px 18px; }
 .dayBoard[data-phone] .dayTools { width: 100%; margin-left: 0; overflow-x: auto; }
 .dayBoard[data-phone] .dayLayout, .dayBoard[data-phone] .dayLayout[data-open] { grid-template-columns: minmax(0, 1fr); }
-.dayBoard[data-phone] .dayCol { background-size: 100% 44px; }
-.dayBoard[data-phone] .dayCol[data-off] { background: repeating-linear-gradient(#ECECE8 0 1px, transparent 1px 44px), repeating-linear-gradient(135deg, #F7F7F4 0 6px, #fff 6px 12px); }
-.dayBoard[data-phone] .dayDetail { position: fixed; z-index: 8; top: 0; right: 0; bottom: 0; width: min(360px, 100%); overflow: auto; box-shadow: 0 0 0 1px rgba(20,21,22,.08), 0 16px 40px rgba(20,21,22,.18); }
+.dayBoard[data-phone] .dayCol { background-size: 100% 60px; }
+.dayBoard[data-phone] .dayCol[data-off] { background: repeating-linear-gradient(#ECECE8 0 1px, transparent 1px 60px), repeating-linear-gradient(135deg, #F7F7F4 0 6px, #fff 6px 12px); }
+.dayBoard[data-phone] .dayVisit { padding: 4px 8px; font-size: 11.5px; line-height: 1.22; }
+.dayBoard[data-phone] .dayVisit span { font-size: 10.5px; }
+.dayBoard[data-phone] .dayDetail {
+  position: fixed;
+  z-index: 8;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(360px, 100%);
+  overflow: auto;
+  background: #FCFCFB;
+  box-shadow: 0 0 0 1px rgba(20,21,22,.08), 0 16px 40px rgba(20,21,22,.18);
+}
+.dayBoard[data-phone] .dayLegend { padding: 10px 16px 12px; gap: 6px 10px; font-size: 11.5px; }
 .dayBoard[data-phone] .dayLegend em { display: none; }
 @container builder-app (max-width: 759px) {
   .daySummary { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 18px 0; border-top: 1px solid #141516; }
@@ -152,6 +186,7 @@
     bottom: 0;
     width: min(360px, 100%);
     overflow: auto;
+    background: #FCFCFB;
     box-shadow: 0 0 0 1px rgba(20,21,22,.08), 0 16px 40px rgba(20,21,22,.18);
   }
 }

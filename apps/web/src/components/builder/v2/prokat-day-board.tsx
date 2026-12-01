@@ -127,11 +127,12 @@ export function ProkatDayBoard({
   const freeHours = gaps.reduce((sum, gap) => sum + (gap.endMin - gap.startMin) / 60, 0)
   const showNow = day === PROKAT_SCHEDULE_DAY || (!sample && nowMin >= SCHEDULE_DAY_START && nowMin <= SCHEDULE_DAY_END)
   const nowTop = ((nowMin - SCHEDULE_DAY_START) / (SCHEDULE_DAY_END - SCHEDULE_DAY_START)) * 100
-  const hourPx = phone ? 44 : 51
+  /* Phone hours tall enough for title + service + time without looking cut at day end. */
+  const hourPx = phone ? 60 : 51
 
   const place = (start: number, end: number) => ({
     top: `${((start - SCHEDULE_DAY_START) / 60) * hourPx}px`,
-    height: `${Math.max(phone ? 22 : 26, ((end - start) / 60) * hourPx - 2)}px`,
+    height: `${Math.max(phone ? 24 : 26, ((end - start) / 60) * hourPx - 2)}px`,
   })
 
   return <div className={css.dayBoard} data-phone={phone || undefined}>

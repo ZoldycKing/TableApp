@@ -1,45 +1,51 @@
-# PR 2 — аудит вёрстки (follow-up до мержа #55)
+# PR 2 — аудит вёрстки (follow-up до мержа #55), раунд 4
 
 Проверено **34 маршрута × 5 ширин = 170 комбинаций**, плюс редактор с меню/модалкой, account-popover и конец списка с FAB.
 
-Замеры: пересечения **clip-aware** bounding boxes (с учётом `overflow: hidden/auto` предков) у видимых `button` / `a` / `h1–h3` / `label` / иконок; `scrollWidth > clientWidth` без ellipsis; отдельная проверка конца прокрутки под FAB.
+Замеры: пересечения **clip-aware** bounding boxes; `scrollWidth > clientWidth` без ellipsis; **обрезка контейнером** (элемент вылезает за `overflow: hidden|clip` предка без скролла на этой оси); отдельная проверка конца прокрутки под FAB.
 
 ## Итог
 
 | Метрика | Значение |
 | --- | ---: |
 | **Настоящие наложения** | **0** |
-| Исключённые пары (намеренный chrome/оверлей) | 52 |
+| Обрезанный текст без ellipsis | **0** |
+| **Обрезка контейнером (overflow-clip)** | **0** |
 | FAB: конец списка свободен (390/768) | да |
-| Обрезанный текст без ellipsis | 0 |
+| Исключённые пары (намеренный chrome/оверлей) | 51 |
 | Ошибки консоли / hydration / Next Issue | 0 |
 
-### Исключения из проверки (с причиной)
+### Исключения из проверки наложений (с причиной)
 
 | Причина | Кол-во | Зачем |
 | --- | ---: | --- |
-| `bottom-nav` | 13 | Нижний таб-бар поверх середины скролла — штатный sticky chrome; отступ снизу у `.content` чистит конец списка |
-| `builder-pick-overlay` | 11 | Кнопки «Выбрать элемент …» в режиме редактирования конструктора |
+| `bottom-nav` | 13 | Нижний таб-бар поверх середины скролла — штатный sticky chrome |
+| `builder-pick-overlay` | 11 | Кнопки выбора / «Добавить сюда» в режиме конструктора |
 | `marketing-stack` | 11 | Декоративные стопки экранов на `/how-it-works` |
-| `open-menu` | 10 | Открытое меню «Ещё действия» / menuitem поверх канвы |
-| `fab-floating` | 3 | FAB «Новая бронь» mid-scroll (плавающая кнопка); конец списка проверен отдельно |
+| `open-menu` | 10 | Открытое меню «Ещё действия» |
+| `fab-floating` | 2 | FAB mid-scroll; конец списка проверен отдельно |
 | `guided-learning` | 2 | Панель «Первые шаги» |
 | `open-account` | 1 | Открытый popover аккаунта |
 | `sticky-foot` | 1 | Sticky-футтер действий в списке клиентов |
 
-## Что починено в этом раунде
+### Overflow-clip: что не считается багом
 
-1. **FAB**: `padding-bottom: 180px` на compact ≤1023 (и ≤759), `scroll-padding-bottom` у body; desktop CTA скрыт при phone-chrome, чтобы не дублировать FAB.
-2. **Day board**: `overflow: hidden` на `.dayCal` / `.dayCol`, `z-index` у `.dayDetail` — визиты больше не протекают под панель «Перенести».
-3. **Клиенты**: нижний padding у таблицы над sticky-foot.
-4. Аудит исключает guided / pick / open menu / account / dialog / marketing stack / bottom-nav / FAB mid-scroll; clip-aware пересечения.
+- Горизонтальные chip/tab/table ряды с `overflow-x: auto` внутри `overflow: clip` панели — контент скроллится, не отрезан навсегда.
+- Рамки прототипа конструктора (`prototype-module` desk/canvas/device) — намеренно клипят превью на канве.
+
+## Что починено в раунде 4
+
+1. **Day board**: убран `overflow: hidden` с `.dayCal` / `.dayCol` — день растёт со страницей, часы до 20:00 видны скроллом. Bleed под «Перенести» закрыт `z-index` + непрозрачным фоном `.dayDetail`, без обрезки сетки.
+2. **Легенда**: `flex-wrap` + компактные отступы на phone — «Перерыв» не режется справа.
+3. **FAB clearance**: нижний padding `.content` = `96px` (без двойного 180+72) — последний визит и легенда над FAB без пустой простыни.
+4. **Phone hourPx = 60** + чуть плотнее padding визита — в карточке 19:00–20:00 видны имя, услуга и время.
+5. **Аудит**: метрика `overflowClipped` (обрезка overflow-предком без скролла).
 
 ## Скрины после
 
 | # | Кейс | Файл |
 | --- | --- | --- |
-| 1 | FAB «Новая бронь» — низ timeline @390 | `report/fab-timeline-390-end.png` |
-| 2 | FAB — низ «Сегодня» @390 | `report/fab-today-390-end.png` |
-| 3 | Preview каталог @390 | `report/apps-preview-390-final.png` |
-
-Полный прогон: `/tmp/audit-final.json` (summary: `realOverlaps: 0`).
+| 1 | Таймлайн 390 — конец прокрутки, визит + легенда над FAB | `report/fab-timeline-390-end.png` |
+| 2 | Таймлайн 768 — конец прокрутки | `report/fab-timeline-768-end.png` |
+| 3 | `/apps/[id]/preview` телефон 390 (демо-сессия) | `report/apps-editor-phone-390.png` |
+| 4 | `/apps/[id]` десктоп 1440 (демо-сессия) | `report/apps-editor-desktop-1440.png` |

@@ -1,0 +1,142 @@
+{
+  "list-390": {
+    "crumbLeft": 0,
+    "backLeft": null,
+    "cards": 6,
+    "cardHeights": [
+      117,
+      128,
+      117,
+      117,
+      128,
+      117
+    ],
+    "equalHeights": false,
+    "badgeNowrap": [
+      "nowrap",
+      "nowrap",
+      "nowrap",
+      "nowrap",
+      "nowrap",
+      "nowrap"
+    ],
+    "names": [
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Учёт заказов"
+      },
+      {
+        "clamp": "2",
+        "height": 39,
+        "title": "Склад и остатки для большой кухни на двух площадках с выдачей по смене"
+      },
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Записи клиентов"
+      },
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Выдача инвентаря"
+      },
+      {
+        "clamp": "2",
+        "height": 39,
+        "title": "Очень длинное название приложения, которое должно обрезаться на второй строке с многоточием"
+      },
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Продажи"
+      }
+    ],
+    "headerCta": true
+  },
+  "list-1440": {
+    "crumbLeft": 190,
+    "backLeft": null,
+    "cards": 6,
+    "cardHeights": [
+      128,
+      128,
+      128,
+      128,
+      128,
+      128
+    ],
+    "equalHeights": true,
+    "badgeNowrap": [
+      "nowrap",
+      "nowrap",
+      "nowrap",
+      "nowrap",
+      "nowrap",
+      "nowrap"
+    ],
+    "names": [
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Учёт заказов"
+      },
+      {
+        "clamp": "2",
+        "height": 39,
+        "title": "Склад и остатки для большой кухни на двух площадках с выдачей по смене"
+      },
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Записи клиентов"
+      },
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Выдача инвентаря"
+      },
+      {
+        "clamp": "2",
+        "height": 39,
+        "title": "Очень длинное название приложения, которое должно обрезаться на второй строке с многоточием"
+      },
+      {
+        "clamp": "2",
+        "height": 20,
+        "title": "Продажи"
+      }
+    ],
+    "headerCta": true
+  },
+  "list-empty-1440": {
+    "crumbLeft": 190,
+    "backLeft": null,
+    "cards": 0,
+    "cardHeights": [],
+    "equalHeights": null,
+    "badgeNowrap": [],
+    "names": [],
+    "headerCta": false
+  },
+  "new-390": {
+    "crumbLeft": 0,
+    "backLeft": 20,
+    "cards": 0,
+    "cardHeights": [],
+    "equalHeights": null,
+    "badgeNowrap": [],
+    "names": [],
+    "headerCta": false
+  },
+  "new-1440": {
+    "crumbLeft": 190,
+    "backLeft": 214,
+    "cards": 0,
+    "cardHeights": [],
+    "equalHeights": null,
+    "badgeNowrap": [],
+    "names": [],
+    "headerCta": false
+  }
+}

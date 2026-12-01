@@ -66,8 +66,8 @@
 | `/help` (с сессией) | частично | Platform help на токенах | `help-auth-*` |
 | `/security` (с сессией) | частично | Platform settings | `security-auth-*` / `security-*` |
 | `/app` обзор пространства | по макету | Kit: hairline metrics, brand CTA, плоские ряды, EmptyState; chrome `AppChrome` | `app-home-*` + `artifacts/app-my-kit/` |
-| `/apps` список приложений | старый стиль | Карточка приложения + platform primary | `apps-list-*` |
-| `/apps/new` | старый стиль | Мастер создания в platform-языке | `apps-new-*` |
+| `/apps` список приложений | по макету | Kit: плоские ряды, Badge, EmptyState, Modal; CTA brand/secondary | `apps-list-*` + `artifacts/apps-kit/` |
+| `/apps/new` | по макету | Kit: Segmented режим, TextField/Radio/Checkbox, EmptyState | `apps-new-*` + `artifacts/apps-kit/` |
 | `/tables` | старый стиль | Список таблиц-карточек, rect CTA | `tables-*` |
 | `/messages` | старый стиль | Пустое состояние в широкой карточке; toggle-pill | `messages-*` |
 | `/team` | старый стиль | Platform forms / списки | `team-*` |
@@ -161,7 +161,7 @@ Card-примитив (намеренно — карточки не декор) 
 | 2.1 | `/login` | Убрать sage с UI-сегментов; выровнять поля/кнопки под kit — **сделано (#58)** |
 | 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` — **сделано (#59)** |
 | 2.2a | CI design guard | eslint/stylelint + `design-guard` diff-only + полный отчёт; без переноса экранов — **этот PR** |
-| 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне |
+| 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне — **сделано (этот PR)** |
 | 2.4 | `/tables` + `/import` | Список таблиц и импорт под layout-shell |
 | 2.5 | `/messages` + empty kit | Единый EmptyState; плотный список диалогов |
 | 2.6 | `/team` + `/usage` | Настройки/лимиты без progress-декора; типографика чисел mono |

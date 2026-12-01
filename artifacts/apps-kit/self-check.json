@@ -1,0 +1,80 @@
+{
+  "list-390": {
+    "h1": "Приложения",
+    "mainPad": "20px",
+    "crumbPad": "20px",
+    "mainLeft": 0,
+    "crumbLeft": 0,
+    "h1Left": 20,
+    "deltaCrumbH1": 20,
+    "natives": 0,
+    "wraps": 0,
+    "cards": 2,
+    "create": true,
+    "tablesBtn": true,
+    "segmentedSelected": "none"
+  },
+  "list-768": {
+    "h1": "Приложения",
+    "mainPad": "24px",
+    "crumbPad": "24px",
+    "mainLeft": 92,
+    "crumbLeft": 92,
+    "h1Left": 116,
+    "deltaCrumbH1": 24,
+    "natives": 0,
+    "wraps": 0,
+    "cards": 2,
+    "create": true,
+    "tablesBtn": true,
+    "segmentedSelected": "none"
+  },
+  "list-1440": {
+    "h1": "Приложения",
+    "mainPad": "24px",
+    "crumbPad": "24px",
+    "mainLeft": 190,
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "deltaCrumbH1": 24,
+    "natives": 0,
+    "wraps": 0,
+    "cards": 2,
+    "create": true,
+    "tablesBtn": true,
+    "segmentedSelected": "none"
+  },
+  "list-empty-1440": {
+    "empty": true
+  },
+  "new-390": {
+    "h1": "Создать приложение",
+    "mainPad": "20px",
+    "crumbPad": "20px",
+    "mainLeft": 0,
+    "crumbLeft": 0,
+    "h1Left": 20,
+    "deltaCrumbH1": 20,
+    "natives": 0,
+    "wraps": 0,
+    "cards": 0,
+    "create": true,
+    "tablesBtn": true,
+    "segmentedSelected": "color(srgb 0.0784314 0.0823529 0.0862745 / 0.08) 0px 0px 0px 1px, color(srgb 0.0784314 0.0823529 0.0862745 / 0.1) 0px 1px 2px 0px"
+  },
+  "new-1440": {
+    "h1": "Создать приложение",
+    "mainPad": "24px",
+    "crumbPad": "24px",
+    "mainLeft": 190,
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "deltaCrumbH1": 24,
+    "natives": 0,
+    "wraps": 0,
+    "cards": 0,
+    "create": true,
+    "tablesBtn": true,
+    "segmentedSelected": "color(srgb 0.0784314 0.0823529 0.0862745 / 0.08) 0px 0px 0px 1px, color(srgb 0.0784314 0.0823529 0.0862745 / 0.1) 0px 1px 2px 0px"
+  }
+}

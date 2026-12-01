@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
-import { cleanup, fireEvent, render, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { App } from '@tableapp/schema'
 import { templateExample } from '@/lib/templates/presentation'
@@ -9,6 +9,12 @@ import { composeModules } from '@/lib/module-composition'
 import { AppAccessSettings } from './app-access-settings'
 
 afterEach(cleanup)
+
+/** Kit Select is a button that opens a listbox; choosing means open, then pick the option by name. */
+function choose(trigger: HTMLElement, option: string) {
+  fireEvent.click(trigger)
+  fireEvent.click(screen.getByRole('option', { name: option }))
+}
 function setup(initial: App) {
   const change = vi.fn()
   const example = templateExample('zakazy')
@@ -38,7 +44,7 @@ describe('application access editing', () => {
     const base = templateExample('zakazy').app
     const app = { ...base, accessMode: 'public' as const, allowlist: [{ email: 'worker@example.invalid', roleId: base.roles[0]!.id, company: 'Мастерская' }] }
     const role = app.roles.find(role => !role.isDefault)!, ui = setup(app)
-    fireEvent.change(ui.getByRole('combobox', { name: 'Роль по умолчанию' }), { target: { value: role.id } })
+    choose(ui.getByRole('button', { name: 'Роль по умолчанию' }), role.name)
     const next = ui.change.mock.lastCall![0] as App
     expect(next.roles.filter(role => role.isDefault).map(role => role.id)).toEqual([role.id])
     expect(visitorFor(next, 'new@example.invalid').roleId).toBe(role.id)
@@ -46,14 +52,15 @@ describe('application access editing', () => {
     expect(next.rowAccessRules).toBe(app.rowAccessRules)
   })
 
-  it('edits a labelled email, role and organization without dropping other entry data', () => {
+  it('edits an email, role and organization without dropping other entry data', () => {
     const base = templateExample('zakazy').app
     const app = { ...base, allowlist: [{ email: 'worker@example.invalid', roleId: base.roles[0]!.id, company: 'Мастерская' }] }
-    const ui = setup(app), email = ui.getByRole('textbox', { name: 'Почта участника 1' })
+    const ui = setup(app)
+    const email = ui.getByRole('textbox', { name: 'Почта' })
     fireEvent.change(email, { target: { value: 'New@Example.invalid' } }); fireEvent.blur(email)
     const role = base.roles[1]!
-    fireEvent.change(ui.getByRole('combobox', { name: 'Роль для new@example.invalid' }), { target: { value: role.id } })
-    const company = ui.getByRole('textbox', { name: 'Организация для new@example.invalid' })
+    choose(ui.getByRole('button', { name: 'Роль' }), role.name)
+    const company = ui.getByRole('textbox', { name: 'Организация' })
     fireEvent.change(company, { target: { value: 'Цех' } }); fireEvent.blur(company)
     expect(ui.change.mock.lastCall![0].allowlist).toEqual([{ email: 'new@example.invalid', roleId: role.id, company: 'Цех' }])
     fireEvent.click(ui.getByRole('button', { name: 'Убрать доступ для new@example.invalid' }))
@@ -64,9 +71,9 @@ describe('application access editing', () => {
   it('names restriction fields and keeps changes local to the selected rule', () => {
     const app = templateExample('zakazy').app, ui = setup(app)
     const group = within(ui.getByRole('group', { name: 'Ограничение 1' }))
-    expect(group.getByRole('combobox', { name: 'Таблица' })).toBeTruthy()
-    expect(group.getByRole('combobox', { name: 'Колонка для сравнения' })).toBeTruthy()
-    fireEvent.change(group.getByRole('combobox', { name: 'Значение должно совпадать с' }), { target: { value: 'company' } })
+    expect(group.getByRole('button', { name: 'Таблица' })).toBeTruthy()
+    expect(group.getByRole('button', { name: 'Колонка для сравнения' })).toBeTruthy()
+    choose(group.getByRole('button', { name: 'Значение должно совпадать с' }), 'Организацией человека')
     const next = ui.change.mock.lastCall![0] as App
     expect(next.rowAccessRules[0]).toEqual({ ...app.rowAccessRules[0], match: 'company' })
     expect(next.rowAccessRules.slice(1)).toEqual(app.rowAccessRules.slice(1))
@@ -80,11 +87,12 @@ describe('application access editing', () => {
     const app = composeModules(sales.app, delivery.app, new Map([...sales.views, ...delivery.views].map(view => [view.id, view])))
     app.moduleAccess!.grants = app.modules!.map(module => ({ email: 'worker@example.invalid', moduleId: module.id, roleId: module.roles!.manager! }))
     const ui = setup(app)
-    const selects = ui.getAllByRole('combobox', { name: /Роль worker@example.invalid в/ })
-    expect(selects).toHaveLength(app.modules!.length)
-    expect(new Set(selects.map(select => select.getAttribute('aria-label'))).size).toBe(selects.length)
+    const rows = ui.getAllByRole('listitem').filter(row => row.textContent?.includes('worker@example.invalid'))
+    expect(rows).toHaveLength(app.modules!.length)
+    expect(new Set(rows.map(row => row.textContent)).size).toBe(rows.length)
     const target = app.modules![0]!, role = target.roles!.staff!
-    fireEvent.change(selects[0]!, { target: { value: role } })
+    const roleName = app.roles.find(item => item.id === role)!.name
+    choose(within(rows[0]!).getByRole('button', { name: 'Роль' }), roleName)
     const next = ui.change.mock.lastCall![0] as App
     expect(next.moduleAccess!.grants.find(grant => grant.moduleId === target.id)?.roleId).toBe(role)
     expect(next.moduleAccess!.grants.filter(grant => grant.moduleId !== target.id)).toEqual(app.moduleAccess!.grants.filter(grant => grant.moduleId !== target.id))

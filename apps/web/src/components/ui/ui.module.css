@@ -252,6 +252,7 @@
   background: var(--sc-bg-surface);
   color: var(--sc-text-2);
   font-size: 12.5px;
+  white-space: nowrap;
 }
 .badge:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge[data-tone='info'] { background: var(--sc-accent-soft); color: var(--sc-accent); }
@@ -425,7 +426,7 @@
 .chip[data-tone='ok'][aria-pressed='true'] { border-color: var(--sc-success); color: var(--sc-success); background: var(--sc-success-soft); }
 .chip[data-tone='bad'][aria-pressed='true'] { border-color: var(--sc-danger); color: var(--sc-danger); background: var(--sc-danger-soft); }
 
-/* Segmented — selected uses UI accent blue (not logo sage). Labels never wrap. */
+/* Segmented — track is quiet; selected is a white elevated pill (not a focus ring). Labels never wrap. */
 .segmented {
   display: inline-flex;
   flex-wrap: nowrap;
@@ -467,9 +468,9 @@
 }
 .segment:hover { color: var(--sc-text); }
 .segment[aria-checked='true'] {
-  background: var(--sc-accent-soft);
-  color: var(--sc-accent-text);
-  box-shadow: inset 0 0 0 1px var(--sc-accent);
+  background: var(--sc-bg-elevated);
+  color: var(--sc-text);
+  box-shadow: var(--sc-shadow-hairline), 0 1px 2px color-mix(in srgb, var(--sc-text) 10%, transparent);
 }
 .segment:disabled { opacity: 0.45; cursor: not-allowed; }
 .segment:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; }

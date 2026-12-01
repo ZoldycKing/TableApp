@@ -8,6 +8,9 @@ import { restrictedTables } from '@/lib/table-permissions'
 import { PRIVATE_PAGE } from '@/lib/seo'
 import { builderV2Enabled } from '@/lib/builder-v2'
 import { CreateBuilderV2App } from '@/components/builder/v2/create'
+import { NewAppMode } from '@/components/new-app-mode'
+import { Button } from '@/components/ui'
+import css from '@/components/apps-workspace.module.css'
 
 export const metadata = { ...PRIVATE_PAGE, title: 'Создать приложение' }
 
@@ -19,12 +22,37 @@ export default async function NewAppPage({ searchParams }: { searchParams: Promi
   ])
   const blank = query.builder === '1' && builderV2Enabled()
   if (query.table && !tables.some(table => table.id === query.table)) notFound()
-  return <AppChrome member={{ email: member.email, workspaceName: member.workspaceName, role: member.role }} memberships={memberships} activeWorkspaceId={member.workspaceId}>
-    <main className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
-      <Link href={query.table ? `/t/${encodeURIComponent(query.table)}` : '/apps'} className="text-sm text-ink-soft underline underline-offset-4">← Назад</Link>
-      <h1 className="mb-6 mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">Создать приложение</h1>
-      {builderV2Enabled() && <nav aria-label="Способ создания" className="mb-6 flex gap-2"><Link href="/apps/new" aria-current={!blank ? 'page' : undefined} className={!blank ? 'platform-primary' : 'platform-secondary'}>Из своих таблиц</Link><Link href="/apps/new?builder=1" aria-current={blank ? 'page' : undefined} className={blank ? 'platform-primary' : 'platform-secondary'}>С нуля</Link></nav>}
-      {blank ? <CreateBuilderV2App /> : tables.length ? <PrepareApp tables={tables.map(({ id, name }) => ({ id, name }))} initialSelected={query.table ? [query.table] : []} showTitle={false} /> : <p className="text-sm leading-6 text-ink-soft">Сначала <Link href="/tables" className="underline underline-offset-4">создайте или загрузите таблицу</Link>.</p>}
-    </main>
-  </AppChrome>
+  return (
+    <AppChrome
+      member={{ email: member.email, workspaceName: member.workspaceName, role: member.role }}
+      memberships={memberships}
+      activeWorkspaceId={member.workspaceId}
+    >
+      <main className={css.root}>
+        <div className={css.back}>
+          <Link href={query.table ? `/t/${encodeURIComponent(query.table)}` : '/apps'} className={css.backLink}>
+            ← Назад
+          </Link>
+        </div>
+        <header className={css.top}>
+          <div className={css.copy}>
+            <h1 className={css.title}>Создать приложение</h1>
+            <p className={css.sub}>Из своих таблиц или с нуля в конструкторе.</p>
+          </div>
+        </header>
+        <div className={css.form}>
+          {builderV2Enabled() ? <NewAppMode mode={blank ? 'blank' : 'tables'} /> : null}
+          {blank ? (
+            <CreateBuilderV2App />
+          ) : (
+            <PrepareApp
+              tables={tables.map(({ id, name, rowCount }) => ({ id, name, rowCount }))}
+              initialSelected={query.table ? [query.table] : undefined}
+              showTitle={false}
+            />
+          )}
+        </div>
+      </main>
+    </AppChrome>
+  )
 }

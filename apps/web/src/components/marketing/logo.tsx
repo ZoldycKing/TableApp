@@ -24,7 +24,7 @@ function Mark({ size }: { size: number }) {
       <rect x="2" y="2" width="9" height="9" rx="2.2" fill="currentColor" />
       <rect x="13" y="2" width="9" height="9" rx="2.2" fill="currentColor" />
       <rect x="2" y="13" width="9" height="9" rx="2.2" fill="currentColor" />
-      <rect x="13" y="13" width="9" height="9" rx="4.5" fill="var(--sc-accent, #266DF0)" />
+      <rect x="13" y="13" width="9" height="9" rx="4.5" fill="var(--sc-accent)" />
     </svg>
   )
 }
@@ -40,7 +40,7 @@ export function Logo({
   reversed?: boolean
   height?: number
 }) {
-  const color = reversed ? '#FFFFFF' : 'var(--sc-text, #141516)'
+  const color = reversed ? 'var(--sc-p-paper-0)' : 'var(--sc-text)'
   const style = {
     ['--logo-h' as string]: `${height}px`,
     height: 'var(--logo-h)',

@@ -43,7 +43,11 @@ export default async function NewAppPage({ searchParams }: { searchParams: Promi
         {blank ? (
           <CreateBuilderV2App />
         ) : tables.length ? (
-          <PrepareApp tables={tables.map(({ id, name }) => ({ id, name }))} initialSelected={query.table ? [query.table] : []} showTitle={false} />
+          <PrepareApp
+            tables={tables.map(({ id, name }) => ({ id, name }))}
+            initialSelected={query.table ? [query.table] : undefined}
+            showTitle={false}
+          />
         ) : (
           <EmptyState
             title="Сначала нужны таблицы"

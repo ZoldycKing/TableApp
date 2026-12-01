@@ -6,7 +6,6 @@ import { builderV2Enabled } from '@/lib/builder-v2'
 import { BuilderV2AppCards } from '@/components/builder/v2/app-cards'
 import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
-import Link from 'next/link'
 import { AppsManager, type AppRow } from '@/components/apps-manager'
 import { AppChrome } from '@/components/app-chrome'
 import type { TableSummary } from '@/lib/queries'
@@ -15,7 +14,8 @@ import { PRIVATE_PAGE } from '@/lib/seo'
 import { BusinessSettings } from '@/components/business-settings'
 import { loadBusinessProfile } from '@/lib/business-profile'
 import { restrictedTables } from '@/lib/table-permissions'
-import { ownerPrimary } from '@/components/owner-ui'
+import { Button } from '@/components/ui'
+import css from '@/components/apps-workspace.module.css'
 
 /*
  * В поиске этой странице делать нечего: за ней рабочее пространство.
@@ -86,36 +86,33 @@ export default async function AppsPage() {
     memberships: await listMemberships(member.userId),
     activeWorkspaceId: member.workspaceId,
   }
+  const canCreate = member.role !== 'viewer' && !restrictedTables(member)
 
   return (
     <AppChrome {...chrome}>
-    <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6 sm:py-10">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Приложения</h1>
-          <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Приложения для ваших клиентов и команды.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-        {member.role !== 'viewer' && !restrictedTables(member) ? <Link href="/apps/new" className={ownerPrimary}>Создать приложение</Link> : null}
-        {builderV2Enabled() && member.role !== 'viewer' && !restrictedTables(member) && <Link href="/apps/new?builder=1" className="platform-secondary">Собрать с нуля</Link>}
-        <Link
-          href="/tables"
-          className="rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-surface-muted)]"
-        >
-          К таблицам
-        </Link>
-        </div>
-      </header>
+      <main className={css.root}>
+        <header className={css.top}>
+          <div className={css.copy}>
+            <h1 className={css.title}>Приложения</h1>
+            <p className={css.sub}>Приложения для ваших клиентов и команды.</p>
+          </div>
+          <div className={css.acts}>
+            {canCreate ? <Button href="/apps/new" variant="brand" size="sm">Создать</Button> : null}
+            {builderV2Enabled() && canCreate ? <Button href="/apps/new?builder=1" variant="secondary" size="sm">С нуля</Button> : null}
+            <Button href="/tables" variant="ghost" size="sm">Таблицы</Button>
+          </div>
+        </header>
 
-      <details className="mb-6 [&:not([open])>:not(summary)]:hidden">
-        <summary className="cursor-pointer text-sm font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent-400">Название и контакты компании</summary>
-        <div className="mt-4"><BusinessSettings profile={await loadBusinessProfile(member.workspaceId)} canEdit={member.role !== 'viewer'} /></div>
-      </details>
-      <BuilderV2AppCards apps={builderApps} canEdit={builderV2Enabled() && member.role !== 'viewer'} />
-      {list.length || !builderApps.length ? <AppsManager apps={list} tables={tables} canEdit={member.role !== 'viewer'} /> : null}
-    </main>
+        <details className={css.company}>
+          <summary>Название и контакты компании</summary>
+          <div className={css.companyBody}>
+            <BusinessSettings profile={await loadBusinessProfile(member.workspaceId)} canEdit={member.role !== 'viewer'} />
+          </div>
+        </details>
+
+        <BuilderV2AppCards apps={builderApps} canEdit={builderV2Enabled() && member.role !== 'viewer'} />
+        {list.length || !builderApps.length ? <AppsManager apps={list} tables={tables} canEdit={member.role !== 'viewer'} /> : null}
+      </main>
     </AppChrome>
   )
 }

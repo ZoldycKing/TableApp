@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { BusinessProfile } from '@tableapp/schema'
 import { saveBusinessProfileAction } from '@/app/business-actions'
+import { Button, Modal, TextField } from '@/components/ui'
+import css from './apps-workspace.module.css'
 
 const emptyProfile: BusinessProfile = { name: '', location: '', phone: '' }
 const profileKey = (profile: BusinessProfile) => JSON.stringify([profile.name, profile.location, profile.phone])
@@ -15,6 +17,7 @@ export function BusinessSettings({ profile, canEdit = true, nextHref, setup = fa
   // Explicit busy flag: useTransition pending can lag behind an error alert and leave
   // the form stuck on «Сохраняем…» / disabled, so the user cannot retry.
   const [pending, setPending] = useState(false)
+  const [leaveHref, setLeaveHref] = useState<string | null>(null)
   const saving = useRef(false)
   const dirty = canEdit && profileKey(value) !== profileKey(saved)
   const dirtyRef = useRef(dirty)
@@ -46,13 +49,9 @@ export function BusinessSettings({ profile, canEdit = true, nextHref, setup = fa
       if (destination.protocol !== 'http:' && destination.protocol !== 'https:') return
       // Jumping to another section of the same document does not discard a form.
       if (destination.origin === window.location.origin && destination.pathname === window.location.pathname && destination.search === window.location.search) return
-      if (!window.confirm('Данные компании ещё не сохранены. Отменить изменения и перейти на другую страницу?')) {
-        event.preventDefault()
-        event.stopPropagation()
-        return
-      }
-      // Let NextLink or the browser navigate normally, without a second unload prompt.
-      dirtyRef.current = false
+      event.preventDefault()
+      event.stopPropagation()
+      setLeaveHref(destination.href)
     }
     window.addEventListener('beforeunload', unload)
     document.addEventListener('click', leave, true)
@@ -62,47 +61,135 @@ export function BusinessSettings({ profile, canEdit = true, nextHref, setup = fa
     }
   }, [dirty])
 
-  const field = (key: 'name' | 'location' | 'phone') => <label key={key} className={`block space-y-1 ${setup ? 'text-sm text-ink-soft' : 'text-xs text-ink-muted'}`}>
-    <span>{key === 'name' ? setup ? 'Название для пользователей' : 'Название компании' : key === 'location' ? setup ? 'Адрес или филиал' : 'Адрес или филиал (необязательно)' : setup ? 'Телефон' : 'Телефон компании (необязательно)'}</span>
-    <input disabled={!canEdit || pending} required={key === 'name'} maxLength={key === 'name' ? 100 : key === 'location' ? 160 : 40} value={value[key]} onChange={event => {
-      if (!canEdit || pending) return
-      setValue({ ...value, [key]: event.target.value })
-      setMessage(null)
-    }} className={`min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-ink outline-none focus:border-accent-400 focus:ring-2 focus:ring-accent-100 disabled:bg-sand-50 ${setup ? 'text-base' : 'text-sm'}`} />
-  </label>
-  return <form aria-busy={pending} className={`mb-6 rounded-2xl border border-sand-200 bg-white ${setup ? 'space-y-5 p-5 sm:p-6' : 'space-y-3 p-4'}`} onSubmit={event => {
-    event.preventDefault()
-    if (!canEdit || saving.current) return
-    if (!dirty) { if (nextHref && saved.name.trim()) router.push(nextHref); return }
-    saving.current = true
-    setPending(true)
-    setMessage(null)
-    const snapshot = { name: value.name.trim(), location: value.location.trim(), phone: value.phone.trim() }
-    void (async () => {
-      try {
-        const result = await saveBusinessProfileAction(snapshot)
-        if (!result.ok) {
-          setMessage({ kind: 'error', text: result.error })
-          return
+  const labels = {
+    name: setup ? 'Название для пользователей' : 'Название компании',
+    location: setup ? 'Адрес или филиал' : 'Адрес или филиал (необязательно)',
+    phone: setup ? 'Телефон' : 'Телефон компании (необязательно)',
+  } as const
+
+  const field = (key: 'name' | 'location' | 'phone') => (
+    <TextField
+      key={key}
+      label={labels[key]}
+      disabled={!canEdit || pending}
+      required={key === 'name'}
+      maxLength={key === 'name' ? 100 : key === 'location' ? 160 : 40}
+      value={value[key]}
+      onChange={event => {
+        if (!canEdit || pending) return
+        setValue({ ...value, [key]: event.target.value })
+        setMessage(null)
+      }}
+    />
+  )
+
+  return (
+    <>
+      <form
+        aria-busy={pending}
+        className={css.stack}
+        onSubmit={event => {
+          event.preventDefault()
+          if (!canEdit || saving.current) return
+          if (!dirty) { if (nextHref && saved.name.trim()) router.push(nextHref); return }
+          saving.current = true
+          setPending(true)
+          setMessage(null)
+          const snapshot = { name: value.name.trim(), location: value.location.trim(), phone: value.phone.trim() }
+          void (async () => {
+            try {
+              const result = await saveBusinessProfileAction(snapshot)
+              if (!result.ok) {
+                setMessage({ kind: 'error', text: result.error })
+                return
+              }
+              setValue(snapshot)
+              setSaved(snapshot)
+              dirtyRef.current = false
+              setMessage({ kind: 'success', text: 'Данные компании сохранены' })
+              if (nextHref) router.push(nextHref)
+              router.refresh()
+            } catch {
+              setMessage({ kind: 'error', text: 'Не удалось сохранить данные компании. Проверьте соединение и повторите попытку. Введённые данные остались в форме.' })
+            } finally {
+              saving.current = false
+              setPending(false)
+            }
+          })()
+        }}
+      >
+        {!setup ? (
+          <>
+            <h2 className={css.rowTitle} style={{ fontSize: 14 }}>Данные компании</h2>
+            <p className={css.hint}>Название и контакты видны пользователям приложений этого пространства. После сохранения изменения появятся во всех приложениях.</p>
+          </>
+        ) : null}
+        {!canEdit ? <p className={css.hint}>Изменить данные может владелец или редактор рабочего пространства.</p> : null}
+        {setup ? (
+          <>
+            {field('name')}
+            <fieldset className={css.stack} style={{ border: 0, margin: 0, paddingTop: 12, borderTop: '1px solid var(--sc-border)' }}>
+              <legend className={css.hint}>Контакты — необязательно</legend>
+              {field('location')}
+              {field('phone')}
+            </fieldset>
+          </>
+        ) : (
+          <div className={css.fields} style={nextHref ? undefined : undefined}>
+            {(['name', 'location', 'phone'] as const).map(field)}
+          </div>
+        )}
+        {message ? (
+          <p role={message.kind === 'error' ? 'alert' : 'status'} className={message.kind === 'error' ? css.alert : css.hint}>
+            {message.text}
+          </p>
+        ) : dirty ? (
+          <p role="status" className={css.hint}>Есть несохранённые изменения</p>
+        ) : null}
+        {canEdit ? (
+          <div>
+            <Button type="submit" size="sm" loading={pending} disabled={!dirty && !nextHref}>
+              {nextHref ? 'Сохранить и продолжить' : 'Сохранить данные компании'}
+            </Button>
+          </div>
+        ) : null}
+      </form>
+
+      <Modal
+        title="Несохранённые данные"
+        open={Boolean(leaveHref)}
+        onClose={() => setLeaveHref(null)}
+        footer={
+          <>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setLeaveHref(null)}>
+              Остаться
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                if (!leaveHref) return
+                const href = leaveHref
+                // Drop the draft so dirtyRef stays false across the re-render that closes the modal.
+                setSaved(value)
+                dirtyRef.current = false
+                setLeaveHref(null)
+                const destination = new URL(href, window.location.href)
+                if (destination.origin === window.location.origin) {
+                  router.push(`${destination.pathname}${destination.search}${destination.hash}`)
+                  return
+                }
+                window.location.assign(href)
+              }}
+            >
+              Уйти без сохранения
+            </Button>
+          </>
         }
-        setValue(snapshot)
-        setSaved(snapshot)
-        dirtyRef.current = false
-        setMessage({ kind: 'success', text: 'Данные компании сохранены' })
-        if (nextHref) router.push(nextHref)
-        router.refresh()
-      } catch {
-        setMessage({ kind: 'error', text: 'Не удалось сохранить данные компании. Проверьте соединение и повторите попытку. Введённые данные остались в форме.' })
-      } finally {
-        saving.current = false
-        setPending(false)
-      }
-    })()
-  }}>
-    {!setup ? <><h2 className="text-sm font-semibold">Данные компании</h2><p className="text-xs text-ink-muted">Название и контакты видны пользователям приложений этого пространства. После сохранения изменения появятся во всех приложениях.</p></> : null}
-    {!canEdit ? <p className="text-xs text-ink-muted">Изменить данные может владелец или редактор рабочего пространства.</p> : null}
-    {setup ? <>{field('name')}<fieldset className="space-y-4 border-t border-sand-200 pt-4"><legend className="pr-3 text-xs text-ink-muted">Контакты — необязательно</legend>{field('location')}{field('phone')}</fieldset></> : <div className={`grid gap-4 ${nextHref ? '' : 'sm:grid-cols-3'}`}>{(['name', 'location', 'phone'] as const).map(field)}</div>}
-    {message ? <p role={message.kind === 'error' ? 'alert' : 'status'} className={`text-sm ${message.kind === 'error' ? 'text-red-700' : 'text-ink-soft'}`}>{message.text}</p> : dirty ? <p role="status" className="text-xs text-ink-muted">Есть несохранённые изменения</p> : null}
-    {canEdit ? <button disabled={pending || (!dirty && !nextHref)} className="min-h-11 rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{pending ? 'Сохраняем…' : nextHref ? 'Сохранить и продолжить' : 'Сохранить данные компании'}</button> : null}
-  </form>
+      >
+        <p className={css.hint}>Данные компании ещё не сохранены. Отменить изменения и перейти на другую страницу?</p>
+      </Modal>
+    </>
+  )
 }

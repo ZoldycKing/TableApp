@@ -1,0 +1,254 @@
+/* /apps + /apps/new — flat rows, kit tokens, no decorative cards */
+
+.root {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  min-width: 0;
+  padding: 22px 20px 48px;
+  color: var(--sc-text);
+  font-family: var(--font-scatta-sans), var(--sc-font);
+}
+
+.narrow {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  min-width: 0;
+  padding: 22px 20px 48px;
+  color: var(--sc-text);
+  font-family: var(--font-scatta-sans), var(--sc-font);
+}
+
+.top {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 30px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  font-stretch: 90%;
+}
+
+.sub {
+  margin: 6px 0 0;
+  color: var(--sc-text-3);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.back {
+  display: inline-flex;
+  margin-bottom: 18px;
+}
+
+.mode {
+  margin: 0 0 22px;
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 4px 0 0;
+}
+
+.hint {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  line-height: 1.45;
+  max-width: 36rem;
+}
+
+.alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sc-danger) 28%, transparent);
+  background: color-mix(in srgb, var(--sc-danger) 8%, transparent);
+  color: var(--sc-danger);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.status {
+  margin: 0 0 12px;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.company {
+  margin: 18px 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.company > summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  font-weight: 500;
+  outline: none;
+}
+
+.company > summary::-webkit-details-marker { display: none; }
+
+.company > summary:focus-visible {
+  box-shadow: var(--sc-focus-ring);
+  border-radius: var(--sc-radius-sm);
+}
+
+.companyBody {
+  margin-top: 14px;
+}
+
+.list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 10px;
+  border-radius: var(--sc-radius-md);
+}
+
+.row:hover { background: var(--sc-bg-surface); }
+
+.rowBody {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rowTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.rowLink {
+  color: var(--sc-accent-text);
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rowActs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sc-border);
+}
+
+.details > summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--sc-text-3);
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+}
+
+.details > summary::-webkit-details-marker { display: none; }
+
+.details > summary:focus-visible {
+  box-shadow: var(--sc-focus-ring);
+  border-radius: var(--sc-radius-sm);
+}
+
+.detailsBody {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.fields {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.stack {
+  display: grid;
+  gap: 12px;
+}
+
+.choiceGrid {
+  display: grid;
+  gap: 8px;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.skeletonRow {
+  display: grid;
+  gap: 8px;
+  padding: 14px 10px;
+}
+
+@media (max-width: 389px) {
+  .root, .narrow { padding: 16px 14px 40px; }
+}

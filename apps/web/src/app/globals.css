@@ -172,7 +172,7 @@ h1, h2, h3 {
   background: conic-gradient(
     from var(--angle),
     var(--sc-accent),
-    var(--sc-logo-dot),
+    var(--sc-accent),
     var(--sc-accent-hover),
     var(--sc-accent-soft),
     var(--sc-accent)

@@ -55,7 +55,7 @@ export const PRODUCTS: Product[] = [
     price: '5 690',
     stock: 0,
     warehouse: 'Мытищи, Силикатная 8',
-    tint: 'bg-clay-400/20',
+    tint: 'bg-accent-400/20',
     ink: 'text-clay-500',
     glyph: 'level',
   },

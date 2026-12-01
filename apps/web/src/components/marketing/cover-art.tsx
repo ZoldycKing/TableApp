@@ -45,7 +45,7 @@ export function CoverArt({ kind, className = '' }: { kind: CoverKind; className?
           <rect x="38" y="40" width="84" height="5" rx="2.5" fill="var(--color-sand-100)" opacity="0.7" />
           <path
             d="M52 66c4 7 8 7 12 0M84 66c4 7 8 7 12 0"
-            stroke="var(--color-sage-500)"
+            stroke="var(--color-accent-500)"
             strokeWidth="3"
             strokeLinecap="round"
             fill="none"
@@ -59,7 +59,7 @@ export function CoverArt({ kind, className = '' }: { kind: CoverKind; className?
           <rect x="0" y="80" width="160" height="16" fill="var(--color-sage-200)" />
           <path d="M26 46 80 18l54 28v34H26z" fill="var(--color-ink)" />
           <rect x="44" y="52" width="16" height="14" rx="2" fill="var(--color-sand-100)" />
-          <rect x="72" y="52" width="16" height="14" rx="2" fill="var(--color-clay-400)" />
+          <rect x="72" y="52" width="16" height="14" rx="2" fill="var(--color-accent-400)" />
           <rect x="100" y="52" width="16" height="14" rx="2" fill="var(--color-sand-100)" />
           <rect x="70" y="68" width="20" height="12" rx="2" fill="var(--color-sand-200)" />
         </g>
@@ -79,7 +79,7 @@ export function CoverArt({ kind, className = '' }: { kind: CoverKind; className?
                 width="14"
                 height="10"
                 rx="1.5"
-                fill={y === 40 && x === 66 ? 'var(--color-clay-400)' : 'var(--color-sand-100)'}
+                fill={y === 40 && x === 66 ? 'var(--color-accent-400)' : 'var(--color-sand-100)'}
                 opacity={y === 40 && x === 66 ? 1 : 0.85}
               />
             )),
@@ -92,11 +92,11 @@ export function CoverArt({ kind, className = '' }: { kind: CoverKind; className?
         <g>
           {/* Участок: межа, колышки и дерево — то, что видно на выезде. */}
           <rect x="0" y="62" width="160" height="34" fill="var(--color-sage-200)" />
-          <path d="M14 62 80 44l66 18" stroke="var(--color-sage-500)" strokeWidth="3" fill="none" />
+          <path d="M14 62 80 44l66 18" stroke="var(--color-accent-500)" strokeWidth="3" fill="none" />
           {[26, 56, 104, 134].map((x) => (
             <rect key={x} x={x} y="56" width="3" height="18" rx="1.5" fill="var(--color-ink-muted)" />
           ))}
-          <circle cx="112" cy="38" r="14" fill="var(--color-sage-500)" />
+          <circle cx="112" cy="38" r="14" fill="var(--color-accent-500)" />
           <rect x="110" y="48" width="4" height="16" rx="2" fill="var(--color-ink-muted)" />
         </g>
       ) : null}
@@ -107,7 +107,7 @@ export function CoverArt({ kind, className = '' }: { kind: CoverKind; className?
           <rect x="0" y="74" width="160" height="22" fill="var(--color-sand-300)" />
           <path d="M44 34h72v40H44z" fill="var(--color-ink)" />
           <path d="M44 34 80 20l36 14-36 12z" fill="var(--color-ink-muted)" />
-          <rect x="74" y="34" width="12" height="40" fill="var(--color-clay-400)" />
+          <rect x="74" y="34" width="12" height="40" fill="var(--color-accent-400)" />
           <path d="M74 46h12" stroke="var(--color-sand-100)" strokeWidth="2" />
         </g>
       ) : null}

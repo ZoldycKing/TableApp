@@ -13,7 +13,7 @@ const ROLES = [
 
 const REQUESTS = [
   { code: '№ 1042', title: 'Ремонт витрины', who: 'Игорь', status: 'В работе', tone: 'bg-accent-100 text-accent-700' },
-  { code: '№ 1041', title: 'Замена насоса', who: 'Пётр', status: 'Новая', tone: 'bg-clay-400/20 text-clay-500' },
+  { code: '№ 1041', title: 'Замена насоса', who: 'Пётр', status: 'Новая', tone: 'bg-accent-400/20 text-clay-500' },
   { code: '№ 1039', title: 'ТО холодильника', who: 'Игорь', status: 'Готово', tone: 'bg-sand-200 text-ink-soft' },
   { code: '№ 1036', title: 'Монтаж полок', who: 'Анна', status: 'Готово', tone: 'bg-sand-200 text-ink-soft' },
 ]

@@ -30,7 +30,7 @@ export function IconScatteredCopies(props: IconProps) {
       <rect x="10" y="8" width="15" height="20" rx="2.5" opacity="0.55" />
       <rect x="15" y="5" width="20" height="26" rx="3" fill="white" />
       <path d="M20 13h10M20 18h7" className="text-accent-600" />
-      <circle cx="33" cy="30" r="3.5" className="fill-clay-400 stroke-none" />
+      <circle cx="33" cy="30" r="3.5" className="fill-accent-400 stroke-none" />
     </svg>
   )
 }
@@ -94,7 +94,7 @@ export function IconScreenshots(props: IconProps) {
       <path d="M4 12l11.5 7.5L27 12" opacity="0.45" />
       <rect x="17" y="21" width="19" height="14" rx="3" fill="white" />
       <path d="M17 32l5-4.5 3.5 3 3-2.5L36 33" className="text-clay-500" strokeWidth="1.9" />
-      <circle cx="22" cy="26" r="1.6" className="fill-clay-400 stroke-none" />
+      <circle cx="22" cy="26" r="1.6" className="fill-accent-400 stroke-none" />
     </svg>
   )
 }
@@ -118,7 +118,7 @@ export function IconFunnelOrder(props: IconProps) {
     <svg {...base} {...props}>
       <path d="M5 9h30L24 21v11l-8 4V21L5 9z" />
       <circle cx="12" cy="5" r="1.8" className="fill-accent-400 stroke-none" />
-      <circle cx="20" cy="4.5" r="1.8" className="fill-clay-400 stroke-none" />
+      <circle cx="20" cy="4.5" r="1.8" className="fill-accent-400 stroke-none" />
       <circle cx="28" cy="5" r="1.8" className="fill-accent-500 stroke-none" />
     </svg>
   )
@@ -190,7 +190,7 @@ export function IconViews(props: IconProps) {
       <rect x="30.5" y="7" width="3.5" height="5" rx="1.2" className="fill-accent-400 stroke-none" />
       <rect x="4" y="22" width="14" height="14" rx="2.5" />
       <path d="M4 27h14" opacity="0.45" />
-      <circle cx="8.5" cy="31.5" r="1.6" className="fill-clay-400 stroke-none" />
+      <circle cx="8.5" cy="31.5" r="1.6" className="fill-accent-400 stroke-none" />
       <rect x="22" y="22" width="14" height="14" rx="2.5" />
       <path d="M22 32l4.5-4.5 3 2.5 3-2.5L36 31" className="text-accent-600" strokeWidth="1.8" />
     </svg>

@@ -3748,10 +3748,11 @@
 }
 
 .setupHeaderMeta {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+  width: 100%;
 }
 
 .setupHeaderIcon {
@@ -3765,6 +3766,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
+  min-width: 0;
+}
+
+.setupHelp {
+  margin-left: auto;
+  flex: none;
+  justify-content: flex-start;
+  text-align: left;
 }
 
 .setupSteps {
@@ -4072,6 +4081,68 @@
   outline: none;
   box-shadow: var(--sc-focus-ring);
   border-radius: 4px;
+}
+
+.setupReviewTools {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.setupReviewTabsMobile {
+  display: block;
+}
+
+.setupReviewTabsDesktop {
+  display: none;
+}
+
+.setupReviewPreviewBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+
+.setupReviewRole {
+  min-width: 0;
+  flex: 1 1 11rem;
+  max-width: 16rem;
+}
+
+.setupReviewDevice {
+  flex: none;
+}
+
+.setupReviewCtor {
+  flex: none;
+  align-self: center;
+}
+
+.setupReviewLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+@media (min-width: 768px) {
+  .setupReviewTabsMobile {
+    display: none;
+  }
+
+  .setupReviewTabsDesktop {
+    display: block;
+  }
+
+  .setupReviewPreviewBar {
+    align-items: flex-end;
+  }
+
+  .setupReviewCtor {
+    margin-left: auto;
+  }
 }
 
 .setupFoot {

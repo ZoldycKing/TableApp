@@ -6,6 +6,7 @@ import { chromium } from 'playwright'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'artifacts/setup-kit')
@@ -25,6 +26,18 @@ const VIEWPORTS = [
 
 await mkdir(OUT, { recursive: true })
 await mkdir(ART, { recursive: true })
+
+const repair = spawnSync(process.execPath, [path.join(ROOT, 'scripts/repair-setup-fixture.mjs')], {
+  cwd: ROOT,
+  env: process.env,
+  encoding: 'utf8',
+})
+if (repair.status !== 0) {
+  console.error(repair.stdout || '')
+  console.error(repair.stderr || '')
+  process.exit(repair.status || 1)
+}
+console.log(repair.stdout.trim())
 
 const report = { shots: [], checks: {}, failures: [], appId: SETUP_APP }
 
@@ -97,6 +110,7 @@ async function measure(page) {
     const helpUnderlined = help
       ? getComputedStyle(help).textDecorationLine.includes('underline')
       : false
+    const helpInHeader = Boolean(help && help.closest('header'))
     const mobileLabel = document.querySelector('[aria-label="Шаги подготовки"] p')?.textContent?.trim() || ''
     const desktopSteps = [...document.querySelectorAll('[aria-label="Шаги подготовки"] ol a')]
       .filter(el => el.offsetParent !== null).length
@@ -114,6 +128,27 @@ async function measure(page) {
     const taskWidth = task ? Math.round(task.getBoundingClientRect().width) : 0
     const footWidth = foot ? Math.round(foot.getBoundingClientRect().width) : 0
     const mainWidth = main ? Math.round(main.getBoundingClientRect().width) : 0
+    const sectionLabels = [...document.querySelectorAll('[aria-label="Разделы предпросмотра"] button, [aria-label="Разделы предпросмотра"] [role="option"]')]
+      .map(el => el.textContent?.trim())
+      .filter(Boolean)
+    const sectionDupes = sectionLabels.filter((label, index) => sectionLabels.indexOf(label) !== index)
+    const rawViewId = /viw_[a-z0-9]+/i.test(document.body.innerText)
+    const loadingWithError = /Предпросмотр недоступен|недоступн/i.test(document.body.innerText)
+      && /Загружаем предпросмотр/i.test(document.body.innerText)
+    const topPublish = [...document.querySelectorAll('button')]
+      .filter(el => el.offsetParent !== null && /Проверить и опубликовать/.test(el.textContent || ''))
+      .length
+    const fullConstructor = [...document.querySelectorAll('a')]
+      .filter(el => el.offsetParent !== null && /Полный конструктор/.test(el.textContent || ''))
+      .length
+    const openConstructor = [...document.querySelectorAll('a')]
+      .filter(el => el.offsetParent !== null && /Открыть конструктор/.test(el.textContent || ''))
+      .length
+    const previewReady = Boolean(
+      document.querySelector('[data-guide="app-preview"]')
+      && !/Загружаем предпросмотр/i.test(document.body.innerText)
+      && !rawViewId,
+    )
     return {
       url: location.pathname + location.search,
       h1: document.querySelector('h1')?.textContent?.trim() || '',
@@ -129,6 +164,7 @@ async function measure(page) {
       footHeights,
       helpInFooter,
       helpUnderlined,
+      helpInHeader,
       mobileLabel,
       desktopSteps,
       progress,
@@ -139,6 +175,14 @@ async function measure(page) {
       navWidth,
       taskWidth,
       footWidth,
+      sectionLabels,
+      sectionDupes,
+      rawViewId,
+      loadingWithError,
+      topPublish,
+      fullConstructor,
+      openConstructor,
+      previewReady,
     }
   })
 }
@@ -146,6 +190,7 @@ async function measure(page) {
 const browser = await chromium.launch({ headless: true })
 const baseSetup = `${BASE}/setup?app=${encodeURIComponent(SETUP_APP)}`
 const STEPS = ['business', 'data', 'work', 'review']
+const widthsAt1440 = {}
 
 for (const step of STEPS) {
   for (const viewport of VIEWPORTS) {
@@ -153,17 +198,20 @@ for (const step of STEPS) {
       await page.goto(`${baseSetup}&step=${step}`, { waitUntil: 'networkidle' })
       await dismissHelp(page)
       await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 20000 })
+      if (step === 'review') {
+        await page.waitForFunction(() => !/Загружаем предпросмотр/i.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {})
+        await page.waitForTimeout(400)
+      }
       const metrics = await measure(page)
       report.checks[`setup-${step}-${viewport.name}`] = metrics
       if (/^\/apps\//.test(metrics.url)) fail(`setup-${step}-${viewport.name}-redirect`, metrics.url)
       if (metrics.h1 !== 'Настройка приложения' && metrics.h1 !== 'Приложение из ваших таблиц') {
         fail(`setup-${step}-${viewport.name}-h1`, metrics.h1)
       }
-      if (step !== 'review') {
-        if (metrics.natives) fail(`setup-${step}-${viewport.name}-native`, String(metrics.natives))
-        if (metrics.platform) fail(`setup-${step}-${viewport.name}-platform`, String(metrics.platform))
-        if (metrics.helpUnderlined) fail(`setup-${step}-${viewport.name}-help-underline`, 'help underlined by default')
-      }
+      if (metrics.natives) fail(`setup-${step}-${viewport.name}-native`, String(metrics.natives))
+      if (metrics.platform) fail(`setup-${step}-${viewport.name}-platform`, String(metrics.platform))
+      if (metrics.helpUnderlined) fail(`setup-${step}-${viewport.name}-help-underline`, 'help underlined by default')
+      if (!metrics.helpInHeader) fail(`setup-${step}-${viewport.name}-help-header`, 'help missing from header')
       if (metrics.wraps.length) fail(`setup-${step}-${viewport.name}-wrap`, metrics.wraps.join(','))
       if (metrics.footCount !== 2) fail(`setup-${step}-${viewport.name}-foot`, String(metrics.footLabels))
       if (new Set(metrics.footHeights).size > 1) {
@@ -175,8 +223,8 @@ for (const step of STEPS) {
           fail(`setup-${step}-${viewport.name}-mobile-step`, metrics.mobileLabel)
         }
         if (!metrics.progress) fail(`setup-${step}-${viewport.name}-progress`, 'missing progressbar')
-      } else if (step !== 'review' || metrics.desktopSteps) {
-        if (metrics.desktopSteps < 4) fail(`setup-${step}-${viewport.name}-desktop-steps`, String(metrics.desktopSteps))
+      } else if (metrics.desktopSteps < 4) {
+        fail(`setup-${step}-${viewport.name}-desktop-steps`, String(metrics.desktopSteps))
       }
       if (step === 'work' && metrics.aloneMentions > 1) {
         fail(`setup-${step}-${viewport.name}-alone-copy`, String(metrics.aloneMentions))
@@ -185,8 +233,20 @@ for (const step of STEPS) {
         if (metrics.importOutside) fail(`setup-${step}-${viewport.name}-import-out`, String(metrics.importOutside))
         if (!metrics.importInCard) fail(`setup-${step}-${viewport.name}-import-in`, 'missing import button')
       }
-      if (viewport.width >= 1440 && step !== 'review') {
-        if (metrics.mainWidth > 760) fail(`setup-${step}-${viewport.name}-width`, String(metrics.mainWidth))
+      if (step === 'review') {
+        if (metrics.rawViewId) fail(`setup-${step}-${viewport.name}-raw-id`, 'raw view id in UI')
+        if (metrics.loadingWithError) fail(`setup-${step}-${viewport.name}-loading-error`, 'loader with error')
+        if (metrics.topPublish) fail(`setup-${step}-${viewport.name}-top-publish`, 'duplicate publish CTA')
+        if (metrics.fullConstructor) fail(`setup-${step}-${viewport.name}-full-ctor`, 'Полный конструктор still present')
+        if (!metrics.openConstructor) fail(`setup-${step}-${viewport.name}-open-ctor`, 'missing Открыть конструктор')
+        if (metrics.sectionDupes.length) fail(`setup-${step}-${viewport.name}-section-dupes`, metrics.sectionDupes.join(','))
+        if (!metrics.previewReady) fail(`setup-${step}-${viewport.name}-preview`, 'preview not ready')
+        if (!metrics.footLabels.includes('Опубликовать')) {
+          fail(`setup-${step}-${viewport.name}-publish-label`, String(metrics.footLabels))
+        }
+      }
+      if (viewport.width >= 1440) {
+        widthsAt1440[step] = metrics.mainWidth
         if (Math.abs(metrics.navWidth - metrics.footWidth) > 2 || Math.abs(metrics.taskWidth - metrics.footWidth) > 2) {
           fail(`setup-${step}-${viewport.name}-align`, `${metrics.navWidth}/${metrics.taskWidth}/${metrics.footWidth}`)
         }
@@ -196,6 +256,11 @@ for (const step of STEPS) {
       }
     })
   }
+}
+
+const widthValues = Object.values(widthsAt1440)
+if (widthValues.length && new Set(widthValues).size > 1) {
+  fail('setup-width-consistency', JSON.stringify(widthsAt1440))
 }
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
@@ -211,9 +276,10 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'dark', async (pa
   await page.goto(`${baseSetup}&step=review`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
-  await page.waitForTimeout(200)
+  await page.waitForFunction(() => !/Загружаем предпросмотр/i.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {})
+  await page.waitForTimeout(400)
   report.checks['setup-review-dark-390'] = await measure(page)
-  await shot(page, 'review-dark-390')
+  await shot(page, 'review-dark-390', { fullPage: true })
 })
 
 await browser.close()

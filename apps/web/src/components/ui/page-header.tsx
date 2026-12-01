@@ -18,7 +18,7 @@ export function PageHeader({
     <header className={css.pageHeader}>
       <div className={css.pageHeaderCopy}>
         <h1 className={css.pageHeaderTitle}>{title}</h1>
-        {subtitle ? <p className={css.pageHeaderSub}>{subtitle}</p> : null}
+        {subtitle ? <div className={css.pageHeaderSub}>{subtitle}</div> : null}
       </div>
       {actions ? <div className={css.pageHeaderActs}>{actions}</div> : null}
     </header>

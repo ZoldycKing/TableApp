@@ -133,11 +133,10 @@ export default async function BusinessSetupPage({
     : 'К приложению'
 
   const reviewEditor = stepId === 'review' && Boolean(runtime)
-  const columnClass = reviewEditor ? css.setupWide : css.setupColumn
 
   return (
-    <AppChrome {...chrome} wide={reviewEditor}>
-      <main className={`${css.root} ${columnClass}`}>
+    <AppChrome {...chrome} wide>
+      <main className={`${css.root} ${css.setupWide}`}>
         <PageHeader
           title="Настройка приложения"
           subtitle={(
@@ -152,9 +151,9 @@ export default async function BusinessSetupPage({
                   />
                 ) : null}
               </span>
+              <OwnerHelpButton href={help} className={`${css.textLinkButton} ${css.setupHelp}`} />
             </span>
           )}
-          actions={!reviewEditor ? <OwnerHelpButton href={help} className={css.textLinkButton} /> : undefined}
         />
 
         <nav aria-label="Шаги подготовки" className={css.setupSteps}>
@@ -290,14 +289,11 @@ export default async function BusinessSetupPage({
             app && runtime ? (
               <AppEditor
                 remotePreview
+                setupWizard
+                backHref={backHref}
                 key={`${app.id}:${query.panel === 'access'}`}
                 initialSection={query.panel === 'access' ? 'access' : 'content'}
                 previewInstruction={plan.firstTask}
-                helpLinks={{
-                  content: setupHelpHref('publish', app.id, 'review'),
-                  appearance: setupHelpHref('appearance', app.id, 'review'),
-                  access: setupHelpHref('access', app.id, 'review'),
-                }}
                 canEdit={canEdit}
                 initialApp={app}
                 business={data.profile}
@@ -327,20 +323,22 @@ export default async function BusinessSetupPage({
           ) : null}
         </section>
 
-        <footer className={css.setupFoot}>
-          <Button href={backHref} variant="secondary" size="sm">
-            {backLabel}
-          </Button>
-          {stepId === 'business' && canEdit ? (
-            <Button type="submit" form="setup-business" size="sm">
-              {nextLabel}
+        {!reviewEditor ? (
+          <footer className={css.setupFoot}>
+            <Button href={backHref} variant="secondary" size="sm">
+              {backLabel}
             </Button>
-          ) : (
-            <Button href={nextHref} size="sm">
-              {nextLabel}
-            </Button>
-          )}
-        </footer>
+            {stepId === 'business' && canEdit ? (
+              <Button type="submit" form="setup-business" size="sm">
+                {nextLabel}
+              </Button>
+            ) : (
+              <Button href={nextHref} size="sm">
+                {nextLabel}
+              </Button>
+            )}
+          </footer>
+        ) : null}
       </main>
     </AppChrome>
   )

@@ -10,13 +10,16 @@ export type AppReferenceCatalog = {
   fields: Map<string, Field>
 }
 
-const INVALID_REFERENCE = 'Приложение ссылается на недоступную таблицу, представление или поле'
+const INVALID_REFERENCE = 'Не удалось показать предпросмотр: в приложении есть ссылка на недоступную таблицу, представление или поле'
 
 /** Check references in their table context; literal cell values are not definitions. */
 export function checkAppReferences(app: App, catalog: AppReferenceCatalog): string | null {
   const screenIds = new Set(app.screens.map((screen) => screen.id))
   let error: string | null = screenIds.size !== app.screens.length ? 'Идентификаторы экранов повторяются' : null
-  const invalid = (kind: string, id: string) => { error ??= `${INVALID_REFERENCE} (${kind}: ${id})` }
+  // Keep the reference kind for diagnostics, but never surface raw ids in the UI.
+  const invalid = (kind: string, _id: string) => {
+    error ??= `${INVALID_REFERENCE} (${kind}). Проверьте разделы или откройте конструктор.`
+  }
   const table = (id: string | null | undefined) => {
     if (id && !catalog.tableIds.has(id)) invalid('таблица', id)
     return id || undefined

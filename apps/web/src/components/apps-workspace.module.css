@@ -917,7 +917,7 @@
   min-width: 0;
 }
 
-.problemFilter .switch {
+.problemFilter button[role='switch'] {
   flex-direction: row-reverse;
   min-height: 32px;
   gap: 8px;
@@ -926,7 +926,7 @@
   white-space: nowrap;
 }
 
-.problemFilter .switch[aria-checked='true'] {
+.problemFilter button[role='switch'][aria-checked='true'] {
   color: var(--sc-text);
 }
 
@@ -946,7 +946,7 @@
     max-width: 100%;
   }
 
-  .problemFilter .switch {
+  .problemFilter button[role='switch'] {
     white-space: normal;
     text-align: right;
   }

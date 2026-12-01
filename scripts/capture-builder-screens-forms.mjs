@@ -312,11 +312,20 @@ async function openFormEditor(page, viewport) {
   await page.locator('[data-area="properties"]').getByText('Что делает форма').waitFor({ timeout: 8000 })
 }
 
+async function scrollPropertiesEnd(page) {
+  await page.evaluate(() => {
+    const props = document.querySelector('[data-area="properties"]')
+    if (props instanceof HTMLElement) props.scrollTop = props.scrollHeight
+  })
+  await page.waitForTimeout(150)
+}
+
 // Form editor — click form in preview
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
     await openBuilder(page)
     await openFormEditor(page, viewport)
+    await scrollPropertiesEnd(page)
     assertClean(`form-editor-${viewport.name}`, await measure(page, 'form-editor'), { allowPrimary: 2 })
     await shot(page, `form-editor-${viewport.name}`)
   })
@@ -326,6 +335,7 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
   await openBuilder(page)
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
   await openFormEditor(page, VIEWPORTS.find(v => v.name === '1440'))
+  await scrollPropertiesEnd(page)
   assertClean('form-editor-dark-1440', await measure(page, 'form-editor-dark'), { allowPrimary: 2 })
   await shot(page, 'form-editor-dark-1440')
 })

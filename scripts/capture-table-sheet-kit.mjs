@@ -235,7 +235,7 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (
   await dismissHelp(page)
   await page.getByRole('button', { name: /^Фильтр/ }).first().click()
   await page.getByRole('dialog', { name: 'Фильтр' }).waitFor()
-  await page.getByRole('button', { name: 'Условие' }).click()
+  await page.getByRole('button', { name: 'Условие', exact: true }).click()
   await page.waitForTimeout(200)
   assertClean('filter-condition-1440', await measure(page, 'filter'), { allowPrimary: 1 })
   await shot(page, 'filter-condition-1440')

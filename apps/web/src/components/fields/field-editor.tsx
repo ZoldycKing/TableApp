@@ -120,7 +120,8 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
               size="sm"
               disabled={pending}
               onClick={remove}
-              className="mr-auto text-[var(--sc-danger-text)]"
+              className="mr-auto"
+              style={{ color: 'var(--sc-danger-text)' }}
             >
               Удалить
             </Button>
@@ -142,22 +143,16 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
           placeholder="Например: Сумма заказа"
         />
 
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <Select
-              label="Тип"
-              value={type}
-              options={TYPE_OPTIONS}
-              onValue={(value) => setType(value as FieldType)}
-            />
-          </div>
-          <span
-            className="mb-1 inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--sc-radius-md)] border border-[var(--color-border)] text-[var(--color-ink-muted)]"
-            aria-hidden
-          >
-            {TYPE_ICONS[type] ?? <TextTIcon size={16} />}
-          </span>
-        </div>
+        <Select
+          label="Тип"
+          value={type}
+          leading={TYPE_ICONS[type] ?? <TextTIcon size={16} />}
+          options={TYPE_OPTIONS.map((option) => ({
+            ...option,
+            icon: TYPE_ICONS[option.value as FieldType],
+          }))}
+          onValue={(value) => setType(value as FieldType)}
+        />
 
         {typeChanged ? (
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">

@@ -5,6 +5,7 @@ import {
   ArrowsDownUpIcon,
   CaretDownIcon,
   CheckIcon,
+  ColumnsIcon,
   FunnelIcon,
   RowsIcon,
 } from '@phosphor-icons/react'
@@ -40,7 +41,7 @@ function ToolButton({
         className="inline-flex items-center gap-1.5"
       >
         {icon}
-        <span className="hidden md:inline">{label}</span>
+        <span>{label}</span>
         {count > 0 ? <span className="tabular-nums text-xs text-ink-muted">{count}</span> : null}
       </Button>
       <Modal
@@ -207,7 +208,7 @@ export function TableViewToolbar({
 
           <div className="flex items-center gap-1.5 sm:hidden">
             <ToolButton
-              label="Фильтры"
+              label="Фильтр"
               count={filterCount + config.sorts.length + config.groupBy.length}
               icon={<FunnelIcon size={16} aria-hidden />}
             >
@@ -218,7 +219,8 @@ export function TableViewToolbar({
               />
             </ToolButton>
             {onOpenFields ? (
-              <Button type="button" variant="secondary" size="sm" onClick={onOpenFields}>
+              <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
+                <ColumnsIcon size={16} aria-hidden />
                 Поля
               </Button>
             ) : null}
@@ -247,7 +249,8 @@ export function TableViewToolbar({
               />
             </ToolButton>
             {onOpenFields ? (
-              <Button type="button" variant="secondary" size="sm" onClick={onOpenFields}>
+              <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
+                <ColumnsIcon size={16} aria-hidden />
                 Поля
               </Button>
             ) : null}

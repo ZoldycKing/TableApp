@@ -1,14 +1,14 @@
 'use client'
 
 import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useDismiss } from './dismiss'
 import css from './ui.module.css'
 
-export type SelectOption = { value: string; label: string }
+export type SelectOption = { value: string; label: string; icon?: ReactNode }
 
 export function Select({
-  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false, compact = false,
+  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false, compact = false, leading,
 }: {
   label: string
   value: string
@@ -21,12 +21,15 @@ export function Select({
   labelHidden?: boolean
   /** Match toolbar `Button size="sm"` height (36px). */
   compact?: boolean
+  /** Icon drawn left of the selected label (e.g. field type). */
+  leading?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const listId = useId()
   useDismiss(open, root, () => setOpen(false))
   const current = options.find(option => option.value === value)
+  const leadingIcon = leading ?? current?.icon
   return (
     <div className={css.stack} data-compact={compact || undefined} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
@@ -49,7 +52,10 @@ export function Select({
             }
           }}
         >
-          <span>{current?.label ?? placeholder}</span>
+          <span className={css.triggerValue}>
+            {leadingIcon ? <span className={css.triggerLeading} aria-hidden>{leadingIcon}</span> : null}
+            <span>{current?.label ?? placeholder}</span>
+          </span>
           <CaretDownIcon size={14} aria-hidden />
         </button>
         {name ? <input type="hidden" name={name} value={value} /> : null}
@@ -64,7 +70,10 @@ export function Select({
                   aria-selected={option.value === value}
                   onClick={() => { onValue(option.value); setOpen(false) }}
                 >
-                  <span>{option.label}</span>
+                  <span className={css.triggerValue}>
+                    {option.icon ? <span className={css.triggerLeading} aria-hidden>{option.icon}</span> : null}
+                    <span>{option.label}</span>
+                  </span>
                   {option.value === value ? <CheckIcon size={14} aria-hidden /> : null}
                 </button>
               </li>

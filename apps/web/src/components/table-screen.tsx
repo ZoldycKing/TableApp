@@ -577,7 +577,18 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
               {pending ? ' · сохранение…' : ''}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+            <div data-guide="table-mode" className="hidden min-[768px]:block">
+              <Segmented
+                label="Способ работы с таблицей"
+                value={mode}
+                onValue={value => { if (!editorSaving && !savingDraft) void changeMode(value as 'grid' | 'records') }}
+                options={[
+                  { value: 'grid', label: 'Таблицей', disabled: editorSaving || savingDraft },
+                  { value: 'records', label: 'По записям', disabled: editorSaving || savingDraft },
+                ]}
+              />
+            </div>
             {mode === 'grid' && activeView.type === 'grid' ? (
               <button type="button" className={workspaceCss.textLinkButton} onClick={() => setHelpOpen(true)}>
                 Как работать с таблицей
@@ -586,7 +597,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
             {actionsMenu}
           </div>
         </div>
-        <div data-guide="table-mode" className="w-full">
+        <div data-guide="table-mode" className="w-full min-[768px]:hidden">
           <Segmented
             label="Способ работы с таблицей"
             fullWidth

@@ -1,5 +1,13 @@
 import { inferColumn, isBlankCell, parseDate, parseNumber } from './infer'
-import { detectValues, looksLikePhone, valuesWord, type ValueIssue } from './values'
+import {
+  detectValues,
+  formatDateValue,
+  formatNumberValue,
+  formatPhone,
+  looksLikePhone,
+  valuesWord,
+  type ValueIssue,
+} from './values'
 
 /**
  * Каталог D «смысл»: колонка выглядит как дата, число, телефон, email или
@@ -28,13 +36,22 @@ export type TypeCandidate = {
 }
 
 /**
- * Проблемы значений для экрана. Колонка с предложением типа уже получила своё
- * решение («сделать телефонами» или «оставить текстом»), поэтому её
- * mixed_types не дублируем: иначе одна колонка просила бы два взаимоисключающих выбора.
+ * Проблемы значений для экрана. Колонка с предложением типа — один блок:
+ * нормализация дат/чисел/телефонов входит в «Сделать …», поэтому отдельные
+ * value-issues по этой колонке не показываем (и mixed_types тоже).
  */
 export function detectValueProblems(grid: readonly (readonly string[])[]): ValueIssue[] {
-  const covered = new Set(detectTypeCandidates(grid).map((candidate) => candidate.column))
-  return detectValues(grid).filter((issue) => !(issue.kind === 'mixed_types' && covered.has(issue.column)))
+  const byColumn = new Map(detectTypeCandidates(grid).map((candidate) => [candidate.column, candidate.suggested]))
+  return detectValues(grid).filter((issue) => {
+    if (!('column' in issue)) return true
+    const suggested = byColumn.get(issue.column)
+    if (!suggested) return true
+    if (issue.kind === 'mixed_types') return false
+    if (issue.kind === 'dates' && suggested === 'date') return false
+    if (issue.kind === 'numbers' && suggested === 'number') return false
+    if (issue.kind === 'phones' && suggested === 'phone') return false
+    return true
+  })
 }
 
 export const typeCandidateKey = (column: number): string => `type:${column}`
@@ -178,21 +195,39 @@ export function typeCandidateDoneText(candidate: TypeCandidate, decision: 'accep
 }
 
 /**
- * Решётка после подтверждения. Для выбора из списка приводим написание к
- * канону, чтобы build сопоставил значения с вариантами; для остальных типов
- * решётка не меняется — типы задаёт typeOverrides.
+ * Решётка после подтверждения. Выбор из списка — к канону написания.
+ * Дата/число/телефон — нормализация значений (нераспознанные даты и числа
+ * станут пустыми; телефоны и email-аномалии остаются как есть).
  */
 export function applyTypeCandidate(grid: readonly (readonly string[])[], candidate: TypeCandidate): string[][] {
   const next = grid.map((row) => [...row])
-  if (candidate.suggested !== 'single_select') return next
-  const canonical = new Map<string, string>()
-  for (const choice of candidate.choices) canonical.set(choice.toLowerCase().replace(/\s+/g, ' '), choice)
-  for (const cell of candidate.outliers) {
-    const line = next[cell.row]
+  if (candidate.suggested === 'single_select') {
+    const canonical = new Map<string, string>()
+    for (const choice of candidate.choices) canonical.set(choice.toLowerCase().replace(/\s+/g, ' '), choice)
+    for (const cell of candidate.outliers) {
+      const line = next[cell.row]
+      if (!line) continue
+      const key = cell.value.toLowerCase().replace(/\s+/g, ' ')
+      const target = canonical.get(key)
+      if (target !== undefined) line[cell.col] = target
+    }
+    return next
+  }
+
+  const outliers = new Set(candidate.outliers.map((cell) => `${cell.row}:${cell.col}`))
+  const clearOutlier = candidate.suggested === 'date' || candidate.suggested === 'number'
+  for (let row = 1; row < next.length; row += 1) {
+    const line = next[row]
     if (!line) continue
-    const key = cell.value.toLowerCase().replace(/\s+/g, ' ')
-    const target = canonical.get(key)
-    if (target !== undefined) line[cell.col] = target
+    const raw = line[candidate.column] ?? ''
+    if (isBlankCell(raw)) continue
+    if (outliers.has(`${row}:${candidate.column}`)) {
+      if (clearOutlier) line[candidate.column] = ''
+      continue
+    }
+    if (candidate.suggested === 'phone') line[candidate.column] = formatPhone(raw)
+    else if (candidate.suggested === 'date') line[candidate.column] = formatDateValue(raw)
+    else if (candidate.suggested === 'number') line[candidate.column] = formatNumberValue(raw)
   }
   return next
 }

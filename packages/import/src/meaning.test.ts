@@ -90,22 +90,45 @@ describe('applyTypeCandidate', () => {
     expect(source[2]![0]).toBe('новый')
   })
 
-  it('не меняет решётку для дат и телефонов', () => {
-    const source = grid([['Дата'], ['01.03.2026'], ['15.03.2026'], ['очень давно']])
+  it('нормализует даты и очищает нераспознанные', () => {
+    const source = grid([['Дата'], ['2026-03-01'], ['15.03.2026'], ['20.03.2026'], ['очень давно']])
     const [date] = detectTypeCandidates(source)
-    expect(applyTypeCandidate(source, date!)).toEqual(source)
+    expect(applyTypeCandidate(source, date!).slice(1).map((row) => row[0])).toEqual([
+      '01.03.2026',
+      '15.03.2026',
+      '20.03.2026',
+      '',
+    ])
+  })
+
+  it('нормализует телефоны и оставляет мусор как есть', () => {
+    const source = grid([
+      ['Телефон'],
+      ['8 (999) 123-45-67'],
+      ['+79997654321'],
+      ['+7 912 000-11-22'],
+      ['нет данных'],
+      ['9001112233'],
+    ])
+    const [phone] = detectTypeCandidates(source)
+    const next = applyTypeCandidate(source, phone!).slice(1).map((row) => row[0])
+    expect(next[0]).toBe('+7 999 123-45-67')
+    expect(next[3]).toBe('нет данных')
   })
 })
 
 describe('detectValueProblems', () => {
-  it('не дублирует смешанные типы для колонки, где уже есть предложение типа', () => {
+  it('не дублирует смешанные типы и нормализацию для колонки с предложением типа', () => {
     const source = grid([
       ['Товар', 'Телефон'],
       ['Ежедневник', '+7 999 123-45-67'],
-      ['Блокнот', '+7 999 765-43-21'],
+      ['Блокнот', '8 (999) 765-43-21'],
       ['Папка', 'нет данных'],
       ['Тетрадь', '+7 912 000-11-22'],
+      ['Скотч', '+79990001122'],
     ])
-    expect(detectValueProblems(source).filter((issue) => issue.kind === 'mixed_types')).toEqual([])
+    const issues = detectValueProblems(source)
+    expect(issues.filter((issue) => issue.kind === 'mixed_types')).toEqual([])
+    expect(issues.filter((issue) => issue.kind === 'phones')).toEqual([])
   })
 })

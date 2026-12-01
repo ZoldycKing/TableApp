@@ -241,14 +241,11 @@ type SheetSnapshot = Pick<SheetSetup, 'name' | 'grid' | 'info' | 'valueFixes' | 
 
 type UndoEntry = { keys: string[]; snapshot: SheetSnapshot }
 
-function changeMessage(changed: number, removed: number, closed: number, pendingTypes = 0): string {
-  let base = `Закрыто проблем: ${closed} ${problemsWord(closed)}`
-  if (changed > 0 && removed > 0) base = `Исправлено ${changed} ${valuesWord(changed)}, удалено ${removed} ${rowsWord(removed)}`
-  else if (changed > 0) base = `Исправлено ${changed} ${valuesWord(changed)}`
-  else if (removed > 0) base = `Удалено ${removed} ${rowsWord(removed)}`
-  if (pendingTypes <= 0) return base
-  const verb = pendingTypes === 1 ? 'требует' : 'требуют'
-  return `${base} · ещё ${pendingTypes} ${verb} вашего решения`
+function changeMessage(changed: number, removed: number, closed: number): string {
+  if (changed > 0 && removed > 0) return `Исправлено ${changed} ${valuesWord(changed)}, удалено ${removed} ${rowsWord(removed)}`
+  if (changed > 0) return `Исправлено ${changed} ${valuesWord(changed)}`
+  if (removed > 0) return `Удалено ${removed} ${rowsWord(removed)}`
+  return `Закрыто проблем: ${closed} ${problemsWord(closed)}`
 }
 
 function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = false }: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
@@ -839,7 +836,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     if (lastUndo) restoreSnapshot(lastUndo.snapshot)
   }
 
-  const runValueFix = (issues: ValueIssue[], pendingTypes = 0) => {
+  const runValueFix = (issues: ValueIssue[]) => {
     if (!setup || issues.length === 0) return
     const before = snapshotOf(setup)
     const one = recommendedValueFixes(issues)
@@ -859,11 +856,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
       valueFixes,
       info: { ...setup.info, rows: Math.max(0, nextGrid.length - 1) },
     })
-    pushUndo(
-      changeMessage(changed, removed, issues.length, pendingTypes),
-      issues.map((issue) => valueIssueKey(issue)),
-      before,
-    )
+    pushUndo(changeMessage(changed, removed, issues.length), issues.map((issue) => valueIssueKey(issue)), before)
   }
 
   const onValueFix = (issue: ValueIssue) => runValueFix([issue])
@@ -871,10 +864,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
   const onValueAutofix = () => {
     if (!setup) return
     const open = detectValueProblems(setup.grid).filter((issue) => !(setup.valueFixes.resolved ?? {})[valueIssueKey(issue)])
-    const pendingTypes = detectTypeCandidates(setup.grid).filter(
-      (candidate) => !setup.valueFixes.typeDecisions?.[typeCandidateKey(candidate.column)],
-    ).length
-    runValueFix(open, pendingTypes)
+    runValueFix(open)
   }
 
   const decideType = (candidate: TypeCandidate, decision: 'accepted' | 'text') => {

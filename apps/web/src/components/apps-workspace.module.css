@@ -1087,7 +1087,7 @@
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  padding: 6px 4px;
+  padding: 4px 0;
   color: var(--sc-text-2);
   font-size: 13px;
   line-height: 1.4;
@@ -1103,6 +1103,50 @@
 
 .problemDoneText {
   margin: 0;
+  min-width: 0;
+}
+
+.problemFixed {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid var(--sc-border);
+  background: var(--sc-bg-surface);
+}
+
+.problemFixedToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--sc-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.problemFixedToggle:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.problemFixedChevron {
+  color: var(--sc-text-3);
+  font-size: 12px;
+}
+
+.problemFixedList {
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -1126,12 +1170,12 @@
   }
 
   /*
-   * Блок типа: одна кнопка справа, ссылки под текстом слева.
-   * На узком порядок в разметке уже text → button → links.
+   * Блок типа: одна кнопка справа по содержимому, текст — вся ширина
+   * до кнопки минус один gap (без запасной колонки 13.5rem).
    */
   .sheetFixHead[data-with-links] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 13.5rem;
+    grid-template-columns: minmax(0, 1fr) max-content;
     grid-template-areas:
       'text actions'
       'links actions';
@@ -1141,15 +1185,24 @@
 
   .sheetFixHead[data-with-links] .problemText {
     grid-area: text;
+    min-width: 0;
   }
 
   .sheetFixHead[data-with-links] .formActions {
     grid-area: actions;
-    width: 13.5rem;
+    width: max-content;
   }
 
   .sheetFixHead[data-with-links] .problemLinks {
     grid-area: links;
+  }
+
+  .sheetFixHead[data-with-links] .formActions [data-size='sm'] {
+    width: auto;
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
   }
 
   .problemBlock .formActions [data-size='sm'] {

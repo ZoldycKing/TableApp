@@ -870,6 +870,32 @@ export function ValueProblemPanel({
   ]
 
   const filterLabel = `Только строки с проблемами${problemRowCount > 0 ? ` · ${problemRowCount}` : ''}`
+  const doneRows = [
+    ...doneValues.map((issue) => {
+      const key = valueIssueKey(issue)
+      return (
+        <ProblemDoneRow
+          key={`v:${key}`}
+          text={valueIssueDoneText(issue)}
+          canUndo={undoKeys.has(key)}
+          busy={busy}
+          onUndo={onUndoLast}
+        />
+      )
+    }),
+    ...doneTypes.map(({ decision, candidate }) => {
+      const key = typeCandidateKey(candidate.column)
+      return (
+        <ProblemDoneRow
+          key={`t:${candidate.column}`}
+          text={typeCandidateDoneText(candidate, decision)}
+          canUndo={undoKeys.has(key)}
+          busy={busy}
+          onUndo={onUndoLast}
+        />
+      )
+    }),
+  ]
 
   return (
     <div className={css.stack} style={{ gap: 8 }}>
@@ -902,30 +928,26 @@ export function ValueProblemPanel({
         </div>
       </div>
       <CollapsibleProblems items={openBlocks} />
-      {doneValues.map((issue) => {
-        const key = valueIssueKey(issue)
-        return (
-          <ProblemDoneRow
-            key={`v:${key}`}
-            text={valueIssueDoneText(issue)}
-            canUndo={undoKeys.has(key)}
-            busy={busy}
-            onUndo={onUndoLast}
-          />
-        )
-      })}
-      {doneTypes.map(({ decision, candidate }) => {
-        const key = typeCandidateKey(candidate.column)
-        return (
-          <ProblemDoneRow
-            key={`t:${candidate.column}`}
-            text={typeCandidateDoneText(candidate, decision)}
-            canUndo={undoKeys.has(key)}
-            busy={busy}
-            onUndo={onUndoLast}
-          />
-        )
-      })}
+      {doneRows.length > 0 ? <FixedProblems count={doneRows.length} rows={doneRows} /> : null}
+    </div>
+  )
+}
+
+/** Решённые проблемы — сворачиваемый блок в конце списка, не голый текст. */
+function FixedProblems({ count, rows }: { count: number; rows: ReactNode[] }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <div className={css.problemFixed} data-open={open || undefined}>
+      <button
+        type="button"
+        className={css.problemFixedToggle}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>Исправлено: {count}</span>
+        <span className={css.problemFixedChevron} aria-hidden>{open ? '▾' : '▸'}</span>
+      </button>
+      {open ? <div className={css.problemFixedList}>{rows}</div> : null}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { signOutStaffEverywhereAction } from '@/app/auth-actions'
 import { Button } from '@/components/ui/button'
 
 /** Сотруднику хватает одной кнопки: телефон потерян — закрыть везде. */
-export function StaffSignOut() {
+export function StaffSignOut({ className }: { className?: string } = {}) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
 
@@ -16,6 +16,7 @@ export function StaffSignOut() {
       variant="ghost"
       size="sm"
       loading={pending}
+      className={className}
       onClick={() =>
         startTransition(async () => {
           await signOutStaffEverywhereAction()

@@ -116,14 +116,12 @@ export function MyHome({ email, apps, clientBusinesses }: MyHomeProps) {
         </Link>
 
         <header className={css.top}>
-          <div className={css.copy}>
-            <h1 className={css.title}>{clientFirst ? 'Где вы бываете' : 'Мой кабинет'}</h1>
-            <p className={css.sub}>
-              Вход выполнен как <span className={css.email} title={email}>{email}</span>
-            </p>
-          </div>
+          <h1 className={css.title}>{clientFirst ? 'Где вы бываете' : 'Мой кабинет'}</h1>
+          <p className={css.sub}>
+            Вход выполнен как <span className={css.email} title={email}>{email}</span>
+          </p>
           <div className={css.signOut}>
-            <StaffSignOut />
+            <StaffSignOut className={css.signOutBtn} />
           </div>
         </header>
 

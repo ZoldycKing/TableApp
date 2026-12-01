@@ -10,7 +10,7 @@
  *
  * Modes:
  *   --full     scan the tree, print totals + top files (always exit 0 unless --fail)
- *   --ci       only files changed vs origin/main...HEAD; exit 1 on any hit
+ *   --ci       only lines added vs origin/main...HEAD (whole file for new files); exit 1 on any hit
  *   (default)  same as --ci when CI=true, else --full
  *
  * Options:
@@ -97,29 +97,63 @@ function collectFromText(fileRel, source) {
   return hits
 }
 
+/**
+ * Returns Map<fileAbs, Set<lineNo> | null>. `null` means scan the whole file
+ * (new files). Modified files are limited to lines added in the diff so legacy
+ * hits in an untouched part of a shared file do not block unrelated PRs.
+ */
 function changedFiles() {
   try {
     execFileSync('git', ['rev-parse', '--verify', baseRef], { cwd: ROOT, stdio: 'ignore' })
   } catch {
     execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', 'main'], { cwd: ROOT, stdio: 'ignore' })
   }
-  const range = `${baseRef}...HEAD`
-  const out = execFileSync('git', ['diff', '--name-only', '--diff-filter=ACMR', range], {
+  const out = execFileSync('git', ['diff', '-U0', '--diff-filter=ACMR', `${baseRef}...HEAD`], {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
   })
-  return out
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean)
-    .filter(file => file.startsWith('apps/web/') && SCAN_EXT.has(file.slice(file.lastIndexOf('.'))))
-    .map(file => join(ROOT, file))
-    .filter(existsSync)
+  const result = new Map()
+  let current = null
+  let newFile = false
+  let lineNo = 0
+  for (const line of out.split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      current = null
+      newFile = false
+      continue
+    }
+    if (line.startsWith('new file mode')) {
+      newFile = true
+      continue
+    }
+    if (line.startsWith('+++ ')) {
+      const path = line.slice(4).replace(/^b\//, '').trim()
+      if (path === '/dev/null' || !path.startsWith('apps/web/') || !SCAN_EXT.has(path.slice(path.lastIndexOf('.')))) {
+        current = null
+        continue
+      }
+      current = join(ROOT, path)
+      result.set(current, newFile ? null : new Set())
+      continue
+    }
+    const hunk = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/)
+    if (hunk) {
+      lineNo = Number(hunk[1])
+      continue
+    }
+    if (!current || result.get(current) === null) continue
+    if (line.startsWith('+') && !line.startsWith('+++')) {
+      result.get(current).add(lineNo)
+      lineNo += 1
+    }
+  }
+  return new Map([...result].filter(([file]) => existsSync(file)))
 }
 
-function scanFiles(files) {
+function scanFiles(targets) {
   const byFile = new Map()
-  for (const file of files) {
+  for (const [file, lines] of targets) {
     const fileRel = rel(file)
     let source
     try {
@@ -127,7 +161,7 @@ function scanFiles(files) {
     } catch {
       continue
     }
-    const hits = collectFromText(fileRel, source)
+    const hits = collectFromText(fileRel, source).filter(hit => !lines || lines.has(hit.line))
     if (hits.length) byFile.set(fileRel, hits)
   }
   return byFile
@@ -146,8 +180,9 @@ function summarize(byFile) {
   return { total, byRule, top, files: byFile.size }
 }
 
-const files = mode === 'ci' ? changedFiles() : walk(WEB)
-const byFile = scanFiles(files)
+const targets = mode === 'ci' ? changedFiles() : new Map(walk(WEB).map(file => [file, null]))
+const files = [...targets.keys()]
+const byFile = scanFiles(targets)
 const summary = summarize(byFile)
 
 if (wantJson) {

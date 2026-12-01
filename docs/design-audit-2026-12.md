@@ -89,11 +89,15 @@
 
 ---
 
-## Дубли и отсутствующие компоненты
+## Дубли и пробелы kit
 
-### Отсутствуют в `components/ui/`
+### Уже в `components/ui/` (фундамент #57)
 
-Radio · Chip · Segmented · Toast · Skeleton · Card-примитив (намеренно) · Tooltip · Timeline-примитив
+Radio / RadioGroup · Chip · Segmented · Toast · Skeleton · Tooltip — см. `/design-kit` и `docs/design-system.md`.
+
+### По-прежнему нет как отдельного примитива
+
+Card-примитив (намеренно — карточки не декор) · Timeline-примитив (эталон дня — `prokat-day-board`)
 
 ### Дубли (одна роль — несколько реализаций)
 
@@ -108,23 +112,36 @@ Radio · Chip · Segmented · Toast · Skeleton · Card-примитив (нам
 | formatMoney | `prokat-logic.ts` и `service-logic.ts` |
 | Empty | runtime `EmptyState` vs ad-hoc platform cards |
 
-### Техдолг токенов
+### Техдолг токенов и guard
+
+Срез `pnpm design-guard:full` (2026-12, после #59; allowlist: `docs/brand/tokens.css`, `apps/web/src/app/globals.css`):
+
+| Правило | Нарушений |
+| --- | ---: |
+| `no-raw-color` (hex/rgb/hsl вне токенов) | 2892 |
+| `no-native-select` | 213 |
+| `no-native-date-input` | 8 |
+| `no-window-dialog` (`confirm`/`alert`) | 6 |
+| **Всего** | **3119** |
+
+Топ файлов по сырым цветам/запретам: `prokat.module.css`, `support.module.css`, `view.module.css`, `service.module.css`, `landing.css` — долг эталонов и шаблонов, не валит CI (gate только на diff к `main`, см. `docs/design-system.md` §7).
+
+Прочее:
 
 - Tailwind `--color-sage-*` мапится на accent — путаница с логотипным sage.
-- `--sc-logo-dot` = `#266DF0`, тогда как в SVG точка terracotta `#C4623A`.
+- `--sc-logo-dot` должен совпадать с terracotta в SVG (`#C4623A`); сверять с `docs/brand/tokens.css`.
 
 ---
 
 ## Показательные скрины «старый стиль»
 
-1. `artifacts/design-audit/app-home-1440.png` — обзор пространства: KPI-карточки, banner, rect blue CTA  
-2. `artifacts/design-audit/usage-1440.png` — тариф: progress bars и upsell-card  
-3. `artifacts/design-audit/messages-1440.png` — пустое состояние в карточке  
-4. `artifacts/design-audit/tables-1440.png` — список таблиц platform  
-5. `artifacts/design-audit/apps-list-1440.png` — карточка приложения  
-6. `artifacts/design-audit/import-1440.png` — dropzone / пустой мастер  
+1. `artifacts/design-audit/usage-1440.png` — тариф: progress bars и upsell-card  
+2. `artifacts/design-audit/messages-1440.png` — пустое состояние в карточке  
+3. `artifacts/design-audit/tables-1440.png` — список таблиц platform  
+4. `artifacts/design-audit/apps-list-1440.png` — карточка приложения  
+5. `artifacts/design-audit/import-1440.png` — dropzone / пустой мастер  
 
-Дополнительно «частично, но близко к старому витринному»: `published-390.png`, `apps-preview-390.png` (копейки, product cards).
+`/app` и `/my` после #59 — **по макету** (актуальные кадры: `artifacts/app-my-kit/`). Дополнительно «частично, но близко к старому витринному»: `published-390.png`, `apps-preview-390.png` (копейки, product cards).
 
 ---
 
@@ -136,7 +153,8 @@ Radio · Chip · Segmented · Toast · Skeleton · Card-примитив (нам
 | --- | ---: | --- |
 | 2.0 | Фундамент kit | Токены sage≠accent, `lib/money`, Radio/Chip/Segmented/Toast/Skeleton/Tooltip, `/design-kit` — **сделано (#57)** |
 | 2.1 | `/login` | Убрать sage с UI-сегментов; выровнять поля/кнопки под kit — **сделано (#58)** |
-| 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` — **этот PR** |
+| 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` — **сделано (#59)** |
+| 2.2a | CI design guard | eslint/stylelint + `design-guard` diff-only + полный отчёт; без переноса экранов — **этот PR** |
 | 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне |
 | 2.4 | `/tables` + `/import` | Список таблиц и импорт под layout-shell |
 | 2.5 | `/messages` + empty kit | Единый EmptyState; плотный список диалогов |
@@ -149,8 +167,8 @@ Radio · Chip · Segmented · Toast · Skeleton · Card-примитив (нам
 | 2.12 | Shop storefront (`/a/*`, preview) | Цены без копеек; карточки товара по правилам; badge kit |
 | 2.13 | Booking (salon) | Calendar chrome к day-board грамматике где уместно |
 | 2.14 | Модалки билдера | Свести dialogs на `ui/Modal` |
-| 2.15 | Kit gaps | Radio, Chip, Segmented, Toast, Skeleton в `ui/` + design-lab |
-| 2.16 | Tokens cleanup | Развести sage aliases; logo-dot = terracotta; удалить мёртвые дубли formatMoney |
+| 2.15 | Kit gaps | ~~Radio, Chip, Segmented, Toast, Skeleton~~ — закрыто в 2.0; остаётся Card (намеренно нет) / Timeline-примитив |
+| 2.16 | Tokens cleanup | Развести sage aliases; logo-dot = terracotta; удалить мёртвые дубли formatMoney; снижать счётчик `design-guard:full` |
 
 Каждый PR: 1–2 экрана, скрины 390/1440 до/после, чек-лист из `design-system.md`, без правок `.env`/БД.
 

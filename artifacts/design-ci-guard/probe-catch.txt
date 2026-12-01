@@ -1,0 +1,16 @@
+
+> tableapp@ design-guard:ci /agent/repos/TableApp
+> node scripts/design-guard.mjs --ci
+
+design-guard (ci) · scanned 1 files · violations 3
+by rule:
+  no-raw-color: 2
+  no-native-select: 1
+top files:
+     3  apps/web/src/components/ui/_design_guard_probe.tsx
+
+new/changed violations:
+  apps/web/src/components/ui/_design_guard_probe.tsx:4  no-raw-color  #ff00aa
+  apps/web/src/components/ui/_design_guard_probe.tsx:4  no-raw-color  rgb(
+  apps/web/src/components/ui/_design_guard_probe.tsx:5  no-native-select  <select
+ ELIFECYCLE  Command failed with exit code 1.

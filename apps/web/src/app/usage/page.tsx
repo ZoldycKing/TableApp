@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { AppChrome } from '@/components/app-chrome'
 import { UsageReport } from '@/components/usage-report'
 import { canAdminister } from '@/lib/roles'
@@ -7,7 +6,9 @@ import { workspaceUsageReport } from '@/lib/usage'
 import { paymentsMode } from '@/lib/payments/provider'
 import { paymentHistory, settleExpired, subscriptionFor } from '@/lib/payments/subscription'
 import { SubscriptionPanel } from '@/components/subscription-panel'
+import { Button, PageHeader } from '@/components/ui'
 import { PRIVATE_PAGE } from '@/lib/seo'
+import css from '@/components/apps-workspace.module.css'
 
 /*
  * В поиске этой странице делать нечего: за ней рабочее пространство.
@@ -50,21 +51,12 @@ export default async function UsagePage() {
 
   return (
     <AppChrome {...chrome}>
-      <main className="mx-auto w-full max-w-3xl px-6 py-10">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Тариф и лимиты</h1>
-            <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-              Сколько занимает пространство «{member.workspaceName}».
-            </p>
-          </div>
-          <Link
-            href="/app"
-            className="rounded-lg border border-[var(--color-border-subtle)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-surface-muted)]"
-          >
-            К обзору пространства
-          </Link>
-        </header>
+      <main className={css.root}>
+        <PageHeader
+          title="Тариф и лимиты"
+          subtitle={`Сколько занимает пространство «${member.workspaceName}».`}
+          actions={<Button href="/app" variant="secondary" size="sm">К обзору пространства</Button>}
+        />
 
         <UsageReport
           plan={report.plan}
@@ -82,7 +74,7 @@ export default async function UsagePage() {
             mode: paymentsMode(),
             canPay: member.role === 'owner',
           }}
-          history={history.map((payment) => ({
+          history={history.map(payment => ({
             ...payment,
             createdAt: payment.createdAt.toISOString(),
             paidAt: payment.paidAt?.toISOString() ?? null,

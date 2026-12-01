@@ -68,10 +68,10 @@
 | `/app` обзор пространства | по макету | Kit: hairline metrics, brand CTA, плоские ряды, EmptyState; chrome `AppChrome` | `app-home-*` + `artifacts/app-my-kit/` |
 | `/apps` список приложений | по макету | Kit: плоские ряды, Badge, EmptyState, Modal; CTA brand/secondary | `apps-list-*` + `artifacts/apps-kit/` |
 | `/apps/new` | по макету | Kit: Segmented режим, TextField/Radio/Checkbox, EmptyState | `apps-new-*` + `artifacts/apps-kit/` |
-| `/tables` | старый стиль | Список таблиц-карточек, rect CTA | `tables-*` |
-| `/messages` | старый стиль | Пустое состояние в широкой карточке; toggle-pill | `messages-*` |
-| `/team` | старый стиль | Platform forms / списки | `team-*` |
-| `/usage` | старый стиль | Progress bars, upsell-card | `usage-*` |
+| `/tables` | по макету | Kit: плоские ряды, даты DD.MM.YYYY, PageHeader | `tables-*` + `artifacts/tables-team-kit/` |
+| `/messages` | по макету | Kit EmptyState + Chip; плотный inbox; доступ через Checkbox | `messages-*` + `artifacts/messages-usage-kit/` |
+| `/team` | по макету | Kit: участники/роли без platform-форм | `team-*` + `artifacts/tables-team-kit/` |
+| `/usage` | по макету | Лимиты без progress-декора; mono-цифры; даты DD.MM.YYYY | `usage-*` + `artifacts/messages-usage-kit/` |
 | `/import` | старый стиль | Dropzone на пустом поле, platform chrome | `import-*` |
 | `/setup` | старый стиль | Каталог/подготовка в legacy-плотности | `setup-*` |
 | `/my` (владелец) | по макету | Владелец/сотрудник отдельно от «Где вы клиент» (ссылки-only); kit EmptyState; без KPI-карточек | `my-*` + `artifacts/app-my-kit/` |
@@ -84,7 +84,7 @@
 | `/pay/[id]` | не снят | Платёжный поток; нет стабильного демо-id в сессии | — |
 | `/tables/[tableId]`, `/t/[tableId]` | не снят отдельно | Редактор таблицы — покрыт косвенно `/tables` + apps | — |
 | `/import/[runId]` | не снят | Нужен активный run | — |
-| Empty states (кроме messages) | частично | Kit `EmptyState` есть (`/app`, `/my`); runtime/messages ещё на старом | `messages-*` + kit |
+| Empty states | по макету | Kit `EmptyState` на `/app`, `/my`, `/messages` | kit |
 | Модалки (открытые) | частично | Kit Modal vs dialogs билдера — дубли; отдельный раунд скринов на этапе 2 | — |
 
 ---
@@ -163,8 +163,8 @@ Card-примитив (намеренно — карточки не декор) 
 | 2.2a | CI design guard | eslint/stylelint + `design-guard` diff-only + полный отчёт; без переноса экранов — **этот PR** |
 | 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне — **сделано (этот PR)** |
 | 2.4 | `/tables` + `/import` | Список таблиц и импорт под layout-shell |
-| 2.5 | `/messages` + empty kit | Единый EmptyState; плотный список диалогов |
-| 2.6 | `/team` + `/usage` | Настройки/лимиты без progress-декора; типографика чисел mono |
+| 2.5 | `/messages` + empty kit | Единый EmptyState; плотный список диалогов — **этот PR** |
+| 2.6 | `/team` + `/usage` | `/team` сделано (#80); `/usage` лимиты без progress + mono — **этот PR** |
 | 2.7 | `/security` + `/help` | Привести chrome к platform→Scatta cabinet |
 | 2.8 | Маркетинг inner (`/features`, `/how-it-works`, `/pricing`, `/templates*`) | Выровнять CTA/nav с эталоном `/` |
 | 2.9 | Support cabinet (`/support-shot` → runtime) | Primary пилюли, Badge→kit, сегменты |

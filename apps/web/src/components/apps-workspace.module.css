@@ -731,6 +731,46 @@
   white-space: nowrap;
 }
 
+.previewTable td[data-problem] {
+  background: color-mix(in srgb, var(--sc-warning) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-warning) 35%, transparent);
+}
+
+.previewCellInput {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.previewCellInput:focus {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 1px;
+  background: var(--sc-bg-elevated);
+  white-space: normal;
+  overflow: visible;
+}
+
+.previewTable td.numCell .previewCellInput {
+  text-align: right;
+}
+
+.dropzone[data-error] [data-variant='secondary'] {
+  background: var(--sc-bg-elevated);
+  color: var(--sc-accent-text);
+  box-shadow: inset 0 0 0 1px var(--sc-border-control);
+}
+
 .sheetList {
   list-style: none;
   margin: 0;

@@ -8,8 +8,11 @@ import type {
   SheetInfo,
   StructureFixes,
   StructureIssue,
+  ValueFixes,
+  ValueIssue,
 } from '@tableapp/import'
 import {
+  cellKey,
   defaultStructureFixes,
   fileIssueAction,
   fileIssueText,
@@ -17,6 +20,10 @@ import {
   normalizeAddress,
   structureIssueAction,
   structureIssueText,
+  valueIssueAction,
+  valueIssueDoneText,
+  valueIssueKey,
+  valueIssueText,
 } from '@tableapp/import'
 import type { Field, FieldType } from '@tableapp/schema'
 import { useId, useState, type ReactNode } from 'react'
@@ -655,6 +662,108 @@ export function SheetTabs({
   )
 }
 
+/**
+ * Каталог C на шаге «Проверка»: жёлтые блоки + одна primary «Исправить автоматически».
+ * Действия в блоках — secondary; при >4 открытых — первые 3 и «Ещё N».
+ */
+export function ValueIssuesBar({
+  issues,
+  fixes,
+  busy,
+  onFix,
+  onUndo,
+  onAutofix,
+}: {
+  issues: readonly ValueIssue[]
+  fixes: ValueFixes
+  busy: boolean
+  onFix: (issue: ValueIssue) => void
+  onUndo?: (issue: ValueIssue) => void
+  onAutofix: () => void
+}) {
+  if (issues.length === 0) return null
+  const resolved = fixes.resolved ?? {}
+  const open = issues.filter((issue) => !resolved[valueIssueKey(issue)])
+  const openKeys = new Set(open.map((issue) => valueIssueKey(issue)))
+  const doneFromClosed = (fixes.closed ?? []).filter(
+    (issue) => resolved[valueIssueKey(issue)] && !openKeys.has(valueIssueKey(issue)),
+  )
+  const doneFromLive = issues.filter((issue) => resolved[valueIssueKey(issue)])
+  const doneKeys = new Set<string>()
+  const done: ValueIssue[] = []
+  for (const issue of [...doneFromLive, ...doneFromClosed]) {
+    const key = valueIssueKey(issue)
+    if (doneKeys.has(key)) continue
+    doneKeys.add(key)
+    done.push(issue)
+  }
+  const openTotal = open.length
+
+  const block = (issue: ValueIssue, isDone: boolean) => {
+    const key = valueIssueKey(issue)
+    return (
+      <div key={key} className={css.problemBlock} data-done={isDone || undefined}>
+        <span className={css.problemIcon} aria-hidden>
+          <ShellIcon name={isDone ? 'check' : 'warning'} className="size-[16px]" />
+        </span>
+        <div className={css.sheetFix}>
+          <div className={css.sheetFixHead}>
+            <p className={css.problemText}>
+              {isDone ? valueIssueDoneText(issue) : valueIssueText(issue)}
+            </p>
+            <div className={css.fixActions}>
+              {isDone ? (
+                onUndo ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => onUndo(issue)}
+                  >
+                    Изменить
+                  </Button>
+                ) : null
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => onFix(issue)}
+                >
+                  {valueIssueAction(issue)}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={css.stack} style={{ gap: 8 }}>
+      <div className={css.problemBar} data-open={openTotal > 0 || undefined}>
+        <p className={css.problemBarText}>
+          {openTotal > 0
+            ? `Найдено ${openTotal} ${problemsWord(openTotal)} в значениях`
+            : 'Все проблемы значений исправлены'}
+        </p>
+        {openTotal > 0 ? (
+          <div className={css.fixActions}>
+            <Button type="button" size="sm" variant="primary" disabled={busy} onClick={onAutofix}>
+              Исправить автоматически
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      <CollapsibleProblems items={open.map((issue) => block(issue, false))} />
+      {done.map((issue) => block(issue, true))}
+    </div>
+  )
+}
+
 export function Destination({
   setup,
   preview,
@@ -712,6 +821,8 @@ export function PreviewTable({
   onType,
   onMap,
   editing = false,
+  problemCells,
+  onCellChange,
 }: {
   preview: ImportPreview
   setup: SheetSetup
@@ -721,8 +832,17 @@ export function PreviewTable({
   onType: (index: number, value: FieldType) => void
   onMap: (column: number, targetId: string) => void
   editing?: boolean
+  /** Ячейки с открытыми проблемами значений (каталог C). */
+  problemCells?: ReadonlySet<string>
+  /** Правка ячейки прямо в предпросмотре: row/col — индексы решётки. */
+  onCellChange?: (row: number, col: number, value: string) => void
 }) {
   const append = setup.destination.kind === 'existing'
+  const grid = setup.grid
+  const hasHeader = grid.length > 0
+  const dataRows = hasHeader ? grid.slice(1, 1 + PREVIEW_LIMIT) : grid.slice(0, PREVIEW_LIMIT)
+  const rowOffset = hasHeader ? 1 : 0
+
   return (
     <div className={css.previewScroll}>
       <table aria-label="Предпросмотр данных" className={css.previewTable}>
@@ -773,19 +893,47 @@ export function PreviewTable({
           </tr>
         </thead>
         <tbody>
-          {preview.rows.slice(0, PREVIEW_LIMIT).map((row, rowIndex) => (
-            <tr key={rowIndex}>
-              {preview.fields.map((field) => {
-                const text = formatCell(field, row[field.id])
-                const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
+          {onCellChange
+            ? dataRows.map((line, index) => {
+                const row = index + rowOffset
                 return (
-                  <td key={field.id} title={text} className={numeric ? css.numCell : undefined}>
-                    {text || <span style={{ color: 'var(--sc-text-3)' }}>—</span>}
-                  </td>
+                  <tr key={row}>
+                    {preview.fields.map((field, col) => {
+                      const text = line[col] ?? ''
+                      const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
+                      const problem = problemCells?.has(cellKey(row, col))
+                      return (
+                        <td
+                          key={field.id}
+                          className={numeric ? css.numCell : undefined}
+                          data-problem={problem || undefined}
+                        >
+                          <input
+                            className={css.previewCellInput}
+                            aria-label={`Строка ${row}, колонка ${field.name}`}
+                            value={text}
+                            disabled={busy}
+                            onChange={(event) => onCellChange(row, col, event.target.value)}
+                          />
+                        </td>
+                      )
+                    })}
+                  </tr>
                 )
-              })}
-            </tr>
-          ))}
+              })
+            : preview.rows.slice(0, PREVIEW_LIMIT).map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {preview.fields.map((field) => {
+                    const text = formatCell(field, row[field.id])
+                    const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
+                    return (
+                      <td key={field.id} title={text} className={numeric ? css.numCell : undefined}>
+                        {text || <span style={{ color: 'var(--sc-text-3)' }}>—</span>}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
         </tbody>
       </table>
     </div>

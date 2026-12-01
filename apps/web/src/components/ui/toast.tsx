@@ -87,7 +87,7 @@ export function ToastDemoButton({
   }, [open])
   return (
     <>
-      <button type="button" className={css.button} data-variant="accent" data-shape="rect" data-size="md" onClick={() => setOpen(true)}>{label}</button>
+      <button type="button" className={css.button} data-variant="primary" data-size="md" onClick={() => setOpen(true)}>{label}</button>
       {open && typeof document !== 'undefined' ? createPortal(
         <div className={css.toastHost} aria-live="polite">
           <div className={css.toast} data-tone={tone} role="status">

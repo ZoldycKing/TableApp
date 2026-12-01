@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, type ButtonVariant } from '@/components/ui/button'
 import { Checkbox, RadioGroup, Switch } from '@/components/ui/choice'
 import { Chip } from '@/components/ui/chip'
 import { DataTable } from '@/components/ui/data-table'
@@ -26,6 +26,14 @@ const PEOPLE = [
   { id: 'vera', name: 'Вера Л.' },
 ]
 
+const BUTTON_ROLES: { variant: ButtonVariant; label: string; note: string }[] = [
+  { variant: 'primary', label: 'Создать бронь', note: 'Основное действие в формах и модалках (синяя заливка).' },
+  { variant: 'secondary', label: 'Отмена', note: 'Вторичное действие / отмена.' },
+  { variant: 'ghost', label: 'Войти', note: 'Тихое действие в шапке и списках.' },
+  { variant: 'danger', label: 'Удалить', note: 'Разрушающее действие.' },
+  { variant: 'brand', label: 'Попробовать', note: 'Чёрная пилюля: только CTA лендинга и крупные CTA кабинета по макету.' },
+]
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section style={{ display: 'grid', gap: 14 }}>
@@ -39,7 +47,7 @@ export function DesignKit() {
   const [name, setName] = useState('Анна Ким')
   const [master, setMaster] = useState('olga')
   const [notify, setNotify] = useState(true)
-  const [deposit, setDeposit] = useState(false)
+  const [menu, setMenu] = useState(true)
   const [tab, setTab] = useState('day')
   const [day, setDay] = useState('2026-11-24')
   const [from, setFrom] = useState('2026-11-26')
@@ -60,33 +68,68 @@ export function DesignKit() {
       </header>
 
       <Section title="Кнопки">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <Button>Собрать приложение</Button>
-          <Button variant="accent" shape="rect">Создать бронь</Button>
-          <Button variant="quiet" shape="rect">Отмена</Button>
-          <Button variant="ghost">Войти</Button>
-          <Button size="sm" href="/">На главную</Button>
-          <Button disabled>Недоступно</Button>
-          <Button variant="accent" shape="rect" disabled>Сохранение…</Button>
+        <p style={{ margin: 0, color: 'var(--sc-text-3)', fontSize: 13.5, lineHeight: 1.45 }}>
+          Один радиус и высота на размер (`md` 42 / `sm` 36, радиус 10). Роль `brand` — исключение: чёрная пилюля для CTA лендинга и крупных CTA кабинета.
+        </p>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse', fontSize: 13.5 }}>
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left', padding: '8px 10px', color: 'var(--sc-text-3)', fontWeight: 500 }}>Роль</th>
+                <th style={{ textAlign: 'left', padding: '8px 10px', color: 'var(--sc-text-3)', fontWeight: 500 }}>Default</th>
+                <th style={{ textAlign: 'left', padding: '8px 10px', color: 'var(--sc-text-3)', fontWeight: 500 }}>Disabled</th>
+                <th style={{ textAlign: 'left', padding: '8px 10px', color: 'var(--sc-text-3)', fontWeight: 500 }}>Loading</th>
+              </tr>
+            </thead>
+            <tbody>
+              {BUTTON_ROLES.map(role => (
+                <tr key={role.variant}>
+                  <td style={{ padding: '12px 10px', verticalAlign: 'middle', width: 160 }}>
+                    <div style={{ fontWeight: 500 }}>{role.variant}</div>
+                    <div style={{ color: 'var(--sc-text-3)', fontSize: 12, marginTop: 4, maxWidth: 180 }}>{role.note}</div>
+                  </td>
+                  <td style={{ padding: '12px 10px', verticalAlign: 'middle' }}><Button variant={role.variant}>{role.label}</Button></td>
+                  <td style={{ padding: '12px 10px', verticalAlign: 'middle' }}><Button variant={role.variant} disabled>{role.label}</Button></td>
+                  <td style={{ padding: '12px 10px', verticalAlign: 'middle' }}><Button variant={role.variant} loading>{role.label}</Button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          <span style={{ color: 'var(--sc-text-3)', fontSize: 13 }}>sm:</span>
+          <Button size="sm">Primary sm</Button>
+          <Button size="sm" variant="secondary">Secondary sm</Button>
+          <Button size="sm" variant="ghost">Ghost sm</Button>
+          <Button size="sm" href="/">Ссылка</Button>
         </div>
       </Section>
 
       <Section title="Поля">
-        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', alignItems: 'start' }}>
           <TextField label="Клиент" value={name} onChange={event => setName(event.target.value)} />
           <TextField label="С ошибкой" value="" onChange={() => {}} error="Укажите клиента" />
           <Select label="Мастер" value={master} onValue={setMaster} options={PEOPLE.map(person => ({ value: person.id, label: person.name }))} />
           <DateField label="Дата" value={day} onValue={setDay} />
           <TimeField label="Время" value={time} onValue={setTime} />
           <DateRangeField label="Срок аренды" from={from} to={to} onChange={next => { setFrom(next.from); setTo(next.to) }} />
+        </div>
+        <div style={{ maxWidth: 360 }}>
           <DurationField label="Первый ответ" minutes={minutes} onMinutes={setMinutes} hint="1440 минут → 1 день." />
         </div>
       </Section>
 
       <Section title="Выбор">
+        <div style={{ display: 'grid', gap: 10 }}>
+          <p style={{ margin: 0, color: 'var(--sc-text-3)', fontSize: 13 }}>Checkbox — кастомный (`role="checkbox"`), не native. Состояния:</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center' }}>
+            <Checkbox label="Checked" checked={menu} onChecked={setMenu} />
+            <Checkbox label="Unchecked" checked={false} onChecked={() => {}} />
+            <Checkbox label="Disabled" checked={false} onChecked={() => {}} disabled />
+            <Checkbox label="Focus" checked={true} onChecked={() => {}} demoFocus />
+          </div>
+        </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start' }}>
-          <Checkbox label="Показывать в меню" checked={deposit} onChecked={setDeposit} />
-          <Checkbox label="Выключено" checked={false} onChecked={() => {}} disabled />
           <Switch label="Отправить подтверждение" checked={notify} onChecked={setNotify} />
           <Switch label="Тумблер off" checked={false} onChecked={() => {}} disabled />
         </div>
@@ -142,6 +185,9 @@ export function DesignKit() {
       </Section>
 
       <Section title="Таблица">
+        <p style={{ margin: 0, color: 'var(--sc-text-3)', fontSize: 13, lineHeight: 1.45 }}>
+          ≥641px — таблица (при нехватке ширины горизонтальный скролл с видимым краем). ≤640px — список карточек, колонка «Сумма» не обрезается.
+        </p>
         <DataTable
           caption="Записи на 24.11.2026"
           columns={[
@@ -168,10 +214,10 @@ export function DesignKit() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
           <Tooltip content="Копия ссылки для клиентов">
-            <Button variant="quiet" shape="rect" size="sm">С тултипом</Button>
+            <Button variant="secondary" size="sm">С тултипом</Button>
           </Tooltip>
           <ToastDemoButton />
-          <Button variant="accent" shape="rect" onClick={() => setOpen(true)}>Открыть окно</Button>
+          <Button onClick={() => setOpen(true)}>Открыть окно</Button>
         </div>
         <Modal
           title="Новая бронь"
@@ -179,8 +225,8 @@ export function DesignKit() {
           onClose={() => setOpen(false)}
           footer={(
             <>
-              <Button variant="quiet" shape="rect" onClick={() => setOpen(false)}>Отмена</Button>
-              <Button variant="accent" shape="rect" onClick={() => setOpen(false)}>Создать бронь</Button>
+              <Button variant="secondary" onClick={() => setOpen(false)}>Отмена</Button>
+              <Button onClick={() => setOpen(false)}>Создать бронь</Button>
             </>
           )}
         >

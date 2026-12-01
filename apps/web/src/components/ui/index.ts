@@ -1,6 +1,6 @@
 export { Avatar } from './avatar'
 export { Badge } from './badge'
-export { Button } from './button'
+export { Button, type ButtonVariant } from './button'
 export { Checkbox, Radio, RadioGroup, Switch } from './choice'
 export { Chip } from './chip'
 export { DataTable } from './data-table'

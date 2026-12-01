@@ -1,0 +1,17 @@
+{
+  "designKit": {
+    "path": "/design-kit",
+    "controls": 19,
+    "overlaps": 0
+  },
+  "landing": {
+    "path": "/",
+    "controls": 10,
+    "overlaps": 0
+  },
+  "prokat": {
+    "path": "/prokat-shot?view=dashboard",
+    "controls": 22,
+    "overlaps": 0
+  }
+}

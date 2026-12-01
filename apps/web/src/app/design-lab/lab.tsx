@@ -40,9 +40,9 @@ export function DesignLab() {
       </header>
 
       <section style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <Button>Собрать приложение</Button>
-        <Button variant="accent" shape="rect">Создать бронь</Button>
-        <Button variant="quiet" shape="rect">Отмена</Button>
+        <Button variant="brand">Собрать приложение</Button>
+        <Button>Создать бронь</Button>
+        <Button variant="secondary">Отмена</Button>
         <Button variant="ghost">Войти</Button>
         <Button size="sm" href="/">На главную</Button>
       </section>
@@ -89,12 +89,12 @@ export function DesignLab() {
         ]}
       />
 
-      <div><Button variant="accent" shape="rect" onClick={() => setOpen(true)}>Открыть окно</Button></div>
+      <div><Button onClick={() => setOpen(true)}>Открыть окно</Button></div>
       <Modal
         title="Новая бронь"
         open={open}
         onClose={() => setOpen(false)}
-        footer={<><Button variant="quiet" shape="rect" onClick={() => setOpen(false)}>Отмена</Button><Button variant="accent" shape="rect" onClick={() => setOpen(false)}>Создать бронь</Button></>}
+        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Отмена</Button><Button onClick={() => setOpen(false)}>Создать бронь</Button></>}
       >
         <p style={{ margin: 0 }}>Окно по центру экрана. Дата {day.split('-').reverse().join('.')} в {time}. Кнопка остаётся внизу окна, а не за краем экрана.</p>
       </Modal>

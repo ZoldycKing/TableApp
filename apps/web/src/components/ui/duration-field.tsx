@@ -25,6 +25,7 @@ export function DurationField({
       <div className={css.duration}>
         <TextField
           label={amountLabel}
+          labelHidden
           mono
           inputMode="numeric"
           value={String(parts.amount)}
@@ -34,7 +35,13 @@ export function DurationField({
             onMinutes(joinMinutes(amount, parts.unit))
           }}
         />
-        <Select label="Единица" value={parts.unit} options={options} onValue={unit => onMinutes(joinMinutes(parts.amount, unit as DurationUnit))} />
+        <Select
+          label="Единица"
+          labelHidden
+          value={parts.unit}
+          options={options}
+          onValue={unit => onMinutes(joinMinutes(parts.amount, unit as DurationUnit))}
+        />
       </div>
       {hint ? <span className={css.hint}>{hint}</span> : null}
     </div>

@@ -79,7 +79,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | `--radius-card` | → lg | Алиас |
 | `--radius-panel` | `24px` | Крупные оболочки / fullscreen |
 
-В эталоне проката primary CTA — **пилюля** (`border-radius: 999px`), часто заливка `--sc-text` (чёрная), а не синяя. Синий `#266DF0` — акцент ссылок, бейджей, выбранных сегментов, FAB-подсказок.
+В эталоне проката крупный CTA часто **пилюля** с заливкой `--sc-text` (чёрная) — это роль kit `brand`, не `primary`. `primary` в kit — синий `#266DF0` для действий в формах/модалках. Синий также — акцент ссылок, бейджей, выбранных сегментов, FAB-подсказок.
 
 ### 1.4. Тени
 
@@ -200,29 +200,45 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | | |
 | --- | --- |
 | **Kit** | `apps/web/src/components/ui/button.tsx` + `ui.module.css` |
-| Варианты | `primary` (чёрная заливка), `accent` (синяя), `quiet` (обводка), `ghost` |
-| Размеры | `md` min-height 42 · `sm` 36 |
-| Форма | `pill` (999) · `rect` (10) |
+| Роли | `primary` · `secondary` · `ghost` · `danger` · `brand` |
+| Размеры | `md` min-height 42 · `sm` 36 — **один радиус и высота на размер** |
+| Радиус | `--sc-radius-md` (10) для всех ролей, кроме `brand` |
 | Focus | outline 2px accent, offset 2 |
-| Disabled | opacity 0.45 |
-| **Дубли** | `.platform-primary/secondary` в `app/platform.css`; `owner-ui.tsx`; локальные кнопки в `prokat.module.css`, `prototype.module.css`, шаблонах |
-| **Loading** | в kit нет единого спиннера — локальные тексты «Сохранение…» |
+| Disabled | один стиль: opacity 0.45, `cursor: not-allowed` |
+| Loading | `loading` → `aria-busy`, disabled + спиннер `::after`; один вид на все роли |
+| Витрина | `/design-kit` — сетка роль × (default / disabled / loading) |
+
+Иерархия:
+
+| Роль | Вид | Когда |
+| --- | --- | --- |
+| `primary` | синяя заливка `--sc-accent` | основное действие в формах и модалках |
+| `secondary` | обводка | отмена / вторичное |
+| `ghost` | текст без заливки | тихие действия в шапке и списках |
+| `danger` | красная заливка `--sc-danger` | удаление / разрушающее |
+| `brand` | чёрная **пилюля** (`--sc-radius-full`) | только CTA лендинга («Попробовать») и крупные CTA кабинета по макету; не смешивать с `primary` в одной панели |
+
+**Дубли (миграции в PR экранов):** `.platform-primary/secondary` в `app/platform.css`; `owner-ui.tsx`; локальные кнопки в `prokat.module.css`, `prototype.module.css`, шаблонах.
 
 ### 4.2. Инпуты
 
 | | |
 | --- | --- |
 | **Kit** | `ui/field.tsx` → `TextField`, `FieldLabel` |
-| Размер | min-height 42, radius 10, border `--sc-border` |
+| Размер | **одна высота с селектом/датой/временем:** min-height 42, radius 10, font 15, border `--sc-border` |
 | Error | `aria-invalid` → border `--sc-danger` |
 | Disabled | фон `--sc-bg-surface` |
+| `labelHidden` | скрыть видимую подпись (для составных контролов вроде DurationField) |
 | **Дубли** | `.platform-input`; нативные `<input>` в настройках билдера |
+
+Пикеры (`DateField` / `TimeField` / `DateRangeField`): иконка календаря или caret **внутри** поля (не снаружи). `DurationField` — одна внешняя подпись; число и единица без вторых лейблов.
 
 ### 4.3. Селекты (без нативных)
 
 | | |
 | --- | --- |
 | **Kit** | `ui/select.tsx` (кастомный список, не `<select>`) |
+| Хром | тот же min-height 42 / font 15 / radius 10, что у `TextField` |
 | Панель | z-index 30, shadow float, option hover = accent-soft |
 | **Дубли / пробел** | В билдере и platform часто нативный `<select>` — не по гайду |
 
@@ -230,7 +246,10 @@ Sage и terracotta **не** используются как UI-акцент. О�
 
 | | |
 | --- | --- |
-| Checkbox | `ui/choice.tsx` → `Checkbox` |
+| Checkbox | `ui/choice.tsx` → `Checkbox` — кастомный `role="checkbox"`, **не** native `<input type="checkbox">` |
+| Checked | box заливка `--sc-accent` + белая галочка |
+| Focus | outline 2px accent (на `/design-kit` есть демо `demoFocus`) |
+| Disabled | opacity 0.45 |
 | Switch | `ui/choice.tsx` → `Switch` (track 36×22) |
 | Radio / RadioGroup | `ui/choice.tsx` → `Radio`, `RadioGroup` (кастомные, без native radio). Старые нативные radio в диалогах — мигрировать в PR экранов |
 
@@ -259,6 +278,11 @@ Sage и terracotta **не** используются как UI-акцент. О�
 | Client table | `prokat-clients.tsx` + CSS |
 | Spreadsheet | `components/grid/spreadsheet-grid.tsx` |
 | Hover row | фон `#F7F9FE` в kit |
+
+**Адаптив DataTable:**
+
+- ≥641px — таблица; если колонки не влезают, горизонтальный скролл с видимым краем (градиент-fade).
+- ≤640px — список карточек (лейбл → значение); колонки вроде «Сумма» не обрезаются.
 
 ### 4.8. Карточки
 
@@ -380,7 +404,7 @@ Sage и terracotta **не** используются как UI-акцент. О�
 
 1. Только токены `--sc-*` (или алиасы из kit); sage/terracotta не в UI.
 2. Шрифт Plex Sans / Mono; даты `дд.мм.гггг`; деньги без копеек (`ru-RU` RUB, 0 fraction).
-3. Primary CTA в кабинете — как в прокате (пилюля; чёрная или accent по роли).
+3. Крупный CTA кабинета по макету — `brand` (чёрная пилюля); действия в формах/модалках — `primary` (синий).
 4. Селекты кастомные, не нативные.
 5. На телефоне (<760): шапка, таббар, FAB clearance, контент не обрезан `overflow: hidden` предком без скролла.
 6. Проверка на 390 и 1440; нет наложений интерактива; фокус видим.

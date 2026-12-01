@@ -161,7 +161,7 @@ export function FileIssuesBar({
           <div className={css.sheetFixHead}>
             <p className={css.problemText}>{fileIssueText(issue)}</p>
             {action ? (
-              <div className={css.fixActions}>
+              <div className={css.formActions}>
                 <Button
                   type="button"
                   size="sm"
@@ -288,7 +288,7 @@ export function SheetPicker({
               : 'Все проблемы исправлены'}
           </p>
           {openTotal > 0 ? (
-            <div className={css.fixActions}>
+            <div className={css.formActions}>
               <Button type="button" size="sm" variant="primary" disabled={busy} onClick={onAutofix}>
                 Исправить автоматически
               </Button>
@@ -711,7 +711,7 @@ export function ValueIssuesBar({
             <p className={css.problemText}>
               {isDone ? valueIssueDoneText(issue) : valueIssueText(issue)}
             </p>
-            <div className={css.fixActions}>
+            <div className={css.formActions}>
               {isDone ? (
                 onUndo ? (
                   <Button
@@ -751,7 +751,7 @@ export function ValueIssuesBar({
             : 'Все проблемы значений исправлены'}
         </p>
         {openTotal > 0 ? (
-          <div className={css.fixActions}>
+          <div className={css.formActions}>
             <Button type="button" size="sm" variant="primary" disabled={busy} onClick={onAutofix}>
               Исправить автоматически
             </Button>

@@ -34,8 +34,8 @@
 .dayChips button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: #fff; color: #2B2D30; font-size: 13px; white-space: nowrap; box-shadow: inset 0 0 0 1px #E3E3DF; }
 .dayChips button[data-on] { background: #141516; color: #fff; box-shadow: none; }
 .dayLayout { display: grid; grid-template-columns: minmax(0, 1fr) 312px; min-height: 0; border-top: 1px solid #ECECE8; }
-.dayCal { display: flex; flex-direction: column; min-width: 0; }
-.dayScroll { min-width: 0; overflow-x: auto; }
+.dayCal { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.dayScroll { min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .daySheet { min-width: 0; }
 .dayHead, .dayGrid { display: grid; }
 .dayHead { border-bottom: 1px solid #ECECE8; }
@@ -50,7 +50,7 @@
 .dayHours { position: sticky; left: 0; z-index: 3; background: #fff; }
 .dayHours span, .dayNowTag { position: absolute; right: 10px; font-family: var(--font-scatta-mono), ui-monospace, monospace; font-size: 11px; color: #6E7076; transform: translateY(-50%); white-space: nowrap; }
 .dayNowTag { z-index: 4; padding: 2px 5px; border-radius: 6px; background: #266DF0; color: #fff; font-weight: 500; }
-.dayCol { position: relative; border-left: 1px solid #ECECE8; background: linear-gradient(#ECECE8, #ECECE8) 0 0 / 100% 51px; background-repeat: repeat-y; }
+.dayCol { position: relative; overflow: hidden; border-left: 1px solid #ECECE8; background: linear-gradient(#ECECE8, #ECECE8) 0 0 / 100% 51px; background-repeat: repeat-y; }
 .dayCol[data-off] { background: repeating-linear-gradient(#ECECE8 0 1px, transparent 1px 51px), repeating-linear-gradient(135deg, #F7F7F4 0 6px, #fff 6px 12px); }
 .dayVisit { position: absolute; left: 3px; right: 3px; overflow: hidden; padding: 5px 8px; border: 0; border-radius: 8px; background: #EDF2FE; color: #1B4DB3; font-size: 12px; line-height: 1.28; text-align: left; box-shadow: inset 2px 0 0 #266DF0; }
 .dayVisit b, .dayVisit small, .dayVisit span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -74,7 +74,7 @@
 .dayLegend i[data-tone='w'] { background: #FBF1DC; box-shadow: inset 2px 0 0 #D9A23A; }
 .dayLegend i[data-tone='br'] { background: repeating-linear-gradient(135deg, #F1F1EE 0 3px, #fff 3px 6px); box-shadow: inset 0 0 0 1px #E3E3DF; }
 .dayLegend em { margin-left: auto; font-style: normal; }
-.dayDetail { display: flex; flex-direction: column; gap: 15px; padding: 18px 22px; border-left: 1px solid #ECECE8; background: #FCFCFB; }
+.dayDetail { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 15px; padding: 18px 22px; border-left: 1px solid #ECECE8; background: #FCFCFB; }
 .dayDetailTop { display: flex; align-items: center; justify-content: space-between; }
 .dayDetailTop em { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; background: #E9F0FE; color: #1B4DB3; font-size: 12px; font-style: normal; font-weight: 500; }
 .dayDetailTop em:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -159,7 +159,7 @@
   .stepper li { flex: 1 1 calc(50% - 16px); min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 }
 .phoneAdd {
-  position: absolute; right: 16px; bottom: 100px; z-index: 6;
+  position: absolute; right: 16px; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 6;
   display: grid; place-items: center;
   width: 54px; height: 54px; margin: 0; padding: 0; border: 0; border-radius: 50%;
   background: #141516; color: #fff;

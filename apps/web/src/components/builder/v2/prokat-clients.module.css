@@ -63,7 +63,7 @@
 .menu button[aria-checked='true'] { font-weight: 500; }
 .menu button[aria-checked='true']::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
 
-.tw { padding: 0 16px; overflow-x: auto; }
+.tw { padding: 0 16px 56px; overflow-x: auto; }
 .tbl { width: 100%; border-collapse: collapse; }
 .tbl th { padding: 0 12px 9px; border-bottom: 1px solid var(--ln2); color: var(--g); font-size: 12px; font-weight: 400; text-align: left; white-space: nowrap; }
 .tbl td { height: 52px; padding: 0 12px; border-bottom: 1px solid var(--ln2); color: var(--ink2); font-size: 13.5px; white-space: nowrap; }

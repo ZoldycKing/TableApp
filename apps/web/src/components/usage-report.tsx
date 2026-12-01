@@ -32,17 +32,17 @@ export type UsageNumbers = {
 export type TableRow = { id: string; name: string; rows: number }
 
 const TONE: Record<UsageLevel, { text: string; note: string | null }> = {
-  ok: { text: css.limitOk, note: null },
+  ok: { text: css.limitOk!, note: null },
   notice: {
-    text: css.limitOk,
+    text: css.limitOk!,
     note: 'Израсходовано больше двух третей.',
   },
   warning: {
-    text: css.limitWarn,
+    text: css.limitWarn!,
     note: 'Лимит почти использован. Проверьте, хватит ли его для новых данных.',
   },
   reached: {
-    text: css.limitReached,
+    text: css.limitReached!,
     note: 'Лимит использован. Существующие данные остаются доступны.',
   },
 }

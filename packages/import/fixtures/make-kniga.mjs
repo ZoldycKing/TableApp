@@ -7,6 +7,7 @@
  *
  * Запускать из каталога пакета: node fixtures/make-kniga.mjs
  */
+import { fileURLToPath } from 'node:url'
 import ExcelJS from 'exceljs'
 
 const wb = new ExcelJS.Workbook()
@@ -25,13 +26,17 @@ klienty.addRow(['007', 'ООО «Вектор»', '+7 999 100-20-30'])
 klienty.addRow(['0042', 'Кафе «Пион»', '+7 999 100-20-31'])
 klienty.addRow(['0108', 'ИП Соколов', '+7 999 100-20-32'])
 
-// 3. Формулы без сохранённого результата: импортировать нечего.
+// 3. Формулы без сохранённого результата — только этот лист (для «Посчитать»).
 const itogi = wb.addWorksheet('Итоги')
-itogi.addRow(['Месяц', 'Выручка'])
+itogi.addRow(['Месяц', 'Выручка', 'Часть 1', 'Часть 2'])
 itogi.getCell('A2').value = 'Март'
-itogi.getCell('B2').value = { formula: 'SUM(Продажи!E2:E4)' }
+itogi.getCell('C2').value = 1200
+itogi.getCell('D2').value = 2400
+itogi.getCell('B2').value = { formula: 'SUM(C2:D2)' }
 itogi.getCell('A3').value = 'Апрель'
-itogi.getCell('B3').value = { formula: 'SUM(Продажи!E5:E7)' }
+itogi.getCell('C3').value = 1500
+itogi.getCell('D3').value = 2200
+itogi.getCell('B3').value = { formula: 'СУММ(C3:D3)' }
 
 // 4. Ошибка вычисления: значение в файле есть, и оно видно.
 const oshibki = wb.addWorksheet('Ошибки')
@@ -59,5 +64,5 @@ sluzhebny.state = 'veryHidden'
 sluzhebny.addRow(['ключ', 'значение'])
 sluzhebny.addRow(['версия', 7])
 
-await wb.xlsx.writeFile(new URL('./kniga.xlsx', import.meta.url).pathname.replace(/^\//, ''))
+await wb.xlsx.writeFile(fileURLToPath(new URL('./kniga.xlsx', import.meta.url)))
 console.log('готово: kniga.xlsx')

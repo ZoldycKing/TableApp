@@ -134,9 +134,10 @@ describe('формулы', () => {
     expect(itogi.pendingFormulas[0]?.formula).toMatch(/SUM/i)
 
     const [read] = await readSheets(await kniga(), ['Итоги'])
-    expect(read!.grid[0]).toEqual(['Месяц', 'Выручка'])
+    expect(read!.grid[0]).toEqual(['Месяц', 'Выручка', 'Часть 1', 'Часть 2'])
     expect(read!.grid[1]?.[0]).toBe('Март')
     expect(read!.grid[1]?.[1]).toBe('')
+    expect(read!.grid[1]?.[2]).toBe('1200')
     expect(read!.info.pendingFormulas.map((cell) => cell.address)).toEqual(['B2', 'B3'])
   })
 

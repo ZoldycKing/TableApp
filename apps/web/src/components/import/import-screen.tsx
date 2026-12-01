@@ -13,7 +13,7 @@ import {
   type SheetInfo,
 } from '@tableapp/import'
 import { isComputed, newId, type Field, type FieldType } from '@tableapp/schema'
-import { useCallback, useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
   importSheetAction,
   inspectWorkbookAction,
@@ -31,6 +31,7 @@ import {
   guessMapping,
   isImportable,
   planIssues,
+  renamedClashNames,
   rowsWord,
   sheetProblems,
   sheetsWord,
@@ -43,12 +44,14 @@ import {
 } from '@/lib/import-plan'
 import {
   Destination,
+  NameClashChoice,
   PREVIEW_LIMIT,
   PreviewTable,
   Results,
   SheetPicker,
   SheetTabs,
   Summary,
+  type ClashKind,
   type SheetRepairUi,
 } from './parts'
 import { ImportGuideLink } from '@/components/marketing/import-guide'
@@ -120,9 +123,54 @@ function writableFields(table: ImportTarget | undefined): Field[] {
   return table ? table.fields.filter((field) => !isComputed(field.type)) : []
 }
 
+type ClashChoice = {
+  kind: ClashKind
+  names: string[]
+  renamedTo: string[]
+  before: Record<string, Pick<SheetSetup, 'destination' | 'mapping'>>
+}
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** Листы с занятым именем получают «(2)», не трогая уже выбранные имена. */
+function renameClashes(list: SheetSetup[], tables: ImportTarget[]): SheetSetup[] {
+  const next = list.map((item) => ({ ...item }))
+  for (let index = 0; index < next.length; index += 1) {
+    const item = next[index]!
+    if (item.destination.kind !== 'new') continue
+    const current = item.destination.name.trim()
+    if (!tables.some((table) => sameName(table.name, current))) continue
+    const taken = [
+      ...tables.map((table) => table.name),
+      ...next.flatMap((other, otherIndex) => (otherIndex === index || other.destination.kind !== 'new' ? [] : [other.destination.name])),
+    ]
+    next[index] = { ...item, destination: { kind: 'new', name: uniqueName(current, taken) } }
+  }
+  return next
+}
+
+/** Листы с занятым именем пишутся строками в уже существующую таблицу. */
+function appendClashes(list: SheetSetup[], tables: ImportTarget[]): SheetSetup[] {
+  return list.map((item) => {
+    if (item.destination.kind !== 'new') return item
+    const name = item.destination.name
+    const match = tables.find((table) => sameName(table.name, name))
+    if (!match) return item
+    const built = buildFromRows(item.grid, {
+      typeOverrides: item.typeOverrides,
+      nameOverrides: item.nameOverrides,
+    })
+    return {
+      ...item,
+      destination: { kind: 'existing', tableId: match.id },
+      mapping: guessMapping(built, writableFields(match)),
+    }
+  })
+}
+
 export function ImportScreen(props: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
   return (
-    <ToastProvider>
+    <ToastProvider placement="top">
       <ImportScreenBody {...props} />
     </ToastProvider>
   )
@@ -131,8 +179,10 @@ export function ImportScreen(props: { tables?: ImportTarget[]; target?: ImportTa
 function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = false }: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
   const toast = useToast()
   const [primarySheet, setPrimarySheet] = useState(''), [appHref, setAppHref] = useState('')
+  const [clashChoice, setClashChoice] = useState<ClashChoice | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [stage, setStage] = useState<'file' | 'sheets' | 'plan' | 'result'>('file')
+  useEffect(() => { toast.clear() }, [stage, toast])
   const [sheets, setSheets] = useState<SheetInfo[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [repairs, setRepairs] = useState<Record<string, SheetRepairUi>>({})
@@ -198,6 +248,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     setSheets([])
     setSelected([])
     setRepairs({})
+    setClashChoice(null)
     setSetups([])
     setActive('')
     setError(null)
@@ -473,6 +524,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
           patchRepair(item.name, (latest) => ({
             ...latest,
             errorChosen: true,
+            errorsOpen: false,
             fixes: { ...latest.fixes, errorPolicy: 'blank' },
           }))
           fixed += item.errorsOpen
@@ -545,44 +597,45 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
 
   const nameClashes = existingNameClashes(plans, tables.map((table) => table.name))
 
-  const renameClashingSheets = () => {
-    setSetups((previous) => {
-      const next = previous.map((item) => ({ ...item }))
-      for (let index = 0; index < next.length; index += 1) {
-        const item = next[index]!
-        if (item.destination.kind !== 'new') continue
-        const current = item.destination.name.trim()
-        const clashes = tables.some((table) => table.name.trim().toLowerCase() === current.toLowerCase())
-        if (!clashes) continue
-        const taken = [
-          ...tables.map((table) => table.name),
-          ...next.flatMap((other, otherIndex) => {
-            if (otherIndex === index || other.destination.kind !== 'new') return []
-            return [other.destination.name]
-          }),
-        ]
-        next[index] = { ...item, destination: { kind: 'new', name: uniqueName(current, taken) } }
-      }
-      return next
-    })
-  }
+  const clashNamesShown = clashChoice?.names ?? nameClashes
+  const renamedShown = clashChoice?.kind === 'rename' ? clashChoice.renamedTo : renamedClashNames(clashNamesShown)
+  const clashPending = nameClashes.length > 0 && clashChoice === null
+  const summaryIssues = issues.filter((issue) => issue.code !== 'name-clash')
+  const tariffBlocked = issues.some((issue) => issue.code === 'tariff' && issue.level === 'block')
+  const uploadBlocked = plans.length > 0 && (clashPending || blocked(issues))
+  const uploadReason = !uploadBlocked
+    ? null
+    : clashPending
+      ? 'Выберите, что делать с дубликатами'
+      : tariffBlocked
+        ? 'Не хватает места в тарифе'
+        : 'Исправьте ошибку выше, чтобы загрузить'
 
-  const appendClashingSheets = () => {
-    setSetups((previous) => previous.map((item) => {
-      if (item.destination.kind !== 'new') return item
-      const current = item.destination.name.trim().toLowerCase()
-      const match = tables.find((table) => table.name.trim().toLowerCase() === current)
-      if (!match) return item
-      const built = buildFromRows(item.grid, {
-        typeOverrides: item.typeOverrides,
-        nameOverrides: item.nameOverrides,
+  /**
+   * Выбор для совпавших названий. Перед применением откатываем прошлый выбор,
+   * поэтому переключение между вариантами не копит переименования.
+   */
+  const chooseClash = (kind: ClashKind) => {
+    const clashingNewName = (destination: SheetSetup['destination']): string | null =>
+      destination.kind === 'new' && tables.some((table) => sameName(table.name, destination.name)) ? destination.name : null
+    const before = clashChoice?.before ?? Object.fromEntries(
+      pending.flatMap((item) => (clashingNewName(item.destination) ? [[item.name, { destination: item.destination, mapping: item.mapping }] as const] : [])),
+    )
+    const restored = setups.map((item) => (before[item.name] ? { ...item, ...before[item.name]! } : item))
+    const applied = kind === 'rename' ? renameClashes(restored, tables) : appendClashes(restored, tables)
+    const names = clashChoice?.names ?? [...new Set(Object.values(before).flatMap((item) => {
+      const clashing = clashingNewName(item.destination)
+      const match = clashing ? tables.find((table) => sameName(table.name, clashing)) : undefined
+      return match ? [match.name] : []
+    }))]
+    const renamedTo = kind === 'rename'
+      ? Object.keys(before).map((name) => {
+        const destination = applied.find((other) => other.name === name)?.destination
+        return destination?.kind === 'new' ? destination.name : name
       })
-      return {
-        ...item,
-        destination: { kind: 'existing', tableId: match.id },
-        mapping: guessMapping(built, writableFields(match)),
-      }
-    }))
+      : []
+    setSetups(applied)
+    setClashChoice({ kind, names, renamedTo, before })
   }
 
   const lines = plans.map((plan) => {
@@ -816,8 +869,10 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
             onErrorPolicy={(name, policy: ErrorPolicy) => patchRepair(name, (current) => ({
               ...current,
               errorChosen: true,
+              errorsOpen: policy === 'manual',
               fixes: { ...current.fixes, errorPolicy: policy },
             }))}
+            onErrorsOpen={(name, open) => patchRepair(name, { errorsOpen: open })}
             onAutofix={autofixAll}
             onErrorValue={(name, address, value) =>
               patchFixes(name, (fixes) => ({
@@ -933,22 +988,21 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
           <div className={`${css.stack} ${css.checkAside}`}>
             <Summary
               lines={lines}
-              issues={issues}
+              issues={summaryIssues}
               afterNote={automaticApp && setups.some(item => item.destination.kind === 'new')
                 ? (setups.length > 1
                   ? undefined
                   : 'После загрузки откроется приложение со списком и карточками ваших данных.')
                 : undefined}
             >
-              {nameClashes.length > 0 ? (
-                <div className={css.choiceGrid} role="group" aria-label="Как поступить с совпадающими названиями">
-                  <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={renameClashingSheets}>
-                    Добавить (2) к названию
-                  </Button>
-                  <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={appendClashingSheets}>
-                    Добавить строки в существующие
-                  </Button>
-                </div>
+              {clashNamesShown.length > 0 ? (
+                <NameClashChoice
+                  names={clashNamesShown}
+                  renamed={renamedShown}
+                  choice={clashChoice?.kind ?? null}
+                  busy={busy}
+                  onChoose={chooseClash}
+                />
               ) : null}
               {automaticApp && setups.some(item => item.destination.kind === 'new') && setups.length > 1 ? (
                 <Select
@@ -964,10 +1018,11 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
               ) : null}
             </Summary>
 
+            {uploadReason && !busy ? <p className={css.submitReason} role="status">{uploadReason}</p> : null}
             <div className={css.submitRow}>
               <Button
                 type="button"
-                disabled={busy || plans.length === 0 || blocked(issues)}
+                disabled={busy || plans.length === 0 || blocked(issues) || clashPending}
                 loading={busy}
                 onClick={() => run()}
               >

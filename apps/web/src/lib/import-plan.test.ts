@@ -8,10 +8,13 @@ import {
   byFieldId,
   defaultSelection,
   emptyFixes,
+  errorsDoneText,
   existingNameClashes,
+  formulasDoneText,
   guessMapping,
   importLabel,
   isImportable,
+  renamedClashNames,
   noteText,
   MAX_FILE_BYTES,
   planIssues,
@@ -185,7 +188,8 @@ describe('что мешает запустить импорт', () => {
     expect(blocked(issues)).toBe(false)
     expect(issues).toHaveLength(1)
     expect(issues[0]!.level).toBe('warn')
-    expect(issues[0]!.text).toContain('добавить (2) к названию')
+    expect(issues[0]!.text).toContain('Таблицы с такими названиями уже есть')
+    expect(issues[0]!.code).toBe('name-clash')
     expect(existingNameClashes(
       [plan({ sheet: 'Продажи', destination: { kind: 'new', name: 'Продажи' } })],
       ['Продажи'],
@@ -355,6 +359,24 @@ describe('проблемы листа', () => {
     expect(unresolvedCaption(1)).toBe('Осталась 1 нерешённая проблема — импортируется как есть')
     expect(unresolvedCaption(2)).toBe('Осталось 2 нерешённые проблемы — импортируются как есть')
     expect(unresolvedCaption(5)).toBe('Осталось 5 нерешённых проблем — импортируются как есть')
+  })
+})
+
+describe('итоги проблем листа', () => {
+  it('формулы называют адреса, а не «всё заполнено»', () => {
+    expect(formulasDoneText(['B2', 'B3'])).toBe('Формулы в B2, B3 посчитаны.')
+    expect(formulasDoneText(['B2'])).toBe('Формула в B2 посчитана.')
+  })
+
+  it('ошибки называют ячейку и выбранное действие', () => {
+    expect(errorsDoneText('blank', ['B2'])).toBe('B2 оставлена пустой')
+    expect(errorsDoneText('zero', ['B2', 'B3'])).toBe('B2, B3 заменены на 0')
+    expect(errorsDoneText('text', ['B2'])).toBe('B2 оставлена текстом')
+    expect(errorsDoneText('manual', ['B2'])).toBe('B2 заменена введённым значением')
+  })
+
+  it('имена после «(2)» считаются так же, как их выставит экран', () => {
+    expect(renamedClashNames(['Продажи', 'Итоги'])).toEqual(['Продажи (2)', 'Итоги (2)'])
   })
 })
 

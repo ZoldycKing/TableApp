@@ -34,7 +34,12 @@ export type SheetPlan = {
   destination: Destination
 }
 
-export type PlanIssue = { level: 'block' | 'warn'; text: string }
+export type PlanIssue = {
+  level: 'block' | 'warn'
+  text: string
+  /** Для экрана: совпадения названий показывает свой блок выбора, лимит — красную плашку. */
+  code?: 'name-clash' | 'tariff'
+}
 
 /** Чем кончился лист. `repeat` — повтор, который ничего не записал заново. */
 export type SheetOutcomeView = {
@@ -390,7 +395,8 @@ export function planIssues(plans: readonly SheetPlan[], context: PlanContext): P
   if (clashes.length > 0) {
     issues.push({
       level: 'warn',
-      text: `Таблицы с такими названиями уже есть: ${clashes.map((name) => `«${name}»`).join(', ')}. Выберите: добавить (2) к названию или добавить строки в существующие.`,
+      code: 'name-clash',
+      text: `Таблицы с такими названиями уже есть: ${clashes.map((name) => `«${name}»`).join(', ')}.`,
     })
   }
 
@@ -423,14 +429,19 @@ export function planIssues(plans: readonly SheetPlan[], context: PlanContext): P
   if (context.rowsLeft !== null && totalRows > context.rowsLeft) {
     issues.push({
       level: 'block',
+      code: 'tariff',
       text: `Во всех выбранных листах ${number.format(totalRows)} ${rowsWord(totalRows)}, а в тарифе осталось место под ${number.format(context.rowsLeft)}. Снимите выбор с части листов или освободите место.`,
     })
   }
 
   if (context.tablesLeft !== null && newTables > context.tablesLeft) {
+    const hint = clashes.length > 0
+      ? ' Для совпадающих названий выберите «Добавить строки в существующие»: новые таблицы тогда не создаются.'
+      : ' Часть листов можно добавить в существующие таблицы.'
     issues.push({
       level: 'block',
-      text: `Новых таблиц ${newTables}, а в тарифе осталось ${context.tablesLeft}. Часть листов можно добавить в существующие таблицы.`,
+      code: 'tariff',
+      text: `Новых таблиц ${newTables}, а в тарифе осталось ${context.tablesLeft}.${hint}`,
     })
   }
 
@@ -473,4 +484,29 @@ export function unresolvedCaption(count: number): string {
   if (ones === 1 && tens !== 11) return `Осталась ${count} нерешённая проблема — импортируется как есть`
   if (ones >= 2 && ones <= 4 && (tens < 12 || tens > 14)) return `Осталось ${count} нерешённые проблемы — импортируются как есть`
   return `Осталось ${count} нерешённых проблем — импортируются как есть`
+}
+
+/** Итог по формулам: «Формулы в B2, B3 посчитаны.» — адреса вместо общего «всё заполнено». */
+export function formulasDoneText(addresses: readonly string[]): string {
+  if (addresses.length === 1) return `Формула в ${addresses[0]} посчитана.`
+  return `Формулы в ${addresses.join(', ')} посчитаны.`
+}
+
+/** Итог по ошибкам вычисления: «B2 оставлена пустой», «B2, B3 заменены на 0». */
+export function errorsDoneText(policy: ErrorPolicy, addresses: readonly string[]): string {
+  const one = addresses.length === 1
+  const list = addresses.join(', ')
+  const verdict: Record<ErrorPolicy, [string, string]> = {
+    blank: ['оставлена пустой', 'оставлены пустыми'],
+    zero: ['заменена на 0', 'заменены на 0'],
+    text: ['оставлена текстом', 'оставлены текстом'],
+    manual: ['заменена введённым значением', 'заменены введёнными значениями'],
+  }
+  const [singular, plural] = verdict[policy]
+  return one ? `${list} ${singular}` : `${list} ${plural}`
+}
+
+/** Имена, которые получат таблицы при «Добавить (2) к названию». */
+export function renamedClashNames(names: readonly string[]): string[] {
+  return names.map((name) => `${name} (2)`)
 }

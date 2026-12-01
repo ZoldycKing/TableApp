@@ -7,14 +7,17 @@ import css from './ui.module.css'
 
 type Tone = 'neutral' | 'info' | 'wait' | 'ok' | 'bad'
 
+export type ToastAction = { label: string; run: () => void }
+
 type ToastItem = {
   id: string
   message: string
   tone: Tone
+  action?: ToastAction
 }
 
 type ToastApi = {
-  push: (message: string, tone?: Tone) => void
+  push: (message: string, tone?: Tone, action?: ToastAction) => void
   clear: () => void
 }
 
@@ -27,12 +30,14 @@ export function useToast() {
 }
 
 const TOAST_LIFETIME_MS = 4000
+/** Тост с «Отменить» живёт дольше: успеть нажать — главная причина его показать. */
+const TOAST_ACTION_LIFETIME_MS = 8000
 
 export function ToastProvider({ children, placement = 'bottom' }: { children: ReactNode; placement?: 'bottom' | 'top' }) {
   const [items, setItems] = useState<ToastItem[]>([])
-  const push = useCallback((message: string, tone: Tone = 'info') => {
+  const push = useCallback((message: string, tone: Tone = 'info', action?: ToastAction) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    setItems(current => [...current, { id, message, tone }])
+    setItems(current => [...current, { id, message, tone, action }])
   }, [])
   const dismiss = useCallback((id: string) => {
     setItems(current => current.filter(item => item.id !== id))
@@ -60,12 +65,27 @@ function ToastHost({ items, onDismiss, placement }: { items: ToastItem[]; onDism
 function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: string) => void }) {
   const labelId = useId()
   useEffect(() => {
-    const timer = window.setTimeout(() => onDismiss(item.id), TOAST_LIFETIME_MS)
+    const timer = window.setTimeout(
+      () => onDismiss(item.id),
+      item.action ? TOAST_ACTION_LIFETIME_MS : TOAST_LIFETIME_MS,
+    )
     return () => window.clearTimeout(timer)
-  }, [item.id, onDismiss])
+  }, [item.id, item.action, onDismiss])
   return (
     <div className={css.toast} data-tone={item.tone} role="status" aria-labelledby={labelId}>
       <div className={css.toastBody} id={labelId}>{item.message}</div>
+      {item.action ? (
+        <button
+          type="button"
+          className={css.toastAction}
+          onClick={() => {
+            item.action?.run()
+            onDismiss(item.id)
+          }}
+        >
+          {item.action.label}
+        </button>
+      ) : null}
       <button type="button" className={css.toastClose} aria-label="Закрыть" onClick={() => onDismiss(item.id)}>
         <XIcon size={14} />
       </button>

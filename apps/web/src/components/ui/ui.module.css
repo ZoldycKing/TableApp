@@ -483,28 +483,37 @@
 .toastHost {
   position: fixed;
   z-index: 90;
-  right: 16px;
+  left: 50%;
+  right: auto;
   bottom: 16px;
+  transform: translateX(-50%);
   display: grid;
   gap: 8px;
-  width: min(22rem, calc(100vw - 32px));
+  width: max-content;
+  max-width: min(40rem, calc(100vw - 32px));
   pointer-events: none;
 }
+
+/* На телефоне — над таб-баром, не под ним. */
+@media (max-width: 767px) {
+  .toastHost {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Top-centre sits above the content and clear of bottom action rows; below the mobile bar. */
 .toastHost[data-placement='top'] {
-  top: 16px;
-  right: auto;
-  bottom: auto;
-  left: 50%;
+  inset: 16px auto auto 50%;
   transform: translateX(-50%);
 }
+
 @media (max-width: 767px) {
   .toastHost[data-placement='top'] { top: 72px; }
 }
 .toast {
   pointer-events: auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
@@ -518,7 +527,11 @@
 .toast[data-tone='bad'] { box-shadow: inset 3px 0 0 var(--sc-danger), var(--sc-shadow-hairline), var(--sc-shadow-float); }
 .toast[data-tone='wait'] { box-shadow: inset 3px 0 0 var(--sc-warning), var(--sc-shadow-hairline), var(--sc-shadow-float); }
 .toast[data-tone='info'] { box-shadow: inset 3px 0 0 var(--sc-accent), var(--sc-shadow-hairline), var(--sc-shadow-float); }
-.toastBody { flex: 1; min-width: 0; }
+.toastBody {
+  flex: none;
+  min-width: 0;
+  white-space: nowrap;
+}
 .toastClose {
   flex: none;
   width: 28px;
@@ -530,6 +543,29 @@
   cursor: pointer;
 }
 .toastClose:hover { background: var(--sc-bg-surface); color: var(--sc-text); }
+
+.toastAction {
+  flex: none;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-accent-text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toastAction:hover {
+  background: var(--sc-accent-soft);
+}
+
+.toastAction:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 1px;
+}
 
 /* Skeleton */
 .skeleton {

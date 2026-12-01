@@ -286,6 +286,58 @@ describe('проблемы листов', () => {
   }, 20000)
 })
 
+describe('проверка значений', () => {
+  const dirty = [
+    ['Товар', 'Телефон'],
+    [' Ежедневник ', '+7 999 123-45-67'],
+    ['Блокнот', '8 (999) 765-43-21'],
+    ['Папка', 'нет данных'],
+    ['Тетрадь', '+7 912 000-11-22'],
+    ['Скотч', '+79990001122'],
+  ]
+  const withGrid = (rows: string[][]) => mocks.read.mockResolvedValue({ ok: true, sheets: [{ name: 'Товары', info: sheet(), grid: rows }], quota, fileIssues: [] })
+
+  it('после массового исправления тост называет число значений и отменяет его', async () => {
+    withGrid([['Товар', 'Цена'], [' Ежедневник ', '1200'], ['Блокнот', '680']])
+    const ui = render(<ImportScreen />)
+    upload(ui)
+    const autofix = await ui.findByRole('button', { name: 'Исправить автоматически' }, { timeout: 10000 })
+    await waitFor(() => expect((autofix as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(autofix)
+    expect(await ui.findByText('Исправлено 1 значение')).toBeTruthy()
+    fireEvent.click(ui.getByRole('button', { name: 'Отменить' }))
+    expect(await ui.findByRole('button', { name: 'Исправить автоматически' })).toBeTruthy()
+    expect(ui.getByText('Осталось 1 проблема')).toBeTruthy()
+  }, 20000)
+
+  it('предлагает тип колонки и отмечает решение в панели', async () => {
+    withGrid(dirty)
+    const ui = render(<ImportScreen />)
+    upload(ui)
+    await ui.findByRole('button', { name: 'Сделать телефонами' }, { timeout: 10000 })
+    expect(ui.getByText(/В колонке «Телефон» 4 значения из 5 похожи на телефоны/)).toBeTruthy()
+    expect(ui.getByRole('button', { name: 'Оставить текстом' })).toBeTruthy()
+    expect(ui.getAllByRole('button', { name: 'Показать в таблице' }).length).toBeGreaterThan(0)
+    await clickWhenEnabled(ui, 'Сделать телефонами')
+    await waitFor(() => expect(ui.getAllByText(/Колонка «Телефон» — телефоны/).length).toBeGreaterThan(0))
+    expect(ui.getAllByText(/исправлено/).length).toBeGreaterThan(0)
+    expect(ui.getByRole('button', { name: 'Отменить' })).toBeTruthy()
+    expect(ui.queryByRole('button', { name: 'Сделать телефонами' })).toBeNull()
+  }, 20000)
+
+  it('фильтр «только строки с проблемами» оставляет строки с открытыми проблемами', async () => {
+    withGrid(dirty)
+    const ui = render(<ImportScreen />)
+    upload(ui)
+    const table = await ui.findByRole('table', { name: 'Предпросмотр данных' }, { timeout: 10000 })
+    const before = within(table).getAllByRole('row').length
+    const toggle = ui.getByRole('switch', { name: /Только строки с проблемами/ })
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(within(table).getAllByRole('row').length).toBeLessThan(before)
+  }, 20000)
+})
+
 describe('moreProblemsLabel', () => {
   it('склоняет «Ещё N» по падежам', () => {
     expect(moreProblemsLabel(1)).toBe('Ещё 1 проблема')

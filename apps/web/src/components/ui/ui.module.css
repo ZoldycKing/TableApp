@@ -490,6 +490,17 @@
   width: min(22rem, calc(100vw - 32px));
   pointer-events: none;
 }
+/* Top-centre sits above the content and clear of bottom action rows; below the mobile bar. */
+.toastHost[data-placement='top'] {
+  top: 16px;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 767px) {
+  .toastHost[data-placement='top'] { top: 72px; }
+}
 .toast {
   pointer-events: auto;
   display: flex;

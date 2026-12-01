@@ -199,3 +199,25 @@ describe('continue from saved data', () => {
     expect(mocks.create).not.toHaveBeenCalled()
   })
 })
+
+describe('проблемы листов', () => {
+  it('автоисправление снимает ошибки вычисления и называет, сколько решено', async () => {
+    const errored = {
+      ...sheet('Ошибки'),
+      notes: [{ kind: 'errors', count: 1, cells: ['B2: #DIV/0!'] }],
+      errorCells: [{ address: 'B2', error: '#DIV/0!', formula: 'A1/0', row: 2, col: 2 }],
+    }
+    mocks.inspect.mockResolvedValue({ ok: true, sheets: [sheet(), errored], quota })
+    const ui = render(<ImportScreen />)
+    upload(ui)
+    const autofix = await ui.findByRole('button', { name: 'Исправить автоматически' }, { timeout: 10000 })
+    expect(ui.getByText('Найдено 1 проблема в 1 листе')).toBeTruthy()
+    fireEvent.click(ui.getByRole('checkbox', { name: 'Ошибки' }))
+    expect(ui.getByText('Осталась 1 нерешённая проблема — импортируется как есть')).toBeTruthy()
+    await waitFor(() => expect((autofix as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(autofix)
+    await ui.findByText('Исправлено 1 из 1', {}, { timeout: 10000 })
+    expect(ui.queryByText(/Осталась/)).toBeNull()
+    expect(ui.getByText('Исправлено')).toBeTruthy()
+  }, 20000)
+})

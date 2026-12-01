@@ -690,6 +690,90 @@
   opacity: 0.85;
 }
 
+.sheetRow {
+  position: relative;
+}
+
+.sheetRow[data-problem='open']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--sc-warning);
+}
+
+.problemBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sc-success) 30%, transparent);
+  background: color-mix(in srgb, var(--sc-success) 10%, transparent);
+}
+
+.problemBar[data-open] {
+  border-color: color-mix(in srgb, var(--sc-warning) 30%, transparent);
+  background: color-mix(in srgb, var(--sc-warning) 10%, transparent);
+}
+
+.problemBar[data-open] .problemBarText {
+  color: var(--sc-text);
+  font-weight: 500;
+}
+
+.problemBarText {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sc-text-2);
+}
+
+.problemBar .fixActions {
+  flex-wrap: wrap;
+}
+
+.problemBar .fixActions > * {
+  white-space: nowrap;
+}
+
+.problemBlock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sc-warning) 30%, transparent);
+  background: color-mix(in srgb, var(--sc-warning) 8%, transparent);
+}
+
+.problemBlock[data-done] {
+  border-color: var(--sc-border);
+  background: var(--sc-bg-surface);
+}
+
+.problemIcon {
+  display: inline-flex;
+  color: var(--sc-warning);
+  padding-top: 2px;
+}
+
+.problemBlock[data-done] .problemIcon {
+  color: var(--sc-success);
+}
+
+.problemText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--sc-text);
+}
+
 .sheetFix {
   display: grid;
   gap: 10px;
@@ -1150,4 +1234,22 @@
 .choiceGrid {
   display: grid;
   gap: 8px;
+}
+
+.checkLayout {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .checkLayout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+
+  .checkAside {
+    position: sticky;
+    top: 24px;
+  }
 }

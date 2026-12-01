@@ -4,6 +4,7 @@ import {
   applyImportFixes,
   buildFromRows,
   computePendingFormulas,
+  formulaFixStatus,
   normalizeAddress,
   parseCsv,
   type ErrorPolicy,
@@ -30,9 +31,11 @@ import {
   isImportable,
   planIssues,
   rowsWord,
+  sheetProblems,
   sheetsWord,
   tooBig,
   uniqueName,
+  unresolvedCaption,
   type PlanIssue,
   type SheetPlan,
   type SheetSetup,
@@ -48,7 +51,7 @@ import {
   type SheetRepairUi,
 } from './parts'
 import { ImportGuideLink } from '@/components/marketing/import-guide'
-import { Button, PageHeader, Select } from '@/components/ui'
+import { Button, PageHeader, Select, ToastProvider, useToast } from '@/components/ui'
 import { ShellIcon } from '@/components/shell/icons'
 import css from '@/components/apps-workspace.module.css'
 
@@ -116,7 +119,16 @@ function writableFields(table: ImportTarget | undefined): Field[] {
   return table ? table.fields.filter((field) => !isComputed(field.type)) : []
 }
 
-export function ImportScreen({ tables = [], target, returnAppId, automaticApp = false }: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
+export function ImportScreen(props: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
+  return (
+    <ToastProvider>
+      <ImportScreenBody {...props} />
+    </ToastProvider>
+  )
+}
+
+function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = false }: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
+  const toast = useToast()
   const [primarySheet, setPrimarySheet] = useState(''), [appHref, setAppHref] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [stage, setStage] = useState<'file' | 'sheets' | 'plan' | 'result'>('file')
@@ -386,46 +398,96 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
   }
   const loadSelected = () => { if (file && selected.length) perform(() => loadWorkbookSelection(file, selected), 'Не удалось прочитать листы. Попробуйте ещё раз.') }
 
+  /**
+   * Считает формулы листа без значения. Ошибка чтения возвращается текстом,
+   * а не бросается: при автоисправлении один лист не должен валить остальные.
+   */
+  const calculate = async (name: string, openEditor: boolean): Promise<{ resolved: number; error: string | null }> => {
+    if (!file) return { resolved: 0, error: null }
+    const form = new FormData()
+    form.set('file', file)
+    form.set('sheets', JSON.stringify([name]))
+    const result = await readSheetsAction(form)
+    if (!result.ok) return { resolved: 0, error: result.error }
+    const sheet = result.sheets[0]
+    if (!sheet) return { resolved: 0, error: 'Не удалось прочитать лист' }
+
+    const current = repairOf(name)
+    const before = formulaFixStatus(sheet.info.pendingFormulas, current.fixes.formulaValues).fixed
+    const { values, results } = computePendingFormulas(
+      sheet.grid,
+      sheet.info.pendingFormulas,
+      current.fixes.formulaValues,
+    )
+    const failed = Object.values(results).filter((item) => !item.ok).length
+    const computed = Object.values(results).filter((item) => item.ok).length
+    patchRepair(name, (latest) => ({
+      ...latest,
+      fixes: { ...latest.fixes, formulaValues: values },
+      // Полный успех — сворачиваем редактор; UI покажет «Все формулы заполнены».
+      manualFormulas: openEditor ? failed > 0 : latest.manualFormulas,
+      computeNote:
+        failed > 0
+          ? `Не удалось посчитать ${failed} из ${sheet.info.pendingFormulas.length}. Введите значение.`
+          : computed > 0
+            ? null
+            : 'Нечего считать.',
+    }))
+    // Актуальные формулы/адреса после чтения — на случай расхождения с осмотром.
+    setSheets((previous) =>
+      previous.map((item) => (item.name === name ? { ...item, ...sheet.info, name: item.name } : item)),
+    )
+    const after = formulaFixStatus(sheet.info.pendingFormulas, values).fixed
+    return { resolved: after - before, error: null }
+  }
+
   const computeSheet = (name: string) => {
-    if (!file) return
     perform(async () => {
-      const form = new FormData()
-      form.set('file', file)
-      form.set('sheets', JSON.stringify([name]))
-      const result = await readSheetsAction(form)
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
-      const sheet = result.sheets[0]
-      if (!sheet) {
-        setError('Не удалось прочитать лист')
-        return
-      }
-      const current = repairOf(name)
-      const { values, results } = computePendingFormulas(
-        sheet.grid,
-        sheet.info.pendingFormulas,
-        current.fixes.formulaValues,
-      )
-      const failed = Object.values(results).filter((item) => !item.ok).length
-      const computed = Object.values(results).filter((item) => item.ok).length
-      patchRepair(name, {
-        fixes: { ...current.fixes, formulaValues: values },
-        // Полный успех — сворачиваем редактор; UI покажет «Все формулы заполнены».
-        manualFormulas: failed > 0,
-        computeNote:
-          failed > 0
-            ? `Не удалось посчитать ${failed} из ${sheet.info.pendingFormulas.length}. Введите значение.`
-            : computed > 0
-              ? null
-              : 'Нечего считать.',
-      })
-      // Актуальные формулы/адреса после чтения — на случай расхождения с осмотром.
-      setSheets((previous) =>
-        previous.map((item) => (item.name === name ? { ...item, ...sheet.info, name: item.name } : item)),
-      )
+      const outcome = await calculate(name, true)
+      if (outcome.error) setError(outcome.error)
     }, 'Не удалось посчитать формулы. Попробуйте ещё раз.')
+  }
+
+  /**
+   * Безопасные правки разом: формулы — пересчётом, ошибки — пустыми ячейками.
+   * Неразрешённое остаётся проблемой, его не придумываем за человека.
+   */
+  const autofixAll = () => {
+    const targets = sheets.flatMap((sheet) => {
+      if (!isImportable(sheet)) return []
+      const repair = repairOf(sheet.name)
+      const open = sheetProblems(sheet, repair.fixes, repair.errorChosen ?? false).open
+      if (open === 0) return []
+      const formulasOpen = sheet.pendingFormulas.length - formulaFixStatus(sheet.pendingFormulas, repair.fixes.formulaValues).fixed
+      return [{ name: sheet.name, open, formulasOpen, errorsOpen: open - formulasOpen, hasErrors: sheet.errorCells.length > 0 }]
+    })
+    const total = targets.reduce((sum, item) => sum + item.open, 0)
+    if (total === 0) return
+
+    perform(async () => {
+      let fixed = 0
+      let failure: string | null = null
+      for (const item of targets) {
+        if (item.hasErrors && item.errorsOpen > 0) {
+          patchRepair(item.name, (latest) => ({
+            ...latest,
+            errorChosen: true,
+            fixes: { ...latest.fixes, errorPolicy: 'blank' },
+          }))
+          fixed += item.errorsOpen
+        }
+        if (item.formulasOpen > 0) {
+          const outcome = await calculate(item.name, false)
+          if (outcome.error) failure = outcome.error
+          fixed += outcome.resolved
+        }
+      }
+      if (failure) setError(failure)
+      toast.push(
+        `Исправлено ${fixed} из ${total}`,
+        fixed === total ? 'ok' : 'info',
+      )
+    }, 'Не удалось исправить автоматически. Попробуйте ещё раз.')
   }
 
   const patch = (name: string, change: Partial<SheetSetup>) => {
@@ -568,6 +630,12 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
     (sheet) => isImportable(sheet) && !setups.some((item) => item.name === sheet.name && item.outcome !== null),
   ).length
 
+  const selectedOpen = sheets
+    .filter((sheet) => selected.includes(sheet.name))
+    .reduce((sum, sheet) => {
+      const repair = repairOf(sheet.name)
+      return sum + sheetProblems(sheet, repair.fixes, repair.errorChosen ?? false).open
+    }, 0)
   const noneUsable = sheets.length > 0 && !sheets.some((sheet) => isImportable(sheet))
   const onlyHidden = sheets.length > 0 && !noneUsable && !sheets.some((sheet) => isImportable(sheet) && !sheet.hidden)
 
@@ -702,7 +770,12 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
                 formulaValues: { ...fixes.formulaValues, [normalizeAddress(address)]: value },
               }))
             }
-            onErrorPolicy={(name, policy: ErrorPolicy) => patchFixes(name, { errorPolicy: policy })}
+            onErrorPolicy={(name, policy: ErrorPolicy) => patchRepair(name, (current) => ({
+              ...current,
+              errorChosen: true,
+              fixes: { ...current.fixes, errorPolicy: policy },
+            }))}
+            onAutofix={autofixAll}
             onErrorValue={(name, address, value) =>
               patchFixes(name, (fixes) => ({
                 ...fixes,
@@ -721,6 +794,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
               {selected.length === 0 ? 'Выберите лист' : 'Проверить выбранные данные'}
             </Button>
             <p className={css.submitHint}>До проверки данные не сохраняются.</p>
+            {selectedOpen > 0 ? <p className={css.submitHint}>{unresolvedCaption(selectedOpen)}</p> : null}
           </div>
         </section>
       ) : null}
@@ -780,6 +854,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             </p>
           ) : null}
 
+          <div className={css.checkLayout}>
           <div className={css.stack}>
             <div className={css.toolbar} style={{ marginTop: 0 }}>
               <h2 className={css.groupLabel}>Ваши данные</h2>
@@ -812,7 +887,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
             />
           </div>
 
-          <div className={css.stack}>
+          <div className={`${css.stack} ${css.checkAside}`}>
             <Summary
               lines={lines}
               issues={issues}
@@ -857,6 +932,7 @@ export function ImportScreen({ tables = [], target, returnAppId, automaticApp = 
                 Назад
               </Button>
             </div>
+          </div>
           </div>
         </section>
       ) : null}

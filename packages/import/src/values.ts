@@ -7,6 +7,7 @@
  */
 
 import { isBlankCell, parseDate, parseNumber } from './infer'
+import type { TypeCandidate } from './meaning'
 
 export type ValueIssue =
   | {
@@ -83,6 +84,17 @@ export type ValueFixes = {
    * Применяются после массовых нормализаций.
    */
   cellEdits?: Record<string, string>
+  /**
+   * Решения по предложениям типа колонки (каталог D). Ключ — typeCandidateKey.
+   * Снимок предложения хранится здесь же: после принятия написание уже
+   * выровнено, и детектор больше не нашёл бы предложение.
+   */
+  typeDecisions?: Record<string, TypeDecision>
+}
+
+export type TypeDecision = {
+  decision: 'accepted' | 'text'
+  candidate: TypeCandidate
 }
 
 /** Устойчивый ключ проблемы для resolved / UI. */
@@ -132,7 +144,7 @@ function pad(grid: readonly (readonly string[])[], width: number): string[][] {
   })
 }
 
-function looksLikePhone(value: string): boolean {
+export function looksLikePhone(value: string): boolean {
   const digits = value.replace(/\D/g, '')
   if (digits.length < 10 || digits.length > 15) return false
   return PHONE_DIGITS_RE.test(value.trim())
@@ -538,6 +550,34 @@ export function recommendedValueFixes(issues: readonly ValueIssue[]): ValueFixes
     fixes.resolved![valueIssueKey(issue)] = true
   }
   return fixes
+}
+
+/** Сколько ячеек отличается между двумя решётками с одинаковыми строками по индексу. */
+export function countChangedCells(
+  before: readonly (readonly string[])[],
+  after: readonly (readonly string[])[],
+): number {
+  let changed = 0
+  const rows = Math.min(before.length, after.length)
+  for (let row = 0; row < rows; row += 1) {
+    const line = before[row]!
+    const next = after[row]!
+    const width = Math.max(line.length, next.length)
+    for (let col = 0; col < width; col += 1) {
+      if ((line[col] ?? '') !== (next[col] ?? '')) changed += 1
+    }
+  }
+  return changed
+}
+
+/** «значение» / «значения» / «значений» по числу. */
+export function valuesWord(count: number): string {
+  const tens = count % 100
+  const ones = count % 10
+  if (tens >= 11 && tens <= 14) return 'значений'
+  if (ones === 1) return 'значение'
+  if (ones >= 2 && ones <= 4) return 'значения'
+  return 'значений'
 }
 
 export function openValueCount(issues: readonly ValueIssue[], fixes: ValueFixes): number {

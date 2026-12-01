@@ -128,6 +128,7 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
     ) : null}
     {onEnterConfigure && onEnterWorkflow && onOpenEnter && <BuilderV2EnterSettings app={app} screenId={screenId} tables={tables} onConfigure={onEnterConfigure} onWorkflow={onEnterWorkflow} onOpen={onOpenEnter} canOpen={Boolean(canOpenEnter)} />}
     <div className={ui.screenActions}><button type="button" className={styles.iconButton} aria-label="Экран выше" onClick={() => onMoveScreen(-1)} disabled={app.screens[0]?.id === screen.id}><ProtoIcon name="up" /></button><button type="button" className={styles.iconButton} aria-label="Экран ниже" onClick={() => onMoveScreen(1)} disabled={app.screens.at(-1)?.id === screen.id}><ProtoIcon name="down" /></button><button type="button" className={styles.iconButton} aria-label="Удалить экран" onClick={onDeleteScreen} disabled={app.screens.length < 2}><ProtoIcon name="trash" /></button></div>
+    <span className={ui.propertiesScrollPad} aria-hidden />
   </div>
   const source = 'sourceId' in selected ? app.sources.find(source => source.id === selected.sourceId) : undefined
   const sourceTable = tables.find(table => table.id === source?.tableId)
@@ -237,5 +238,6 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
     </>}
     </div>
     <div className={styles.elementActions}><div><button type="button" className={styles.iconButton} aria-label="Переместить выше" onClick={() => onMove(-1)}><ProtoIcon name="up" /></button><button type="button" className={styles.iconButton} aria-label="Переместить ниже" onClick={() => onMove(1)}><ProtoIcon name="down" /></button></div><button type="button" className={styles.iconButton} aria-label="Дублировать элемент" onClick={onDuplicate}><ProtoIcon name="copy" /></button><button type="button" className={styles.iconButton} aria-label="Удалить элемент" onClick={onDelete}><ProtoIcon name="trash" /></button></div>
+    <span className={ui.propertiesScrollPad} aria-hidden />
   </div>
 }

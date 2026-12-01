@@ -341,7 +341,7 @@ export function BuilderV2FormInput({ node, table }: { node: BuilderV2Input; tabl
         ))}
       </fieldset>
     )
-    : type === 'long_text' ? <textarea {...common} rows={3} value={String(value ?? '')} maxLength={10000} onChange={event => change(event.target.value)} />
+    : type === 'long_text' ? <textarea {...common} rows={3} style={{ resize: 'none' }} value={String(value ?? '')} maxLength={10000} onChange={event => change(event.target.value)} />
     : type === 'date' || inventoryDate ? (
       <DateField
         id={unique}

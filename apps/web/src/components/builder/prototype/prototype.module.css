@@ -115,7 +115,7 @@
 .workspace[data-editing="false"] { grid-template-columns: minmax(0, 1fr); }
 .sidebar, .properties { min-width: 0; min-height: 0; overflow-y: auto; background: var(--pn-panel); border-radius: 14px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--pn-ink) 7%, transparent), 0 1px 3px color-mix(in srgb, var(--pn-ink) 4%, transparent); }
 .sidebar { padding: 14px 12px 16px; }
-.properties { padding: 14px 16px 32px; }
+.properties { padding: 14px 16px 48px; }
 .panelHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin: 0 0 8px; padding: 0 2px; }
 .panelHeading h2 { font-size: 13px; font-weight: 500; color: var(--pn-ink); }
 .panelHeading > span { font-size: 12px; color: var(--pn-g); }
@@ -368,10 +368,11 @@ button.recordRow:hover { background: var(--pn-soft); }
 .dialogInner > header h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.03em; font-stretch: 88%; }
 .librarySearch { margin-bottom: 18px; }
 .library { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.library > button { display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-radius: 12px; background: var(--pn-elevated); box-shadow: inset 0 0 0 1px var(--pn-ln); color: inherit; text-align: left; }
+.library > button { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 0; border-radius: 12px; background: var(--pn-elevated); box-shadow: inset 0 0 0 1px var(--pn-ln); color: inherit; text-align: left; }
 .library > button:hover { background: var(--pn-soft); }
 .library > button > span:nth-child(2) { display: grid; gap: 4px; flex: 1; min-width: 0; }
-.library > button > svg { flex-shrink: 0; align-self: center; }
+.library > button > .elementMark { margin-top: 0; }
+.library > button > svg { flex-shrink: 0; margin-top: 3px; }
 .library strong { font-size: 14px; font-weight: 500; }
 .library small { font-size: 12px; color: var(--pn-g); }
 .newPageForm { display: grid; gap: 22px; }
@@ -411,7 +412,7 @@ button.recordRow:hover { background: var(--pn-soft); }
   .workspace[data-panel="screens"] > .sidebar, .workspace[data-panel="properties"] > .properties { display: block; }
   .workspace[data-panel="canvas"] > .canvasMain { display: flex; }
   .mobileBack { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--pn-soft); color: var(--pn-ink2); font-size: 12.5px; }
-  .properties { padding: 14px 16px 32px; }
+  .properties { padding: 14px 16px 48px; }
   .panelHeading .mobileBack { margin-left: auto; }
   .dataWorkspace, .workflowWorkspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .dataWorkspace > .sidebar, .workflowWorkspace > .sidebar { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding: 8px; border-right: 0; }

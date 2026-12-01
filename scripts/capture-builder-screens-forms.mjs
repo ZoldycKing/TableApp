@@ -211,21 +211,15 @@ async function selectScreen(page, index = 0) {
 }
 
 async function openScreenProperties(page) {
-  // Mobile: switch to properties; desktop: click screen settings via inspect
+  // Mobile: switch to properties; desktop: select screen so inspector shows its name
   const propsTab = page.getByRole('button', { name: 'Свойства' })
   if (await propsTab.isVisible().catch(() => false)) {
-    // Ensure a screen is selected without a block — click current screen in list
     const current = page.locator('[data-area="screens"] button[aria-current="true"]').first()
     if (await current.isVisible().catch(() => false)) await current.click()
     await propsTab.click()
   } else {
-    // Desktop: open screen properties by selecting screen heading area / properties already for screen
-    const screenHeading = page.locator('[data-area="properties"]').getByText('Экран', { exact: true })
-    if (!(await screenHeading.isVisible().catch(() => false))) {
-      await page.locator('[data-area="screens"] button').first().click()
-      // click empty canvas background to clear selection if needed — use properties panel title
-      await page.locator('[data-area="properties"] h2').first().waitFor({ timeout: 5000 }).catch(() => {})
-    }
+    await page.locator('[data-area="screens"] button[aria-current="true"]').first().click().catch(() => {})
+    await page.locator('[data-area="properties"] h2').first().waitFor({ timeout: 5000 }).catch(() => {})
   }
 }
 
@@ -284,7 +278,9 @@ async function openFormsLibrary(page, viewport) {
   await page.getByRole('dialog', { name: 'Добавить блок' }).waitFor()
 }
 
-// Forms list = library modal with «Форма» among blocks
+// No separate forms list — capture block library modal («Добавить блок») where «Форма» lives.
+report.notes = report.notes || []
+report.notes.push('forms-list-* = модалка «Добавить блок» (отдельного списка форм нет)')
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
     await openBuilder(page)

@@ -1175,7 +1175,7 @@
 .calendarTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; margin-bottom: 20px; }
 .calendarTabs button { min-height: 40px; padding: 8px 12px; }
 .inspectorTabs button:is([aria-selected="true"],[aria-pressed="true"]) { background: var(--sc-accent-soft); color: var(--v2-ink, var(--sc-text)); }
-.inspectorPanel { display: grid; gap: 24px; }
+.inspectorPanel { display: grid; gap: 14px; }
 .calendarSettings { display: grid; gap: 16px; min-width: 0; }
 .calendarSettings label, .calendarSettings fieldset { display: grid; gap: 8px; min-width: 0; }
 .calendarSettings fieldset { margin: 0; padding: 12px; border: 1px solid var(--v2-line, var(--sc-border)); border-radius: 12px; }
@@ -1400,8 +1400,9 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .formSuccess { color: var(--v2-accent, var(--sc-accent)); font-size: 14px; line-height: 20px; }
 .formActionSettings { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; }
 .formActionSettings fieldset { display: grid; gap: 8px; }
-.formActionButtons { display: grid; gap: 8px; }
+.formActionButtons { display: grid; gap: 8px; margin: 0; }
 .formActionButtons > * { width: 100%; min-width: 0; justify-content: center; }
+.propertiesScrollPad { display: block; height: 12px; }
 .accessFields { display: grid; gap: 8px; margin: 0; border: 0; padding: 0; }
 .accessFields legend { margin-bottom: 12px; }
 .workingForm { max-width: 640px; }

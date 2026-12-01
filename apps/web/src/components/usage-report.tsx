@@ -91,15 +91,13 @@ function LimitRow({
 
   return (
     <li className={css.limitRow}>
-      <div className={css.limitTop}>
-        <span className={css.limitLabel}>{label}</span>
-        <span className={`${css.limitValue} ${tone.text}`}>
-          <span className={css.limitUsed}>{format(used)}</span>
-          {' из '}
-          {format(limit)}
-          <span className={css.limitPct}>{percent}%</span>
-        </span>
-      </div>
+      <span className={css.limitLabel}>{label}</span>
+      <span className={`${css.limitValue} ${tone.text}`}>
+        <span className={css.limitUsed}>{format(used)}</span>
+        {' из '}
+        {format(limit)}
+      </span>
+      <span className={`${css.limitPct} ${tone.text}`}>{percent}%</span>
       {tone.note ? (
         <p className={`${css.limitNote} ${tone.text}`}>
           {level === 'reached' ? reachedMessage ?? tone.note : tone.note}
@@ -113,15 +111,13 @@ function ReserveRow({ used, limit }: { used: number; limit: number }) {
   const percent = Math.round(usageRatio(used, limit) * 100)
   return (
     <li className={`${css.limitRow} ${css.limitReserve}`}>
-      <div className={css.limitTop}>
-        <span className={css.limitLabel}>Аварийный резерв</span>
-        <span className={`${css.limitValue} ${css.limitWarn}`}>
-          <span className={css.limitUsed}>{count(used)}</span>
-          {' из '}
-          {count(limit)}
-          <span className={css.limitPct}>{percent}%</span>
-        </span>
-      </div>
+      <span className={css.limitLabel}>Аварийный резерв</span>
+      <span className={`${css.limitValue} ${css.limitWarn}`}>
+        <span className={css.limitUsed}>{count(used)}</span>
+        {' из '}
+        {count(limit)}
+      </span>
+      <span className={`${css.limitPct} ${css.limitWarn}`}>{percent}%</span>
       <p className={`${css.limitNote} ${css.limitWarn}`}>
         Тратится только заказами из приложения. Вручную и импортом его не пополнить и не потратить.
       </p>
@@ -201,15 +197,14 @@ export function UsageReport({
             limit={plan.limits.tables}
             reachedMessage="Лимит таблиц использован. Существующие таблицы доступны, новые можно создать после освобождения места или смены тарифа."
           />
+          <li className={`${css.limitRow} ${css.limitRowUsers}`}>
+            <span className={css.limitLabel}>Пользователи приложений</span>
+            <span className={css.limitUsersValue}>
+              <span className={css.limitUsed}>{count(usage.appUsers)}</span>
+              <span className={css.limitMuted}>не влияют на стоимость</span>
+            </span>
+          </li>
         </ul>
-
-        <div className={css.usageUsers}>
-          <span className={css.limitLabel}>Пользователи приложений</span>
-          <span className={css.limitValue}>
-            <span className={css.limitUsed}>{count(usage.appUsers)}</span>
-            <span className={css.limitPct}>не влияют на стоимость</span>
-          </span>
-        </div>
       </section>
 
       {biggest.length > 0 ? (
@@ -250,7 +245,7 @@ export function UsageReport({
             </li>
           </ul>
           <p className={css.usageNextPrice}>
-            <span className={css.limitUsed}>
+            <span className={css.usageNextAmount}>
               {upgrade.monthlyPrice === 0 ? 'бесплатно' : `${count(upgrade.monthlyPrice)} ₽ в месяц`}
             </span>
             <span className={css.teamFoot}> цена ориентировочная, оплата пока не подключена</span>

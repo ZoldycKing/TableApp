@@ -149,13 +149,16 @@ export function ConversationInbox({ slug, business = false, operator = false, ap
               : 'Вопросы бизнесу и переписка по вашим заказам и записям.'}
         </p>
       )}
-      <div className={css.inboxActs}>
-        {customer && onAskQuestion ? (
-          <Button type="button" size="sm" onClick={onAskQuestion}>Задать вопрос</Button>
-        ) : null}
-        <Chip pressed={unreadOnly} onPressed={setUnreadOnly} tone={unreadOnly ? 'info' : 'neutral'}>
-          Только непрочитанные
-        </Chip>
+      <div className={css.inboxToolbar}>
+        <h2 className={css.inboxListTitle}>Диалоги</h2>
+        <div className={css.inboxActs}>
+          {customer && onAskQuestion ? (
+            <Button type="button" size="sm" onClick={onAskQuestion}>Задать вопрос</Button>
+          ) : null}
+          <Chip pressed={unreadOnly} onPressed={setUnreadOnly} tone={unreadOnly ? 'info' : 'neutral'}>
+            Только непрочитанные
+          </Chip>
+        </div>
       </div>
     </div>
   )
@@ -226,11 +229,13 @@ export function ConversationInbox({ slug, business = false, operator = false, ap
               ))}
             </div>
           ) : !page.items.length && !error ? (
-            <EmptyState
-              icon={<ShellIcon name="chat" className="size-[18px]" />}
-              title={unreadOnly ? 'Непрочитанных нет' : 'Диалогов пока нет'}
-              hint={emptyHint}
-            />
+            <div className={css.inboxEmptyCard}>
+              <EmptyState
+                icon={<ShellIcon name="chat" className="size-[18px]" />}
+                title={unreadOnly ? 'Непрочитанных нет' : 'Диалогов пока нет'}
+                hint={emptyHint}
+              />
+            </div>
           ) : null}
           {page.next ? (
             <button type="button" disabled={busy} onClick={() => void load(page.next!)} className={css.textLinkButton}>

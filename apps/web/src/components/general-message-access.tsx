@@ -62,9 +62,10 @@ export function GeneralMessageAccess() {
   }
 
   return (
-    <section className={css.accessPanel}>
+    <section className={css.accessSection} aria-labelledby={`${id}-title`}>
       <button
         type="button"
+        id={`${id}-title`}
         aria-expanded={open}
         aria-controls={`${id}-panel`}
         onClick={() => {
@@ -73,11 +74,11 @@ export function GeneralMessageAccess() {
         }}
         className={css.accessToggle}
       >
-        <span>Кто отвечает на общие вопросы</span>
+        <span className={css.teamTitle}>Кто отвечает на общие вопросы</span>
         <ShellIcon name="chevron" className={`${css.accessChevron} ${open ? css.accessChevronOpen : ''}`} />
       </button>
       {open ? (
-        <div id={`${id}-panel`} className={css.accessBody} aria-busy={pending}>
+        <div id={`${id}-panel`} className={css.accessCard} aria-busy={pending}>
           <p id={`${id}-description`} className={css.hint}>
             Владельцы бизнеса и выбранные участники команды. Доступ к перепискам по заказам и записям определяется отдельно.
           </p>

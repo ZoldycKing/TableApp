@@ -70,11 +70,11 @@ export function SubscriptionPanel({
   }
 
   return (
-    <section className={css.usageSection} aria-labelledby="subscription-title">
+    <section className={`${css.usageSection} ${css.usageSubscription}`} aria-labelledby="subscription-title">
       <h2 id="subscription-title" className={css.teamTitle}>Подписка</h2>
 
       <p className={css.hint}>
-        Действует тариф <span className={css.limitUsed}>«{plan.name}»</span>.
+        Действует тариф <span className={css.usagePlanName}>«{plan.name}»</span>.
         {subscription.status === 'active' && until ? ` Оплачен до ${until}.` : null}
         {subscription.status === 'ended' && until
           ? ` Оплаченный срок кончился ${until}: пространство вернулось на бесплатный тариф. Таблицы, приложения и строки на месте — ограничение действует только на новое.`

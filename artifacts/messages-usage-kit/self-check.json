@@ -40,10 +40,10 @@
       "badDates": 0,
       "payActs": [],
       "monoHits": [
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace"
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
       ],
       "theme": "light",
       "chip": false,
@@ -81,10 +81,10 @@
       "badDates": 0,
       "payActs": [],
       "monoHits": [
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace"
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
       ],
       "theme": "light",
       "chip": false,
@@ -122,10 +122,10 @@
       "badDates": 0,
       "payActs": [],
       "monoHits": [
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace"
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
       ],
       "theme": "light",
       "chip": false,
@@ -163,10 +163,10 @@
       "badDates": 0,
       "payActs": [],
       "monoHits": [
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace"
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
       ],
       "theme": "light",
       "chip": false,
@@ -204,10 +204,10 @@
       "badDates": 0,
       "payActs": [],
       "monoHits": [
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace"
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
       ],
       "theme": "light",
       "chip": false,
@@ -245,31 +245,62 @@
       "badDates": 0,
       "payActs": [],
       "monoHits": [
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace",
-        "plexMono, \"IBM Plex Mono\", ui-monospace, monospace"
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
       ],
       "theme": "dark",
       "chip": false,
       "accessToggle": false
     },
     "usage-1440-detail": {
-      "mono": true,
+      "mono": false,
+      "pctMono": false,
+      "tabular": true,
+      "muted": [
+        "не влияют на стоимость"
+      ],
+      "listCard": true,
+      "overviewH": 36,
+      "recountH": 36,
+      "subTop": 978,
+      "subVisible": false,
       "pay": [],
       "equalPay": true,
       "progress": 0,
-      "stamp": "Посчитано 01.12.2026, 19:01Пересчитать | Посчитано 01.12.2026, 19:01"
+      "rows": [
+        {
+          "valueRight": 1263,
+          "pctRight": 1303
+        },
+        {
+          "valueRight": 1263,
+          "pctRight": 1303
+        },
+        {
+          "valueRight": 1254,
+          "pctRight": 1303
+        },
+        {
+          "valueRight": 1254,
+          "pctRight": 1303
+        }
+      ]
     },
     "messages-1440-detail": {
       "hasEmptyOrList": true,
+      "emptyCard": true,
+      "toolbar": true,
+      "listTitle": "Диалоги",
       "chipLabel": "Только непрочитанные",
       "accessLabel": "Кто отвечает на общие вопросы",
       "nativeCheckbox": false,
-      "h1": "Сообщения"
+      "h1": "Сообщения",
+      "emptyCentered": true
     },
     "messages-390-tab": {
-      "lastBottom": 462,
+      "lastBottom": 621,
       "tabTop": 844,
       "overlap": false
     }

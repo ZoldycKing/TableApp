@@ -2406,10 +2406,7 @@
 }
 
 .inboxChrome {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
   gap: 12px;
   min-width: 0;
 }
@@ -2420,8 +2417,25 @@
 
 @media (min-width: 740px) {
   .inboxChromeHidden {
-    display: flex;
+    display: grid;
   }
+}
+
+.inboxToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-width: 0;
+}
+
+.inboxListTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .inboxActs {
@@ -2429,6 +2443,25 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+}
+
+.inboxEmptyCard {
+  display: grid;
+  place-items: center;
+  min-height: min(320px, 52vh);
+  padding: 36px 24px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-elevated);
+  text-align: center;
+}
+
+.inboxEmptyCard > * {
+  justify-items: center;
+  width: 100%;
+  max-width: 36ch;
+  padding: 0;
+  text-align: center;
 }
 
 .inboxError {
@@ -2551,7 +2584,6 @@
   border-radius: 999px;
   background: var(--sc-accent);
   color: var(--sc-on-accent);
-  font-family: var(--font-scatta-mono), var(--sc-font-mono);
   font-size: 11.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -2636,14 +2668,15 @@
   min-height: 0;
 }
 
-/* —— /messages access panel —— */
+/* —— /messages access section —— */
 
-.accessPanel {
-  margin-top: 28px;
-  border: 1px solid var(--sc-border);
-  border-radius: var(--sc-radius-lg);
-  background: var(--sc-bg-elevated);
-  overflow: hidden;
+.accessSection {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 32px;
+  min-width: 0;
 }
 
 .accessToggle {
@@ -2653,24 +2686,23 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  padding: 14px 16px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--sc-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 500;
   text-align: left;
   cursor: pointer;
 }
 
-.accessToggle:hover {
-  background: var(--sc-bg-surface);
+.accessToggle:hover .teamTitle {
+  color: var(--sc-accent-text);
 }
 
 .accessToggle:focus-visible {
   outline: none;
-  box-shadow: inset var(--sc-focus-ring);
+  box-shadow: var(--sc-focus-ring);
+  border-radius: 4px;
 }
 
 .accessChevron {
@@ -2687,10 +2719,13 @@
   transform: rotate(0deg);
 }
 
-.accessBody {
+.accessCard {
   display: grid;
   gap: 12px;
-  padding: 0 16px 16px;
+  padding: 16px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  background: var(--sc-bg-elevated);
 }
 
 .accessOperators {
@@ -2754,6 +2789,11 @@
   min-width: 0;
 }
 
+.usageSubscription {
+  margin-top: 36px;
+  padding-top: 4px;
+}
+
 .usageSectionHead {
   display: flex;
   flex-wrap: wrap;
@@ -2768,73 +2808,100 @@
   font-size: 13.5px;
   line-height: 1.35;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.usagePlanName {
+  color: var(--sc-text);
+  font-weight: 600;
 }
 
 .limitList {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg);
+  overflow: hidden;
+  background: var(--sc-bg-elevated);
 }
 
 .limitRow {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: baseline;
   min-width: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.limitRow:last-child {
+  border-bottom: 0;
 }
 
 .limitReserve {
-  padding: 12px 14px;
-  border-radius: var(--sc-radius-md);
   background: var(--sc-warning-soft);
 }
 
-.limitTop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  min-width: 0;
-}
-
 .limitLabel {
+  min-width: 0;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.35;
 }
 
 .limitValue {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
+  justify-self: end;
   color: var(--sc-text-3);
   font-size: 13.5px;
   line-height: 1.35;
+  white-space: nowrap;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .limitUsed {
   color: var(--sc-text);
-  font-family: var(--font-scatta-mono), var(--sc-font-mono);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .limitPct {
-  margin-left: 2px;
+  justify-self: end;
+  min-width: 3.5ch;
   color: var(--sc-text-3);
-  font-family: var(--font-scatta-mono), var(--sc-font-mono);
-  font-size: 12px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .limitNote {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: 12.5px;
   line-height: 1.4;
+}
+
+.limitRowUsers .limitUsersValue {
+  grid-column: 2 / -1;
+  justify-self: end;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 8px;
+  text-align: right;
+}
+
+.limitMuted {
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.35;
 }
 
 .limitOk {
@@ -2847,17 +2914,6 @@
 
 .limitReached {
   color: var(--sc-danger-text);
-}
-
-.usageUsers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--sc-border);
 }
 
 .usageTableRow {
@@ -2907,12 +2963,19 @@
   line-height: 1.4;
 }
 
+.usageNextAmount {
+  color: var(--sc-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .usageFoot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
+  margin-top: 4px;
 }
 
 .usageStamp {

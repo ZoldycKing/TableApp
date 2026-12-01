@@ -182,48 +182,95 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (
   await dismissHelp(page)
   const detail = await page.evaluate(() => {
     const used = document.querySelector('[class*="limitUsed"]')
+    const pct = document.querySelector('[class*="limitPct"]')
+    const muted = [...document.querySelectorAll('[class*="limitMuted"]')].map(el => el.textContent?.trim())
+    const list = document.querySelector('[class*="limitList"]')
+    const listStyle = list ? getComputedStyle(list) : null
+    const overview = [...document.querySelectorAll('a,button')].find(el => /К обзору пространства/.test(el.textContent || ''))
+    const recount = [...document.querySelectorAll('button')].find(el => el.textContent?.trim() === 'Пересчитать')
+    const sub = document.getElementById('subscription-title')
     const pay = [...document.querySelectorAll('[class*="usagePayActs"] [data-size="sm"]')].map(btn => ({
       text: btn.textContent?.trim(),
       width: Math.round(btn.getBoundingClientRect().width),
       nowrap: getComputedStyle(btn).whiteSpace === 'nowrap',
     }))
     const widths = [...new Set(pay.map(p => p.width))]
+    const rows = [...document.querySelectorAll('[class*="limitRow"]')].slice(0, 4).map(row => {
+      const value = row.querySelector('[class*="limitValue"]')?.getBoundingClientRect()
+      const percent = row.querySelector('[class*="limitPct"]')?.getBoundingClientRect()
+      return {
+        valueRight: value ? Math.round(value.right) : null,
+        pctRight: percent ? Math.round(percent.right) : null,
+      }
+    })
     return {
       mono: used ? /mono|plex mono/i.test(getComputedStyle(used).fontFamily) : false,
+      pctMono: pct ? /mono|plex mono/i.test(getComputedStyle(pct).fontFamily) : false,
+      tabular: used ? getComputedStyle(used).fontVariantNumeric.includes('tabular') : false,
+      muted,
+      listCard: Boolean(listStyle && listStyle.borderTopWidth !== '0px'),
+      overviewH: overview ? Math.round(overview.getBoundingClientRect().height) : null,
+      recountH: recount ? Math.round(recount.getBoundingClientRect().height) : null,
+      subTop: sub ? Math.round(sub.getBoundingClientRect().top) : null,
+      subVisible: sub ? sub.getBoundingClientRect().bottom > 0 && sub.getBoundingClientRect().top < window.innerHeight : false,
       pay,
       equalPay: pay.length <= 1 || widths.length === 1,
       progress: document.querySelectorAll('[role="progressbar"]').length,
-      stamp: [...document.querySelectorAll('[class*="usageStamp"], footer')].map(el => el.textContent?.trim()).join(' | ').slice(0, 120),
+      rows,
     }
   })
   report.checks['usage-1440-detail'] = detail
-  if (!detail.mono) fail('usage-mono', 'limit numbers are not mono')
+  if (detail.mono || detail.pctMono) fail('usage-mono', 'limit numbers still use mono font')
+  if (!detail.tabular) fail('usage-tabular', 'limit numbers missing tabular-nums')
+  if (!detail.listCard) fail('usage-list-card', 'limit list is not a bordered card')
+  if (!detail.muted.includes('не влияют на стоимость')) fail('usage-muted', 'users caption missing')
   if (detail.progress) fail('usage-progress-detail', 'progressbars still rendered')
+  if (detail.overviewH && detail.recountH && Math.abs(detail.overviewH - detail.recountH) > 2) {
+    fail('usage-btn-height', `Пересчитать ${detail.recountH}px vs overview ${detail.overviewH}px`)
+  }
+  if (detail.subTop != null && detail.subTop < 40) fail('usage-sub-clip', `Подписка too high/clipped: ${detail.subTop}`)
   if (detail.pay.length && !detail.equalPay) fail('usage-pay-equal', `pay button widths differ: ${JSON.stringify(detail.pay)}`)
   if (detail.pay.some(btn => !btn.nowrap)) fail('usage-pay-wrap', 'pay button text wraps')
+  const rights = detail.rows.map(r => r.pctRight).filter(Boolean)
+  if (rights.length >= 2 && new Set(rights).size > 1) fail('usage-pct-align', `percent column not aligned: ${JSON.stringify(rights)}`)
 })
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (page) => {
   await page.goto(`${BASE}/messages`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
   const detail = await page.evaluate(() => {
-    const empty = document.querySelector('[class*="empty"]')
+    const emptyCard = document.querySelector('[class*="inboxEmptyCard"]')
+    const empty = emptyCard || document.querySelector('[class*="empty"]')
+    const toolbar = document.querySelector('[class*="inboxToolbar"]')
     const chip = document.querySelector('[aria-pressed]')
-    const access = document.querySelector('[class*="accessToggle"]')
+    const access = document.querySelector('[class*="accessToggle"], [class*="accessSection"]')
     const nativeCheckbox = document.querySelector('input[type="checkbox"]')
+    const emptyBox = emptyCard?.getBoundingClientRect()
+    const emptyInner = emptyCard?.querySelector('[class*="empty"]')?.getBoundingClientRect()
     return {
       hasEmptyOrList: Boolean(empty || document.querySelector('[class*="inboxThread"], [class*="panelList"]')),
+      emptyCard: Boolean(emptyCard),
+      toolbar: Boolean(toolbar),
+      listTitle: toolbar?.querySelector('h2')?.textContent?.trim() || '',
       chipLabel: chip?.textContent?.trim() || '',
-      accessLabel: access?.textContent?.trim() || '',
+      accessLabel: access?.textContent?.trim()?.slice(0, 80) || '',
       nativeCheckbox: Boolean(nativeCheckbox),
       h1: document.querySelector('h1')?.textContent?.trim() || '',
+      emptyCentered: Boolean(
+        emptyBox && emptyInner
+        && Math.abs((emptyInner.left + emptyInner.right) / 2 - (emptyBox.left + emptyBox.right) / 2) < 24
+      ),
     }
   })
   report.checks['messages-1440-detail'] = detail
   if (!detail.hasEmptyOrList) fail('messages-empty', 'neither EmptyState nor thread list present')
+  if (!detail.emptyCard) fail('messages-empty-card', 'EmptyState not in list card frame')
+  if (!detail.toolbar || detail.listTitle !== 'Диалоги') fail('messages-toolbar', `toolbar/title: ${detail.listTitle}`)
+  if (!detail.emptyCentered) fail('messages-empty-center', 'EmptyState not centered in card')
   if (detail.chipLabel !== 'Только непрочитанные') fail('messages-chip', `chip label: ${detail.chipLabel}`)
   if (detail.nativeCheckbox) fail('messages-native-checkbox', 'native checkbox still used in access panel')
   if (detail.h1 !== 'Сообщения') fail('messages-h1', detail.h1)
+  if (!/Кто отвечает на общие вопросы/.test(detail.accessLabel)) fail('messages-access', detail.accessLabel)
 })
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'light', async (page) => {

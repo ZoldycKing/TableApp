@@ -106,8 +106,9 @@ describe('contrast of the tile glyph on the tile tint', () => {
   })
 
   it('Scatta night-токены: знак и осветлённый знак ≥ 3:1 на night-soft', () => {
-    const soft = hexToRgb('#1A2744')
-    const text = hexToRgb('#9DB8F4')
+    // docs/brand/tokens.css: --sc-p-blue-900 / --sc-p-blue-300
+    const soft: Rgb = [26, 39, 68]
+    const text: Rgb = [157, 184, 244]
     expect(contrastRatio(text, soft)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(mixRgb(text, [255, 255, 255], 0.42), soft)).toBeGreaterThanOrEqual(3)
   })

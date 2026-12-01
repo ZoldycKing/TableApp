@@ -233,17 +233,17 @@ export function UsageReport({
       {biggest.length > 0 ? (
         <section className={css.usageSection} aria-labelledby="usage-biggest">
           <h2 id="usage-biggest" className={css.teamTitle}>Больше всего данных</h2>
-          <ul className={css.panelList}>
+          <ul className={css.usageBiggestList}>
             {biggest.map(table => (
               <li key={table.id}>
                 <Link href={`/tables/${encodeURIComponent(table.id)}`} className={css.usageTableLink}>
-                  <span className={css.usageTableCopy}>
+                  <span className={css.usageTableMain}>
                     <span className={css.panelName}>{table.name}</span>
-                    <span className={css.usageTableMeta}>
-                      {table.appName ?? createdLabel(table.createdAt)}
-                    </span>
+                    <span className={css.limitUsed}>{count(table.rows)}</span>
                   </span>
-                  <span className={css.limitUsed}>{count(table.rows)}</span>
+                  <span className={css.usageTableMeta}>
+                    {table.appName ?? createdLabel(table.createdAt)}
+                  </span>
                 </Link>
               </li>
             ))}

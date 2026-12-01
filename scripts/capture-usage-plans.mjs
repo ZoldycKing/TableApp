@@ -92,7 +92,15 @@ async function measureUsage(page) {
     const compareLinks = [...document.querySelectorAll('button,a')]
       .filter(el => el.textContent?.trim() === 'Сравнить тарифы' && el.offsetParent !== null)
     const heavyLinks = [...document.querySelectorAll('a[href*="/tables/"]')]
-      .filter(el => el.closest('[class*="usageTableLink"], [class*="panelList"]'))
+      .filter(el => el.closest('[class*="usageTableLink"], [class*="usageBiggestList"]'))
+    const heavyPad = [...document.querySelectorAll('[class*="usageTableLink"]')].slice(0, 1).map(el => {
+      const style = getComputedStyle(el)
+      return {
+        padX: style.paddingLeft,
+        padY: style.paddingTop,
+        border: getComputedStyle(el.parentElement).borderBottomWidth,
+      }
+    })[0] || null
     return {
       h1: document.querySelector('h1')?.textContent?.trim() || '',
       natives,
@@ -107,6 +115,7 @@ async function measureUsage(page) {
       warningIcon: Boolean(document.querySelector('[class*="usageCriticalIcon"]')),
       heavyLinks: heavyLinks.length,
       heavyMeta: [...document.querySelectorAll('[class*="usageTableMeta"]')].map(el => el.textContent?.trim()).filter(Boolean).slice(0, 5),
+      heavyPad,
       overview: /К обзору пространства/.test(document.body.innerText),
       freeLine: /свободно /.test(document.body.innerText),
       slash: /\d[\d\s]*\s\/\s\d/.test(document.body.innerText),
@@ -301,6 +310,10 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (
   if (detail.compareCount > 1) fail('usage-compare-many', String(detail.compareCount))
   if (detail.heavyLinks > 5) fail('usage-heavy-cap', String(detail.heavyLinks))
   if (detail.heavyLinks > 0 && detail.heavyMeta.length === 0) fail('usage-heavy-meta', 'missing muted meta')
+  if (detail.heavyLinks > 0) {
+    if (detail.heavyPad?.padX !== '16px') fail('usage-heavy-pad-x', JSON.stringify(detail.heavyPad))
+    if (detail.heavyPad?.padY !== '12px') fail('usage-heavy-pad-y', JSON.stringify(detail.heavyPad))
+  }
 })
 
 await browser.close()

@@ -61,6 +61,11 @@
         "Создана 01.12.2026",
         "Создана 01.12.2026"
       ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -120,6 +125,11 @@
         "Создана 01.12.2026",
         "Создана 01.12.2026"
       ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -179,6 +189,11 @@
         "Создана 01.12.2026",
         "Создана 01.12.2026"
       ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -238,6 +253,11 @@
         "Создана 01.12.2026",
         "Создана 01.12.2026"
       ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -297,6 +317,11 @@
         "Создана 01.12.2026",
         "Создана 01.12.2026"
       ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -356,6 +381,11 @@
         "Создана 01.12.2026",
         "Создана 01.12.2026"
       ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -707,6 +737,11 @@
         "Создана 01.12.2026",
         "Создана 01.12.2026"
       ],
+      "heavyPad": {
+        "padX": "16px",
+        "padY": "12px",
+        "border": "1px"
+      },
       "overview": false,
       "freeLine": false,
       "slash": true,

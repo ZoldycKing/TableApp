@@ -53,7 +53,7 @@ describe('business and client inbox', () => {
     fireEvent.click(ui.getByRole('button', { name: /Стрижка · 15 октября/ }))
     await ui.findByText('salon:visit:client')
     const chrome = ui.getByText('Вопросы бизнесу и переписка по вашим заказам и записям.').parentElement!
-    expect(chrome.className).toMatch(/hidden/)
+    expect(chrome.className).toMatch(/hidden/i)
     expect(chrome.contains(ui.getByRole('button', { name: 'Только непрочитанные' }))).toBe(true)
   })
   it('auto-selects the newest thread on a wide desktop inbox', async () => {
@@ -95,7 +95,7 @@ describe('business and client inbox', () => {
   it('offers a question without an order and keeps the action available alongside existing dialogs', async () => {
     list.mockResolvedValue({ ok: true, value: { items: [], next: null } })
     const ask = vi.fn(), ui = render(<ConversationInbox slug="salon" onAskQuestion={ask} />)
-    expect(await ui.findByText('Диалогов пока нет. Вы можете задать вопрос бизнесу — оформлять заказ или запись для этого не нужно.')).toBeTruthy()
+    expect(await ui.findByText('Вы можете задать вопрос бизнесу — оформлять заказ или запись для этого не нужно.')).toBeTruthy()
     fireEvent.click(ui.getByRole('button', { name: 'Задать вопрос' }))
     expect(ask).toHaveBeenCalledOnce()
     list.mockResolvedValue({ ok: true, value: { items: [item], next: null } })
@@ -193,7 +193,7 @@ describe('business and client inbox', () => {
     list.mockResolvedValue({ ok: true, value: { items: [], next: null } })
     const ui = render(<ConversationInbox slug="salon" operator onAskQuestion={vi.fn()} />)
     expect(ui.getByText('Вопросы клиентов и переписка по заказам и записям, к которым у вас есть доступ.')).toBeTruthy()
-    expect(await ui.findByText('Диалогов пока нет. Они появятся, когда клиент задаст вопрос или начнётся переписка по заказу или записи.')).toBeTruthy()
+    expect(await ui.findByText('Они появятся, когда клиент задаст вопрос или начнётся переписка по заказу или записи.')).toBeTruthy()
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ slug: 'salon' }), false)
     expect(ui.queryByRole('button', { name: 'Задать вопрос' })).toBeNull()
   })

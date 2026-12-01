@@ -1,0 +1,310 @@
+{
+  "shots": [
+    "messages-390",
+    "usage-390",
+    "messages-1440",
+    "usage-1440",
+    "messages-dark-1440",
+    "usage-dark-1440"
+  ],
+  "checks": {
+    "messages-360": {
+      "path": "/messages",
+      "h1": "Сообщения",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": true,
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [],
+      "theme": "light",
+      "chip": true,
+      "accessToggle": true
+    },
+    "usage-360": {
+      "path": "/usage",
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": false,
+      "clipped": false,
+      "dates": [
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
+      ],
+      "theme": "light",
+      "chip": false,
+      "accessToggle": false
+    },
+    "messages-390": {
+      "path": "/messages",
+      "h1": "Сообщения",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": true,
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [],
+      "theme": "light",
+      "chip": true,
+      "accessToggle": true
+    },
+    "usage-390": {
+      "path": "/usage",
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": false,
+      "clipped": false,
+      "dates": [
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
+      ],
+      "theme": "light",
+      "chip": false,
+      "accessToggle": false
+    },
+    "messages-768": {
+      "path": "/messages",
+      "h1": "Сообщения",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": true,
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [],
+      "theme": "light",
+      "chip": true,
+      "accessToggle": true
+    },
+    "usage-768": {
+      "path": "/usage",
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": false,
+      "clipped": false,
+      "dates": [
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
+      ],
+      "theme": "light",
+      "chip": false,
+      "accessToggle": false
+    },
+    "messages-1440": {
+      "path": "/messages",
+      "h1": "Сообщения",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": true,
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [],
+      "theme": "light",
+      "chip": true,
+      "accessToggle": true
+    },
+    "usage-1440": {
+      "path": "/usage",
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": false,
+      "clipped": false,
+      "dates": [
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
+      ],
+      "theme": "light",
+      "chip": false,
+      "accessToggle": false
+    },
+    "messages-1920": {
+      "path": "/messages",
+      "h1": "Сообщения",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": true,
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [],
+      "theme": "light",
+      "chip": true,
+      "accessToggle": true
+    },
+    "usage-1920": {
+      "path": "/usage",
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": false,
+      "clipped": false,
+      "dates": [
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
+      ],
+      "theme": "light",
+      "chip": false,
+      "accessToggle": false
+    },
+    "messages-dark-1440": {
+      "path": "/messages",
+      "h1": "Сообщения",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": true,
+      "clipped": false,
+      "dates": [],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [],
+      "theme": "dark",
+      "chip": true,
+      "accessToggle": true
+    },
+    "usage-dark-1440": {
+      "path": "/usage",
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "progress": 0,
+      "emptyBox": false,
+      "emptyState": false,
+      "clipped": false,
+      "dates": [
+        "01.12.2026"
+      ],
+      "badDates": 0,
+      "payActs": [],
+      "monoHits": [
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+        "plexSans, \"IBM Plex Sans\", system-ui, sans-serif"
+      ],
+      "theme": "dark",
+      "chip": false,
+      "accessToggle": false
+    },
+    "usage-1440-detail": {
+      "mono": false,
+      "pctMono": false,
+      "tabular": true,
+      "muted": [
+        "не влияют на стоимость"
+      ],
+      "listCard": true,
+      "overviewH": 36,
+      "recountH": 36,
+      "subTop": 978,
+      "subVisible": false,
+      "pay": [],
+      "equalPay": true,
+      "progress": 0,
+      "rows": [
+        {
+          "valueRight": 1263,
+          "pctRight": 1303
+        },
+        {
+          "valueRight": 1263,
+          "pctRight": 1303
+        },
+        {
+          "valueRight": 1254,
+          "pctRight": 1303
+        },
+        {
+          "valueRight": 1254,
+          "pctRight": 1303
+        }
+      ]
+    },
+    "messages-1440-detail": {
+      "hasEmptyOrList": true,
+      "emptyCard": true,
+      "toolbar": true,
+      "listTitle": "Диалоги",
+      "chipLabel": "Только непрочитанные",
+      "accessLabel": "Кто отвечает на общие вопросы",
+      "nativeCheckbox": false,
+      "h1": "Сообщения",
+      "emptyCentered": true
+    },
+    "messages-390-tab": {
+      "lastBottom": 621,
+      "tabTop": 844,
+      "overlap": false
+    }
+  },
+  "failures": [],
+  "ok": true
+}

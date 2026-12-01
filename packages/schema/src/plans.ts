@@ -319,17 +319,26 @@ export function formatLimitAmount(resource: UsageKind, value: number): string {
   return amountOf(resource, value)
 }
 
+/** Заголовок окна при отказе: «Лимит таблиц исчерпан». */
+export function limitReachedTitle(resource: UsageKind): string {
+  return `Лимит ${USAGE_LABEL_GENITIVE[resource]} исчерпан`
+}
+
 /**
- * Короткая фраза для окна тарифов при отказе.
- * Пример: «Лимит таблиц на тарифе «Бесплатный» — 10. На «Старте» — 30.»
+ * Muted-подзаголовок окна при отказе.
+ * Пример: «На тарифе «Бесплатный» — 10 таблиц, на «Старте» — 30.»
  */
 export function limitReachedBrief(details: PlanLimitDetails): string {
   const plan = PLANS[details.plan]
-  const usedLimit = formatLimitAmount(details.resource, details.limit)
-  const head = `Лимит ${USAGE_LABEL_GENITIVE[details.resource]} на тарифе «${plan.name}» — ${usedLimit}.`
+  const unit = USAGE_LABEL_GENITIVE[details.resource]
+  const current = formatLimitAmount(details.resource, details.limit)
+  const withUnit = details.resource === 'fileBytes' ? current : `${current} ${unit}`
   const next = details.nextPlan ? PLANS[details.nextPlan] : null
-  if (!next) return `${head} Напишите нам — подберём условия.`
-  return `${head} На тарифе «${next.name}» — ${formatLimitAmount(details.resource, next.limits[details.resource])}.`
+  if (!next) {
+    return `На тарифе «${plan.name}» — ${withUnit}. Напишите нам — подберём условия.`
+  }
+  const nextAmount = formatLimitAmount(details.resource, next.limits[details.resource])
+  return `На тарифе «${plan.name}» — ${withUnit}, на «${next.name}» — ${nextAmount}.`
 }
 
 /**

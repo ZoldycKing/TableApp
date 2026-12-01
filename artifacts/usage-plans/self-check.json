@@ -50,7 +50,17 @@
       "pct": false,
       "nextBlock": false,
       "pageSub": false,
-      "changePlan": true,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -99,7 +109,17 @@
       "pct": false,
       "nextBlock": false,
       "pageSub": false,
-      "changePlan": true,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -148,7 +168,17 @@
       "pct": false,
       "nextBlock": false,
       "pageSub": false,
-      "changePlan": true,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -197,7 +227,17 @@
       "pct": false,
       "nextBlock": false,
       "pageSub": false,
-      "changePlan": true,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -246,7 +286,17 @@
       "pct": false,
       "nextBlock": false,
       "pageSub": false,
-      "changePlan": true,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -295,7 +345,17 @@
       "pct": false,
       "nextBlock": false,
       "pageSub": false,
-      "changePlan": true,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
       "overview": false,
       "freeLine": false,
       "slash": true,
@@ -303,132 +363,355 @@
       "theme": "dark"
     },
     "plans-modal-1440": {
+      "title": "Тарифы",
       "cards": [
         {
           "title": "Бесплатный",
           "current": true,
-          "button": "Текущий"
+          "recommended": false,
+          "button": "Текущий",
+          "price": "бесплатно",
+          "actBottom": 574
         },
         {
           "title": "Бесплатный",
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "бесплатно",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Текущий",
+          "actBottom": 574
         },
         {
           "title": "Старт",
           "current": false,
-          "button": "Оставить заявку"
+          "recommended": true,
+          "button": "Оставить заявку",
+          "price": "1 990 ₽",
+          "actBottom": 574
         },
         {
           "title": "Старт",
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 574
         },
         {
           "title": "Бизнес",
           "current": false,
-          "button": "Оставить заявку"
+          "recommended": false,
+          "button": "Оставить заявку",
+          "price": "4 990 ₽",
+          "actBottom": 574
         },
         {
           "title": "Бизнес",
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 574
         }
       ],
       "sheet": true,
       "place": "center",
-      "notice": "",
+      "width": 799,
+      "viewportW": 1440,
+      "closeDup": 0,
+      "bodyPad": "16px",
+      "clipped": false,
       "hasProgress": false
     },
     "plans-modal-390": {
+      "title": "Тарифы",
       "cards": [
         {
           "title": "Бесплатный",
           "current": true,
-          "button": "Текущий"
+          "recommended": false,
+          "button": "Текущий",
+          "price": "бесплатно",
+          "actBottom": 360
         },
         {
           "title": "Бесплатный",
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "бесплатно",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Текущий",
+          "actBottom": 360
         },
         {
           "title": "Старт",
           "current": false,
-          "button": "Оставить заявку"
+          "recommended": true,
+          "button": "Оставить заявку",
+          "price": "1 990 ₽",
+          "actBottom": 595
         },
         {
           "title": "Старт",
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "1 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 595
         },
         {
           "title": "Бизнес",
           "current": false,
-          "button": "Оставить заявку"
+          "recommended": false,
+          "button": "Оставить заявку",
+          "price": "4 990 ₽",
+          "actBottom": 831
         },
         {
           "title": "Бизнес",
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "price": "4 990 ₽",
+          "actBottom": null
         },
         {
-          "current": false
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "actBottom": null
+        },
+        {
+          "current": false,
+          "recommended": false,
+          "button": "Оставить заявку",
+          "actBottom": 831
         }
       ],
       "sheet": true,
-      "place": "end center",
-      "notice": "",
+      "place": "end stretch",
+      "width": 390,
+      "viewportW": 390,
+      "closeDup": 0,
+      "bodyPad": "16px",
+      "clipped": false,
       "hasProgress": false
     },
     "limit-modal-1440": {
-      "text": "Лимит таблиц на тарифе «Бесплатный» — 10. На тарифе «Старт» — 30.",
-      "cards": 15
+      "title": "Лимит таблиц исчерпан",
+      "text": "На тарифе «Бесплатный» — 10 таблиц, на «Старт» — 30.",
+      "hot": 3,
+      "cards": 22
+    },
+    "usage-1440-detail": {
+      "h1": "Тариф и лимиты",
+      "natives": 0,
+      "wraps": [],
+      "bars": [
+        {
+          "label": "Строки",
+          "now": "21",
+          "max": "2000",
+          "height": 6,
+          "fill": "2%",
+          "tag": "div"
+        },
+        {
+          "label": "Файлы",
+          "now": "0",
+          "max": "262144000",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Опубликованные приложения",
+          "now": "0",
+          "max": "1",
+          "height": 6,
+          "fill": "0%",
+          "tag": "div"
+        },
+        {
+          "label": "Таблицы",
+          "now": "9",
+          "max": "10",
+          "height": 6,
+          "fill": "90%",
+          "tag": "div"
+        }
+      ],
+      "users": false,
+      "pct": false,
+      "nextBlock": false,
+      "pageSub": false,
+      "changePlanCount": 1,
+      "compareCount": 1,
+      "warningIcon": true,
+      "heavyLinks": 5,
+      "heavyMeta": [
+        "Пикер иконок",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026",
+        "Создана 01.12.2026"
+      ],
+      "overview": false,
+      "freeLine": false,
+      "slash": true,
+      "serviceFoot": true,
+      "theme": "light"
     }
   },
   "failures": [],

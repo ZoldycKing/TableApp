@@ -31,7 +31,7 @@ describe('usage limits compact bars', () => {
     expect(apps.getAttribute('aria-valuenow')).toBe('1')
   })
 
-  it('shows a critical banner at ≥80% and opens plans', () => {
+  it('shows a critical banner at ≥80% and opens plans via text link', () => {
     render(
       <UsageReport
         plan={PLANS.free}
@@ -41,21 +41,28 @@ describe('usage limits compact bars', () => {
       />,
     )
     expect(screen.getByText(/Таблицы заканчиваются: 9 из 10/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Сменить тариф' }))
+    expect(screen.queryByRole('button', { name: 'Сменить тариф' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Сравнить тарифы' }))
     expect(openPlans).toHaveBeenCalled()
   })
 
-  it('keeps service footnote short and still explains row overflow', () => {
+  it('keeps service footnote short, links heavy tables and still explains row overflow', () => {
     render(
       <UsageReport
         plan={PLANS.free}
         usage={{ ...usage, rows: 2100 }}
-        byTable={[{ id: 't1', name: 'Клиенты', rows: 12 }]}
+        byTable={[
+          { id: 't1', name: 'Клиенты', rows: 12, createdAt: '2026-01-15T00:00:00Z', appName: 'Клиентский кабинет' },
+          { id: 't2', name: 'Продажи', rows: 8, createdAt: '2026-02-01T00:00:00Z', appName: null },
+        ]}
         canRecount={false}
       />,
     )
     expect(screen.getByRole('heading', { name: 'Строки закончились' })).toBeTruthy()
     expect(screen.getByText('Служебные записи в лимит не входят.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Клиенты/ }).getAttribute('href')).toBe('/tables/t1')
+    expect(screen.getByText('Клиентский кабинет')).toBeTruthy()
+    expect(screen.getByText(/Создана 01\.02\.2026/)).toBeTruthy()
     expect(document.body.textContent).toMatch(/2\s100\s*\/\s*2\s000/)
   })
 })

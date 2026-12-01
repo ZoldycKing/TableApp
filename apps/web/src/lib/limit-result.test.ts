@@ -18,8 +18,8 @@ describe('LIMIT_REACHED action payload', () => {
     expect(failure.code).toBe(LIMIT_REACHED)
     expect(failure.resource).toBe('tables')
     expect(failure.limit).toBe(10)
-    expect(failure.error).toContain('Лимит таблиц')
-    expect(failure.error).toContain('На тарифе «Старт» — 30')
+    expect(failure.error).toContain('На тарифе «Бесплатный» — 10 таблиц')
+    expect(failure.error).toContain('на «Старт» — 30')
     expect(isLimitReachedFailure(failure)).toBe(true)
   })
 

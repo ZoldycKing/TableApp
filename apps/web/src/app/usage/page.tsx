@@ -60,7 +60,13 @@ export default async function UsagePage() {
         <UsageReport
           plan={report.plan}
           usage={{ ...report.usage, countedAt: report.usage.countedAt.toISOString() }}
-          byTable={report.byTable}
+          byTable={report.byTable.map(table => ({
+            id: table.id,
+            name: table.name,
+            rows: table.rows,
+            createdAt: table.createdAt.toISOString(),
+            appName: table.appName,
+          }))}
           canRecount={canAdminister(member.role)}
         />
 

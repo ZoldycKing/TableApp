@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {
   USAGE_LABEL,
   graceReserve,
@@ -13,6 +14,7 @@ import { useMemo, useState, useTransition } from 'react'
 import { recountUsageAction } from '@/app/usage-actions'
 import { usePlansUpgrade } from '@/components/plans-upgrade'
 import { Badge, Button, formatRuDate, formatRuTime } from '@/components/ui'
+import { ShellIcon } from './shell/icons'
 import css from './apps-workspace.module.css'
 
 /**
@@ -29,7 +31,13 @@ export type UsageNumbers = {
   countedAt: string
 }
 
-export type TableRow = { id: string; name: string; rows: number }
+export type TableRow = {
+  id: string
+  name: string
+  rows: number
+  createdAt: string
+  appName: string | null
+}
 
 type BarTone = 'ok' | 'warning' | 'reached'
 
@@ -67,6 +75,15 @@ function stamped(iso: string) {
     `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
   )
   return day && clock ? `${day}, ${clock}` : day || clock
+}
+
+function createdLabel(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const day = formatRuDate(
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+  )
+  return day ? `Создана ${day}` : ''
 }
 
 /** Доля заливки: при used>0 не меньше ~2%, чтобы 1% было видно. */
@@ -156,7 +173,7 @@ export function UsageReport({
   const reserveSize = graceReserve(plan.limits.rows)
   const reserveUsed = graceUsed(usage.rows, plan.limits.rows)
   const over = isOverLimit(usage.rows, plan.limits.rows)
-  const biggest = byTable.filter(table => table.rows > 0).slice(0, 8)
+  const biggest = byTable.filter(table => table.rows > 0).slice(0, 5)
 
   const items = useMemo<LimitItem[]>(
     () => [
@@ -190,10 +207,11 @@ export function UsageReport({
 
       {banner ? (
         <div className={css.usageCritical} role="status">
+          <ShellIcon name="warning" className={css.usageCriticalIcon} />
           <p className={css.usageCriticalText}>{banner.text}</p>
-          <Button type="button" variant="primary" size="sm" onClick={() => openPlans()}>
-            Сменить тариф
-          </Button>
+          <button type="button" className={css.usageCriticalLink} onClick={() => openPlans()}>
+            Сравнить тарифы
+          </button>
         </div>
       ) : null}
 
@@ -217,9 +235,16 @@ export function UsageReport({
           <h2 id="usage-biggest" className={css.teamTitle}>Больше всего данных</h2>
           <ul className={css.panelList}>
             {biggest.map(table => (
-              <li key={table.id} className={css.usageTableRow}>
-                <span className={css.panelName}>{table.name}</span>
-                <span className={css.limitUsed}>{count(table.rows)}</span>
+              <li key={table.id}>
+                <Link href={`/tables/${encodeURIComponent(table.id)}`} className={css.usageTableLink}>
+                  <span className={css.usageTableCopy}>
+                    <span className={css.panelName}>{table.name}</span>
+                    <span className={css.usageTableMeta}>
+                      {table.appName ?? createdLabel(table.createdAt)}
+                    </span>
+                  </span>
+                  <span className={css.limitUsed}>{count(table.rows)}</span>
+                </Link>
               </li>
             ))}
           </ul>

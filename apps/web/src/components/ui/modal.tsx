@@ -6,9 +6,11 @@ import { createPortal } from 'react-dom'
 import css from './ui.module.css'
 
 export function Modal({
-  title, open, onClose, children, footer, size = 'md', sheet = false,
+  title, description, open, onClose, children, footer, size = 'md', sheet = false,
 }: {
   title: string
+  /** Muted-строка под заголовком (например, пояснение лимита). */
+  description?: ReactNode
   open: boolean
   onClose: () => void
   children: ReactNode
@@ -59,7 +61,10 @@ export function Modal({
         ref={panel}
       >
         <div className={css.modalHead}>
-          <h2 id={titleId}>{title}</h2>
+          <div className={css.modalHeadCopy}>
+            <h2 id={titleId}>{title}</h2>
+            {description ? <p className={css.modalDesc}>{description}</p> : null}
+          </div>
           <button type="button" className={css.iconButton} aria-label="Закрыть" onClick={onClose}><XIcon size={18} /></button>
         </div>
         <div className={css.modalBody}>{children}</div>

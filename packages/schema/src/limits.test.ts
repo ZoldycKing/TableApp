@@ -8,6 +8,7 @@ import {
   graceUsed,
   isOverLimit,
   limitReachedBrief,
+  limitReachedTitle,
   planUpgradeCards,
   type PlanLimitDetails,
 } from './plans'
@@ -144,13 +145,13 @@ describe('что говорят владельцу', () => {
 
 describe('короткий отказ для окна тарифов', () => {
   it('называет лимит текущего и следующего тарифа', () => {
+    expect(limitReachedTitle('tables')).toBe('Лимит таблиц исчерпан')
     const text = ru(
       limitReachedBrief(
         details({ code: 'PLAN_TABLE_LIMIT', resource: 'tables', used: 10, limit: 10 }),
       ),
     )
-    expect(text).toContain('Лимит таблиц на тарифе «Бесплатный» — 10')
-    expect(text).toContain('На тарифе «Старт» — 30')
+    expect(text).toBe('На тарифе «Бесплатный» — 10 таблиц, на «Старт» — 30.')
   })
 
   it('карточки апгрейда идут из того же конфига тарифов', () => {

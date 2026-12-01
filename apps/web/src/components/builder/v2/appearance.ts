@@ -60,24 +60,25 @@ function labelOn(fill: Rgb, options: readonly Rgb[]) {
 /** Moves a color toward `toward` until it meets `min` against every surface in `against`. */
 function ensureContrast(color: Rgb, toward: Rgb, against: readonly Rgb[], min = TEXT_MIN_CONTRAST) {
   for (let step = 0; step <= 50; step++) {
-    const candidate = mix(color, toward, step / 50)
+    const candidate = mix(color, toward, step / 50).map(v => Math.round(v)) as unknown as Rgb
     if (against.every(surface => contrastRatio(candidate, surface) >= min)) return candidate
   }
   return toward
 }
 
 function softTint(fill: Rgb, base: Rgb, page: Rgb, startAmount: number, darkToward: Rgb) {
+  const round = (color: Rgb) => color.map(v => Math.round(v)) as unknown as Rgb
   for (let amount = startAmount; amount <= 0.55; amount += 0.05) {
-    const soft = mix(base, fill, amount)
+    const soft = round(mix(base, fill, amount))
     if (contrastRatio(soft, page) >= SOFT_MIN_CONTRAST) return soft
   }
   // Very light fills barely tint white/paper — fall back to a darkened fill so the badge stays visible.
   const tint = ensureContrast(fill, darkToward, [page], FOCUS_MIN_CONTRAST)
   for (let amount = 0.12; amount <= 0.4; amount += 0.04) {
-    const soft = mix(page, tint, amount)
+    const soft = round(mix(page, tint, amount))
     if (contrastRatio(soft, page) >= SOFT_MIN_CONTRAST) return soft
   }
-  return mix(page, tint, 0.22)
+  return round(mix(page, tint, 0.22))
 }
 
 /**
@@ -90,12 +91,14 @@ export function builderV2BrandVars(light: Rgb, night: Rgb = light): Record<strin
   const onBrand = labelOn(light, [WHITE, INK])
   const focus = ensureContrast(light, INK, [PAPER], FOCUS_MIN_CONTRAST)
 
-  // Dark fill must read as a primary button: ≥3:1 on the page and a ≥4.5 label.
+  // Dark fill must read as a primary button on the night page (≥4.5) with a ≥4.5 label.
+  // A 3:1 gray fill passes UI chrome rules but looks disabled; light brands already clear 4.5.
+  // Round to the stored 8-bit hex before checking, so AA still holds after toHex.
   let nightFill = night
   for (let step = 0; step <= 50; step++) {
-    const candidate = mix(night, WHITE, step / 50)
+    const candidate = mix(night, WHITE, step / 50).map(v => Math.round(v)) as unknown as Rgb
     const label = labelOn(candidate, [NIGHT_INK, WHITE])
-    if (contrastRatio(candidate, NIGHT_PAGE) >= FOCUS_MIN_CONTRAST && contrastRatio(candidate, label) >= TEXT_MIN_CONTRAST) {
+    if (contrastRatio(candidate, NIGHT_PAGE) >= TEXT_MIN_CONTRAST && contrastRatio(candidate, label) >= TEXT_MIN_CONTRAST) {
       nightFill = candidate
       break
     }

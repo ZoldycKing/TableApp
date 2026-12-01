@@ -17,7 +17,7 @@
 .primary { background: var(--sc-accent); color: #fff; }
 .primary:hover { transform: translateY(-2px); background: var(--sc-accent-hover); box-shadow: 0 8px 24px color-mix(in srgb, var(--sc-accent) 9%, transparent); }
 .primary:active, .secondary:active { transform: scale(.98); }
-.secondary { border-color: var(--sc-border); background: #fff; color: var(--sc-accent); }
+.secondary { border-color: var(--sc-border); background: #fff; color: var(--sc-accent-text); }
 .secondary:hover { transform: translateY(-2px); background: var(--sc-bg-surface); }
 .textLink { display: inline-flex; gap: 8px; align-items: center; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--sc-accent-pressed); transition: gap .7s var(--fluid); }
 .textLink:hover { gap: 16px; }
@@ -33,7 +33,7 @@
 .sceneTabs { display: flex; gap: 8px; }
 .sceneTabs button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9999px; font-size: 14px; line-height: 20px; color: #66705f; transition: color .7s var(--fluid), background .7s var(--fluid); }
 .sceneTabs button:hover { background: #dfe6d9; }
-.sceneTabs button[aria-selected=true] { background: #fff; color: var(--sc-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--sc-text) 3%, transparent); }
+.sceneTabs button[aria-selected=true] { background: #fff; color: var(--sc-accent-text); box-shadow: 0 2px 8px color-mix(in srgb, var(--sc-text) 3%, transparent); }
 .sceneNumber { font-size: 12px; line-height: 16px; opacity: .6; }
 .sceneTabs svg { display: none; }
 .playButton { display: inline-flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; color: #53634e; font-size: 12px; line-height: 16px; }
@@ -161,7 +161,7 @@
 .roleToggle { display: flex; justify-content: center; gap: 4px; margin-bottom: 24px; }
 .roleToggle button { border-radius: 9999px; padding: 8px 12px; font-size: 14px; line-height: 20px; color: #625d4f; transition: color .7s var(--fluid), background .7s var(--fluid); }
 .roleToggle button[aria-pressed=true] { background: #fff; color: #283d26; }
-.roleToggle button:hover { color: var(--sc-accent); }
+.roleToggle button:hover { color: var(--sc-accent-text); }
 .roleCard { padding: 24px; background: #fff; border: 1px solid #e1ded3; border-radius: 16px; box-shadow: 0 16px 32px -24px #49422d30; }
 .accessDemo[data-loaded=false] .roleCard { opacity: 0; }
 .accessDemo[data-loaded=true] .roleCard { animation: cardIn 1.05s var(--e); }

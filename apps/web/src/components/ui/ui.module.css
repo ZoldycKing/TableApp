@@ -254,7 +254,7 @@
   font-size: 12.5px;
 }
 .badge:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.badge[data-tone='info'] { background: var(--sc-accent-soft); color: var(--sc-accent); }
+.badge[data-tone='info'] { background: var(--sc-accent-soft); color: var(--sc-accent-text); }
 .badge[data-tone='wait'] { background: var(--sc-warning-soft); color: var(--sc-warning); }
 .badge[data-tone='ok'] { background: var(--sc-success-soft); color: var(--sc-success); }
 .badge[data-tone='bad'] { background: var(--sc-danger-soft); color: var(--sc-danger); }
@@ -420,7 +420,7 @@
   color: var(--sc-accent-text);
 }
 .chip:disabled { opacity: 0.45; cursor: not-allowed; }
-.chip[data-tone='info'][aria-pressed='true'] { border-color: var(--sc-accent); color: var(--sc-accent); background: var(--sc-accent-soft); }
+.chip[data-tone='info'][aria-pressed='true'] { border-color: var(--sc-accent); color: var(--sc-accent-text); background: var(--sc-accent-soft); }
 .chip[data-tone='wait'][aria-pressed='true'] { border-color: var(--sc-warning); color: var(--sc-warning); background: var(--sc-warning-soft); }
 .chip[data-tone='ok'][aria-pressed='true'] { border-color: var(--sc-success); color: var(--sc-success); background: var(--sc-success-soft); }
 .chip[data-tone='bad'][aria-pressed='true'] { border-color: var(--sc-danger); color: var(--sc-danger); background: var(--sc-danger-soft); }

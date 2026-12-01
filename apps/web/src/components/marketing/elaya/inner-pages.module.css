@@ -22,8 +22,8 @@
 .demoToolbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .segment { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: var(--sc-bg-surface); border-radius: 9999px; max-width: 100%; }
 .segment :is(a,button) { display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9999px; color: var(--sc-text-3); font-size: 14px; line-height: 20px; white-space: nowrap; transition: background .7s var(--fluid), color .7s var(--fluid), transform .7s var(--fluid); }
-.segment :is(a,button):hover { color: var(--sc-accent); background: #e0e8d8; }
-.segment :is([aria-pressed=true],[aria-current]) { color: var(--sc-accent); background: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--sc-accent) 3%, transparent); }
+.segment :is(a,button):hover { color: var(--sc-accent-text); background: #e0e8d8; }
+.segment :is([aria-pressed=true],[aria-current]) { color: var(--sc-accent-text); background: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--sc-accent) 3%, transparent); }
 .demoTools { display: flex; align-items: center; gap: 8px; }
 .iconButton { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sc-border); border-radius: 9999px; background: #fff; color: #526848; transition: background .7s var(--fluid); }
 .iconButton:hover { background: var(--sc-bg-surface); }
@@ -118,7 +118,7 @@
 .templateNav { padding: 16px; background: var(--sc-bg-surface); display: flex; flex-direction: column; gap: 8px; }
 .templateNav > a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; font-size: 14px; line-height: 20px; color: #53664a; transition: background .7s var(--fluid); }
 .templateNav a:hover { background: #e0e8d8; }
-.templateNav a[aria-current] { background: #fff; color: var(--sc-accent); box-shadow: 0 4px 16px color-mix(in srgb, var(--sc-accent) 3%, transparent); }
+.templateNav a[aria-current] { background: #fff; color: var(--sc-accent-text); box-shadow: 0 4px 16px color-mix(in srgb, var(--sc-accent) 3%, transparent); }
 .templateNav img { width: 32px; height: 32px; }
 .templateBody { min-width: 0; padding: 32px; }
 .templatePresentation { display: grid; gap: 24px; }

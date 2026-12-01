@@ -8,7 +8,7 @@
 .fit { margin-top: 24px; min-height: 60px; color: var(--sc-text-3); font-size: 14px; line-height: 20px; }
 .card ul { display: grid; gap: 12px; margin: 24px 0 32px; font-size: 14px; line-height: 20px; }
 .card li { display: flex; gap: 8px; color: var(--sc-text-2); }
-.card li svg { flex-shrink: 0; margin-top: 2px; color: var(--sc-accent); }
+.card li svg { flex-shrink: 0; margin-top: 2px; color: var(--sc-accent-text); }
 .card > a { margin-top: auto; font-size: 14px; line-height: 20px; }
 @media (max-width: 1199px) { .grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 639px) { .grid { grid-template-columns: 1fr; gap: 16px; } .card { border-radius: 16px; } .fit { min-height: 0; } .availability { padding: 16px; } }

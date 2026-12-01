@@ -43,7 +43,7 @@ function expectLightReadable(map: Record<string, string>) {
 function expectDarkReadable(map: Record<string, string>) {
   const get = vars(map)
   const soft = get('--sc-brand-night-soft')
-  expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
+  expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
   expect(contrastRatio(get('--sc-on-brand-night'), get('--sc-brand-night'))).toBeGreaterThanOrEqual(TEXT_MIN)
   expect(contrastRatio(get('--sc-brand-night-text'), PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
   expect(contrastRatio(get('--sc-brand-night-text'), SURFACE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
@@ -80,7 +80,7 @@ describe('client brand contract', () => {
     const map = builderV2BrandVars([11, 15, 26])
     const get = vars(map)
     expect(contrastRatio(get('--sc-on-brand-night'), get('--sc-brand-night'))).toBeGreaterThanOrEqual(TEXT_MIN)
-    expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(FOCUS_MIN)
+    expect(contrastRatio(get('--sc-brand-night'), PAGE_NIGHT)).toBeGreaterThanOrEqual(TEXT_MIN)
     expect(contrastRatio(get('--sc-brand-night-soft'), PAGE_NIGHT)).toBeGreaterThanOrEqual(SOFT_MIN)
     expect(get('--sc-brand-night')).not.toEqual(get('--sc-on-brand-night'))
   })

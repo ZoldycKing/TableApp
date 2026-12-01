@@ -84,7 +84,7 @@ export function SidebarPanel({
       title={words.hint}
       aria-expanded={variant === 'wide'}
       aria-controls="platform-sidebar"
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
+      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
     >
       <ShellIcon name={words.icon} className="size-4" />
     </button>

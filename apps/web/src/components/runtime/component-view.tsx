@@ -104,7 +104,7 @@ export function ComponentView({ component, ctx, desktopButton, desktopEmphasis =
         <button
           type="button"
           onClick={() => ctx.onAction(component.action)}
-          className={`w-full rounded-xl px-4 py-2.5 text-sm font-medium ${styles[component.style] ?? styles.primary} ${desktopButton ? '@min-[860px]:min-h-11 @min-[860px]:w-auto @min-[860px]:transition-colors @min-[860px]:focus-visible:outline-2 @min-[860px]:focus-visible:outline-ink @min-[860px]:focus-visible:outline-offset-2' : ''} ${desktopButton === 'secondary' ? '@min-[860px]:border @min-[860px]:border-sand-200 @min-[860px]:bg-white @min-[860px]:text-ink @min-[860px]:hover:bg-sand-50' : ''}`}
+          className={`w-full rounded-xl px-4 py-2.5 text-sm font-medium ${styles[component.style] ?? styles.primary} ${desktopButton ? '@min-[860px]:min-h-11 @min-[860px]:w-auto @min-[860px]:transition-colors @min-[860px]:focus-visible:outline-2 @min-[860px]:focus-visible:outline-ink @min-[860px]:focus-visible:outline-offset-2' : ''} ${desktopButton === 'secondary' ? '@min-[860px]:border @min-[860px]:border-sand-200 @min-[860px]:bg-surface @min-[860px]:text-ink @min-[860px]:hover:bg-sand-50' : ''}`}
         >
           {component.label}
         </button>

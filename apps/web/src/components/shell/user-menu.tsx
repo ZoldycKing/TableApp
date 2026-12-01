@@ -53,7 +53,7 @@ export function UserMenu({
           </span>
 
           <span
-            className={`items-center gap-2.5 rounded-xl px-2 py-2 transition-colors ${ONLY_WIDE[variant]} ${open ? 'bg-sand-100' : 'hover:bg-sand-100'}`}
+            className={`items-center gap-2.5 rounded-xl px-2 py-2 transition-colors ${ONLY_WIDE[variant]} ${open ? 'bg-hover' : 'hover:bg-hover'}`}
           >
             <Avatar id={email} size={32} />
             {/* Почта длинная почти всегда: обрезаем, а не переносим —

@@ -37,6 +37,11 @@ const COLOR_RE = /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgb
 const SELECT_RE = /<\s*select\b/g
 const DATE_INPUT_RE = /<\s*input\b[^>]*\btype\s*=\s*['"](?:date|time|datetime-local)['"]/gi
 const DIALOG_RE = /\bwindow\s*\.\s*(confirm|alert)\s*\(/g
+/** Tailwind raw white as surface — stays white in dark theme. Prefer bg-surface / tokens. */
+const HARD_LIGHT_BG_RE = /\bbg-white\b/g
+/** Light fill on active/selected/primary chrome — invisible text in dark. Prefer accent-soft / accent. */
+const LIGHT_ACTIVE_BG_RE =
+  /(?:aria-current|aria-pressed|aria-selected|\[data-active\]|\[data-on\]|\.primary\b|\.publishButton\b)[^{\n]{0,120}\{[^}]{0,240}?(?:background(?:-color)?\s*:\s*(?:#fff(?:fff)?\b|#ffffff\b|white\b|#[fF][0-9a-fA-F]{5}\b)|background:\s*var\(--(?:pn-elevated|v2-surface))/g
 
 const SCAN_EXT = new Set(['.css', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs'])
 const IGNORE_DIR = new Set(['node_modules', '.next', 'dist', 'coverage', 'artifacts'])
@@ -95,14 +100,37 @@ function collectFromText(fileRel, source) {
     for (const match of source.matchAll(DIALOG_RE)) {
       hits.push({ rule: 'no-window-dialog', line: lineOf(source, match.index), snippet: `window.${match[1]}(` })
     }
+    // Marketing pages can keep light-only chrome; cabinet/builder must theme.
+    if (!fileRel.includes('/marketing/')) {
+      for (const match of source.matchAll(HARD_LIGHT_BG_RE)) {
+        hits.push({ rule: 'no-hardcoded-light-surface', line: lineOf(source, match.index), snippet: 'bg-white' })
+      }
+    }
+  }
+  if (!fileRel.includes('/marketing/') && /\.(css|module\.css|tsx|jsx)$/.test(fileRel)) {
+    for (const match of source.matchAll(LIGHT_ACTIVE_BG_RE)) {
+      hits.push({
+        rule: 'no-light-active-surface',
+        line: lineOf(source, match.index),
+        snippet: match[0].replace(/\s+/g, ' ').slice(0, 72),
+      })
+    }
   }
   return hits
 }
 
+/** Legacy rules already dense in the tree — only block CI when newly introduced on a line. */
+const LEGACY_CI_RULES = new Set(['no-raw-color', 'no-native-select', 'no-native-date-input', 'no-window-dialog'])
+
+function rulesInText(fileRel, text) {
+  return new Set(collectFromText(fileRel, text).map(hit => hit.rule))
+}
+
 /**
- * Returns Map<fileAbs, Set<lineNo> | null>. `null` means scan the whole file
- * (new files). Modified files are limited to lines added in the diff so legacy
- * hits in an untouched part of a shared file do not block unrelated PRs.
+ * Returns Map<fileAbs, { lines: Set<lineNo>|null, carry: Map<lineNo, Set<rule>> }>.
+ * `lines === null` means scan the whole file (new files). Modified files are limited
+ * to added lines; `carry` lists legacy rules already present on the replaced line so
+ * token-only edits (bg-white → bg-surface) do not re-fail no-raw-color / no-native-select.
  */
 function changedFiles() {
   try {
@@ -119,10 +147,12 @@ function changedFiles() {
   let current = null
   let newFile = false
   let lineNo = 0
+  let pendingRemoved = []
   for (const line of out.split('\n')) {
     if (line.startsWith('diff --git ')) {
       current = null
       newFile = false
+      pendingRemoved = []
       continue
     }
     if (line.startsWith('new file mode')) {
@@ -136,26 +166,53 @@ function changedFiles() {
         continue
       }
       current = join(ROOT, path)
-      result.set(current, newFile ? null : new Set())
+      result.set(current, { lines: newFile ? null : new Set(), carry: new Map() })
+      pendingRemoved = []
       continue
     }
     const hunk = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/)
     if (hunk) {
       lineNo = Number(hunk[1])
+      pendingRemoved = []
+      if (current && result.get(current)) result.get(current)._blockCarry = null
       continue
     }
-    if (!current || result.get(current) === null) continue
-    if (line.startsWith('+') && !line.startsWith('+++')) {
-      result.get(current).add(lineNo)
-      lineNo += 1
+    if (!current) continue
+    const entry = result.get(current)
+    if (!entry || entry.lines === null) continue
+    if (line.startsWith('-') && !line.startsWith('---')) {
+      pendingRemoved.push(line.slice(1))
+      continue
     }
+    if (line.startsWith('+') && !line.startsWith('+++')) {
+      entry.lines.add(lineNo)
+      if (pendingRemoved.length) {
+        const fileRel = rel(current)
+        const carried = new Set()
+        for (const removed of pendingRemoved) {
+          for (const rule of rulesInText(fileRel, removed)) {
+            if (LEGACY_CI_RULES.has(rule)) carried.add(rule)
+          }
+        }
+        // Apply to this and following + lines in the same replace block.
+        if (carried.size) entry.carry.set(lineNo, carried)
+        entry._blockCarry = carried
+        pendingRemoved = []
+      } else if (entry._blockCarry?.size) {
+        entry.carry.set(lineNo, new Set(entry._blockCarry))
+      }
+      lineNo += 1
+      continue
+    }
+    // Any other hunk line ends the current replace block.
+    if (entry) entry._blockCarry = null
   }
   return new Map([...result].filter(([file]) => existsSync(file)))
 }
 
 function scanFiles(targets) {
   const byFile = new Map()
-  for (const [file, lines] of targets) {
+  for (const [file, meta] of targets) {
     const fileRel = rel(file)
     let source
     try {
@@ -163,7 +220,13 @@ function scanFiles(targets) {
     } catch {
       continue
     }
-    const hits = collectFromText(fileRel, source).filter(hit => !lines || lines.has(hit.line))
+    const lines = meta?.lines ?? meta
+    const carry = meta?.carry instanceof Map ? meta.carry : new Map()
+    const hits = collectFromText(fileRel, source).filter(hit => {
+      if (lines && !lines.has(hit.line)) return false
+      if (LEGACY_CI_RULES.has(hit.rule) && carry.get(hit.line)?.has(hit.rule)) return false
+      return true
+    })
     if (hits.length) byFile.set(fileRel, hits)
   }
   return byFile

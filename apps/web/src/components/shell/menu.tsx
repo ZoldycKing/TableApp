@@ -178,7 +178,7 @@ export function Menu({
                 // — но не видно: иначе оно мигает в левом верхнем углу.
                 visibility: spot ? 'visible' : 'hidden',
               }}
-              className="z-[60] max-h-[70vh] overflow-y-auto rounded-xl border border-sand-200 bg-white p-1 shadow-soft"
+              className="z-[60] max-h-[70vh] overflow-y-auto rounded-xl border border-sand-200 bg-surface p-1 shadow-soft"
             >
               {children(close)}
             </div>,
@@ -191,4 +191,4 @@ export function Menu({
 
 /** Строка меню. Всегда кнопка или ссылка — щёлкать по `div` нечем с клавиатуры. */
 export const MENU_ITEM =
-  'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink-soft outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:bg-sand-100 focus-visible:text-ink'
+  'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink-soft outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover focus-visible:text-ink'

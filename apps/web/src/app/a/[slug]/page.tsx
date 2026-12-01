@@ -63,9 +63,9 @@ export default async function AppRuntimePage({
    * посреди монитора выглядела бы недоразумением.
    */
   const shell =
-    'mx-auto h-dvh w-full max-w-md overflow-hidden bg-white sm:my-6 sm:h-[min(860px,calc(100dvh-3rem))] sm:rounded-3xl sm:border sm:border-sand-200 sm:shadow-lift lg:my-0 lg:h-dvh lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none'
+    'mx-auto h-dvh w-full max-w-md overflow-hidden bg-surface sm:my-6 sm:h-[min(860px,calc(100dvh-3rem))] sm:rounded-3xl sm:border sm:border-sand-200 sm:shadow-lift lg:my-0 lg:h-dvh lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none'
 
-  const backdrop = 'min-h-dvh bg-white sm:bg-sand-100 lg:bg-white'
+  const backdrop = 'min-h-dvh bg-surface sm:bg-sand-100 lg:bg-surface'
 
   // Дверь закрыта не режимом доступа, а тем, что этой роли не открыт
   // ни один экран: гость с формой заявки должен войти без пароля.

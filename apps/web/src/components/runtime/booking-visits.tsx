@@ -39,11 +39,11 @@ export function BookingVisits({ screen, rows, fields, relatedTitles, config, tim
       ? { ...choice, name: 'Результат не отмечен', color: 'gray' as const } : choice) } } : field) : fields
   const tones = accentTones(accent)
   const labels: Record<BookingSection, string> = { upcoming: 'Предстоящие', history: 'История' }
-  const empty = <div className="rounded-2xl border border-sand-200 bg-white shadow-soft"><EmptyState icon="calendar" title={section === 'upcoming' ? 'Предстоящих записей нет' : 'История пока пуста'}
+  const empty = <div className="rounded-2xl border border-sand-200 bg-surface shadow-soft"><EmptyState icon="calendar" title={section === 'upcoming' ? 'Предстоящих записей нет' : 'История пока пуста'}
     hint={section === 'upcoming' ? 'Выберите услугу и свободное время — новая запись появится здесь.' : 'Здесь сохраняются завершённые, отменённые и прошедшие посещения.'}
     action={section === 'upcoming' && onChooseService ? <button type="button" onClick={onChooseService} className={`rounded-xl px-4 py-2.5 text-sm font-medium text-white ${tones.solid}`}>Выбрать услугу</button> : undefined} /></div>
   return <div className="space-y-4">
-    <div className="flex rounded-xl border border-sand-200 bg-white p-1" aria-label="Разделы записей">
+    <div className="flex rounded-xl border border-sand-200 bg-surface p-1" aria-label="Разделы записей">
       {(['upcoming', 'history'] as const).map(value => <button key={value} type="button" aria-pressed={section === value}
         onClick={() => onState({ ...state, bookingSection: value, choiceId: null, query: '' })}
         className={`min-w-0 flex-1 rounded-lg px-2 py-2.5 text-sm transition-colors ${section === value ? `${tones.soft} ${tones.text} font-semibold` : 'text-ink-muted hover:bg-sand-50'}`}>

@@ -87,7 +87,7 @@ export function WorkspaceSwitcher({
           </span>
 
           <span
-            className={`items-center gap-2 rounded-xl px-2.5 py-2 transition-colors ${ONLY_WIDE[variant]} ${open ? 'bg-sand-100' : 'hover:bg-sand-100'}`}
+            className={`items-center gap-2 rounded-xl px-2.5 py-2 transition-colors ${ONLY_WIDE[variant]} ${open ? 'bg-hover' : 'hover:bg-hover'}`}
           >
             {/* `min-w-0` обязателен: без него длинное название распирает
                 панель вместо того, чтобы обрезаться многоточием. */}

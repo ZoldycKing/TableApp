@@ -40,7 +40,7 @@ export function HistoryPanel({
     <div className="fixed inset-0 z-50 flex justify-end bg-ink/20" onClick={onClose}>
       <aside
         onClick={(event) => event.stopPropagation()}
-        className="flex h-full w-full max-w-md flex-col border-l border-[var(--color-border-subtle)] bg-white shadow-lift"
+        className="flex h-full w-full max-w-md flex-col border-l border-[var(--color-border-subtle)] bg-surface shadow-lift"
       >
         <header className="flex items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] px-5 py-4">
           <div>

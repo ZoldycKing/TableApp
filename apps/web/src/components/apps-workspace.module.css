@@ -353,8 +353,17 @@
 }
 
 .searchWrap {
+  flex: 1 1 100%;
   width: 100%;
-  max-width: 18rem;
+  min-width: 0;
+  max-width: none;
+}
+
+@media (min-width: 768px) {
+  .searchWrap {
+    flex: 1 1 18rem;
+    max-width: 22rem;
+  }
 }
 
 .secondaryLinks {

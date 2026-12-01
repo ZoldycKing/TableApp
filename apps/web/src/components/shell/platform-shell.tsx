@@ -247,7 +247,7 @@ export function PlatformShell({
             if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
             if (!hovering.current) letGo()
           }}
-          className={`fixed z-40 hidden flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft transition-[width] duration-200 ease-out md:flex ${FLOAT} ${businesses !== undefined && variant === 'wide' ? 'w-[280px]' : PANEL[variant]}`}
+          className={`fixed z-40 hidden flex-col overflow-hidden rounded-2xl border border-sand-200 bg-surface-muted shadow-soft transition-[width] duration-200 ease-out md:flex ${FLOAT} ${businesses !== undefined && variant === 'wide' ? 'w-[280px]' : PANEL[variant]}`}
         >
           <div className="flex h-full flex-col">
             <SidebarPanel
@@ -289,7 +289,7 @@ function MobileBar({ email, onOpen }: { email: string; onOpen: () => void }) {
         type="button"
         onClick={onOpen}
         aria-label="Открыть меню"
-        className="flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
+        className="flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
       >
         <ShellIcon name="menu" className="size-5" />
       </button>
@@ -298,7 +298,7 @@ function MobileBar({ email, onOpen }: { email: string; onOpen: () => void }) {
         <Logo mark height={28} />
       </Link>
 
-      <button type="button" aria-label="Помощь" onClick={() => window.dispatchEvent(new Event(OWNER_HELP_EVENT))} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft outline-none hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-accent-400"><ShellIcon name="help" className="size-5" /></button>
+      <button type="button" aria-label="Помощь" onClick={() => window.dispatchEvent(new Event(OWNER_HELP_EVENT))} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-400"><ShellIcon name="help" className="size-5" /></button>
       <Avatar id={email} size={32} />
     </header>
   )
@@ -396,7 +396,7 @@ function Drawer({
         role="dialog"
         aria-modal="true"
         aria-label="Меню платформы"
-        className="absolute inset-y-0 left-0 flex w-[300px] max-w-[85vw] flex-col border-r border-sand-200 bg-white"
+        className="absolute inset-y-0 left-0 flex w-[300px] max-w-[85vw] flex-col border-r border-sand-200 bg-surface-muted"
       >
         <div className="flex items-center gap-2 px-4 pt-4">
           <Logo />
@@ -404,7 +404,7 @@ function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Закрыть меню"
-            className="ml-auto flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
+            className="ml-auto flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
           >
             <ShellIcon name="close" className="size-5" />
           </button>

@@ -6,7 +6,7 @@ import { OP_LABELS } from '@/lib/field-labels'
 import { FilterValueInput } from './filter-value-input'
 
 const SELECT_CLASS =
-  'rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400'
+  'rounded border border-[var(--color-border-subtle)] bg-surface px-2 py-1 text-sm outline-none focus:border-accent-400'
 
 type Props = {
   fields: Field[]

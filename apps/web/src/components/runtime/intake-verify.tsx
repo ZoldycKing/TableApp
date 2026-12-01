@@ -40,12 +40,12 @@ export function IntakeVerify({
   const [pending, startTransition] = useTransition()
 
   const field =
-    'w-full rounded-xl border border-sand-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sand-400'
+    'w-full rounded-xl border border-sand-200 bg-surface px-3 py-2.5 text-sm outline-none focus:border-sand-400'
 
   if (sent) {
     return (
       <form
-        className="mx-auto max-w-md space-y-3 rounded-2xl border border-sand-200 bg-white p-6 shadow-soft"
+        className="mx-auto max-w-md space-y-3 rounded-2xl border border-sand-200 bg-surface p-6 shadow-soft"
         onSubmit={(event) => {
           event.preventDefault()
           setError(null)
@@ -110,7 +110,7 @@ export function IntakeVerify({
 
   return (
     <form
-      className="mx-auto max-w-md space-y-3 rounded-2xl border border-sand-200 bg-white p-6 shadow-soft"
+      className="mx-auto max-w-md space-y-3 rounded-2xl border border-sand-200 bg-surface p-6 shadow-soft"
       onSubmit={(event) => {
         event.preventDefault()
         setError(null)

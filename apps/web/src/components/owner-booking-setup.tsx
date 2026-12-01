@@ -53,12 +53,12 @@ export function OwnerBookingSetup({ app, tables, userId }: { app: App; tables: R
   }, [dirty, storageAvailable])
   useUnsaved(`owner-schedule:${app.id}`, dirty)
   const patch = (value: Partial<BookingSetupInput>) => { setInput(current => ({ ...current, ...value })); setMessage(null) }
-  if (masters.length && !adding && !dirty) return <section className="max-w-2xl rounded-2xl border border-sand-200 bg-white p-5 sm:p-6">
+  if (masters.length && !adding && !dirty) return <section className="max-w-2xl rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-semibold">Мастера</h3><button type="button" className={ownerSecondary} onClick={() => setAdding(true)}>Добавить мастера</button></div>
     <ul className="mt-4 space-y-3">{masters.map(master => <li key={master.id}><p className="text-sm font-medium">{String(master.data[config.master.name] ?? 'Мастер')}</p><p className="mt-1 text-sm leading-6 text-ink-soft">{services.filter(service => Array.isArray(master.data[config.master.services]) && (master.data[config.master.services] as unknown[]).includes(service.id)).map(service => String(service.data[config.service.name])).join(', ') || 'Услуги пока не выбраны'}</p></li>)}</ul>
     {message ? <p role={message.error ? 'alert' : 'status'} className="mt-4 text-sm leading-6 text-accent-700">{message.text}</p> : null}
   </section>
-  return <form className="max-w-2xl space-y-5 rounded-2xl border border-sand-200 bg-white p-5 sm:p-6" aria-busy={pending} onSubmit={event => {
+  return <form className="max-w-2xl space-y-5 rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6" aria-busy={pending} onSubmit={event => {
     event.preventDefault()
     if (submitting.current) return
     submitting.current = true

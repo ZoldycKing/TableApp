@@ -371,7 +371,7 @@ export function DashboardView({ screen, runtime, editing = false, onOpenScreen, 
 
   if (blocks.length === 0) {
     return (
-      <div className="rounded-2xl border border-sand-200 bg-white shadow-soft">
+      <div className="rounded-2xl border border-sand-200 bg-surface shadow-soft">
         <EmptyState
           icon="grid"
           title="Сводка пока пустая"

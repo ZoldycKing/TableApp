@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { APP_MARK_KEYS } from '@tableapp/schema/app-marks'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { APP_GLYPHS } from './app-icon-glyphs'
 import { AppIcon } from './app-icon'
 
 afterEach(cleanup)
@@ -35,5 +37,28 @@ describe('AppIcon', () => {
   it('подпись задаётся явно, когда значок несёт смысл сам по себе', () => {
     render(<AppIcon name="Клиенты" label="Клиенты в CRM" />)
     expect(screen.getByRole('img', { name: 'Клиенты в CRM' })).toBeTruthy()
+  })
+
+  it('каждый ключ значка рендерит свой уникальный глиф без дублей', () => {
+    expect(Object.keys(APP_GLYPHS).sort()).toEqual([...APP_MARK_KEYS].sort())
+    const signatures = new Map<string, string>()
+    const byMark: Record<string, string> = {}
+    for (const mark of APP_MARK_KEYS) {
+      const { container } = render(<AppIcon mark={mark} name={mark} />)
+      const svg = container.querySelector('svg')
+      expect(svg, mark).not.toBeNull()
+      const signature = (svg?.innerHTML ?? '').replace(/\s+/g, ' ').trim()
+      expect(signature.length, mark).toBeGreaterThan(10)
+      const clash = signatures.get(signature)
+      expect(clash, `${mark} совпал с ${clash}`).toBeUndefined()
+      signatures.set(signature, mark)
+      byMark[mark] = signature
+      cleanup()
+    }
+    expect(byMark.medical).not.toBe(byMark.car)
+    expect(byMark.dental).not.toBe(byMark.car)
+    expect(byMark.clothes).not.toBe(byMark.devices)
+    expect(byMark.medical).toMatch(/9\.5 3\.5h5v6/)
+    expect(byMark.clothes).toMatch(/8\.5 3\.5 4 6/)
   })
 })

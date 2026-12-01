@@ -103,7 +103,7 @@ export function ScreenAccessFields({
           </div>
 
           {intake ? (
-            <div className="rounded-md border border-amber-300 bg-white/70 p-2">
+            <div className="rounded-md border border-amber-300 bg-surface/70 p-2">
               <p className="text-xs font-medium text-amber-900">
                 {ownRowsSet
                   ? 'Заказ от незнакомого человека принимается так: он вводит почту, получает код, и у него появляется кабинет со своими записями.'

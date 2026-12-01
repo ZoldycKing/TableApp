@@ -93,7 +93,7 @@ export default async function AppEditorPage({ params, searchParams }: { params: 
           <PublicationStatus published={Boolean(record.published)} hasChanges={record.hasUnpublishedChanges} />
           </div>
         </div>
-        <details className="relative self-start xl:hidden"><summary className="min-h-11 cursor-pointer rounded-lg border border-sand-200 px-3 py-3 text-sm">Ещё</summary><nav aria-label="Переходы приложения" className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-sand-200 bg-white p-2 shadow-lift"><Link href={`/setup?app=${appId}&step=review`} className="block rounded-lg px-3 py-3 text-sm hover:bg-sand-100">Подготовка приложения</Link>{record.publishedAt ? <a href={`/a/${parsed.data.slug}`} target="_blank" rel="noreferrer" className="block rounded-lg px-3 py-3 text-sm hover:bg-sand-100">Открыть приложение ↗</a> : null}<Link href="/apps" className="block rounded-lg px-3 py-3 text-sm hover:bg-sand-100">Все приложения</Link></nav></details>
+        <details className="relative self-start xl:hidden"><summary className="min-h-11 cursor-pointer rounded-lg border border-sand-200 px-3 py-3 text-sm">Ещё</summary><nav aria-label="Переходы приложения" className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-sand-200 bg-surface p-2 shadow-lift"><Link href={`/setup?app=${appId}&step=review`} className="block rounded-lg px-3 py-3 text-sm hover:bg-sand-100">Подготовка приложения</Link>{record.publishedAt ? <a href={`/a/${parsed.data.slug}`} target="_blank" rel="noreferrer" className="block rounded-lg px-3 py-3 text-sm hover:bg-sand-100">Открыть приложение ↗</a> : null}<Link href="/apps" className="block rounded-lg px-3 py-3 text-sm hover:bg-sand-100">Все приложения</Link></nav></details>
         <div className="hidden gap-2 xl:flex">
           {record.publishedAt ? (
             <a
@@ -150,7 +150,7 @@ export default async function AppEditorPage({ params, searchParams }: { params: 
         relatedTitles={runtime.relatedTitles}
         publishedAt={record.publishedAt ? record.publishedAt.toISOString() : null}
       />
-      {!advanced && parsed.data.purpose !== 'personal' ? <details className="mt-8 rounded-xl border border-sand-200 bg-white p-4"><summary className="cursor-pointer text-sm font-medium">Возможности приложения и история версий</summary><fieldset disabled={member.role === 'viewer'} className="mt-4"><ModuleManager key={`modules:${record.updatedAt.toISOString()}`} app={parsed.data} primary={primary?.appId === appId} sources={sources} owner={member.role === 'owner'} /></fieldset><AppVersionHistory key={`history-${appId}`} appId={appId} canRestore={member.role !== 'viewer'} revision={`${record.updatedAt.toISOString()}:${record.publishedAt?.toISOString() ?? ''}`} /></details> : null}
+      {!advanced && parsed.data.purpose !== 'personal' ? <details className="mt-8 rounded-xl border border-sand-200 bg-surface p-4"><summary className="cursor-pointer text-sm font-medium">Возможности приложения и история версий</summary><fieldset disabled={member.role === 'viewer'} className="mt-4"><ModuleManager key={`modules:${record.updatedAt.toISOString()}`} app={parsed.data} primary={primary?.appId === appId} sources={sources} owner={member.role === 'owner'} /></fieldset><AppVersionHistory key={`history-${appId}`} appId={appId} canRestore={member.role !== 'viewer'} revision={`${record.updatedAt.toISOString()}:${record.publishedAt?.toISOString() ?? ''}`} /></details> : null}
     </main>
     </AppChrome>
   )

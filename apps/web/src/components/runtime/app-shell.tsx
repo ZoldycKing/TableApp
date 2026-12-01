@@ -118,7 +118,7 @@ function Sent({
   onAgain: () => void
 }) {
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-sand-200 bg-white p-8 text-center shadow-soft">
+    <div className="mx-auto max-w-md rounded-2xl border border-sand-200 bg-surface p-8 text-center shadow-soft">
       <span
         className={`mx-auto flex size-12 items-center justify-center rounded-full ${accent.soft} ${accent.text}`}
       >
@@ -873,7 +873,7 @@ export function AppShell({
   const signIn = canSignIn ? (
     <a
       href="?login=1"
-      className="inline-flex items-center gap-1.5 rounded-lg border border-sand-300 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-ink/25 hover:text-ink"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-sand-300 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-ink/25 hover:text-ink"
     >
       Войти
     </a>
@@ -914,7 +914,7 @@ export function AppShell({
      */
     <div className="@container flex h-full bg-sand-50" data-runtime-app data-preview-screen={demo ? `${current.screenId}:${current.rowId ?? ''}` : undefined}>
       {hasNavigation ? (
-        <aside className="hidden min-h-0 w-[clamp(208px,15cqw,256px)] shrink-0 flex-col border-r border-sand-200 bg-white @min-[641px]:flex">
+        <aside className="hidden min-h-0 w-[clamp(208px,15cqw,256px)] shrink-0 flex-col border-r border-sand-200 bg-surface @min-[641px]:flex">
           <div className="mx-3 mb-2 flex items-center gap-2.5 border-b border-sand-200 px-1 py-4">
             <span
               className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${accent.solid}`}
@@ -949,7 +949,7 @@ export function AppShell({
       ) : null}
 
       <div className="flex h-full min-w-0 flex-1 flex-col" data-runtime-column>
-        <header className="sticky top-0 z-20 border-b border-sand-200 bg-white/90 backdrop-blur-md">
+        <header className="sticky top-0 z-20 border-b border-sand-200 bg-surface/90 backdrop-blur-md">
           <div className={`${presentation.contentWidth} flex min-h-16 items-center gap-3 py-3`}>
             {stack.length > 1 ? (
               <button
@@ -995,7 +995,7 @@ export function AppShell({
                 <button type="button" aria-label="Мой аккаунт" aria-expanded={accountOpen} onClick={() => setAccountOpen(open => !open)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-400">
                   <Avatar name={viewer.name} email={viewer.email} size="s" />
                 </button>
-                {accountOpen ? <div className="absolute right-0 top-full z-30 mt-3 w-64 max-w-[80vw] space-y-3 rounded-xl border border-sand-200 bg-white p-4 shadow-soft" role="region" aria-label="Мой аккаунт">
+                {accountOpen ? <div className="absolute right-0 top-full z-30 mt-3 w-64 max-w-[80vw] space-y-3 rounded-xl border border-sand-200 bg-surface p-4 shadow-soft" role="region" aria-label="Мой аккаунт">
                   <p className="text-sm font-medium">{viewerName(viewer.name, viewer.email)}</p><p className="break-all text-xs text-ink-muted">{viewer.email}</p>
                   {signOut}<button type="button" onClick={() => setAccountOpen(false)} className="ml-2 text-xs text-ink-muted">Закрыть</button>
                 </div> : null}
@@ -1005,7 +1005,7 @@ export function AppShell({
           </div>
         </header>
 
-        {runtime.businessApps && runtime.businessApps.length > 1 ? <details className="relative z-10 border-b border-sand-200 bg-white px-4 py-2 text-xs text-ink-soft">
+        {runtime.businessApps && runtime.businessApps.length > 1 ? <details className="relative z-10 border-b border-sand-200 bg-surface px-4 py-2 text-xs text-ink-soft">
           <summary className="cursor-pointer">Разделы этого бизнеса</summary>
           <nav className="flex flex-wrap gap-2 py-3">{runtime.businessApps.map(item => <a key={item.slug} href={`/a/${item.slug}`} aria-current={item.slug === app.slug ? 'page' : undefined} className="rounded-lg border border-sand-200 px-3 py-2 font-medium hover:bg-sand-50">{item.name}</a>)}</nav>
         </details> : null}
@@ -1024,7 +1024,7 @@ export function AppShell({
           <div ref={contentRef} className={`${presentation.contentWidth} py-5 sm:py-6 ${screen.type === 'tiles' ? '' : '[--app-content-width:1120px]'}`}>
             {screen.type === 'form' && draftConflict && !checkout && !intake ? <div className="mb-4 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-ink-soft">
               <p>Запись изменилась после начала заполнения. Ваш ввод сохранён. Загрузка актуальных данных сбросит незавершённые правки.</p>
-              <button type="button" onClick={() => { clearActiveDraft(); setError(null) }} className="rounded-lg border border-sand-200 bg-white px-3 py-2 text-sm font-medium">Загрузить актуальные данные</button>
+              <button type="button" onClick={() => { clearActiveDraft(); setError(null) }} className="rounded-lg border border-sand-200 bg-surface px-3 py-2 text-sm font-medium">Загрузить актуальные данные</button>
             </div> : null}
             {!editing && sent === null && checkout === null && intake === null && (screen.type === 'list' || screen.type === 'tiles') && navigation.actionsByScreen[screen.id]?.length ?
               <div className="mb-4 flex flex-wrap justify-end gap-2">{navigation.actionsByScreen[screen.id]!.map(action => <button key={action.id} type="button" disabled={pending || screenLoading}
@@ -1032,7 +1032,7 @@ export function AppShell({
                 <Icon name="plus" className="size-4" />{action.name}
               </button>)}</div> : null}
             {questionAvailable && current.screenId !== GENERAL_QUESTION_SCREEN && current.screenId !== MESSAGES_SCREEN && sent === null && checkout === null && intake === null && screen.access.public && (screen.type === 'list' || screen.type === 'tiles' || screen.type === 'detail') ?
-              <div className="mb-4 flex justify-end"><button type="button" disabled={pending} onClick={startQuestion} className="inline-flex items-center gap-2 rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm font-medium text-accent-700 outline-none hover:bg-sand-50 focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"><Icon name="chat" className="size-4" />Задать вопрос</button></div> : null}
+              <div className="mb-4 flex justify-end"><button type="button" disabled={pending} onClick={startQuestion} className="inline-flex items-center gap-2 rounded-xl border border-sand-200 bg-surface px-3 py-2 text-sm font-medium text-accent-700 outline-none hover:bg-sand-50 focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"><Icon name="chat" className="size-4" />Задать вопрос</button></div> : null}
             {current.screenId === GENERAL_QUESTION_SCREEN ? questionDraft.login && !viewer ?
               <AppLogin embedded purpose="question" slug={app.slug} appName={runtime.business?.name ?? app.name} accent={app.theme.accent} initialError={null}
                 onCancel={() => setQuestionDraft(draft => ({ ...draft, login: false }))} onDone={() => router.refresh()} /> :
@@ -1241,7 +1241,7 @@ export function AppShell({
               <CustomerCartButton count={cart.items.length} accent={app.theme.accent} onClick={() => handleAction({ id: 'cart-checkout', type: 'open_screen', screenId: sales!.formScreenId })} /> : null}
             {sent === null && checkout === null && intake === null && sales?.cart && acceptsModuleIntake(app, sales.tableId) && cart.items.length > 0 && screen.type === 'detail' && screen.id === sales.catalog?.detailScreenId ?
               <CustomerCartButton count={cart.items.length} accent={app.theme.accent} onClick={() => handleAction({ id: 'cart-checkout', type: 'open_screen', screenId: sales!.formScreenId })} /> : null}
-            {sent === null && intake === null && customer && screen.id === customer.detailScreenId && row ? <div className="mt-4 space-y-3 rounded-2xl border border-sand-200 bg-white p-4">
+            {sent === null && intake === null && customer && screen.id === customer.detailScreenId && row ? <div className="mt-4 space-y-3 rounded-2xl border border-sand-200 bg-surface p-4">
               {customer.approval && row.data[customer.statusFieldId] === customer.approval.waitingStatus ? <>
                 <p className="text-sm text-ink-soft">Мастер предложил стоимость ремонта. Согласуйте её перед началом работ.</p>
                 <button type="button" disabled={pending} onClick={() => runMutation(() => customerDecisionAction(app.slug, row.id, row.version ?? 0, 'approve', customer.tableId), () => openTab(customer.listScreenId, { customerSection: 'active' }))} className={`rounded-xl px-4 py-2.5 text-sm font-medium text-white ${accent.solid}`}>Согласовать стоимость</button>
@@ -1273,7 +1273,7 @@ export function AppShell({
               app.screens.some(candidate => candidate.type === 'form' && candidate.mode === 'edit' && candidate.tableId === app.booking!.tables.visits &&
                 candidate.components.some(component => component.type === 'form_field' && component.fieldId === app.booking!.visit.status)) &&
               bookingDateField && canCompleteBooking(app.booking, row, fieldTimeZone(bookingDateField), now) ?
-              <div className="mx-auto mt-5 max-w-xl rounded-2xl border border-sand-200 bg-white p-4">
+              <div className="mx-auto mt-5 max-w-xl rounded-2xl border border-sand-200 bg-surface p-4">
                 <button type="button" disabled={pending} onClick={() => runMutation(() => appUpdateRowAction(app.slug, app.booking!.tables.visits, row.id,
                   { [app.booking!.visit.status]: app.booking!.statuses.completed }, row.version), goBack)}
                   className={`rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40 ${accent.solid}`}>Услуга оказана</button>
@@ -1281,7 +1281,7 @@ export function AppShell({
               </div> : null}
             {sent === null && intake === null && app.booking && screen.type === 'detail' && screen.tableId === app.booking.tables.visits && row &&
               row.data[app.booking.visit.status] === app.booking.statuses.booked && (dateInstant(row.data[app.booking.visit.start]) ?? 0) > now ?
-              <div className="mx-auto mt-5 flex max-w-xl flex-wrap items-center gap-3 rounded-2xl border border-sand-200 bg-white p-4">
+              <div className="mx-auto mt-5 flex max-w-xl flex-wrap items-center gap-3 rounded-2xl border border-sand-200 bg-surface p-4">
                 {app.screens.some(s => s.id === app.booking!.rescheduleScreenId) ? <button type="button" disabled={pending} onClick={() => navigate(app.booking!.rescheduleScreenId, row.id)} className="rounded-xl border border-sand-200 px-4 py-2.5 text-sm font-medium">Перенести запись</button> : null}
                 {confirmCancellation ? <><p className="w-full text-sm text-ink-muted">Отменить запись? Это время станет доступно другим клиентам.</p>
                   <button type="button" disabled={pending} onClick={() => runMutation(() => cancelBookingAction(app.slug, row.id, row.version ?? 0), () => { setConfirmCancellation(false); openTab(app.booking?.listScreenId && screens.has(app.booking.listScreenId) ? app.booking.listScreenId : home, { bookingSection: 'history' }) })} className="rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">Да, отменить запись</button>

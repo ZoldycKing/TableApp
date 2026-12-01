@@ -2,6 +2,7 @@ import type { Workbook, Worksheet } from 'exceljs'
 import type { ErrorCell, PendingFormulaCell } from './apply-fixes'
 import { looksLikeHeader } from './build'
 import { formatAddress } from './excel-eval'
+import { detectStructure, type StructureIssue, type StructureMeta } from './structure'
 
 /**
  * Чтение XLSX.
@@ -65,6 +66,10 @@ export type SheetInfo = {
   pendingFormulas: PendingFormulaCell[]
   /** Ячейки с ошибкой вычисления. */
   errorCells: ErrorCell[]
+  /** Каталог B: структура листа (заголовки, пустые ряды, итоги…). */
+  structure: StructureIssue[]
+  /** Метаданные Excel для применения структурных правок. */
+  structureMeta: StructureMeta
 }
 
 export type SheetGrid = {
@@ -104,6 +109,8 @@ function emptyInfo(name: string, hidden: boolean, blockers: SheetBlocker[]): She
     notes: [],
     pendingFormulas: [],
     errorCells: [],
+    structure: [],
+    structureMeta: {},
   }
 }
 
@@ -204,6 +211,14 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
     })
   }
 
+  const hard = blockers.some((blocker) => blocker.kind !== 'empty') || fullyEmpty
+  const grid = hard ? [] : shape(scan.grid, scan.columns)
+  const structureMeta: StructureMeta = {
+    ...scan.meta,
+    excelRows: hard ? [] : scan.meta.excelRows?.slice(0, grid.length),
+  }
+  const structure = hard || fullyEmpty ? [] : detectStructure(grid, structureMeta)
+
   const info: SheetInfo = {
     name,
     hidden,
@@ -214,12 +229,13 @@ function describe(sheet: Worksheet, materialize: boolean, limits: SheetLimits): 
     notes,
     pendingFormulas: scan.formulas,
     errorCells: scan.errors,
+    structure,
+    structureMeta,
   }
 
   // Жёсткие блокеры — без решётки. Формулы и шапка без строк решётку отдают:
   // их чинят и создают пустую таблицу уже в интерфейсе.
-  const hard = blockers.some((blocker) => blocker.kind !== 'empty') || fullyEmpty
-  return { name, grid: hard ? [] : shape(scan.grid, scan.columns), info }
+  return { name, grid, info }
 }
 
 type Scan = {
@@ -232,6 +248,7 @@ type Scan = {
   formulas: PendingFormulaCell[]
   errors: ErrorCell[]
   truncated: boolean
+  meta: StructureMeta
 }
 
 /**
@@ -252,12 +269,16 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
   const errors: ErrorCell[] = []
   /** Номера Excel-строк, попавших в решётку: адрес правки = реальная ячейка. */
   const excelRows: number[] = []
+  const hiddenRows: number[] = []
+  const hiddenColumns = new Set<number>()
 
   sheet.eachRow({ includeEmpty: true }, (row) => {
     const excelRow = Number(row.number)
     const width = row.cellCount
     const line: string[] = []
     let hasValue = false
+
+    if (row.hidden) hiddenRows.push(excelRow)
 
     for (let index = 1; index <= width; index += 1) {
       const cell = row.getCell(index)
@@ -298,12 +319,33 @@ function scanSheet(sheet: Worksheet, materialize: boolean, limits: SheetLimits):
     } else truncated = true
   })
 
+  // Скрытые колонки: exceljs хранит признак на Column.
+  const columnCount = Math.max(columns, sheet.columnCount || 0)
+  for (let index = 1; index <= columnCount; index += 1) {
+    try {
+      if (sheet.getColumn(index).hidden) hiddenColumns.add(index)
+    } catch {
+      // Колонки без ячеек иногда нет в модели — это не скрытие.
+    }
+  }
+
+  const merges = Array.isArray(sheet.model?.merges)
+    ? sheet.model.merges.map(String)
+    : []
+
   // После сборки решётки адреса формул должны указывать на индекс в grid,
   // если Excel-строки шли с пропусками. Для обычных книг row совпадает.
   remapIssues(formulas, excelRows)
   remapIssues(errors, excelRows)
 
-  return { grid, firstRow, filled, columns, formulas, errors, truncated }
+  const meta: StructureMeta = {
+    merges,
+    hiddenRows,
+    hiddenColumns: [...hiddenColumns],
+    excelRows,
+  }
+
+  return { grid, firstRow, filled, columns, formulas, errors, truncated, meta }
 }
 
 const MAX_TRACK = 5_000

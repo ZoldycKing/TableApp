@@ -45,6 +45,8 @@ const sheet = (patch: Partial<SheetInfo> & { name: string }): SheetInfo => ({
   notes: [],
   pendingFormulas: [],
   errorCells: [],
+  structure: [],
+  structureMeta: {},
   ...patch,
 })
 
@@ -329,7 +331,9 @@ describe('проблемы листа', () => {
     notes: [],
     pendingFormulas: formulas.map((address, index) => ({ address, formula: 'A1+1', row: index + 1, col: 2 })),
     errorCells: errors.map((address) => ({ address, error: '#DIV/0!', formula: 'A1/0', row: 1, col: 3 })),
-  }) as unknown as SheetInfo
+    structure: [],
+    structureMeta: {},
+  }) as SheetInfo
 
   it('без выбранной политики ошибки открыты, с пересчитанными формулами — только они', () => {
     const sheet = info(['B2', 'B3'], ['C2'])

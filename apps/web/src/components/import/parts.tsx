@@ -1,7 +1,23 @@
 'use client'
 
-import type { ErrorPolicy, ImportFixes, ImportPreview, SheetInfo } from '@tableapp/import'
-import { formulaFixStatus, normalizeAddress } from '@tableapp/import'
+import type {
+  ErrorPolicy,
+  FileIssue,
+  ImportFixes,
+  ImportPreview,
+  SheetInfo,
+  StructureFixes,
+  StructureIssue,
+} from '@tableapp/import'
+import {
+  defaultStructureFixes,
+  fileIssueAction,
+  fileIssueText,
+  formulaFixStatus,
+  normalizeAddress,
+  structureIssueAction,
+  structureIssueText,
+} from '@tableapp/import'
 import type { Field, FieldType } from '@tableapp/schema'
 import { useId, useState, type ReactNode } from 'react'
 import { tableWorkLink } from '@/lib/table-work-link'
@@ -39,6 +55,93 @@ export type SheetRepairUi = {
   errorChosen?: boolean
   /** Раскрыт ли блок ошибок после выбора политики (для «Изменить» / «Готово»). */
   errorsOpen?: boolean
+  structureFixes?: StructureFixes
+}
+
+/** Мягкие проблемы файла: жёлтый блок, импорт не останавливают. */
+const SOFT_FILE_KINDS = new Set<FileIssue['kind']>([
+  'macros',
+  'pivots',
+  'images',
+  'encoding',
+  'delimiter',
+])
+
+export function isSoftFileIssue(issue: FileIssue): boolean {
+  return SOFT_FILE_KINDS.has(issue.kind)
+}
+
+function structureDoneText(issue: StructureIssue, fixes: StructureFixes): string {
+  switch (issue.kind) {
+    case 'header_pick':
+      return `Заголовки взяты из строки ${(fixes.headerRow ?? issue.suggested) + 1}.`
+    case 'multiline_header':
+      return 'Заголовки объединены в одну строку.'
+    case 'empty_headers':
+      return 'Пустые заголовки заполнены.'
+    case 'duplicate_headers':
+      return 'Названия колонок сделаны уникальными.'
+    case 'merged_cells':
+      return 'Значения объединённых ячеек повторены.'
+    case 'empty_rows':
+      return 'Пустые строки пропущены.'
+    case 'empty_columns':
+      return 'Пустые колонки убраны.'
+    case 'total_rows':
+      return 'Строки итогов пропущены.'
+    case 'multi_table':
+      return 'Взята первая таблица.'
+    case 'hidden_rows':
+      return 'Скрытые строки пропущены.'
+    case 'hidden_columns':
+      return 'Скрытые колонки убраны.'
+  }
+}
+
+/** Жёлтые блоки про сам файл (макросы, сводные, кодировка…) над сводкой по листам. */
+export function FileIssuesBar({
+  issues,
+  dismissed,
+  busy,
+  onDismiss,
+}: {
+  issues: readonly FileIssue[]
+  dismissed: ReadonlySet<string>
+  busy: boolean
+  onDismiss: (kind: string) => void
+}) {
+  const soft = issues.filter((issue) => isSoftFileIssue(issue) && !dismissed.has(issue.kind))
+  if (soft.length === 0) return null
+  return (
+    <div className={css.stack} style={{ gap: 8 }}>
+      {soft.map((issue) => {
+        const action = fileIssueAction(issue)
+        return (
+          <div key={issue.kind} className={css.problemBlock}>
+            <span className={css.problemIcon} aria-hidden>
+              <ShellIcon name="warning" className="size-[16px]" />
+            </span>
+            <div className={css.sheetFix}>
+              <p className={css.problemText}>{fileIssueText(issue)}</p>
+              {action ? (
+                <div className={css.fixActions}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    disabled={busy}
+                    onClick={() => onDismiss(issue.kind)}
+                  >
+                    {action}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 /**
@@ -65,6 +168,8 @@ export function SheetPicker({
   sheets,
   selected,
   repairs,
+  fileIssues,
+  dismissedFileIssues,
   busy,
   onToggle,
   onCompute,
@@ -74,10 +179,15 @@ export function SheetPicker({
   onErrorsOpen,
   onErrorValue,
   onAutofix,
+  onDismissFileIssue,
+  onStructureFix,
+  onStructureUndo,
 }: {
   sheets: readonly SheetInfo[]
   selected: readonly string[]
   repairs: Record<string, SheetRepairUi>
+  fileIssues: readonly FileIssue[]
+  dismissedFileIssues: ReadonlySet<string>
   busy: boolean
   onToggle: (name: string, next: boolean) => void
   onCompute: (name: string) => void
@@ -87,6 +197,9 @@ export function SheetPicker({
   onErrorsOpen: (name: string, open: boolean) => void
   onErrorValue: (name: string, address: string, value: string) => void
   onAutofix: () => void
+  onDismissFileIssue: (kind: string) => void
+  onStructureFix: (name: string, issue: StructureIssue) => void
+  onStructureUndo?: (name: string, kind: StructureIssue['kind']) => void
 }) {
   const usable = sheets.filter((sheet) => !sheet.blockers.some((blocker) => blocker.kind === 'empty'))
   const skipped = sheets.filter((sheet) => sheet.blockers.some((blocker) => blocker.kind === 'empty'))
@@ -94,11 +207,19 @@ export function SheetPicker({
 
   const problemsOf = (sheet: SheetInfo) => {
     const repair = repairs[sheet.name]
-    return sheetProblems(sheet, repair?.fixes ?? emptyFixes(), repair?.errorChosen ?? false)
+    return sheetProblems(
+      sheet,
+      repair?.fixes ?? emptyFixes(),
+      repair?.errorChosen ?? false,
+      repair?.structureFixes ?? defaultStructureFixes(),
+    )
   }
+  const softFileOpen = fileIssues.filter(
+    (issue) => isSoftFileIssue(issue) && !dismissedFileIssues.has(issue.kind),
+  ).length
   const problemSheets = usable.filter((sheet) => problemsOf(sheet).open > 0)
-  const openTotal = problemSheets.reduce((sum, sheet) => sum + problemsOf(sheet).open, 0)
-  const anyProblems = usable.some((sheet) => problemsOf(sheet).total > 0)
+  const openTotal = problemSheets.reduce((sum, sheet) => sum + problemsOf(sheet).open, 0) + softFileOpen
+  const anyProblems = usable.some((sheet) => problemsOf(sheet).total > 0) || softFileOpen > 0
 
   const showFirstOpen = () => {
     const first = problemSheets[0]
@@ -109,11 +230,20 @@ export function SheetPicker({
 
   return (
     <div className={css.stack}>
+      <FileIssuesBar
+        issues={fileIssues}
+        dismissed={dismissedFileIssues}
+        busy={busy}
+        onDismiss={onDismissFileIssue}
+      />
+
       {anyProblems ? (
         <div className={css.problemBar} data-open={openTotal > 0 || undefined}>
           <p className={css.problemBarText}>
             {openTotal > 0
-              ? `Найдено ${openTotal} ${problemsWord(openTotal)} в ${problemSheets.length} ${sheetsLocative(problemSheets.length)}`
+              ? problemSheets.length > 0
+                ? `Найдено ${openTotal} ${problemsWord(openTotal)} в ${problemSheets.length} ${sheetsLocative(problemSheets.length)}`
+                : `Найдено ${openTotal} ${problemsWord(openTotal)}`
               : 'Все проблемы исправлены'}
           </p>
           {openTotal > 0 ? (
@@ -121,9 +251,11 @@ export function SheetPicker({
               <Button type="button" size="sm" variant="primary" disabled={busy} onClick={onAutofix}>
                 Исправить автоматически
               </Button>
-              <Button type="button" size="sm" variant="secondary" onClick={showFirstOpen}>
-                Показать
-              </Button>
+              {problemSheets.length > 0 ? (
+                <Button type="button" size="sm" variant="secondary" onClick={showFirstOpen}>
+                  Показать
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -337,6 +469,67 @@ export function SheetPicker({
                     </div>
                   </div>
                 ) : null}
+
+                {(sheet.structure ?? []).map((issue) => {
+                  const structureFixes = repair?.structureFixes ?? defaultStructureFixes()
+                  const done = Boolean(structureFixes.resolved?.[issue.kind])
+                  return (
+                    <div key={issue.kind} className={css.problemBlock} data-done={done || undefined}>
+                      <span className={css.problemIcon} aria-hidden>
+                        <ShellIcon name={done ? 'check' : 'warning'} className="size-[16px]" />
+                      </span>
+                      <div className={css.sheetFix}>
+                        {done ? (
+                          <>
+                            <p className={css.problemText}>{structureDoneText(issue, structureFixes)}</p>
+                            <div className={css.fixActions}>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy || !ok || !onStructureUndo}
+                                onClick={() => onStructureUndo?.(sheet.name, issue.kind)}
+                              >
+                                Изменить
+                              </Button>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <p className={css.problemText}>{structureIssueText(issue)}</p>
+                            <div className={css.fixActions}>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="primary"
+                                disabled={busy || !ok}
+                                onClick={() => onStructureFix(sheet.name, issue)}
+                              >
+                                {structureIssueAction(issue)}
+                              </Button>
+                              {issue.kind === 'header_pick'
+                                ? issue.candidates
+                                    .filter((row) => row !== issue.suggested)
+                                    .map((row) => (
+                                      <Button
+                                        key={row}
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={busy || !ok}
+                                        onClick={() => onStructureFix(sheet.name, { ...issue, suggested: row })}
+                                      >
+                                        Строка {row + 1}
+                                      </Button>
+                                    ))
+                                : null}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </li>
           )

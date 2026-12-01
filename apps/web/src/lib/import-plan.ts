@@ -5,8 +5,16 @@ import type {
   SheetBlocker,
   SheetInfo,
   SheetNote,
+  StructureFixes,
+  StructureIssue,
 } from '@tableapp/import'
-import { defaultFixes, formulaFixStatus, normalizeAddress } from '@tableapp/import'
+import {
+  defaultFixes,
+  defaultStructureFixes,
+  formulaFixStatus,
+  normalizeAddress,
+  openStructureCount,
+} from '@tableapp/import'
 import { isComputed, type Field, type FieldType } from '@tableapp/schema'
 
 /**
@@ -455,21 +463,35 @@ export function blocked(issues: readonly PlanIssue[]): boolean {
 export type SheetProblems = { total: number; open: number }
 
 /**
- * Проблемы листа, которые чинятся на этом экране: формулы без значения и
- * ошибки вычисления. Ошибка решена, когда человек выбрал политику; при
- * «вручную» — когда введены все значения. Непригодный лист сюда не входит:
- * его одним нажатием не чинят.
+ * Проблемы листа, которые чинятся на этом экране: формулы без значения,
+ * ошибки вычисления и структура (каталог B). Ошибка решена, когда человек
+ * выбрал политику; при «вручную» — когда введены все значения. Структурная
+ * проблема закрыта, когда её kind отмечен в structureFixes.resolved.
  */
-export function sheetProblems(info: SheetInfo, fixes: ImportFixes, errorChosen: boolean): SheetProblems {
+export function sheetProblems(
+  info: SheetInfo,
+  fixes: ImportFixes,
+  errorChosen: boolean,
+  structureFixes: StructureFixes = defaultStructureFixes(),
+): SheetProblems {
   const formulas = info.pendingFormulas ?? []
   const errors = info.errorCells ?? []
+  const structure = info.structure ?? []
   const formulaOpen = formulas.length - formulaFixStatus(formulas, fixes.formulaValues).fixed
   const errorOpen = !errorChosen
     ? errors.length
     : fixes.errorPolicy === 'manual'
       ? errors.filter((cell) => !filled(fixes.errorValues, cell.address)).length
       : 0
-  return { total: formulas.length + errors.length, open: formulaOpen + errorOpen }
+  const structureOpen = openStructureCount(structure, structureFixes)
+  return {
+    total: formulas.length + errors.length + structure.length,
+    open: formulaOpen + errorOpen + structureOpen,
+  }
+}
+
+export function structureProblems(info: SheetInfo): StructureIssue[] {
+  return info.structure ?? []
 }
 
 function filled(values: Record<string, string>, address: string): boolean {

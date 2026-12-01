@@ -531,6 +531,29 @@
 }
 .toastClose:hover { background: var(--sc-bg-surface); color: var(--sc-text); }
 
+.toastAction {
+  flex: none;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-accent-text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toastAction:hover {
+  background: var(--sc-accent-soft);
+}
+
+.toastAction:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 1px;
+}
+
 /* Skeleton */
 .skeleton {
   display: block;

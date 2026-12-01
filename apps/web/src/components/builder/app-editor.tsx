@@ -508,8 +508,8 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
     ...(app.screens.some(item => item.access.public) ? [{ value: 'anonymous', label: 'Посетитель' }] : []),
     ...app.roles.filter(role => visibleScreensFor(app, asRole(role.id)).length > 0).map(role => ({ value: role.id, label: role.name })),
   ]
-  const roleControls = setupWizard ? (
-    <div className="space-y-3">
+  const roleControls = (
+    <div className="space-y-3 max-w-sm">
       <Select
         label="Смотреть как"
         value={previewAs}
@@ -517,17 +517,11 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
         onValue={value => setPreviewAs(value as typeof previewAs)}
       />
       {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'email') ? (
-        <label className="block max-w-sm text-sm text-ink-soft">Почта для проверки личных записей<input type="email" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label>
+        <label className="block text-sm text-ink-soft">Почта для проверки личных записей<input type="email" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label>
       ) : null}
       {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'company') ? (
-        <label className="block max-w-sm text-sm text-ink-soft">Организация пользователя<input value={previewCompany} onChange={event => setPreviewCompany(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label>
+        <label className="block text-sm text-ink-soft">Организация пользователя<input value={previewCompany} onChange={event => setPreviewCompany(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label>
       ) : null}
-    </div>
-  ) : (
-    <div className="space-y-3">
-      <label className="block max-w-sm text-sm text-ink-soft">Смотреть как<select aria-label="Роль в предпросмотре" value={previewAs} onChange={event => setPreviewAs(event.target.value as typeof previewAs)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 bg-surface px-3 py-2 text-base">{app.screens.some(item => item.access.public) ? <option value="anonymous">Посетитель</option> : null}{app.roles.filter(role => visibleScreensFor(app, asRole(role.id)).length > 0).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
-      {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'email') ? <label className="block max-w-sm text-sm text-ink-soft">Почта для проверки личных записей<input type="email" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label> : null}
-      {previewAs !== 'anonymous' && previewAs !== 'editor' && app.rowAccessRules.some(rule => rule.appliesTo.includes(previewAs) && rule.match === 'company') ? <label className="block max-w-sm text-sm text-ink-soft">Организация пользователя<input value={previewCompany} onChange={event => setPreviewCompany(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" /></label> : null}
     </div>
   )
   const deviceControls = setupWizard ? (

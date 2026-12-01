@@ -21,6 +21,11 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals() })
 const app = appSchema.parse({ id: 'app-1', workspaceId: 'space', name: 'Shop', slug: 'shop', theme: {}, screens: [{ id: 'screen-1', appId: 'app-1', name: 'Initial screen', position: 'a0', type: 'dashboard', blocks: [] }] })
 const props = { initialApp: app, tables: [], views: [], runtimeTables: {}, relatedTitles: {}, publishedAt: null, advanced: true }
 
+function pickSelect(ui: ReturnType<typeof render>, label: string, option: string) {
+  fireEvent.click(ui.getByRole('button', { name: label }))
+  fireEvent.click(ui.getByRole('option', { name: option }))
+}
+
 describe('editor publication and server refresh', () => {
   it('shows the role empty state after a remote preview with no accessible screens', async () => {
     const closed = appSchema.parse({...app,screens:app.screens.map(screen=>({...screen,access:{...screen.access,public:false,roles:[]}}))})
@@ -83,7 +88,7 @@ describe('editor publication and server refresh', () => {
     })
     const ui = render(<AppEditor {...props} advanced={false} initialSection="access" />)
     expect(observe).not.toHaveBeenCalled()
-    fireEvent.change(ui.getByRole('combobox', { name: 'Раздел настройки' }), { target: { value: 'appearance' } })
+    pickSelect(ui, 'Раздел настройки', 'Внешний вид')
     await waitFor(() => expect(observe).toHaveBeenCalledOnce())
     const preview = ui.getByText('App preview').parentElement!
     expect(preview.style.transform).toBe('scale(1)')
@@ -92,17 +97,17 @@ describe('editor publication and server refresh', () => {
   it('opens employee access directly from preparation without editing the draft', () => {
     const helpEvent = vi.fn(); window.addEventListener('tableapp:owner-help', helpEvent)
     const ui = render(<AppEditor {...props} advanced={false} initialSection="access" previewInstruction="Проверьте корзину магазина." helpLinks={{ content: '/help?article=publish', appearance: '/help?article=publish', access: '/help?article=access' }} />)
-    expect((ui.getByRole('combobox', { name: 'Раздел настройки' }) as HTMLSelectElement).value).toBe('access')
+    expect(ui.getByRole('button', { name: 'Раздел настройки' }).textContent).toContain('Доступ')
     expect(ui.getByRole('textbox', { name: 'Почта сотрудника' })).toBeTruthy()
     expect(ui.queryByText('Дополнительные настройки доступа')).toBeNull()
     expect(ui.queryByText('Проверьте корзину магазина.')).toBeNull()
     fireEvent.click(ui.getByRole('button', { name: 'Помощь с этим шагом' }))
     expect(helpEvent.mock.calls.at(-1)?.[0].detail.articleId).toBe('access')
-    fireEvent.change(ui.getByRole('combobox', { name: 'Раздел настройки' }), { target: { value: 'content' } })
+    pickSelect(ui, 'Раздел настройки', 'Содержимое')
     expect(ui.getByText('Проверьте корзину магазина.')).toBeTruthy()
     fireEvent.click(ui.getByRole('button', { name: 'Помощь с этим шагом' }))
     expect(helpEvent.mock.calls.at(-1)?.[0].detail.articleId).toBe('publish')
-    fireEvent.change(ui.getByRole('combobox', { name: 'Раздел настройки' }), { target: { value: 'access' } })
+    pickSelect(ui, 'Раздел настройки', 'Доступ')
     expect(ui.queryByText('Проверьте корзину магазина.')).toBeNull()
     fireEvent.click(ui.getByRole('button', { name: 'Помощь с этим шагом' }))
     expect(helpEvent.mock.calls.at(-1)?.[0].detail.articleId).toBe('access')
@@ -113,17 +118,18 @@ describe('editor publication and server refresh', () => {
   it('focuses the visible inspector immediately when narrow-screen settings change', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     const ui = render(<AppEditor {...props} advanced={false} />)
-    fireEvent.change(ui.getByRole('combobox', { name: 'Раздел настройки' }), { target: { value: 'appearance' } })
+    pickSelect(ui, 'Раздел настройки', 'Внешний вид')
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Параметры выбранного раздела')
     expect(ui.getByRole('textbox', { name: 'Название приложения' })).toBeTruthy()
-    fireEvent.change(ui.getByRole('combobox', { name: 'Раздел настройки' }), { target: { value: 'access' } })
+    pickSelect(ui, 'Раздел настройки', 'Доступ')
     expect(ui.getByText('Что видит каждая роль')).toBeTruthy()
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Сотрудники приложения')
   })
   it('starts an imported internal app with a role that actually has screens', () => {
     const internal = appSchema.parse({ ...app, screens: app.screens.map(screen => ({ ...screen, access: { public: false, publicFields: [], roles: ['staff'], allowDelete: false } })) })
     const ui = render(<AppEditor {...props} initialApp={internal} advanced={false} />)
-    expect((ui.getByRole('combobox', { name: 'Роль в предпросмотре' }) as HTMLSelectElement).value).toBe('staff')
+    expect(ui.getByRole('button', { name: 'Смотреть как' }).textContent).toContain('Сотрудник')
+    fireEvent.click(ui.getByRole('button', { name: 'Смотреть как' }))
     expect(ui.queryByRole('option', { name: 'Автор' })).toBeNull()
     expect(ui.queryByRole('option', { name: 'Посетитель' })).toBeNull()
     expect(ui.queryByLabelText('Почта для проверки личных записей')).toBeNull()

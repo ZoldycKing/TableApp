@@ -122,7 +122,15 @@ export function GuidedEditor(props: Props) {
   ) : (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sand-200 pb-3 xl:gap-4 xl:pb-5">
-        <select aria-label="Раздел настройки" value={tab} onChange={event => setTab(event.target.value as typeof tab)} className={`${ownerInput} !w-auto max-w-full xl:hidden`}><option value="content">Содержимое</option><option value="appearance">Внешний вид</option>{!personal ? <option value="access">Доступ</option> : null}</select>
+        <div className="max-w-full xl:hidden">
+          <Select
+            label="Раздел настройки"
+            labelHidden
+            value={tab}
+            options={tabOptions.map(option => ({ value: option.value, label: option.label }))}
+            onValue={value => setTab(value as typeof tab)}
+          />
+        </div>
         <div aria-label="Раздел настройки" className="hidden flex-wrap gap-1 xl:flex">{([['content', 'Содержимое'], ['appearance', 'Внешний вид'], ['access', 'Доступ']] as const).filter(([id]) => !personal || id !== 'access').map(([id, name]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent-400 ${tab === id ? 'bg-sand-100 text-ink' : 'text-ink-soft hover:bg-sand-100'}`}>{name}</button>)}</div>
         <button type="button" aria-label={publishing ? 'Публикуем…' : personal ? props.published ? 'Обновить приложение' : 'Начать пользоваться' : 'Проверить и опубликовать'} className={ownerPrimary} disabled={!canEdit || pending || publishing} onClick={openPublish}>{publishing ? 'Публикуем…' : personal ? props.published ? 'Обновить приложение' : 'Начать пользоваться' : <><span className="xl:hidden">Опубликовать</span><span className="hidden xl:inline">Проверить и опубликовать</span></>} <span aria-hidden>→</span></button>
       </div>
@@ -141,19 +149,15 @@ export function GuidedEditor(props: Props) {
     <div className={`grid min-w-0 items-start gap-5 xl:gap-6 ${columns}`}>
       {hasNavigation ? (
         <nav data-guide="app-sections" aria-label="Разделы предпросмотра" className={`${tab === 'content' ? 'block' : tab === 'access' ? 'hidden' : 'hidden xl:block'} min-w-0 xl:space-y-1`}>
-          {setupWizard ? (
-            <div className="xl:hidden">
-              <Select
-                label="Экран предпросмотра"
-                labelHidden
-                value={screen?.id ?? ''}
-                options={navigable.map(item => ({ value: item.id, label: item.tab?.label ?? item.name }))}
-                onValue={value => props.onScreen(value)}
-              />
-            </div>
-          ) : (
-            <select aria-label="Экран предпросмотра" value={screen?.id ?? ''} onChange={event => props.onScreen(event.target.value)} className={`${ownerInput} xl:hidden`}>{navigable.map(item => <option key={item.id} value={item.id}>{item.tab?.label ?? item.name}</option>)}</select>
-          )}
+          <div className="xl:hidden">
+            <Select
+              label="Экран предпросмотра"
+              labelHidden
+              value={screen?.id ?? ''}
+              options={navigable.map(item => ({ value: item.id, label: item.tab?.label ?? item.name }))}
+              onValue={value => props.onScreen(value)}
+            />
+          </div>
           <p className="mb-3 hidden w-full text-xs text-ink-muted xl:block">Основные разделы</p>
           {navigable.map(item => <button type="button" key={item.id} aria-pressed={item.id === screen?.id} onClick={() => props.onScreen(item.id)} className={`hidden min-h-11 w-full max-w-full rounded-lg px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-accent-400 xl:block ${item.id === screen?.id ? 'bg-accent-100 font-medium text-accent-700' : 'text-ink-soft hover:bg-sand-100'}`}><span className="break-words">{item.tab?.label ?? item.name}</span></button>)}
         </nav>

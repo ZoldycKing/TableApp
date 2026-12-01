@@ -6,6 +6,17 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
     "h1": "Обзор пространства"
   },
   "app1440": {
@@ -15,6 +26,17 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
     "h1": "Обзор пространства"
   },
   "app768": {
@@ -24,6 +46,17 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
     "h1": "Обзор пространства"
   },
   "app390": {
@@ -33,6 +66,37 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "24px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
+    "h1": "Обзор пространства"
+  },
+  "app360": {
+    "width": 360,
+    "controls": 19,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": null,
+    "metricFont": {
+      "fontFamily": "plexSans, \"IBM Plex Sans\", system-ui, sans-serif",
+      "fontVariantNumeric": "lining-nums tabular-nums",
+      "fontWeight": "500",
+      "fontSize": "20px"
+    },
+    "logoInfo": {
+      "tag": "SPAN",
+      "hasSvg": true
+    },
     "h1": "Обзор пространства"
   },
   "my1920": {
@@ -42,6 +106,18 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "owner-corr@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
     "h1": "Мой кабинет"
   },
   "my1440": {
@@ -51,6 +127,18 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "owner-corr@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
     "h1": "Мой кабинет"
   },
   "my768": {
@@ -60,6 +148,18 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "owner-corr@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
     "h1": "Мой кабинет"
   },
   "my390": {
@@ -69,6 +169,39 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "owner-corr@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
+    "h1": "Мой кабинет"
+  },
+  "my360": {
+    "width": 360,
+    "controls": 4,
+    "overlaps": 0,
+    "native": 0,
+    "clipped": 0,
+    "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "owner-corr@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
     "h1": "Мой кабинет"
   },
   "myClient390": {
@@ -78,6 +211,18 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "m.sidorova@yandex.ru"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
     "h1": "Где вы бываете"
   },
   "myEmpty390": {
@@ -87,6 +232,18 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "empty-my-kit@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
     "h1": "Мой кабинет"
   },
   "myEmpty1440": {
@@ -96,6 +253,18 @@
     "native": 0,
     "clipped": 0,
     "buttonWrap": 0,
+    "emailWrap": {
+      "whiteSpace": "nowrap",
+      "textOverflow": "ellipsis",
+      "overflow": "hidden",
+      "clientRects": 1,
+      "text": "empty-my-kit@example.invalid"
+    },
+    "metricFont": null,
+    "logoInfo": {
+      "tag": "A",
+      "hasSvg": true
+    },
     "h1": "Мой кабинет"
   }
 }

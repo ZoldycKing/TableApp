@@ -8,7 +8,14 @@ import { builderV2LogoUrl } from './builder-v2-logo-types'
 import { publishedV2Roles } from './builder-v2-published'
 import { grantedRoles } from './module-access'
 
-export type AccessibleApp = { slug: string; name: string; businessName: string; businessId: string }
+export type AccessibleApp = {
+  slug: string
+  name: string
+  businessName: string
+  businessId: string
+  /** Working role in this app when known — for /my meta, not client directory. */
+  role?: 'owner' | 'staff'
+}
 
 /** Platform «Где вы клиент»: name + logo/icon only, no orders/statuses/messages. */
 export type ClientBusiness = {
@@ -44,6 +51,14 @@ function isWorkingV2(roleIds: readonly string[]) {
   return roleIds.some(id => id === 'owner' || id === 'staff')
 }
 
+function workingRole(roleIds: readonly string[]): AccessibleApp['role'] | undefined {
+  if (roleIds.includes('owner')) return 'owner'
+  if (roleIds.some(id => id === 'staff' || id === 'admin' || id === 'editor' || id === 'manager')) return 'staff'
+  // Any role that passed the working-role filter still deserves a meta badge.
+  if (roleIds.length) return 'staff'
+  return undefined
+}
+
 /**
  * Apps the person may open.
  *
@@ -70,7 +85,13 @@ export async function listAccessibleApps(email: string, workspaceId?: string): P
       if (!roleIds.length) return []
       if (platform && !isWorkingV2(roleIds)) return []
       if (!platform && !roleIds.length) return []
-      return [{ slug: record.slug, name: app.name, businessName: businessName ?? app.name, businessId: record.workspaceId }]
+      return [{
+        slug: record.slug,
+        name: app.name,
+        businessName: businessName ?? app.name,
+        businessId: record.workspaceId,
+        role: workingRole(roleIds),
+      }]
     }
     const parsed = appSchema.safeParse(record.published)
     if (!parsed.success) return []
@@ -82,7 +103,13 @@ export async function listAccessibleApps(email: string, workspaceId?: string): P
     if (!visitor.authenticated || !canEnter(app, visitor)) return []
     const roles = visitor.roleIds?.length ? visitor.roleIds : visitor.roleId ? [visitor.roleId] : []
     if (platform && !isWorkingVisitor(roles, defaultRole(app))) return []
-    return [{ slug: record.slug, name: app.name, businessName: businessName ?? app.name, businessId: record.workspaceId }]
+    return [{
+      slug: record.slug,
+      name: app.name,
+      businessName: businessName ?? app.name,
+      businessId: record.workspaceId,
+      role: workingRole(roles),
+    }]
   })
 }
 

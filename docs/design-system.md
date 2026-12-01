@@ -51,17 +51,11 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 
 Тёмная тема: те же имена в `[data-theme="dark"]` (см. `docs/brand/tokens.css`). В кабинете шаблонов встречается локальный `data-scheme='dark'` с переопределениями в module CSS — не смешивать с глобальным `[data-theme]`.
 
-### 1.2. Бренд логотипа (только знак / lockup)
+### 1.2. Бренд логотипа (один на весь продукт)
 
-Sage и terracotta **не** используются как UI-акцент. Они живут в SVG логотипа:
+Источник правды — знак в шапке лендинга `/`: четыре скруглённых квадрата, нижний правый — `--sc-accent` (`#266DF0`). Компонент: `apps/web/src/components/marketing/logo.tsx` (`mark` = только знак, иначе знак + слово «Scatta»).
 
-| Цвет | Hex / токен | Где |
-| --- | --- | --- |
-| Sage (знак) | `#3F6B5C` / `--sc-logo-sage` | `apps/web/public/brand/svg/mark.svg`, `lockup.svg` |
-| Terracotta (точка) | `#C4623A` / `--sc-logo-dot` | точка в `lockup.svg` |
-| Wordmark | `#15151A` | слово «Scatta» в lockup |
-
-Компонент: `apps/web/src/components/marketing/logo.tsx`.
+Старые sage/terracotta SVG в `public/brand/svg/` — архив; **не** подключать в продукт. Sage/terracotta **не** UI-акцент.
 
 Запрет: не красить кнопки, чипы, прогресс-бары и фокус sage/terracotta. Акцент продукта — `#266DF0` / `accent-*`.
 

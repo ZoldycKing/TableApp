@@ -1,11 +1,17 @@
 import Link from 'next/link'
 import { Logo } from '@/components/marketing/logo'
 import { ProtoIcon } from '@/components/builder/prototype/icons'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StaffSignOut } from '@/components/staff-sign-out'
 import type { AccessibleApp, ClientBusiness } from '@/lib/customer-apps'
 import css from './my-home.module.css'
+
+const ROLE_BADGE: Record<NonNullable<AccessibleApp['role']>, string> = {
+  owner: 'Владелец',
+  staff: 'Сотрудник',
+}
 
 export type MyHomeProps = {
   email: string
@@ -16,6 +22,12 @@ export type MyHomeProps = {
    * No orders, statuses, messages or counts (PR #41/#42).
    */
   clientBusinesses: readonly ClientBusiness[]
+}
+
+function appMeta(app: AccessibleApp) {
+  if (app.role) return <Badge tone={app.role === 'owner' ? 'info' : 'neutral'}>{ROLE_BADGE[app.role]}</Badge>
+  if (app.name && app.name !== app.businessName) return <span className={css.rowMeta}>{app.name}</span>
+  return null
 }
 
 function AppsSection({ apps, heading }: { apps: readonly AccessibleApp[]; heading: string }) {
@@ -32,17 +44,20 @@ function AppsSection({ apps, heading }: { apps: readonly AccessibleApp[]; headin
         />
       ) : (
         <ul className={css.list}>
-          {apps.map(app => (
-            <li key={`${app.businessId}:${app.slug}`}>
-              <Link href={`/a/${app.slug}`} className={css.row}>
-                <span className={css.rowBody}>
-                  <span className={css.rowTitle}>{app.businessName}</span>
-                  <span className={css.rowMeta}>{app.name}</span>
-                </span>
-                <span className={css.chevron} aria-hidden>→</span>
-              </Link>
-            </li>
-          ))}
+          {apps.map(app => {
+            const meta = appMeta(app)
+            return (
+              <li key={`${app.businessId}:${app.slug}`}>
+                <Link href={`/a/${app.slug}`} className={css.row}>
+                  <span className={css.rowBody}>
+                    <span className={css.rowTitle}>{app.businessName}</span>
+                    {meta ? <span className={css.rowMetaRow}>{meta}</span> : null}
+                  </span>
+                  <span className={css.chevron} aria-hidden>→</span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
@@ -103,9 +118,13 @@ export function MyHome({ email, apps, clientBusinesses }: MyHomeProps) {
         <header className={css.top}>
           <div className={css.copy}>
             <h1 className={css.title}>{clientFirst ? 'Где вы бываете' : 'Мой кабинет'}</h1>
-            <p className={css.sub}>Вход выполнен как {email}</p>
+            <p className={css.sub}>
+              Вход выполнен как <span className={css.email} title={email}>{email}</span>
+            </p>
           </div>
-          <StaffSignOut />
+          <div className={css.signOut}>
+            <StaffSignOut />
+          </div>
         </header>
 
         {empty ? (

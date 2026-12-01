@@ -18,15 +18,42 @@ describe('MyHome', () => {
     render(
       <MyHome
         email="owner@example.ru"
-        apps={[{ slug: 'shop', name: 'Магазин', businessName: 'Лавка', businessId: 'wsp_a' }]}
+        apps={[{ slug: 'shop', name: 'Магазин', businessName: 'Лавка', businessId: 'wsp_a', role: 'owner' }]}
         clientBusinesses={[{ businessId: 'wsp_b', businessName: 'Салон Элая', slug: 'elaya', icon: 'scissors' }]}
       />,
     )
     expect(screen.getByRole('heading', { name: 'Ваши приложения', level: 2 })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Где вы клиент' })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Лавка/ }).getAttribute('href')).toBe('/a/shop')
+    expect(screen.getByText('Владелец')).toBeTruthy()
     expect(screen.getByRole('link', { name: /Салон Элая/ }).getAttribute('href')).toBe('/a/elaya')
     expect(screen.queryByText(/заказ|статус|сообщени|непрочитан/i)).toBeNull()
+  })
+
+  it('does not duplicate app name when it matches the business title', () => {
+    render(
+      <MyHome
+        email="owner@example.ru"
+        apps={[{ slug: 'dost', name: 'Доставки', businessName: 'Доставки', businessId: 'wsp_a', role: 'staff' }]}
+        clientBusinesses={[]}
+      />,
+    )
+    expect(screen.getByText('Доставки')).toBeTruthy()
+    expect(screen.getByText('Сотрудник')).toBeTruthy()
+    expect(screen.getAllByText('Доставки')).toHaveLength(1)
+  })
+
+  it('omits the second line when there is no role and names match', () => {
+    render(
+      <MyHome
+        email="owner@example.ru"
+        apps={[{ slug: 'same', name: 'Одно', businessName: 'Одно', businessId: 'wsp_a' }]}
+        clientBusinesses={[]}
+      />,
+    )
+    expect(screen.getByText('Одно')).toBeTruthy()
+    expect(screen.queryByText('Владелец')).toBeNull()
+    expect(screen.queryByText('Сотрудник')).toBeNull()
   })
 
   it('leads with client directory when there are no working apps', () => {

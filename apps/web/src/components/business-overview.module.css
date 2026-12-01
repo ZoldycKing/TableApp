@@ -25,6 +25,14 @@
   flex: 1 1 12rem;
 }
 
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
 .title {
   margin: 0;
   font-size: clamp(26px, 4vw, 30px);
@@ -47,13 +55,6 @@
   gap: 8px;
   align-items: center;
   margin-left: auto;
-}
-
-.role {
-  color: var(--sc-text-3);
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .next {
@@ -119,12 +120,12 @@
 .mk b {
   display: block;
   margin-top: 2px;
+  font-family: var(--font-scatta-sans), var(--sc-font);
   font-size: 24px;
-  font-weight: 450;
+  font-weight: 500;
   letter-spacing: -0.03em;
   font-stretch: 90%;
   font-variant-numeric: tabular-nums lining-nums;
-  font-family: var(--font-scatta-mono), var(--sc-font-mono);
 }
 
 .grid {

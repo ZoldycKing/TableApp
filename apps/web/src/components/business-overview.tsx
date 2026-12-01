@@ -6,6 +6,7 @@ import { tableWorkLink } from '@/lib/table-work-link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ShellIcon } from './shell/icons'
 import { FirstEntry } from './first-entry'
 import css from './business-overview.module.css'
 
@@ -37,11 +38,13 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
     <main className={css.root}>
       <header className={css.top}>
         <div className={css.copy}>
-          <h1 className={css.title}>Обзор пространства</h1>
+          <div className={css.titleRow}>
+            <h1 className={css.title}>Обзор пространства</h1>
+            <Badge tone="neutral">{ROLE_LABELS[data.role]}</Badge>
+          </div>
           <p className={css.sub}>Таблицы и приложения — что делать дальше.</p>
         </div>
         <div className={css.acts}>
-          <span className={css.role}>{ROLE_LABELS[data.role]}</span>
           {permissions.edit ? (
             <Button href="/setup" variant="secondary" size="sm">Подготовить приложение</Button>
           ) : null}
@@ -98,8 +101,14 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
           )}
           {permissions.edit && data.tables.length ? (
             <div className={css.rowActs}>
-              <Button href="/import" variant="ghost" size="sm">Загрузить таблицу</Button>
-              <Button href="/templates" variant="ghost" size="sm">Выбрать шаблон</Button>
+              <Button href="/import" variant="secondary" size="sm">
+                <ShellIcon name="table" className="size-4" />
+                Загрузить таблицу
+              </Button>
+              <Button href="/templates" variant="secondary" size="sm">
+                <ShellIcon name="template" className="size-4" />
+                Выбрать шаблон
+              </Button>
             </div>
           ) : null}
         </section>

@@ -1,0 +1,2000 @@
+[
+  {
+    "id": "landing",
+    "path": "/",
+    "width": 390,
+    "status": "200",
+    "file": "landing-390.png",
+    "title": "Scatta — приложение для вашего дела, собранное за вечер",
+    "h1": "Приложениедля вашего дела,собранноеза вечер.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/",
+    "textSample": "Перейти к содержимому Scatta Попробовать → Конструктор для записи, броней и заявок Приложение для вашего дела, собранное за вечер. Кабинет для команды и страниц"
+  },
+  {
+    "id": "landing",
+    "path": "/",
+    "width": 1440,
+    "status": "200",
+    "file": "landing-1440.png",
+    "title": "Scatta — приложение для вашего дела, собранное за вечер",
+    "h1": "Приложениедля вашего дела,собранноеза вечер.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/",
+    "textSample": "Перейти к содержимому Scatta Продукт Шаблоны Цены Помощь Войти Попробовать → Конструктор для записи, броней и заявок Приложение для вашего дела, собранное за ве"
+  },
+  {
+    "id": "features",
+    "path": "/features",
+    "width": 390,
+    "status": "200",
+    "file": "features-390.png",
+    "title": "Возможности Scatta в действии · Scatta",
+    "h1": "Ваши данные.Работа вашего бизнеса.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/features",
+    "textSample": "Перейти к содержимому Начать Возможности в действии Ваши данные. Работа вашего бизнеса. Управляйте заказами, клиентами и рабочими задачами. Выбирайте виды табли"
+  },
+  {
+    "id": "features",
+    "path": "/features",
+    "width": 1440,
+    "status": "200",
+    "file": "features-1440.png",
+    "title": "Возможности Scatta в действии · Scatta",
+    "h1": "Ваши данные.Работа вашего бизнеса.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/features",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Возможности в действии Ваши данные. Работа вашего бизнеса. Управляйте заказами, клиентам"
+  },
+  {
+    "id": "how-it-works",
+    "path": "/how-it-works",
+    "width": 390,
+    "status": "200",
+    "file": "how-it-works-390.png",
+    "title": "Как превратить таблицу в приложение · Scatta",
+    "h1": "От таблицы до приложения.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans",
+      "onest"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/how-it-works",
+    "textSample": "Перейти к содержимому Начать Scatta · Как это работает От таблицы до приложения. Добавьте данные и настройте нужные разделы. Работайте сами или дайте доступ ком"
+  },
+  {
+    "id": "how-it-works",
+    "path": "/how-it-works",
+    "width": 1440,
+    "status": "200",
+    "file": "how-it-works-1440.png",
+    "title": "Как превратить таблицу в приложение · Scatta",
+    "h1": "От таблицы до приложения.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans",
+      "onest"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/how-it-works",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Как это работает От таблицы до приложения. Добавьте данные и настройте нужные р"
+  },
+  {
+    "id": "solutions",
+    "path": "/solutions",
+    "width": 390,
+    "status": "200",
+    "file": "solutions-390.png",
+    "title": "Решения — заявки, кабинет клиента, производство и склад · Scatta",
+    "h1": "Как Scatta помогает в работе.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/solutions",
+    "textSample": "Перейти к содержимому Начать Scatta · Решения Как Scatta помогает в работе. Выберите рабочую задачу и посмотрите, как с ней справляются клиент, сотрудник и руко"
+  },
+  {
+    "id": "solutions",
+    "path": "/solutions",
+    "width": 1440,
+    "status": "200",
+    "file": "solutions-1440.png",
+    "title": "Решения — заявки, кабинет клиента, производство и склад · Scatta",
+    "h1": "Как Scatta помогает в работе.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/solutions",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Решения Как Scatta помогает в работе. Выберите рабочую задачу и посмотрите, как"
+  },
+  {
+    "id": "solutions-client-portal",
+    "path": "/solutions/client-portal",
+    "width": 390,
+    "status": "200",
+    "file": "solutions-client-portal-390.png",
+    "title": "Кабинет клиента: свои заказы и текущий статус · Scatta",
+    "h1": "Клиент сам видит, как идёт его заказ.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/solutions/client-portal",
+    "textSample": "Перейти к содержимому Начать Scatta · Решения · Кабинет клиента Клиент сам видит, как идёт его заказ. Обновляйте статус в общей таблице. Клиент увидит изменение"
+  },
+  {
+    "id": "solutions-client-portal",
+    "path": "/solutions/client-portal",
+    "width": 1440,
+    "status": "200",
+    "file": "solutions-client-portal-1440.png",
+    "title": "Кабинет клиента: свои заказы и текущий статус · Scatta",
+    "h1": "Клиент сам видит, как идёт его заказ.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/solutions/client-portal",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Решения · Кабинет клиента Клиент сам видит, как идёт его заказ. Обновляйте стат"
+  },
+  {
+    "id": "templates",
+    "path": "/templates",
+    "width": 390,
+    "status": "200",
+    "file": "templates-390.png",
+    "title": "Готовые приложения под вашу задачу · Scatta",
+    "h1": "Готовые приложения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates",
+    "textSample": "Перейти к содержимому Начать Готовые приложения Выберите задачу и попробуйте приложение на примере. Затем добавьте свои данные. Для клиентов Для команды Продажа"
+  },
+  {
+    "id": "templates",
+    "path": "/templates",
+    "width": 1440,
+    "status": "200",
+    "file": "templates-1440.png",
+    "title": "Готовые приложения под вашу задачу · Scatta",
+    "h1": "Готовые приложения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Готовые приложения Выберите задачу и попробуйте приложение на примере. Затем добавьте св"
+  },
+  {
+    "id": "templates-zakazy",
+    "path": "/templates/zakazy",
+    "width": 390,
+    "status": "200",
+    "file": "templates-zakazy-390.png",
+    "title": "Шаблон «Продажа товаров» · Scatta",
+    "h1": "Продажа товаров",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/zakazy",
+    "textSample": "Перейти к содержимому Начать Scatta · Шаблоны · Продажа товаров Продажа товаров Принимайте заказы на товары и обрабатывайте их вместе с командой. Магазины и тор"
+  },
+  {
+    "id": "templates-zakazy",
+    "path": "/templates/zakazy",
+    "width": 1440,
+    "status": "200",
+    "file": "templates-zakazy-1440.png",
+    "title": "Шаблон «Продажа товаров» · Scatta",
+    "h1": "Продажа товаров",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/zakazy",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Шаблоны · Продажа товаров Продажа товаров Принимайте заказы на товары и обрабат"
+  },
+  {
+    "id": "templates-salon",
+    "path": "/templates/salon",
+    "width": 390,
+    "status": "200",
+    "file": "templates-salon-390.png",
+    "title": "Шаблон «Салон красоты» · Scatta",
+    "h1": "Салон красоты",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/salon",
+    "textSample": "Перейти к содержимому Начать Scatta · Шаблоны · Салон красоты Салон красоты Дайте клиентам записываться на услуги, а мастерам — видеть своё расписание. Салоны, "
+  },
+  {
+    "id": "templates-salon",
+    "path": "/templates/salon",
+    "width": 1440,
+    "status": "200",
+    "file": "templates-salon-1440.png",
+    "title": "Шаблон «Салон красоты» · Scatta",
+    "h1": "Салон красоты",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/salon",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Шаблоны · Салон красоты Салон красоты Дайте клиентам записываться на услуги, а "
+  },
+  {
+    "id": "templates-zayavki",
+    "path": "/templates/zayavki",
+    "width": 390,
+    "status": "200",
+    "file": "templates-zayavki-390.png",
+    "title": "Шаблон «Заявки и выезды» · Scatta",
+    "h1": "Заявки и выезды",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/zayavki",
+    "textSample": "Перейти к содержимому Начать Scatta · Шаблоны · Заявки и выезды Заявки и выезды Принимайте заявки на выезд, назначайте мастеров и следите за выполнением. Сервис"
+  },
+  {
+    "id": "templates-zayavki",
+    "path": "/templates/zayavki",
+    "width": 1440,
+    "status": "200",
+    "file": "templates-zayavki-1440.png",
+    "title": "Шаблон «Заявки и выезды» · Scatta",
+    "h1": "Заявки и выезды",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/zayavki",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Шаблоны · Заявки и выезды Заявки и выезды Принимайте заявки на выезд, назначайт"
+  },
+  {
+    "id": "templates-proekty",
+    "path": "/templates/proekty",
+    "width": 390,
+    "status": "200",
+    "file": "templates-proekty-390.png",
+    "title": "Шаблон «Проекты и задачи» · Scatta",
+    "h1": "Проекты и задачи",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/proekty",
+    "textSample": "Перейти к содержимому Начать Scatta · Шаблоны · Проекты и задачи Проекты и задачи Ведите проекты и задачи команды: доска, сроки и то, что нужно сделать сегодня."
+  },
+  {
+    "id": "templates-proekty",
+    "path": "/templates/proekty",
+    "width": 1440,
+    "status": "200",
+    "file": "templates-proekty-1440.png",
+    "title": "Шаблон «Проекты и задачи» · Scatta",
+    "h1": "Проекты и задачи",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/proekty",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Шаблоны · Проекты и задачи Проекты и задачи Ведите проекты и задачи команды: до"
+  },
+  {
+    "id": "templates-podderzhka",
+    "path": "/templates/podderzhka",
+    "width": 390,
+    "status": "200",
+    "file": "templates-podderzhka-390.png",
+    "title": "Шаблон «Обращения и поддержка» · Scatta",
+    "h1": "Обращения и поддержка",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/podderzhka",
+    "textSample": "Перейти к содержимому Начать Scatta · Шаблоны · Обращения и поддержка Обращения и поддержка Принимайте обращения в приложении: клиент пишет, оператор отвечает и"
+  },
+  {
+    "id": "templates-podderzhka",
+    "path": "/templates/podderzhka",
+    "width": 1440,
+    "status": "200",
+    "file": "templates-podderzhka-1440.png",
+    "title": "Шаблон «Обращения и поддержка» · Scatta",
+    "h1": "Обращения и поддержка",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates/podderzhka",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Шаблоны · Обращения и поддержка Обращения и поддержка Принимайте обращения в пр"
+  },
+  {
+    "id": "pricing",
+    "path": "/pricing",
+    "width": 390,
+    "status": "200",
+    "file": "pricing-390.png",
+    "title": "Тарифы — платите за объём данных, а не за людей · Scatta",
+    "h1": "Начните бесплатно.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/pricing",
+    "textSample": "Перейти к содержимому Начать Scatta · Тарифы Начните бесплатно. Начните бесплатно со своих данных. Если понадобится больше места или приложений, выберите подход"
+  },
+  {
+    "id": "pricing",
+    "path": "/pricing",
+    "width": 1440,
+    "status": "200",
+    "file": "pricing-1440.png",
+    "title": "Тарифы — платите за объём данных, а не за людей · Scatta",
+    "h1": "Начните бесплатно.",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/pricing",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Scatta · Тарифы Начните бесплатно. Начните бесплатно со своих данных. Если понадобится б"
+  },
+  {
+    "id": "login",
+    "path": "/login",
+    "width": 390,
+    "status": "200",
+    "file": "login-390.png",
+    "title": "Вход · Scatta",
+    "h1": "Вход в Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/login",
+    "textSample": "Вход в Scatta Введите почту — пришлём код. Пароль не нужен. Своё пространство Я веду таблицы и делаю приложение Рабочее приложение Мне дали доступ по почте Ваша"
+  },
+  {
+    "id": "login",
+    "path": "/login",
+    "width": 1440,
+    "status": "200",
+    "file": "login-1440.png",
+    "title": "Вход · Scatta",
+    "h1": "Вход в Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/login",
+    "textSample": "Вход в Scatta Введите почту — пришлём код. Пароль не нужен. Своё пространство Я веду таблицы и делаю приложение Рабочее приложение Мне дали доступ по почте Ваша"
+  },
+  {
+    "id": "legal-terms",
+    "path": "/legal/terms",
+    "width": 390,
+    "status": "200",
+    "file": "legal-terms-390.png",
+    "title": "Условия использования · Scatta",
+    "h1": "Условия использования",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/legal/terms",
+    "textSample": "Перейти к содержимому Начать Условия использования Окончательная редакция будет опубликована до приёма первой оплаты. Ниже — то, как всё устроено сейчас: это оп"
+  },
+  {
+    "id": "legal-terms",
+    "path": "/legal/terms",
+    "width": 1440,
+    "status": "200",
+    "file": "legal-terms-1440.png",
+    "title": "Условия использования · Scatta",
+    "h1": "Условия использования",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/legal/terms",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Условия использования Окончательная редакция будет опубликована до приёма первой оплаты."
+  },
+  {
+    "id": "legal-privacy",
+    "path": "/legal/privacy",
+    "width": 390,
+    "status": "200",
+    "file": "legal-privacy-390.png",
+    "title": "Обработка персональных данных · Scatta",
+    "h1": "Обработка персональных данных",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/legal/privacy",
+    "textSample": "Перейти к содержимому Начать Обработка персональных данных Проект. Окончательная редакция с реквизитами оператора будет опубликована до приёма первой оплаты. Фа"
+  },
+  {
+    "id": "legal-privacy",
+    "path": "/legal/privacy",
+    "width": 1440,
+    "status": "200",
+    "file": "legal-privacy-1440.png",
+    "title": "Обработка персональных данных · Scatta",
+    "h1": "Обработка персональных данных",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/legal/privacy",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Обработка персональных данных Проект. Окончательная редакция с реквизитами оператора буд"
+  },
+  {
+    "id": "legal-offer",
+    "path": "/legal/offer",
+    "width": 390,
+    "status": "200",
+    "file": "legal-offer-390.png",
+    "title": "Публичная оферта · Scatta",
+    "h1": "Публичная оферта",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/legal/offer",
+    "textSample": "Перейти к содержимому Начать Публичная оферта Проект. Документ не подписан юристом и не является офертой до публикации окончательной редакции с реквизитами испо"
+  },
+  {
+    "id": "legal-offer",
+    "path": "/legal/offer",
+    "width": 1440,
+    "status": "200",
+    "file": "legal-offer-1440.png",
+    "title": "Публичная оферта · Scatta",
+    "h1": "Публичная оферта",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/legal/offer",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Публичная оферта Проект. Документ не подписан юристом и не является офертой до публикаци"
+  },
+  {
+    "id": "help",
+    "path": "/help",
+    "width": 390,
+    "status": "200",
+    "file": "help-390.png",
+    "title": "Вход · Scatta",
+    "h1": "Вход в Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/login",
+    "textSample": "Вход в Scatta Введите почту — пришлём код. Пароль не нужен. Своё пространство Я веду таблицы и делаю приложение Рабочее приложение Мне дали доступ по почте Ваша"
+  },
+  {
+    "id": "help",
+    "path": "/help",
+    "width": 1440,
+    "status": "200",
+    "file": "help-1440.png",
+    "title": "Вход · Scatta",
+    "h1": "Вход в Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/login",
+    "textSample": "Вход в Scatta Введите почту — пришлём код. Пароль не нужен. Своё пространство Я веду таблицы и делаю приложение Рабочее приложение Мне дали доступ по почте Ваша"
+  },
+  {
+    "id": "security-public",
+    "path": "/security",
+    "width": 390,
+    "status": "200",
+    "file": "security-public-390.png",
+    "title": "Вход · Scatta",
+    "h1": "Вход в Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/login",
+    "textSample": "Вход в Scatta Введите почту — пришлём код. Пароль не нужен. Своё пространство Я веду таблицы и делаю приложение Рабочее приложение Мне дали доступ по почте Ваша"
+  },
+  {
+    "id": "security-public",
+    "path": "/security",
+    "width": 1440,
+    "status": "200",
+    "file": "security-public-1440.png",
+    "title": "Вход · Scatta",
+    "h1": "Вход в Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/login",
+    "textSample": "Вход в Scatta Введите почту — пришлём код. Пароль не нужен. Своё пространство Я веду таблицы и делаю приложение Рабочее приложение Мне дали доступ по почте Ваша"
+  },
+  {
+    "id": "design-lab",
+    "path": "/design-lab",
+    "width": 390,
+    "status": "200",
+    "file": "design-lab-390.png",
+    "title": "Дизайн-система · Scatta",
+    "h1": "Примитивы Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexMono",
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/design-lab",
+    "textSample": "Дизайн-система Примитивы Scatta Собрать приложение Создать бронь Отмена Войти На главную Клиент Мастер Ольга Дата ▾ Время 12:00 Срок аренды 26.11.2026 – 28.11.2"
+  },
+  {
+    "id": "design-lab",
+    "path": "/design-lab",
+    "width": 1440,
+    "status": "200",
+    "file": "design-lab-1440.png",
+    "title": "Дизайн-система · Scatta",
+    "h1": "Примитивы Scatta",
+    "isLogin": false,
+    "fonts": [
+      "plexMono",
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/design-lab",
+    "textSample": "Дизайн-система Примитивы Scatta Собрать приложение Создать бронь Отмена Войти На главную Клиент Мастер Ольга Дата ▾ Время 12:00 Срок аренды 26.11.2026 – 28.11.2"
+  },
+  {
+    "id": "not-found",
+    "path": "/this-route-does-not-exist-audit",
+    "width": 390,
+    "status": "404",
+    "file": "not-found-390.png",
+    "title": "Страница не найдена · Scatta",
+    "h1": "Такой страницы нет",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/this-route-does-not-exist-audit",
+    "textSample": "Перейти к содержимому Начать 404 Такой страницы нет Проверьте адрес или вернитесь на главную. На главную Шаблоны → Куда обычно шли Кабинет клиента Заявки и выез"
+  },
+  {
+    "id": "not-found",
+    "path": "/this-route-does-not-exist-audit",
+    "width": 1440,
+    "status": "404",
+    "file": "not-found-1440.png",
+    "title": "Страница не найдена · Scatta",
+    "h1": "Такой страницы нет",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/this-route-does-not-exist-audit",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно 404 Такой страницы нет Проверьте адрес или вернитесь на главную. На главную Шаблоны → Ку"
+  },
+  {
+    "id": "prokat-today",
+    "path": "/prokat-shot?view=dashboard",
+    "width": 390,
+    "status": "200",
+    "file": "prokat-today-390.png",
+    "title": "Прокат · Scatta",
+    "h1": "Сегодня",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=dashboard",
+    "textSample": "Сегодня Пятница, 27.11.2026 · 14 предметов в прокате Выдать 2 Вернуть 2 Просрочено 1 Срочно 1 вчера SUP-доска Red Paddle 10'6\" Дмитрий Соколов · не вернул 26.11"
+  },
+  {
+    "id": "prokat-today",
+    "path": "/prokat-shot?view=dashboard",
+    "width": 1440,
+    "status": "200",
+    "file": "prokat-today-1440.png",
+    "title": "Прокат · Scatta",
+    "h1": "Сегодня",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=dashboard",
+    "textSample": "Сегодня Пятница, 27.11.2026 · 14 предметов в прокате Новая бронь Выдать 2 Вернуть 2 Просрочено 1 Срочно 1 вчера SUP-доска Red Paddle 10'6\" Дмитрий Соколов · не "
+  },
+  {
+    "id": "prokat-timeline",
+    "path": "/prokat-shot?view=timeline",
+    "width": 390,
+    "status": "200",
+    "file": "prokat-timeline-390.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=timeline",
+    "textSample": "Занятость 23 записи на сегодня, 2 ждут подтверждения Записей сегодня 23 +4 к прошлой пятнице Свободных окон 2 около 2 часа Ждут подтверждения 2 Пятница, 27.11.2"
+  },
+  {
+    "id": "prokat-timeline",
+    "path": "/prokat-shot?view=timeline",
+    "width": 1440,
+    "status": "200",
+    "file": "prokat-timeline-1440.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=timeline",
+    "textSample": "Занятость 23 записи на сегодня, 2 ждут подтверждения Ctrl K + Новая бронь Записей сегодня 23+4 к прошлой пятнице Свободных окон 2около 2 часа Ждут подтверждения"
+  },
+  {
+    "id": "prokat-clients",
+    "path": "/prokat-shot?view=clients",
+    "width": 390,
+    "status": "200",
+    "file": "prokat-clients-390.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=clients",
+    "textSample": "Клиенты 148 клиентов · 4 с записью Все 148 С записью 4 Новые за месяц 12 Давно не были 27 Алина Морозова Велосипед Trek Marlin 7 · выдан 14 600 ₽ 24.11.2026 Ден"
+  },
+  {
+    "id": "prokat-clients",
+    "path": "/prokat-shot?view=clients",
+    "width": 1440,
+    "status": "200",
+    "file": "prokat-clients-1440.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=clients",
+    "textSample": "Клиенты 148 клиентов: кто брал и когда придёт снова Импорт из таблицы Добавить клиента Все 148 С записью 4 Новые за месяц 12 Давно не были 27 Что брал любой Пос"
+  },
+  {
+    "id": "prokat-settings",
+    "path": "/prokat-shot?view=settings",
+    "width": 390,
+    "status": "200",
+    "file": "prokat-settings-390.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=settings",
+    "textSample": "Настройки Правила, которые видит клиент. Бронь Залог и штраф Клиенту Удержание брони Держать бронь после начала · 2 ч Общее правило для всего проката: сколько ж"
+  },
+  {
+    "id": "prokat-settings",
+    "path": "/prokat-shot?view=settings",
+    "width": 1440,
+    "status": "200",
+    "file": "prokat-settings-1440.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=settings",
+    "textSample": "Настройки Правила, которые видит клиент. Бронь Залог и штраф Клиенту Удержание брони Держать бронь после начала · 2 ч Общее правило для всего проката: сколько ж"
+  },
+  {
+    "id": "prokat-cabinet",
+    "path": "/prokat-shot?view=cabinet",
+    "width": 390,
+    "status": "200",
+    "file": "prokat-cabinet-390.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=cabinet",
+    "textSample": "Мои брони Заявки, выдача и срок возврата. Открытые · 2 Городской велосипед Electra 900 ₽ ПР-1005 Выдано 01.12.2026, 10:00 — 01.12.2026, 20:00 Горный велосипед T"
+  },
+  {
+    "id": "prokat-cabinet",
+    "path": "/prokat-shot?view=cabinet",
+    "width": 1440,
+    "status": "200",
+    "file": "prokat-cabinet-1440.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=cabinet",
+    "textSample": "Мои брони Заявки, выдача и срок возврата. Открытые · 2 Завершённые · 1 Прокат «Сплав» Кабинет владельца Каталог Кабинет Чат Приложение Конструктор Страница для "
+  },
+  {
+    "id": "prokat-booking",
+    "path": "/prokat-shot?view=booking",
+    "width": 390,
+    "status": "200",
+    "file": "prokat-booking-390.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=booking",
+    "textSample": "← Брони Шоссейный велосипед Giant Contend Возвращено ПР-1002 Предметы Шоссейный велосипед Giant Contend ВЕЛ-1003 · Свободен Акты Выдача 24.11.2026, 09:00 · Рама"
+  },
+  {
+    "id": "prokat-booking",
+    "path": "/prokat-shot?view=booking",
+    "width": 1440,
+    "status": "200",
+    "file": "prokat-booking-1440.png",
+    "title": "Прокат · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/prokat-shot?view=booking",
+    "textSample": "← Брони Шоссейный велосипед Giant Contend Возвращено ПР-1002 Предметы Шоссейный велосипед Giant Contend ВЕЛ-1003 · Свободен Акты Выдача 24.11.2026, 09:00 · Рама"
+  },
+  {
+    "id": "service-shot",
+    "path": "/service-shot",
+    "width": 390,
+    "status": "200",
+    "file": "service-shot-390.png",
+    "title": "Сервисный центр · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/service-shot",
+    "textSample": "Ремонты Все ремонты сервисного центра. Принять в ремонт Все · 27 Новые · 4 В работе · 7 Ждём запчасти · 5 Готово к выдаче · 4 Выдано · 5 Смартфон Xiaomi 12 РМ-1"
+  },
+  {
+    "id": "service-shot",
+    "path": "/service-shot",
+    "width": 1440,
+    "status": "200",
+    "file": "service-shot-1440.png",
+    "title": "Сервисный центр · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/service-shot",
+    "textSample": "Ремонты Все ремонты сервисного центра. Принять в ремонт Все · 27 Новые · 4 В работе · 7 Ждём запчасти · 5 Готово к выдаче · 4 Выдано · 5 Список ремонтов Устройс"
+  },
+  {
+    "id": "support-shot",
+    "path": "/support-shot",
+    "width": 390,
+    "status": "200",
+    "file": "support-shot-390.png",
+    "title": "Обращения и поддержка · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/support-shot",
+    "textSample": "Тикеты Все обращения службы поддержки. Новое обращение Все открытые 23 Мои 11 Без ответственного 3 Горит по сроку 8 Ждём клиента 8 Закрытые 5 Фильтры Старый сот"
+  },
+  {
+    "id": "support-shot",
+    "path": "/support-shot",
+    "width": 1440,
+    "status": "200",
+    "file": "support-shot-1440.png",
+    "title": "Обращения и поддержка · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/support-shot",
+    "textSample": "Тикеты Все обращения службы поддержки. Новое обращение Все открытые 23 Мои 11 Без ответственного 3 Горит по сроку 8 Ждём клиента 8 Закрытые 5 Ответственный Стат"
+  },
+  {
+    "id": "projects-shot",
+    "path": "/projects-shot",
+    "width": 390,
+    "status": "200",
+    "file": "projects-shot-390.png",
+    "title": "Проекты и задачи · Scatta",
+    "h1": "Доска",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/projects-shot",
+    "textSample": "Доска Фильтры Задача К работе 7 В работе 5 На проверке 2 Готово 5 Карта дома и подъезды Кабинет жильца Светлана Морозова 11.12.2026 Низкий Взять в работу ⋯ Текс"
+  },
+  {
+    "id": "projects-shot",
+    "path": "/projects-shot",
+    "width": 1440,
+    "status": "200",
+    "file": "projects-shot-1440.png",
+    "title": "Проекты и задачи · Scatta",
+    "h1": "Доска",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/projects-shot",
+    "textSample": "Доска Фильтры Задача К работе 7 Карта дома и подъезды Кабинет жильца Светлана Морозова 11.12.2026 Низкий ⋯ Тексты для каталога услуг Сайт «Северный ветер» Светл"
+  },
+  {
+    "id": "dispatch-shot",
+    "path": "/dispatch-shot",
+    "width": 390,
+    "status": "200",
+    "file": "dispatch-shot-390.png",
+    "title": "Заявки · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/dispatch-shot",
+    "textSample": "Заявки Диспетчер видит все выезды по Москве 3 Просрочено 6 Сегодня 3 Не назначено 2 В работе Все приоритеты Срочный Высокий Обычный Низкий По времени По приорит"
+  },
+  {
+    "id": "dispatch-shot",
+    "path": "/dispatch-shot",
+    "width": 1440,
+    "status": "200",
+    "file": "dispatch-shot-1440.png",
+    "title": "Заявки · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/dispatch-shot",
+    "textSample": "Заявки Диспетчер видит все выезды по Москве 3 Просрочено 6 Сегодня 3 Не назначено 2 В работе Все приоритеты Срочный Высокий Обычный Низкий По времени По приорит"
+  },
+  {
+    "id": "dispatch-act",
+    "path": "/dispatch-shot/act-preview",
+    "width": 390,
+    "status": "200",
+    "file": "dispatch-act-390.png",
+    "title": "Акт · Scatta",
+    "h1": "Акт выполненных работ",
+    "isLogin": false,
+    "fonts": [
+      "ActSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": false,
+    "bodyFont": "plexSans",
+    "url": "/dispatch-shot/act-preview",
+    "textSample": "Акт выполненных работ Сервис «Мастерская» · Акт № 1042 · 17.11.2026 Клиент Аптека «Здоровье» Адрес Москва, ул. Пятницкая, 18 Мастер Игорь Белов Дата 17.11.2026 "
+  },
+  {
+    "id": "dispatch-act",
+    "path": "/dispatch-shot/act-preview",
+    "width": 1440,
+    "status": "200",
+    "file": "dispatch-act-1440.png",
+    "title": "Акт · Scatta",
+    "h1": "Акт выполненных работ",
+    "isLogin": false,
+    "fonts": [
+      "ActSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": false,
+    "bodyFont": "plexSans",
+    "url": "/dispatch-shot/act-preview",
+    "textSample": "Акт выполненных работ Сервис «Мастерская» · Акт № 1042 · 17.11.2026 Клиент Аптека «Здоровье» Адрес Москва, ул. Пятницкая, 18 Мастер Игорь Белов Дата 17.11.2026 "
+  },
+  {
+    "id": "app-home",
+    "path": "/app",
+    "width": 390,
+    "status": "200",
+    "file": "app-home-390.png",
+    "title": "Личный кабинет · Scatta",
+    "h1": "Обзор пространства",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/app",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Обзор пространства Ваши таблицы и приложения. Владелец Подготовить приложение Приложение опубликовано Рабочая "
+  },
+  {
+    "id": "app-home",
+    "path": "/app",
+    "width": 1440,
+    "status": "200",
+    "file": "app-home-1440.png",
+    "title": "Личный кабинет · Scatta",
+    "h1": "Обзор пространства",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/app",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Обзор пространства Ваши таблицы и приложения. Владелец Подготовить приложение Приложение опубликовано Рабочая "
+  },
+  {
+    "id": "apps-list",
+    "path": "/apps",
+    "width": 390,
+    "status": "200",
+    "file": "apps-list-390.png",
+    "title": "Приложения · Scatta",
+    "h1": "Приложения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Приложения Приложения для ваших клиентов и команды. Создать приложение Собрать с нуля К таблицам Название и ко"
+  },
+  {
+    "id": "apps-list",
+    "path": "/apps",
+    "width": 1440,
+    "status": "200",
+    "file": "apps-list-1440.png",
+    "title": "Приложения · Scatta",
+    "h1": "Приложения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Приложения Приложения для ваших клиентов и команды. Создать приложение Собрать с нуля К таблицам Название и ко"
+  },
+  {
+    "id": "apps-new",
+    "path": "/apps/new",
+    "width": 390,
+    "status": "200",
+    "file": "apps-new-390.png",
+    "title": "Создать приложение · Scatta",
+    "h1": "Создать приложение",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/new",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс ← Назад Создать приложение Из своих таблиц С нуля Каждая выбранная таблица станет разделом приложения. Кто буд"
+  },
+  {
+    "id": "apps-new",
+    "path": "/apps/new",
+    "width": 1440,
+    "status": "200",
+    "file": "apps-new-1440.png",
+    "title": "Создать приложение · Scatta",
+    "h1": "Создать приложение",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/new",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс ← Назад Создать приложение Из своих таблиц С нуля Каждая выбранная таблица станет разделом приложения. Кто буд"
+  },
+  {
+    "id": "apps-editor",
+    "path": "/apps/app_z6evz7hcj6nchve8",
+    "width": 390,
+    "status": "200",
+    "file": "apps-editor-390.png",
+    "title": "Продажи · Конструктор · Scatta",
+    "h1": "Каталог",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8",
+    "textSample": "Перейти к рабочей области Данные Экраны Оформление Опубликовать Экраны Приложение Свойства Список Каталог товаров Органайзер для стола 1 290,00 ₽ Настольная лам"
+  },
+  {
+    "id": "apps-editor",
+    "path": "/apps/app_z6evz7hcj6nchve8",
+    "width": 1440,
+    "status": "200",
+    "file": "apps-editor-1440.png",
+    "title": "Продажи · Конструктор · Scatta",
+    "h1": "Каталог",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8",
+    "textSample": "Перейти к рабочей области Данные Экраны Оформление Доступ Предпросмотр Опубликовать Экраны Каталог Товар Корзина Заказы Заказ Добавить блок Блок — часть экрана:"
+  },
+  {
+    "id": "apps-preview",
+    "path": "/apps/app_z6evz7hcj6nchve8/preview",
+    "width": 390,
+    "status": "200",
+    "file": "apps-preview-390.png",
+    "title": "Предпросмотр приложения · Scatta",
+    "h1": "Каталог",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8/preview",
+    "textSample": "К редактору Предпросмотр с вашими данными Каталог Каталог 6 товаров Фильтры Органайзер для стола 1 290,00 ₽ В наличии В корзину Настольная лампа 3 490,00 ₽ В на"
+  },
+  {
+    "id": "apps-preview",
+    "path": "/apps/app_z6evz7hcj6nchve8/preview",
+    "width": 1440,
+    "status": "200",
+    "file": "apps-preview-1440.png",
+    "title": "Предпросмотр приложения · Scatta",
+    "h1": "Каталог",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8/preview",
+    "textSample": "К редактору Предпросмотр с вашими данными Каталог 6 товаров Категории Без категории 6 Наличие Только в наличии Цена, ₽ От До Сбросить Популярные Органайзер для "
+  },
+  {
+    "id": "apps-automations",
+    "path": "/apps/app_z6evz7hcj6nchve8/automations",
+    "width": 390,
+    "status": "404",
+    "file": "apps-automations-390.png",
+    "title": "Автоматизация склада · Scatta",
+    "h1": "Такой страницы нет",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8/automations",
+    "textSample": "Перейти к содержимому Начать 404 Такой страницы нет Проверьте адрес или вернитесь на главную. На главную Шаблоны → Куда обычно шли Кабинет клиента Заявки и выез"
+  },
+  {
+    "id": "apps-automations",
+    "path": "/apps/app_z6evz7hcj6nchve8/automations",
+    "width": 1440,
+    "status": "404",
+    "file": "apps-automations-1440.png",
+    "title": "Автоматизация склада · Scatta",
+    "h1": "Такой страницы нет",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8/automations",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно 404 Такой страницы нет Проверьте адрес или вернитесь на главную. На главную Шаблоны → Ку"
+  },
+  {
+    "id": "apps-conversations",
+    "path": "/apps/app_z6evz7hcj6nchve8/conversations",
+    "width": 390,
+    "status": "200",
+    "file": "apps-conversations-390.png",
+    "title": "Сообщения · Scatta",
+    "h1": "Сообщения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/messages?app=app_z6evz7hcj6nchve8",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Сообщения Вопросы клиентов и переписка по заказам во всех приложениях пространства. Только непрочитанные Диало"
+  },
+  {
+    "id": "apps-conversations",
+    "path": "/apps/app_z6evz7hcj6nchve8/conversations",
+    "width": 1440,
+    "status": "200",
+    "file": "apps-conversations-1440.png",
+    "title": "Сообщения · Scatta",
+    "h1": "Сообщения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/messages?app=app_z6evz7hcj6nchve8",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Сообщения Вопросы клиентов и переписка по заказам во всех приложениях пространства. Только непрочитанные Диало"
+  },
+  {
+    "id": "published",
+    "path": "/a/prodazhi",
+    "width": 390,
+    "status": "200",
+    "file": "published-390.png",
+    "title": "Продажи · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/a/prodazhi",
+    "textSample": "Каталог 6 товаров Фильтры Органайзер для стола 1 290,00 ₽ В наличии В корзину Настольная лампа 3 490,00 ₽ Осталось 2 шт. В корзину Коврик для мыши 890,00 ₽ Нет "
+  },
+  {
+    "id": "published",
+    "path": "/a/prodazhi",
+    "width": 1440,
+    "status": "200",
+    "file": "published-1440.png",
+    "title": "Продажи · Scatta",
+    "h1": "",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/a/prodazhi",
+    "textSample": "Каталог 6 товаров Категории Хранение 1 Освещение 1 Аксессуары 3 Канцтовары 1 Наличие Только в наличии Цена, ₽ От До Сбросить Популярные Органайзер для стола 1 2"
+  },
+  {
+    "id": "messages",
+    "path": "/messages",
+    "width": 390,
+    "status": "200",
+    "file": "messages-390.png",
+    "title": "Сообщения · Scatta",
+    "h1": "Сообщения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/messages",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Сообщения Вопросы клиентов и переписка по заказам во всех приложениях пространства. Только непрочитанные Диало"
+  },
+  {
+    "id": "messages",
+    "path": "/messages",
+    "width": 1440,
+    "status": "200",
+    "file": "messages-1440.png",
+    "title": "Сообщения · Scatta",
+    "h1": "Сообщения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/messages",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Сообщения Вопросы клиентов и переписка по заказам во всех приложениях пространства. Только непрочитанные Диало"
+  },
+  {
+    "id": "team",
+    "path": "/team",
+    "width": 390,
+    "status": "200",
+    "file": "team-390.png",
+    "title": "Команда пространства · Scatta",
+    "h1": "Команда и доступ",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/team",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Команда и доступ Участники пространства «Демо-воркспейс». К обзору пространства Доступ к кабинету Участников: "
+  },
+  {
+    "id": "team",
+    "path": "/team",
+    "width": 1440,
+    "status": "200",
+    "file": "team-1440.png",
+    "title": "Команда пространства · Scatta",
+    "h1": "Команда и доступ",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/team",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Команда и доступ Участники пространства «Демо-воркспейс». К обзору пространства Доступ к кабинету Участников: "
+  },
+  {
+    "id": "usage",
+    "path": "/usage",
+    "width": 390,
+    "status": "200",
+    "file": "usage-390.png",
+    "title": "Тариф и лимиты · Scatta",
+    "h1": "Тариф и лимиты",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/usage",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Тариф и лимиты Сколько занимает пространство «Демо-воркспейс». К обзору пространства Тариф «Бесплатный» беспла"
+  },
+  {
+    "id": "usage",
+    "path": "/usage",
+    "width": 1440,
+    "status": "200",
+    "file": "usage-1440.png",
+    "title": "Тариф и лимиты · Scatta",
+    "h1": "Тариф и лимиты",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/usage",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Тариф и лимиты Сколько занимает пространство «Демо-воркспейс». К обзору пространства Тариф «Бесплатный» беспла"
+  },
+  {
+    "id": "security",
+    "path": "/security",
+    "width": 390,
+    "status": "200",
+    "file": "security-390.png",
+    "title": "Безопасность · Scatta",
+    "h1": "Безопасность",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/security",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Безопасность Где открыт вход, что происходило с вашей почтой и второй фактор. Устройства Выйти на других устро"
+  },
+  {
+    "id": "security",
+    "path": "/security",
+    "width": 1440,
+    "status": "200",
+    "file": "security-1440.png",
+    "title": "Безопасность · Scatta",
+    "h1": "Безопасность",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/security",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Безопасность Где открыт вход, что происходило с вашей почтой и второй фактор. Устройства Выйти на других устро"
+  },
+  {
+    "id": "tables",
+    "path": "/tables",
+    "width": 390,
+    "status": "200",
+    "file": "tables-390.png",
+    "title": "Таблицы · Scatta",
+    "h1": "Таблицы",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/tables",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Таблицы Откройте таблицу и работайте с данными. Новая таблица Всего таблиц: 3 Позиции заказов Записей: 9 Заказ"
+  },
+  {
+    "id": "tables",
+    "path": "/tables",
+    "width": 1440,
+    "status": "200",
+    "file": "tables-1440.png",
+    "title": "Таблицы · Scatta",
+    "h1": "Таблицы",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/tables",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Таблицы Откройте таблицу и работайте с данными. Новая таблица Всего таблиц: 3 Позиции заказов Записей: 9 1 дек"
+  },
+  {
+    "id": "setup",
+    "path": "/setup",
+    "width": 390,
+    "status": "200",
+    "file": "setup-390.png",
+    "title": "Продажи · Конструктор · Scatta",
+    "h1": "Каталог",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8",
+    "textSample": "Перейти к рабочей области Данные Экраны Оформление Опубликовать Экраны Приложение Свойства Список Каталог товаров Органайзер для стола 1 290,00 ₽ Настольная лам"
+  },
+  {
+    "id": "setup",
+    "path": "/setup",
+    "width": 1440,
+    "status": "200",
+    "file": "setup-1440.png",
+    "title": "Продажи · Конструктор · Scatta",
+    "h1": "Каталог",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/apps/app_z6evz7hcj6nchve8",
+    "textSample": "Перейти к рабочей области Данные Экраны Оформление Доступ Предпросмотр Опубликовать Экраны Каталог Товар Корзина Заказы Заказ Добавить блок Блок — часть экрана:"
+  },
+  {
+    "id": "import",
+    "path": "/import",
+    "width": 390,
+    "status": "200",
+    "file": "import-390.png",
+    "title": "Загрузка таблицы · Scatta",
+    "h1": "Загрузите свою таблицу",
+    "isLogin": false,
+    "fonts": [
+      "plexSans",
+      "onest"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/import",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Загрузите свою таблицу Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой. Перетащите файл Ex"
+  },
+  {
+    "id": "import",
+    "path": "/import",
+    "width": 1440,
+    "status": "200",
+    "file": "import-1440.png",
+    "title": "Загрузка таблицы · Scatta",
+    "h1": "Загрузите свою таблицу",
+    "isLogin": false,
+    "fonts": [
+      "plexSans",
+      "onest"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/import",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Загрузите свою таблицу Подойдёт Excel (.xlsx) или CSV. Вы проверите данные перед загрузкой. Перетащите файл Ex"
+  },
+  {
+    "id": "my",
+    "path": "/my",
+    "width": 390,
+    "status": "200",
+    "file": "my-390.png",
+    "title": "Личный кабинет · Scatta",
+    "h1": "Обзор пространства",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/app",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Обзор пространства Ваши таблицы и приложения. Владелец Подготовить приложение Приложение опубликовано Рабочая "
+  },
+  {
+    "id": "my",
+    "path": "/my",
+    "width": 1440,
+    "status": "200",
+    "file": "my-1440.png",
+    "title": "Личный кабинет · Scatta",
+    "h1": "Обзор пространства",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/app",
+    "textSample": "Перейти к содержимому Пространство Демо-воркспейс Обзор пространства Ваши таблицы и приложения. Владелец Подготовить приложение Приложение опубликовано Рабочая "
+  },
+  {
+    "id": "demo",
+    "path": "/demo",
+    "width": 390,
+    "status": "200",
+    "file": "demo-390.png",
+    "title": "Готовые приложения под вашу задачу · Scatta",
+    "h1": "Готовые приложения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates",
+    "textSample": "Перейти к содержимому Открыть Готовые приложения Выберите задачу и попробуйте приложение на примере. Затем добавьте свои данные. Для клиентов Для команды Продаж"
+  },
+  {
+    "id": "demo",
+    "path": "/demo",
+    "width": 1440,
+    "status": "200",
+    "file": "demo-1440.png",
+    "title": "Готовые приложения под вашу задачу · Scatta",
+    "h1": "Готовые приложения",
+    "isLogin": false,
+    "fonts": [
+      "plexSans"
+    ],
+    "accent": "#266df0",
+    "bg": "#f6f4ef",
+    "hasInter": false,
+    "hasPlex": true,
+    "bodyFont": "plexSans",
+    "url": "/templates",
+    "textSample": "Перейти к содержимому Возможности Шаблоны Тарифы Моё пространство Готовые приложения Выберите задачу и попробуйте приложение на примере. Затем добавьте свои дан"
+  },
+  {
+    "id": "help-auth",
+    "path": "/help",
+    "width": 390,
+    "status": "200",
+    "file": "help-auth-390.png",
+    "h1": "Как работать в Scatta",
+    "title": "База знаний · Scatta",
+    "bodyFont": "plexSans",
+    "accent": "#266df0",
+    "text": "Перейти к содержимому Пространство Демо-воркспейс ← Обзор пространства Как работать в Scatta Короткие инструкции по вашим задачам: от первог"
+  },
+  {
+    "id": "help-auth",
+    "path": "/help",
+    "width": 1440,
+    "status": "200",
+    "file": "help-auth-1440.png",
+    "h1": "Как работать в Scatta",
+    "title": "База знаний · Scatta",
+    "bodyFont": "plexSans",
+    "accent": "#266df0",
+    "text": "Перейти к содержимому Пространство Демо-воркспейс ← Обзор пространства Как работать в Scatta Короткие инструкции по вашим задачам: от первог"
+  },
+  {
+    "id": "security-auth",
+    "path": "/security",
+    "width": 390,
+    "status": "200",
+    "file": "security-auth-390.png",
+    "h1": "Безопасность",
+    "title": "Безопасность · Scatta",
+    "bodyFont": "plexSans",
+    "accent": "#266df0",
+    "text": "Перейти к содержимому Пространство Демо-воркспейс Безопасность Где открыт вход, что происходило с вашей почтой и второй фактор. Устройства В"
+  },
+  {
+    "id": "security-auth",
+    "path": "/security",
+    "width": 1440,
+    "status": "200",
+    "file": "security-auth-1440.png",
+    "h1": "Безопасность",
+    "title": "Безопасность · Scatta",
+    "bodyFont": "plexSans",
+    "accent": "#266df0",
+    "text": "Перейти к содержимому Пространство Демо-воркспейс Безопасность Где открыт вход, что происходило с вашей почтой и второй фактор. Устройства В"
+  },
+  {
+    "id": "error-sim",
+    "path": "/motion-lab",
+    "width": 390,
+    "status": "200",
+    "file": "error-sim-390.png",
+    "h1": "Как оживают данные",
+    "title": "Примеры анимаций · Scatta",
+    "bodyFont": "plexSans",
+    "accent": "#266df0",
+    "text": "Перейти к содержимому Начать Как оживают данные Пять сюжетов для Scatta с автоматической сменой сцен. 1 Таблица → приложение 2 Одна правка 3"
+  },
+  {
+    "id": "error-sim",
+    "path": "/motion-lab",
+    "width": 1440,
+    "status": "200",
+    "file": "error-sim-1440.png",
+    "h1": "Как оживают данные",
+    "title": "Примеры анимаций · Scatta",
+    "bodyFont": "plexSans",
+    "accent": "#266df0",
+    "text": "Перейти к содержимому Возможности Шаблоны Тарифы Войти Начать бесплатно Как оживают данные Пять сюжетов для Scatta с автоматической сменой с"
+  }
+]

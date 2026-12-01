@@ -1,5 +1,5 @@
 /**
- * Скрины зуба 16/24/48/96 и полный набор значков светлая/тёмная.
+ * Скрины: зуб / кошелёк / футболка на 16/24/48/96 + полный набор светлая/тёмная.
  */
 import { chromium } from 'playwright'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -48,6 +48,12 @@ const labels = {
   factory: 'Производство', rental: 'Прокат', general: 'Общее',
 }
 
+const focus = [
+  { key: 'dental', title: 'Стоматология · dental' },
+  { key: 'finance', title: 'Финансы · finance' },
+  { key: 'clothes', title: 'Одежда · clothes' },
+]
+
 const glyphs = extractAll(await readFile(GLYPHS, 'utf8'))
 
 function svg(markup, size, sw = 1.75) {
@@ -56,18 +62,26 @@ function svg(markup, size, sw = 1.75) {
 
 const zoomHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"/><style>
 body{margin:24px;font-family:system-ui;background:#F6F4EF;color:#141516}
-h1{font-size:18px;margin:0 0 8px}
-.sub{font-size:13px;color:#666;margin:0 0 18px}
+h1{font-size:18px;margin:0 0 6px}
+.sub{font-size:13px;color:#666;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1fr;gap:18px}
+.card{background:#fff;border:1px solid #E3E3DF;border-radius:14px;padding:16px}
+.card h2{font-size:14px;margin:0 0 12px}
 .row{display:flex;gap:28px;align-items:flex-end;color:#2462D6}
 .item{text-align:center}
 .cap{font-size:12px;color:#6E6D74;margin-top:8px;font-family:ui-monospace,monospace}
 .box{background:repeating-conic-gradient(#F0F1F3 0 25%,#fff 0 50%) 50%/10px 10px;border:1px solid #E3E3DF;border-radius:10px;padding:6px;display:inline-flex}
 </style></head><body>
-<h1>Стоматология · dental — 16 / 24 / 48 / 96px</h1>
-<p class="sub">Один замкнутый path, стык без хвоста и Z-хорды</p>
-<div class="row">
-  ${[16, 24, 48].map((s) => `<div class="item">${svg(glyphs.dental, s, 2)}<div class="cap">${s}px</div></div>`).join('')}
-  <div class="item"><div class="box">${svg(glyphs.dental, 96, 2)}</div><div class="cap">96px</div></div>
+<h1>Перерисованные значки · 16 / 24 / 48 / 96px</h1>
+<p class="sub">Зуб, кошелёк, футболка — стыки без хвостов, пропорции на сетке 24</p>
+<div class="grid">${focus.map(({ key, title }) => `
+  <div class="card">
+    <h2>${title}</h2>
+    <div class="row">
+      ${[16, 24, 48].map((s) => `<div class="item">${svg(glyphs[key], s, 2)}<div class="cap">${s}px</div></div>`).join('')}
+      <div class="item"><div class="box">${svg(glyphs[key], 96, 2)}</div><div class="cap">96px</div></div>
+    </div>
+  </div>`).join('')}
 </div>
 </body></html>`
 
@@ -79,32 +93,35 @@ function sheet(scheme) {
   const ink = dark ? '#B7CBF8' : '#2462D6'
   const border = dark ? '#2C2D33' : '#E3E3DF'
   const hi = dark ? '#5F8FF3' : '#2462D6'
+  const focusKeys = new Set(focus.map((item) => item.key))
   return `<section style="background:${page};color:${fg};padding:24px;font-family:system-ui">
 <h1 style="font-size:18px;margin:0 0 14px">Набор значков (28) · ${dark ? 'тёмная' : 'светлая'}</h1>
 <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">${Object.keys(labels).map((key) => `
-  <div style="display:grid;justify-items:center;gap:8px;padding:14px;background:${cell};border-radius:12px;border:${key === 'dental' ? 2 : 1}px solid ${key === 'dental' ? hi : border};color:${ink}">
+  <div style="display:grid;justify-items:center;gap:8px;padding:14px;background:${cell};border-radius:12px;border:${focusKeys.has(key) ? 2 : 1}px solid ${focusKeys.has(key) ? hi : border};color:${ink}">
     <div style="display:flex;gap:14px;align-items:flex-end">${svg(glyphs[key], 24)}${svg(glyphs[key], 64)}</div>
-    <div style="font-size:12px;text-align:center;color:${fg};font-weight:${key === 'dental' ? 600 : 400}">${labels[key]}</div>
+    <div style="font-size:12px;text-align:center;color:${fg};font-weight:${focusKeys.has(key) ? 600 : 400}">${labels[key]}</div>
   </div>`).join('')}
 </div></section>`
 }
 
 const sheetHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head><body style="margin:0">${sheet('light')}${sheet('dark')}</body></html>`
 
-const tmpZoom = '/tmp/dental-zoom.html'
-const tmpSheet = '/tmp/dental-sheet.html'
+const tmpZoom = '/tmp/icons-zoom-focus.html'
+const tmpSheet = '/tmp/icons-sheet-focus.html'
 await writeFile(tmpZoom, zoomHtml)
 await writeFile(tmpSheet, sheetHtml)
 
 const browser = await chromium.launch({ headless: true })
 try {
   {
-    const page = await browser.newPage({ viewport: { width: 720, height: 280 } })
+    const page = await browser.newPage({ viewport: { width: 780, height: 720 } })
     await page.goto('file://' + tmpZoom, { waitUntil: 'load' })
-    const file = path.join(OUT, 'glyph-zoom-dental.png')
+    const file = path.join(OUT, 'glyph-zoom.png')
     await page.screenshot({ path: file, fullPage: true })
+    await copyFile(file, path.join(ART, 'glyph-zoom.png'))
+    await copyFile(file, path.join(OUT, 'glyph-zoom-dental.png'))
     await copyFile(file, path.join(ART, 'glyph-zoom-dental.png'))
-    console.log('ok glyph-zoom-dental')
+    console.log('ok glyph-zoom')
     await page.close()
   }
   {
@@ -112,8 +129,8 @@ try {
     await page.goto('file://' + tmpSheet, { waitUntil: 'load' })
     const file = path.join(OUT, 'icon-set-sheet.png')
     await page.screenshot({ path: file, fullPage: true })
-    await copyFile(file, path.join(ART, 'icon-set-sheet-dental.png'))
     await copyFile(file, path.join(ART, 'icon-set-sheet.png'))
+    await copyFile(file, path.join(ART, 'icon-set-sheet-dental.png'))
     console.log('ok icon-set-sheet')
     await page.close()
   }

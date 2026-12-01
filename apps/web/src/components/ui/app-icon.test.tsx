@@ -59,7 +59,7 @@ describe('AppIcon', () => {
     expect(byMark.dental).not.toBe(byMark.car)
     expect(byMark.clothes).not.toBe(byMark.devices)
     expect(byMark.medical).toMatch(/9\.5 3\.5h5v6/)
-    expect(byMark.clothes).toMatch(/8\.5 3\.5 4 6/)
+    expect(byMark.clothes).toMatch(/9\.2 4\.6/)
   })
 
   it('перерисованные значки car/events/tools/flowers сохраняют чистую геометрию', () => {

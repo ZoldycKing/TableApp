@@ -1,0 +1,87 @@
+{
+  "renamed": {
+    "id": "tbl_x8uf4l3fyyru9mu7",
+    "from": "Позиции заказов"
+  },
+  "tables-390": {
+    "h1": "Таблицы",
+    "crumbLeft": 0,
+    "h1Left": 20,
+    "delta": 20,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "wraps": 0
+  },
+  "tables-768": {
+    "h1": "Таблицы",
+    "crumbLeft": 92,
+    "h1Left": 116,
+    "delta": 24,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "wraps": 0
+  },
+  "tables-1440": {
+    "h1": "Таблицы",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "wraps": 0
+  },
+  "tables-empty-1440": {
+    "h1": "Таблицы",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": null,
+    "wraps": 0
+  },
+  "import-file-1440": {
+    "h1": "Загрузите свою таблицу",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "wraps": 0
+  },
+  "import-file-390": {
+    "h1": "Загрузите свою таблицу",
+    "crumbLeft": 0,
+    "h1Left": 20,
+    "delta": 20,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "wraps": 0
+  },
+  "import-sheets-1440": {
+    "h1": "Выберите листы для загрузки",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "wraps": 0
+  },
+  "import-preview-1440": {
+    "h1": "Проверьте данные",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "wraps": 0
+  },
+  "import-done-1440": {
+    "h1": "Результат загрузки",
+    "crumbLeft": 190,
+    "h1Left": 214,
+    "delta": 24,
+    "visibleNativeControls": 0,
+    "hiddenFileInput": true,
+    "wraps": 0
+  }
+}

@@ -61,4 +61,38 @@ describe('AppIcon', () => {
     expect(byMark.medical).toMatch(/9\.5 3\.5h5v6/)
     expect(byMark.clothes).toMatch(/8\.5 3\.5 4 6/)
   })
+
+  it('перерисованные значки car/events/tools/flowers сохраняют чистую геометрию', () => {
+    const html = (mark: 'car' | 'events' | 'tools' | 'flowers') => {
+      const { container } = render(<AppIcon mark={mark} name={mark} />)
+      const out = container.querySelector('svg')!
+      return out
+    }
+
+    const car = html('car')
+    const wheels = [...car.querySelectorAll('circle')]
+    expect(wheels).toHaveLength(2)
+    expect(Number(wheels[0]!.getAttribute('cx')) + Number(wheels[1]!.getAttribute('cx'))).toBe(24)
+    expect(wheels[0]!.getAttribute('cy')).toBe(wheels[1]!.getAttribute('cy'))
+    cleanup()
+
+    const events = html('events')
+    const [outline, perf] = [...events.querySelectorAll('path')]
+    expect(outline?.getAttribute('d')).toContain('a2.3 2.3 0 0 0 0 4.6')
+    const perfYs = [...(perf?.getAttribute('d')?.matchAll(/M15\.5 (\d+(?:\.\d+)?)v\.6/g) ?? [])].map((m) => Number(m[1]))
+    expect(perfYs.length).toBe(3)
+    for (const y of perfYs) {
+      expect(y).toBeGreaterThanOrEqual(7)
+      expect(y + 0.6).toBeLessThanOrEqual(17)
+    }
+    cleanup()
+
+    const tools = html('tools')
+    expect(tools.querySelectorAll('path')).toHaveLength(1)
+    expect(tools.querySelector('path')?.getAttribute('d')).toMatch(/Z$/)
+    cleanup()
+
+    const flowers = html('flowers')
+    expect(flowers.querySelectorAll('path')).toHaveLength(4)
+  })
 })

@@ -846,6 +846,81 @@
   flex-wrap: wrap;
 }
 
+.problemPanel {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sc-success) 30%, transparent);
+  background: color-mix(in srgb, var(--sc-success) 10%, transparent);
+}
+
+.problemPanel[data-open] {
+  border-color: color-mix(in srgb, var(--sc-warning) 30%, transparent);
+  background: color-mix(in srgb, var(--sc-warning) 10%, transparent);
+}
+
+.problemPanel[data-open] .problemBarText {
+  color: var(--sc-text);
+  font-weight: 500;
+}
+
+.problemSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-width: 0;
+}
+
+.problemCounter {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sc-text-2);
+  white-space: nowrap;
+}
+
+.problemMeter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sc-border-subtle);
+  overflow: hidden;
+}
+
+.problemMeter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sc-success);
+  transition: width 200ms ease;
+}
+
+.problemPanel[data-open] .problemMeter span {
+  background: var(--sc-warning);
+}
+
+.problemTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.problemTools button {
+  white-space: nowrap;
+}
+
+.previewTable th[data-focus],
+.previewTable td[data-focus] {
+  animation: problemFocus 1600ms ease-out;
+}
+
+@keyframes problemFocus {
+  0%, 30% { box-shadow: inset 0 0 0 2px var(--sc-accent); }
+  100% { box-shadow: inset 0 0 0 2px transparent; }
+}
+
 .problemBar .formActions > * {
   white-space: nowrap;
 }

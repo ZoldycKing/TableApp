@@ -8,6 +8,7 @@ import type {
   SheetInfo,
   StructureFixes,
   StructureIssue,
+  TypeCandidate,
   ValueFixes,
   ValueIssue,
 } from '@tableapp/import'
@@ -20,15 +21,19 @@ import {
   normalizeAddress,
   structureIssueAction,
   structureIssueText,
+  typeCandidateAction,
+  typeCandidateDoneText,
+  typeCandidateKey,
+  typeCandidateText,
   valueIssueAction,
   valueIssueDoneText,
   valueIssueKey,
   valueIssueText,
 } from '@tableapp/import'
 import type { Field, FieldType } from '@tableapp/schema'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { tableWorkLink } from '@/lib/table-work-link'
-import { Badge, Button, Checkbox, Select, TextField } from '@/components/ui'
+import { Badge, Button, Checkbox, Chip, Select, TextField } from '@/components/ui'
 import { ShellIcon } from '@/components/shell/icons'
 import { PrepareApp } from '@/components/prepare-app'
 import { FIELD_LABELS, IMPORTABLE_TYPES } from '@/lib/field-labels'
@@ -662,104 +667,186 @@ export function SheetTabs({
   )
 }
 
-/**
- * Каталог C на шаге «Проверка»: жёлтые блоки + одна primary «Исправить автоматически».
- * Действия в блоках — secondary; при >4 открытых — первые 3 и «Ещё N».
- */
-export function ValueIssuesBar({
-  issues,
-  fixes,
-  busy,
-  onFix,
-  onUndo,
-  onAutofix,
-}: {
-  issues: readonly ValueIssue[]
-  fixes: ValueFixes
-  busy: boolean
-  onFix: (issue: ValueIssue) => void
-  onUndo?: (issue: ValueIssue) => void
-  onAutofix: () => void
-}) {
-  if (issues.length === 0) return null
-  const resolved = fixes.resolved ?? {}
-  const open = issues.filter((issue) => !resolved[valueIssueKey(issue)])
-  const openKeys = new Set(open.map((issue) => valueIssueKey(issue)))
-  const doneFromClosed = (fixes.closed ?? []).filter(
-    (issue) => resolved[valueIssueKey(issue)] && !openKeys.has(valueIssueKey(issue)),
-  )
-  const doneFromLive = issues.filter((issue) => resolved[valueIssueKey(issue)])
-  const doneKeys = new Set<string>()
-  const done: ValueIssue[] = []
-  for (const issue of [...doneFromLive, ...doneFromClosed]) {
-    const key = valueIssueKey(issue)
-    if (doneKeys.has(key)) continue
-    doneKeys.add(key)
-    done.push(issue)
-  }
-  const openTotal = open.length
+export type ProblemFocus = { row?: number; col: number; nonce: number }
 
-  const block = (issue: ValueIssue, isDone: boolean) => {
+function uniqueIssues(items: readonly ValueIssue[]): ValueIssue[] {
+  const seen = new Set<string>()
+  const out: ValueIssue[] = []
+  for (const issue of items) {
     const key = valueIssueKey(issue)
-    return (
-      <div key={key} className={css.problemBlock} data-done={isDone || undefined}>
-        <span className={css.problemIcon} aria-hidden>
-          <ShellIcon name={isDone ? 'check' : 'warning'} className="size-[16px]" />
-        </span>
-        <div className={css.sheetFix}>
-          <div className={css.sheetFixHead}>
-            <p className={css.problemText}>
-              {isDone ? valueIssueDoneText(issue) : valueIssueText(issue)}
-            </p>
-            <div className={css.formActions}>
-              {isDone ? (
-                onUndo ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => onUndo(issue)}
-                  >
-                    Изменить
-                  </Button>
-                ) : null
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => onFix(issue)}
-                >
-                  {valueIssueAction(issue)}
-                </Button>
-              )}
-            </div>
-          </div>
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(issue)
+  }
+  return out
+}
+
+function valueFocus(issue: ValueIssue): { row?: number; col: number } {
+  if (issue.kind === 'duplicate_rows') return { row: issue.rows[0], col: 0 }
+  const column = 'column' in issue ? issue.column : 0
+  const first = issue.cells[0]
+  return first ? { row: first.row, col: first.col } : { col: column }
+}
+
+function ProblemBlock({ done, text, children }: { done: boolean; text: string; children: ReactNode }) {
+  return (
+    <div className={css.problemBlock} data-done={done || undefined}>
+      <span className={css.problemIcon} aria-hidden>
+        <ShellIcon name={done ? 'check' : 'warning'} className="size-[16px]" />
+      </span>
+      <div className={css.sheetFix}>
+        <div className={css.sheetFixHead}>
+          <p className={css.problemText}>{text}</p>
+          <div className={css.formActions}>{children}</div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Единая панель проблем на шаге «Проверка»: значения (каталог C) и предложения
+ * типа колонок (каталог D). Счётчик решённых и оставшихся, переход к ячейке или
+ * колонке, фильтр строк. Отмена последнего действия — в тосте и в блоке «Изменить».
+ */
+export function ValueProblemPanel({
+  issues,
+  candidates,
+  fixes,
+  busy,
+  undoKeys,
+  onFix,
+  onAutofix,
+  onAccept,
+  onDismiss,
+  onUndoLast,
+  onJump,
+  onlyProblems,
+  onOnlyProblemsChange,
+  problemRowCount,
+}: {
+  issues: readonly ValueIssue[]
+  candidates: readonly TypeCandidate[]
+  fixes: ValueFixes
+  busy: boolean
+  /** Ключи блоков, у которых сейчас доступна отмена (последнее действие). */
+  undoKeys: ReadonlySet<string>
+  onFix: (issue: ValueIssue) => void
+  onAutofix: () => void
+  onAccept: (candidate: TypeCandidate) => void
+  onDismiss: (candidate: TypeCandidate) => void
+  onUndoLast: () => void
+  onJump: (target: { row?: number; col: number }) => void
+  onlyProblems: boolean
+  onOnlyProblemsChange: (value: boolean) => void
+  problemRowCount: number
+}) {
+  const resolved = fixes.resolved ?? {}
+  const decisions = fixes.typeDecisions ?? {}
+
+  const liveOpen = issues.filter((issue) => !resolved[valueIssueKey(issue)])
+  const openKeys = new Set(liveOpen.map((issue) => valueIssueKey(issue)))
+  const doneValues = uniqueIssues([
+    ...issues.filter((issue) => resolved[valueIssueKey(issue)]),
+    ...(fixes.closed ?? []).filter((issue) => resolved[valueIssueKey(issue)] && !openKeys.has(valueIssueKey(issue))),
+  ])
+  const openTypes = candidates.filter((candidate) => !decisions[typeCandidateKey(candidate.column)])
+  const doneTypes = Object.values(decisions)
+
+  const open = liveOpen.length + openTypes.length
+  const done = doneValues.length + doneTypes.length
+  const total = open + done
+  if (total === 0) return null
+  const percent = Math.round((done / total) * 100)
+
+  const valueBlock = (issue: ValueIssue, isDone: boolean) => {
+    const key = valueIssueKey(issue)
+    if (isDone) {
+      return (
+        <ProblemBlock key={`v:${key}`} done text={valueIssueDoneText(issue)}>
+          {undoKeys.has(key) ? (
+            <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onUndoLast}>
+              Изменить
+            </Button>
+          ) : null}
+        </ProblemBlock>
+      )
+    }
+    return (
+      <ProblemBlock key={`v:${key}`} done={false} text={valueIssueText(issue)}>
+        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onFix(issue)}>
+          {valueIssueAction(issue)}
+        </Button>
+        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onJump(valueFocus(issue))}>
+          Показать в таблице
+        </Button>
+      </ProblemBlock>
     )
   }
 
+  const typeFocus = (candidate: TypeCandidate) => ({
+    row: candidate.outliers[0]?.row,
+    col: candidate.column,
+  })
+
+  const typeOpenBlock = (candidate: TypeCandidate) => (
+    <ProblemBlock key={`t:${candidate.column}`} done={false} text={typeCandidateText(candidate)}>
+      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onAccept(candidate)}>
+        {typeCandidateAction(candidate)}
+      </Button>
+      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onDismiss(candidate)}>
+        Оставить текстом
+      </Button>
+      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => onJump(typeFocus(candidate))}>
+        Показать в таблице
+      </Button>
+    </ProblemBlock>
+  )
+
+  const typeDoneBlock = ({ decision, candidate }: { decision: 'accepted' | 'text'; candidate: TypeCandidate }) => {
+    const key = typeCandidateKey(candidate.column)
+    return (
+      <ProblemBlock key={`t:${candidate.column}`} done text={typeCandidateDoneText(candidate, decision)}>
+        {undoKeys.has(key) ? (
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onUndoLast}>
+            Изменить
+          </Button>
+        ) : null}
+      </ProblemBlock>
+    )
+  }
+
+  const openBlocks = [
+    ...openTypes.map((candidate) => typeOpenBlock(candidate)),
+    ...liveOpen.map((issue) => valueBlock(issue, false)),
+  ]
+
   return (
     <div className={css.stack} style={{ gap: 8 }}>
-      <div className={css.problemBar} data-open={openTotal > 0 || undefined}>
-        <p className={css.problemBarText}>
-          {openTotal > 0
-            ? `Найдено ${openTotal} ${problemsWord(openTotal)} в значениях`
-            : 'Все проблемы значений исправлены'}
-        </p>
-        {openTotal > 0 ? (
-          <div className={css.formActions}>
+      <div className={css.problemPanel} data-open={open > 0 || undefined}>
+        <div className={css.problemSummary}>
+          <p className={css.problemBarText}>
+            {open > 0 ? `Осталось ${open} ${problemsWord(open)}` : 'Все проблемы решены'}
+          </p>
+          <p className={css.problemCounter}>Решено {done} из {total}</p>
+        </div>
+        <div className={css.problemMeter} aria-hidden>
+          <span style={{ width: `${percent}%` }} />
+        </div>
+        <div className={css.problemTools}>
+          {liveOpen.length > 0 ? (
             <Button type="button" size="sm" variant="primary" disabled={busy} onClick={onAutofix}>
               Исправить автоматически
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+          <Chip pressed={onlyProblems} onPressed={onOnlyProblemsChange} disabled={problemRowCount === 0 && !onlyProblems}>
+            Только строки с проблемами{problemRowCount > 0 ? ` · ${problemRowCount}` : ''}
+          </Chip>
+        </div>
       </div>
-      <CollapsibleProblems items={open.map((issue) => block(issue, false))} />
-      {done.map((issue) => block(issue, true))}
+      <CollapsibleProblems items={openBlocks} />
+      {doneValues.map((issue) => valueBlock(issue, true))}
+      {doneTypes.map((item) => typeDoneBlock(item))}
     </div>
   )
 }
@@ -822,7 +909,12 @@ export function PreviewTable({
   onMap,
   editing = false,
   problemCells,
+  problemRows = [],
+  onlyProblems = false,
+  focus = null,
   onCellChange,
+  onCellFocus,
+  onCellBlur,
 }: {
   preview: ImportPreview
   setup: SheetSetup
@@ -832,26 +924,52 @@ export function PreviewTable({
   onType: (index: number, value: FieldType) => void
   onMap: (column: number, targetId: string) => void
   editing?: boolean
-  /** Ячейки с открытыми проблемами значений (каталог C). */
+  /** Ячейки с открытыми проблемами (значения и предложения типов). */
   problemCells?: ReadonlySet<string>
+  /** Строки решётки с открытыми проблемами, по возрастанию. */
+  problemRows?: readonly number[]
+  onlyProblems?: boolean
+  /** Куда прокрутить и что подсветить после перехода из панели проблем. */
+  focus?: ProblemFocus | null
   /** Правка ячейки прямо в предпросмотре: row/col — индексы решётки. */
   onCellChange?: (row: number, col: number, value: string) => void
+  onCellFocus?: (row: number, col: number) => void
+  onCellBlur?: (row: number, col: number) => void
 }) {
   const append = setup.destination.kind === 'existing'
   const grid = setup.grid
   const hasHeader = grid.length > 0
-  const dataRows = hasHeader ? grid.slice(1, 1 + PREVIEW_LIMIT) : grid.slice(0, PREVIEW_LIMIT)
   const rowOffset = hasHeader ? 1 : 0
+  const allRows = Array.from({ length: Math.max(0, Math.min(grid.length - rowOffset, PREVIEW_LIMIT)) }, (_, index) => index + rowOffset)
+  const shownRows = onlyProblems ? problemRows.slice(0, PREVIEW_LIMIT) : allRows
+  const tableRef = useRef<HTMLTableElement>(null)
+
+  useEffect(() => {
+    const table = tableRef.current
+    if (!focus || !table) return
+    const cell = focus.row !== undefined
+      ? table.querySelector<HTMLElement>(`td[data-cell="${cellKey(focus.row, focus.col)}"]`)
+      : null
+    const target = cell ?? table.querySelector<HTMLElement>(`th[data-col="${focus.col}"]`)
+    if (!target) return
+    target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
+    target.setAttribute('data-focus', '')
+    const timer = window.setTimeout(() => target.removeAttribute('data-focus'), 1600)
+    return () => {
+      window.clearTimeout(timer)
+      target.removeAttribute('data-focus')
+    }
+  }, [focus])
 
   return (
     <div className={css.previewScroll}>
-      <table aria-label="Предпросмотр данных" className={css.previewTable}>
+      <table ref={tableRef} aria-label="Предпросмотр данных" className={css.previewTable}>
         <thead>
           <tr>
             {preview.fields.map((field, index) => {
               const numeric = field.type === 'number' || field.type === 'count' || field.type === 'rollup'
               return (
-              <th key={field.id} className={numeric ? css.numCell : undefined}>
+              <th key={field.id} data-col={index} className={numeric ? css.numCell : undefined}>
                 {append ? (
                   <div className={css.stack} style={{ gap: 6 }}>
                     <p className={css.sectionName} title={field.name}>{field.name}</p>
@@ -894,8 +1012,8 @@ export function PreviewTable({
         </thead>
         <tbody>
           {onCellChange
-            ? dataRows.map((line, index) => {
-                const row = index + rowOffset
+            ? shownRows.map((row) => {
+                const line = grid[row] ?? []
                 return (
                   <tr key={row}>
                     {preview.fields.map((field, col) => {
@@ -905,6 +1023,7 @@ export function PreviewTable({
                       return (
                         <td
                           key={field.id}
+                          data-cell={cellKey(row, col)}
                           className={numeric ? css.numCell : undefined}
                           data-problem={problem || undefined}
                         >
@@ -913,6 +1032,8 @@ export function PreviewTable({
                             aria-label={`Строка ${row}, колонка ${field.name}`}
                             value={text}
                             disabled={busy}
+                            onFocus={() => onCellFocus?.(row, col)}
+                            onBlur={() => onCellBlur?.(row, col)}
                             onChange={(event) => onCellChange(row, col, event.target.value)}
                           />
                         </td>
@@ -934,6 +1055,13 @@ export function PreviewTable({
                   })}
                 </tr>
               ))}
+          {onCellChange && onlyProblems && shownRows.length === 0 ? (
+            <tr>
+              <td colSpan={Math.max(1, preview.fields.length)} className={css.hint}>
+                Проблемных строк нет
+              </td>
+            </tr>
+          ) : null}
         </tbody>
       </table>
     </div>

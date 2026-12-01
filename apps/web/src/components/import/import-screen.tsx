@@ -3,13 +3,17 @@
 import {
   applyImportFixes,
   applyStructureFixes,
+  applyTypeCandidate,
   applyValueFixes,
   buildFromRows,
+  cellKey,
   computePendingFormulas,
+  countChangedCells,
   defaultStructureFixes,
   defaultValueFixes,
   detectStructure,
-  detectValues,
+  detectTypeCandidates,
+  detectValueProblems,
   fileIssueText,
   formulaFixStatus,
   normalizeAddress,
@@ -20,7 +24,10 @@ import {
   recommendedStructureFixes,
   recommendedValueFixes,
   rememberClosed,
+  typeCandidateDoneText,
+  typeCandidateKey,
   valueIssueKey,
+  valuesWord,
   type ErrorPolicy,
   type FileIssue,
   type ImportFixes,
@@ -28,6 +35,7 @@ import {
   type SheetInfo,
   type StructureFixes,
   type StructureIssue,
+  type TypeCandidate,
   type ValueFixes,
   type ValueIssue,
 } from '@tableapp/import'
@@ -50,6 +58,7 @@ import {
   guessMapping,
   isImportable,
   planIssues,
+  problemsWord,
   renamedClashNames,
   rowsWord,
   sheetProblems,
@@ -71,8 +80,9 @@ import {
   SheetPicker,
   SheetTabs,
   Summary,
-  ValueIssuesBar,
+  ValueProblemPanel,
   type ClashKind,
+  type ProblemFocus,
   type SheetRepairUi,
 } from './parts'
 import { ImportGuideLink } from '@/components/marketing/import-guide'
@@ -226,6 +236,18 @@ export function ImportScreen(props: { tables?: ImportTarget[]; target?: ImportTa
   )
 }
 
+/** То, что нужно, чтобы отменить одно действие на листе. */
+type SheetSnapshot = Pick<SheetSetup, 'name' | 'grid' | 'info' | 'valueFixes' | 'typeOverrides'>
+
+type UndoEntry = { keys: string[]; snapshot: SheetSnapshot }
+
+function changeMessage(changed: number, removed: number, closed: number): string {
+  if (changed > 0 && removed > 0) return `Исправлено ${changed} ${valuesWord(changed)}, удалено ${removed} ${rowsWord(removed)}`
+  if (changed > 0) return `Исправлено ${changed} ${valuesWord(changed)}`
+  if (removed > 0) return `Удалено ${removed} ${rowsWord(removed)}`
+  return `Закрыто проблем: ${closed} ${problemsWord(closed)}`
+}
+
 function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = false }: { tables?: ImportTarget[]; target?: ImportTarget; returnAppId?: string; automaticApp?: boolean }) {
   const toast = useToast()
   const [primarySheet, setPrimarySheet] = useState(''), [appHref, setAppHref] = useState('')
@@ -246,6 +268,10 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
   const [errorFileName, setErrorFileName] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [editingColumns, setEditingColumns] = useState(false)
+  const [onlyProblems, setOnlyProblems] = useState(false)
+  const [focus, setFocus] = useState<ProblemFocus | null>(null)
+  const [lastUndo, setLastUndo] = useState<UndoEntry | null>(null)
+  const cellEdit = useRef<{ row: number; col: number; value: string; snapshot: SheetSnapshot } | null>(null)
   const [busy, startBusy] = useTransition()
   const inputRef = useRef<HTMLInputElement>(null)
   const runId = useRef<string>(newId('run'))
@@ -291,6 +317,7 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
 
   const tableById = useMemo(() => new Map(tables.map((table) => [table.id, table])), [tables])
   const setup = setups.find((item) => item.name === active) ?? setups[0] ?? null
+  useEffect(() => { setLastUndo(null); toast.clear() }, [active, toast])
 
   /** Предпросмотр считаем только для открытого листа: их бывает пять. */
   const previewState: { preview: ImportPreview | null; error: string | null } = useMemo(() => {
@@ -308,13 +335,30 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
   }, [setup?.name, setup?.grid, setup?.typeOverrides, setup?.nameOverrides])
   const preview = previewState.preview
   const valueIssues = useMemo(
-    () => (setup ? detectValues(setup.grid) : []),
+    () => (setup ? detectValueProblems(setup.grid) : []),
     [setup?.grid],
   )
-  const valueProblemCells = useMemo(
-    () => problemCellsForGrid(valueIssues, setup?.valueFixes ?? defaultValueFixes(), setup?.grid[0]?.length ?? 0),
-    [valueIssues, setup?.valueFixes, setup?.grid],
+  const typeCandidates = useMemo(
+    () => (setup ? detectTypeCandidates(setup.grid) : []),
+    [setup?.grid],
   )
+  const typeDecisions = setup?.valueFixes.typeDecisions
+  const openTypeCandidates = useMemo(
+    () => typeCandidates.filter((candidate) => !typeDecisions?.[typeCandidateKey(candidate.column)]),
+    [typeCandidates, typeDecisions],
+  )
+  const valueProblemCells = useMemo(() => {
+    const cells = problemCellsForGrid(valueIssues, setup?.valueFixes ?? defaultValueFixes(), setup?.grid[0]?.length ?? 0)
+    for (const candidate of openTypeCandidates) {
+      for (const cell of candidate.outliers) cells.add(cellKey(cell.row, cell.col))
+    }
+    return cells
+  }, [valueIssues, setup?.valueFixes, setup?.grid, openTypeCandidates])
+  const problemRows = useMemo(() => {
+    const rows = new Set<number>()
+    for (const key of valueProblemCells) rows.add(Number(key.split(':')[0]))
+    return [...rows].filter((row) => row > 0 && row < (setup?.grid.length ?? 0)).sort((a, b) => a - b)
+  }, [valueProblemCells, setup?.grid.length])
 
   const reset = () => {
     setFile(null)
@@ -764,56 +808,99 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
     setSetups((previous) => previous.map((item) => (item.name === name ? { ...item, ...change } : item)))
   }
 
-  const onValueFix = (issue: ValueIssue) => {
-    if (!setup) return
-    const one = recommendedValueFixes([issue])
+  const snapshotOf = (item: SheetSetup): SheetSnapshot => ({
+    name: item.name,
+    grid: item.grid,
+    info: item.info,
+    valueFixes: item.valueFixes,
+    typeOverrides: item.typeOverrides,
+  })
+
+  const restoreSnapshot = (snapshot: SheetSnapshot) => {
+    patch(snapshot.name, {
+      grid: snapshot.grid,
+      info: snapshot.info,
+      valueFixes: snapshot.valueFixes,
+      typeOverrides: snapshot.typeOverrides,
+    })
+    setLastUndo(null)
+  }
+
+  const pushUndo = (message: string, keys: string[], snapshot: SheetSnapshot) => {
+    setLastUndo({ keys, snapshot })
+    toast.clear()
+    toast.push(message, 'ok', { label: 'Отменить', run: () => restoreSnapshot(snapshot) })
+  }
+
+  const undoLast = () => {
+    if (lastUndo) restoreSnapshot(lastUndo.snapshot)
+  }
+
+  const runValueFix = (issues: ValueIssue[]) => {
+    if (!setup || issues.length === 0) return
+    const before = snapshotOf(setup)
+    const one = recommendedValueFixes(issues)
     let valueFixes: ValueFixes = {
       ...setup.valueFixes,
       ...one,
       resolved: { ...(setup.valueFixes.resolved ?? {}), ...(one.resolved ?? {}) },
       cellEdits: { ...(setup.valueFixes.cellEdits ?? {}) },
     }
-    valueFixes = rememberClosed(valueFixes, [issue])
-    // Только эта проблема: колоночные правки не затрагивают соседние столбцы.
-    const nextGrid = applyValueFixes(setup.grid, [issue], one)
-    const dataRows = Math.max(0, nextGrid.length - 1)
+    valueFixes = rememberClosed(valueFixes, issues)
+    const nextGrid = applyValueFixes(setup.grid, issues, one)
+    const dry = applyValueFixes(setup.grid, issues, { ...one, dropDuplicateRows: false })
+    const changed = countChangedCells(setup.grid, dry)
+    const removed = setup.grid.length - nextGrid.length
     patch(setup.name, {
       grid: nextGrid,
       valueFixes,
-      info: { ...setup.info, rows: dataRows },
+      info: { ...setup.info, rows: Math.max(0, nextGrid.length - 1) },
     })
+    pushUndo(changeMessage(changed, removed, issues.length), issues.map((issue) => valueIssueKey(issue)), before)
   }
 
-  const onValueUndo = (issue: ValueIssue) => {
-    if (!setup) return
-    const resolved = { ...(setup.valueFixes.resolved ?? {}) }
-    delete resolved[valueIssueKey(issue)]
-    const closed = (setup.valueFixes.closed ?? []).filter((item) => valueIssueKey(item) !== valueIssueKey(issue))
-    patch(setup.name, { valueFixes: { ...setup.valueFixes, resolved, closed } })
-  }
+  const onValueFix = (issue: ValueIssue) => runValueFix([issue])
 
   const onValueAutofix = () => {
     if (!setup) return
-    const issues = detectValues(setup.grid)
-    const open = issues.filter((issue) => !(setup.valueFixes.resolved ?? {})[valueIssueKey(issue)])
-    if (open.length === 0) return
-    const one = recommendedValueFixes(open)
-    let valueFixes: ValueFixes = {
-      ...setup.valueFixes,
-      ...one,
-      resolved: { ...(setup.valueFixes.resolved ?? {}), ...(one.resolved ?? {}) },
-      cellEdits: { ...(setup.valueFixes.cellEdits ?? {}) },
-    }
-    valueFixes = rememberClosed(valueFixes, open)
-    const nextGrid = applyValueFixes(setup.grid, open, one)
-    const dataRows = Math.max(0, nextGrid.length - 1)
-    patch(setup.name, {
-      grid: nextGrid,
-      valueFixes,
-      info: { ...setup.info, rows: dataRows },
-    })
-    toast.push(`Исправлено ${open.length} из ${open.length}`, 'ok')
+    const open = detectValueProblems(setup.grid).filter((issue) => !(setup.valueFixes.resolved ?? {})[valueIssueKey(issue)])
+    runValueFix(open)
   }
+
+  const decideType = (candidate: TypeCandidate, decision: 'accepted' | 'text') => {
+    if (!setup) return
+    const before = snapshotOf(setup)
+    const key = typeCandidateKey(candidate.column)
+    const valueFixes: ValueFixes = {
+      ...setup.valueFixes,
+      typeDecisions: { ...(setup.valueFixes.typeDecisions ?? {}), [key]: { decision, candidate } },
+    }
+    if (decision === 'accepted') {
+      patch(setup.name, {
+        grid: applyTypeCandidate(setup.grid, candidate),
+        typeOverrides: { ...setup.typeOverrides, [candidate.column]: candidate.suggested },
+        valueFixes,
+      })
+    } else {
+      patch(setup.name, { valueFixes })
+    }
+    pushUndo(typeCandidateDoneText(candidate, decision), [key], before)
+  }
+
+  const onPreviewCellFocus = (row: number, col: number) => {
+    if (!setup) return
+    cellEdit.current = { row, col, value: setup.grid[row]?.[col] ?? '', snapshot: snapshotOf(setup) }
+  }
+
+  const onPreviewCellBlur = (row: number, col: number) => {
+    const started = cellEdit.current
+    cellEdit.current = null
+    if (!setup || !started || started.row !== row || started.col !== col) return
+    if ((setup.grid[row]?.[col] ?? '') === started.value) return
+    pushUndo('Значение изменено', [`cell:${row}:${col}`], started.snapshot)
+  }
+
+  const jumpTo = (target: { row?: number; col: number }) => setFocus({ ...target, nonce: Date.now() })
 
   const onPreviewCellChange = (row: number, col: number, value: string) => {
     if (!setup) return
@@ -1290,13 +1377,21 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
             </p>
           ) : null}
 
-          <ValueIssuesBar
+          <ValueProblemPanel
             issues={valueIssues}
+            candidates={typeCandidates}
             fixes={setup.valueFixes}
             busy={busy}
+            undoKeys={new Set(lastUndo?.keys ?? [])}
             onFix={onValueFix}
-            onUndo={onValueUndo}
             onAutofix={onValueAutofix}
+            onAccept={(candidate) => decideType(candidate, 'accepted')}
+            onDismiss={(candidate) => decideType(candidate, 'text')}
+            onUndoLast={undoLast}
+            onJump={jumpTo}
+            onlyProblems={onlyProblems}
+            onOnlyProblemsChange={setOnlyProblems}
+            problemRowCount={problemRows.length}
           />
 
           <div className={css.checkLayout}>
@@ -1323,6 +1418,11 @@ function ImportScreenBody({ tables = [], target, returnAppId, automaticApp = fal
               busy={busy}
               editing={editingColumns}
               problemCells={valueProblemCells}
+              problemRows={problemRows}
+              onlyProblems={onlyProblems}
+              focus={focus}
+              onCellFocus={onPreviewCellFocus}
+              onCellBlur={onPreviewCellBlur}
               onCellChange={onPreviewCellChange}
               onName={(index, value) =>
                 patch(setup.name, { nameOverrides: { ...setup.nameOverrides, [index]: value } })

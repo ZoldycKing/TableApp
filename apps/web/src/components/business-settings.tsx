@@ -86,6 +86,7 @@ export function BusinessSettings({ profile, canEdit = true, nextHref, setup = fa
   return (
     <>
       <form
+        id={setup ? 'setup-business' : undefined}
         aria-busy={pending}
         className={css.stack}
         onSubmit={event => {
@@ -146,7 +147,7 @@ export function BusinessSettings({ profile, canEdit = true, nextHref, setup = fa
         ) : dirty ? (
           <p role="status" className={css.hint}>Есть несохранённые изменения</p>
         ) : null}
-        {canEdit ? (
+        {canEdit && !setup ? (
           <div>
             <Button type="submit" size="sm" loading={pending} disabled={!dirty && !nextHref}>
               {nextHref ? 'Сохранить и продолжить' : 'Сохранить данные компании'}

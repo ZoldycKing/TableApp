@@ -33,13 +33,13 @@ function fail(key, message) {
   console.error('FAIL', key, message)
 }
 
-async function shot(page, name) {
+async function shot(page, name, { fullPage = false } = {}) {
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   })
   await page.waitForTimeout(250)
   const file = path.join(OUT, `${name}.png`)
-  await page.screenshot({ path: file, fullPage: false })
+  await page.screenshot({ path: file, fullPage })
   await copyFile(file, path.join(ART, `setup-kit-${name}.png`))
   report.shots.push(name)
   console.log('ok', name)
@@ -85,6 +85,35 @@ async function measure(page) {
       .filter(el => el.offsetParent !== null).length
     const cards = [...document.querySelectorAll('[class*="rounded-2xl"][class*="border"]')]
       .filter(el => el.offsetParent !== null).length
+    const main = document.querySelector('main')
+    const foot = document.querySelector('footer')
+    const footButtons = foot
+      ? [...foot.querySelectorAll('a, button')].filter(el => el.offsetParent !== null)
+      : []
+    const footHeights = footButtons.map(el => Math.round(el.getBoundingClientRect().height))
+    const help = [...document.querySelectorAll('button, a')]
+      .find(el => /Помощь с этим шагом/.test(el.textContent || ''))
+    const helpInFooter = Boolean(help && foot?.contains(help))
+    const helpUnderlined = help
+      ? getComputedStyle(help).textDecorationLine.includes('underline')
+      : false
+    const mobileLabel = document.querySelector('[aria-label="Шаги подготовки"] p')?.textContent?.trim() || ''
+    const desktopSteps = [...document.querySelectorAll('[aria-label="Шаги подготовки"] ol a')]
+      .filter(el => el.offsetParent !== null).length
+    const progress = Boolean(document.querySelector('[role="progressbar"]'))
+    const aloneMentions = (document.body.innerText.match(/работаете один/gi) || []).length
+    const importOutside = [...document.querySelectorAll('a')]
+      .filter(el => el.offsetParent !== null && /^Импорт в «/.test(el.textContent || ''))
+      .length
+    const importInCard = [...document.querySelectorAll('a, button')]
+      .filter(el => el.offsetParent !== null && /Импорт из Excel\/CSV/.test(el.textContent || ''))
+      .length
+    const nav = document.querySelector('[aria-label="Шаги подготовки"]')
+    const task = document.querySelector('[data-guide="setup-task"]')
+    const navWidth = nav ? Math.round(nav.getBoundingClientRect().width) : 0
+    const taskWidth = task ? Math.round(task.getBoundingClientRect().width) : 0
+    const footWidth = foot ? Math.round(foot.getBoundingClientRect().width) : 0
+    const mainWidth = main ? Math.round(main.getBoundingClientRect().width) : 0
     return {
       url: location.pathname + location.search,
       h1: document.querySelector('h1')?.textContent?.trim() || '',
@@ -93,32 +122,77 @@ async function measure(page) {
       wraps,
       platform,
       cards,
-      editor: Boolean(document.querySelector('[class*="AppEditor"], [data-builder]')) || /Каталог|Конструктор/.test(document.body.innerText.slice(0, 200)),
+      editor: Boolean(document.querySelector('[data-builder], [class*="builder"]')) || /Каталог|Конструктор|Разделы/.test(document.body.innerText.slice(0, 400)),
       theme: document.documentElement.getAttribute('data-theme') || 'light',
+      footCount: footButtons.length,
+      footLabels: footButtons.map(el => el.textContent?.trim()),
+      footHeights,
+      helpInFooter,
+      helpUnderlined,
+      mobileLabel,
+      desktopSteps,
+      progress,
+      aloneMentions,
+      importOutside,
+      importInCard,
+      mainWidth,
+      navWidth,
+      taskWidth,
+      footWidth,
     }
   })
 }
 
 const browser = await chromium.launch({ headless: true })
 const baseSetup = `${BASE}/setup?app=${encodeURIComponent(SETUP_APP)}`
+const STEPS = ['business', 'data', 'work', 'review']
 
-for (const step of ['business', 'data', 'work']) {
+for (const step of STEPS) {
   for (const viewport of VIEWPORTS) {
     await withPage(browser, viewport, 'light', async (page) => {
       await page.goto(`${baseSetup}&step=${step}`, { waitUntil: 'networkidle' })
       await dismissHelp(page)
-      await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 })
+      await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 20000 })
       const metrics = await measure(page)
       report.checks[`setup-${step}-${viewport.name}`] = metrics
       if (/^\/apps\//.test(metrics.url)) fail(`setup-${step}-${viewport.name}-redirect`, metrics.url)
       if (metrics.h1 !== 'Настройка приложения' && metrics.h1 !== 'Приложение из ваших таблиц') {
         fail(`setup-${step}-${viewport.name}-h1`, metrics.h1)
       }
-      if (metrics.natives) fail(`setup-${step}-${viewport.name}-native`, String(metrics.natives))
+      if (step !== 'review') {
+        if (metrics.natives) fail(`setup-${step}-${viewport.name}-native`, String(metrics.natives))
+        if (metrics.platform) fail(`setup-${step}-${viewport.name}-platform`, String(metrics.platform))
+        if (metrics.helpUnderlined) fail(`setup-${step}-${viewport.name}-help-underline`, 'help underlined by default')
+      }
       if (metrics.wraps.length) fail(`setup-${step}-${viewport.name}-wrap`, metrics.wraps.join(','))
-      if (metrics.platform) fail(`setup-${step}-${viewport.name}-platform`, String(metrics.platform))
+      if (metrics.footCount !== 2) fail(`setup-${step}-${viewport.name}-foot`, String(metrics.footLabels))
+      if (new Set(metrics.footHeights).size > 1) {
+        fail(`setup-${step}-${viewport.name}-foot-height`, metrics.footHeights.join(','))
+      }
+      if (metrics.helpInFooter) fail(`setup-${step}-${viewport.name}-help-foot`, 'help still under footer')
+      if (viewport.width < 768) {
+        if (!/Шаг \d из \d/.test(metrics.mobileLabel)) {
+          fail(`setup-${step}-${viewport.name}-mobile-step`, metrics.mobileLabel)
+        }
+        if (!metrics.progress) fail(`setup-${step}-${viewport.name}-progress`, 'missing progressbar')
+      } else if (step !== 'review' || metrics.desktopSteps) {
+        if (metrics.desktopSteps < 4) fail(`setup-${step}-${viewport.name}-desktop-steps`, String(metrics.desktopSteps))
+      }
+      if (step === 'work' && metrics.aloneMentions > 1) {
+        fail(`setup-${step}-${viewport.name}-alone-copy`, String(metrics.aloneMentions))
+      }
+      if (step === 'data') {
+        if (metrics.importOutside) fail(`setup-${step}-${viewport.name}-import-out`, String(metrics.importOutside))
+        if (!metrics.importInCard) fail(`setup-${step}-${viewport.name}-import-in`, 'missing import button')
+      }
+      if (viewport.width >= 1440 && step !== 'review') {
+        if (metrics.mainWidth > 760) fail(`setup-${step}-${viewport.name}-width`, String(metrics.mainWidth))
+        if (Math.abs(metrics.navWidth - metrics.footWidth) > 2 || Math.abs(metrics.taskWidth - metrics.footWidth) > 2) {
+          fail(`setup-${step}-${viewport.name}-align`, `${metrics.navWidth}/${metrics.taskWidth}/${metrics.footWidth}`)
+        }
+      }
       if (viewport.name === '390' || viewport.name === '1440') {
-        await shot(page, `${step}-${viewport.name}`)
+        await shot(page, `${step}-${viewport.name}`, { fullPage: step === 'review' })
       }
     })
   }
@@ -131,6 +205,15 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
   await page.waitForTimeout(200)
   report.checks['setup-data-dark-1440'] = await measure(page)
   await shot(page, 'data-dark-1440')
+})
+
+await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'dark', async (page) => {
+  await page.goto(`${baseSetup}&step=review`, { waitUntil: 'networkidle' })
+  await dismissHelp(page)
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.waitForTimeout(200)
+  report.checks['setup-review-dark-390'] = await measure(page)
+  await shot(page, 'review-dark-390')
 })
 
 await browser.close()

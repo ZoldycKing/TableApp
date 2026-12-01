@@ -15,6 +15,7 @@ import { TemplateIcon } from '@/components/template-icon'
 import { PublicationStatus } from '@/components/publication-status'
 import { PrepareApp } from '@/components/prepare-app'
 import { TemplatePreparation } from '@/components/template-preparation'
+import { ShellIcon } from '@/components/shell/icons'
 import { templatePreparation } from '@/lib/template-preparation'
 import { loadBusinessOverview, overviewPermissions } from '@/lib/business-overview-data'
 import { loadTableDirectory } from '@/lib/table-directory-data'
@@ -92,6 +93,8 @@ export default async function BusinessSetupPage({
   const plan = guidedSetupPlan(app, relevant.flatMap(table => table.relations))
   const index = plan.steps.findIndex(step => step.id === stepId)
   const step = plan.steps[index]!
+  const total = plan.steps.length
+  const progress = ((index + 1) / total) * 100
   const runtime = app && (stepId === 'review' || (stepId === 'work' && Boolean(app.booking)))
     ? await loadWorkspaceRuntime(member.workspaceId, { metadataOnly: stepId === 'review', app })
     : null
@@ -116,9 +119,25 @@ export default async function BusinessSetupPage({
     stepId,
   )
 
+  const backHref = index > 0 ? setupHref(app?.id, plan.steps[index - 1]!.id) : '/app'
+  const backLabel = index > 0 ? 'Назад' : 'К приложению'
+  const nextHref = index < total - 1
+    ? setupHref(app?.id, plan.steps[index + 1]!.id)
+    : app
+      ? `/apps/${encodeURIComponent(app.id)}`
+      : '/app'
+  const nextLabel =
+    stepId === 'business' ? 'Продолжить'
+    : stepId === 'data' ? 'Продолжить'
+    : stepId === 'work' ? 'Проверить приложение'
+    : 'К приложению'
+
+  const reviewEditor = stepId === 'review' && Boolean(runtime)
+  const columnClass = reviewEditor ? css.setupWide : css.setupColumn
+
   return (
-    <AppChrome {...chrome} wide={stepId === 'review'}>
-      <main className={`${css.root} ${stepId === 'review' ? css.setupWide : ''}`}>
+    <AppChrome {...chrome} wide={reviewEditor}>
+      <main className={`${css.root} ${columnClass}`}>
         <PageHeader
           title="Настройка приложения"
           subtitle={(
@@ -135,23 +154,50 @@ export default async function BusinessSetupPage({
               </span>
             </span>
           )}
+          actions={!reviewEditor ? <OwnerHelpButton href={help} className={css.textLinkButton} /> : undefined}
         />
 
         <nav aria-label="Шаги подготовки" className={css.setupSteps}>
+          <div className={css.setupStepsMobile}>
+            <p className={css.setupStepsMobileLabel}>
+              Шаг {index + 1} из {total}
+              <span aria-hidden> · </span>
+              {step.name}
+            </p>
+            <div
+              className={css.setupProgress}
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuenow={index + 1}
+              aria-valuemax={total}
+              aria-label={`Шаг ${index + 1} из ${total}`}
+            >
+              <span className={css.setupProgressFill} style={{ width: `${progress}%` }} />
+            </div>
+          </div>
+
           <ol className={css.setupStepList}>
-            {plan.steps.map((item, at) => (
-              <li key={item.id}>
-                <Link
-                  href={setupHref(app?.id, item.id)}
-                  aria-current={stepId === item.id ? 'step' : undefined}
-                  className={css.setupStep}
-                  data-current={stepId === item.id || undefined}
-                >
-                  <span aria-hidden className={css.setupStepNum}>{at + 1}</span>
-                  {item.name}
-                </Link>
-              </li>
-            ))}
+            {plan.steps.map((item, at) => {
+              const done = at < index
+              const current = at === index
+              return (
+                <li key={item.id} className={css.setupStepItem}>
+                  {at > 0 ? <span className={css.setupStepLine} data-done={done || current || undefined} aria-hidden /> : null}
+                  <Link
+                    href={setupHref(app?.id, item.id)}
+                    aria-current={current ? 'step' : undefined}
+                    className={css.setupStep}
+                    data-current={current || undefined}
+                    data-done={done || undefined}
+                  >
+                    <span className={css.setupStepMark} aria-hidden>
+                      {done ? <ShellIcon name="check" className="size-3.5" /> : at + 1}
+                    </span>
+                    <span className={css.setupStepName}>{item.name}</span>
+                  </Link>
+                </li>
+              )
+            })}
           </ol>
         </nav>
 
@@ -162,21 +208,21 @@ export default async function BusinessSetupPage({
         ) : null}
 
         <section aria-labelledby="setup-task" data-guide="setup-task" className={css.setupTask}>
-          <h2 id="setup-task" className={stepId === 'review' ? css.srOnly : css.teamTitle}>
-            {step.title}
-          </h2>
-          {stepId !== 'review' ? <p className={css.hint}>{step.description}</p> : null}
+          <div className={css.setupTaskHead}>
+            <h2 id="setup-task" className={reviewEditor ? css.srOnly : css.teamTitle}>
+              {step.title}
+            </h2>
+            {!reviewEditor ? <p className={css.hint}>{step.description}</p> : null}
+          </div>
 
           {stepId === 'business' ? (
-            <div className={css.setupNarrow}>
-              <BusinessSettings
-                key={data.workspaceId}
-                profile={data.profile}
-                canEdit={canEdit}
-                nextHref={canEdit ? setupHref(app?.id, 'data') : undefined}
-                setup
-              />
-            </div>
+            <BusinessSettings
+              key={data.workspaceId}
+              profile={data.profile}
+              canEdit={canEdit}
+              nextHref={canEdit ? setupHref(app?.id, 'data') : undefined}
+              setup
+            />
           ) : null}
 
           {stepId === 'data' ? (
@@ -189,19 +235,6 @@ export default async function BusinessSetupPage({
               ) : (
                 <p className={css.hint}>Здесь ничего заполнять не нужно. Переходите к следующему шагу.</p>
               )}
-              {canEdit && dataTables.length ? (
-                <div className={css.setupLinks}>
-                  {dataTables.map(table => (
-                    <Link
-                      key={table.id}
-                      href={`/import?table=${encodeURIComponent(table.id)}${app ? `&app=${encodeURIComponent(app.id)}` : ''}`}
-                      className={css.textLink}
-                    >
-                      Импорт в «{table.name}»
-                    </Link>
-                  ))}
-                </div>
-              ) : null}
               {laterTables.length ? (
                 <Link href="/tables" className={css.textLink}>Все таблицы</Link>
               ) : null}
@@ -236,7 +269,7 @@ export default async function BusinessSetupPage({
                   <p className={css.hint}>
                     {app.inventory
                       ? 'Владелец видит весь склад и стоимость запасов. Кладовщик принимает и выдаёт товары, а закупочные цены ему не видны.'
-                      : 'Укажите почту сотрудника и выберите его рабочую роль. Если работаете один, можно сразу перейти к проверке.'}
+                      : 'Укажите почту сотрудника и выберите его рабочую роль.'}
                   </p>
                   <div className={css.setupActs}>
                     <Button href={setupHref(app.id, 'review', 'access')} variant="secondary" size="sm">
@@ -294,24 +327,20 @@ export default async function BusinessSetupPage({
           ) : null}
         </section>
 
-        {stepId !== 'review' ? (
-          <footer className={css.setupFoot}>
-            <Button
-              href={index ? setupHref(app?.id, plan.steps[index - 1]!.id) : '/app'}
-              variant="secondary"
-              size="sm"
-            >
-              Назад
+        <footer className={css.setupFoot}>
+          <Button href={backHref} variant="secondary" size="sm">
+            {backLabel}
+          </Button>
+          {stepId === 'business' && canEdit ? (
+            <Button type="submit" form="setup-business" size="sm">
+              {nextLabel}
             </Button>
-            {stepId !== 'business' || !canEdit ? (
-              <Button href={setupHref(app?.id, plan.steps[index + 1]!.id)} size="sm">
-                {stepId === 'work' ? 'Проверить приложение' : 'Продолжить'}
-              </Button>
-            ) : null}
-          </footer>
-        ) : null}
-
-        {stepId !== 'review' || !app || !runtime ? <OwnerHelpButton href={help} /> : null}
+          ) : (
+            <Button href={nextHref} size="sm">
+              {nextLabel}
+            </Button>
+          )}
+        </footer>
       </main>
     </AppChrome>
   )

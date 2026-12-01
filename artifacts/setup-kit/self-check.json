@@ -6,7 +6,10 @@
     "data-1440",
     "work-390",
     "work-1440",
-    "data-dark-1440"
+    "review-390",
+    "review-1440",
+    "data-dark-1440",
+    "review-dark-390"
   ],
   "checks": {
     "setup-business-360": {
@@ -18,7 +21,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "К приложению",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 1 из 4 · Название",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 360,
+      "navWidth": 332,
+      "taskWidth": 332,
+      "footWidth": 332
     },
     "setup-business-390": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
@@ -29,7 +53,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "К приложению",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 1 из 4 · Название",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 390,
+      "navWidth": 350,
+      "taskWidth": 350,
+      "footWidth": 350
     },
     "setup-business-768": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
@@ -40,7 +85,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "К приложению",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 1 из 4 · Название",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 676,
+      "navWidth": 628,
+      "taskWidth": 628,
+      "footWidth": 628
     },
     "setup-business-1440": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
@@ -51,7 +117,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "К приложению",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 1 из 4 · Название",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 720,
+      "navWidth": 672,
+      "taskWidth": 672,
+      "footWidth": 672
     },
     "setup-business-1920": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=business",
@@ -62,7 +149,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "К приложению",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 1 из 4 · Название",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 720,
+      "navWidth": 672,
+      "taskWidth": 672,
+      "footWidth": 672
     },
     "setup-data-360": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
@@ -73,7 +181,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 2 из 4 · Ваши данные",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 1,
+      "mainWidth": 360,
+      "navWidth": 332,
+      "taskWidth": 332,
+      "footWidth": 332
     },
     "setup-data-390": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
@@ -84,7 +213,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 2 из 4 · Ваши данные",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 1,
+      "mainWidth": 390,
+      "navWidth": 350,
+      "taskWidth": 350,
+      "footWidth": 350
     },
     "setup-data-768": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
@@ -95,7 +245,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 2 из 4 · Ваши данные",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 1,
+      "mainWidth": 676,
+      "navWidth": 628,
+      "taskWidth": 628,
+      "footWidth": 628
     },
     "setup-data-1440": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
@@ -106,7 +277,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 2 из 4 · Ваши данные",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 1,
+      "mainWidth": 720,
+      "navWidth": 672,
+      "taskWidth": 672,
+      "footWidth": 672
     },
     "setup-data-1920": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
@@ -117,7 +309,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 2 из 4 · Ваши данные",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 1,
+      "mainWidth": 720,
+      "navWidth": 672,
+      "taskWidth": 672,
+      "footWidth": 672
     },
     "setup-work-360": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
@@ -128,7 +341,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Проверить приложение"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 3 из 4 · Команда",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 1,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 360,
+      "navWidth": 332,
+      "taskWidth": 332,
+      "footWidth": 332
     },
     "setup-work-390": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
@@ -139,7 +373,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Проверить приложение"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 3 из 4 · Команда",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 1,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 390,
+      "navWidth": 350,
+      "taskWidth": 350,
+      "footWidth": 350
     },
     "setup-work-768": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
@@ -150,7 +405,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Проверить приложение"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 3 из 4 · Команда",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 1,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 676,
+      "navWidth": 628,
+      "taskWidth": 628,
+      "footWidth": 628
     },
     "setup-work-1440": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
@@ -161,7 +437,28 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Проверить приложение"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 3 из 4 · Команда",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 1,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 720,
+      "navWidth": 672,
+      "taskWidth": 672,
+      "footWidth": 672
     },
     "setup-work-1920": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=work",
@@ -172,7 +469,188 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "light"
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Проверить приложение"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 3 из 4 · Команда",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 1,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 720,
+      "navWidth": 672,
+      "taskWidth": 672,
+      "footWidth": 672
+    },
+    "setup-review-360": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=review",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 3,
+      "wraps": [],
+      "platform": 4,
+      "cards": 1,
+      "editor": false,
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "К приложению"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 4 из 4 · Проверка",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 360,
+      "navWidth": 332,
+      "taskWidth": 332,
+      "footWidth": 332
+    },
+    "setup-review-390": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=review",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 3,
+      "wraps": [],
+      "platform": 4,
+      "cards": 1,
+      "editor": false,
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "К приложению"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 4 из 4 · Проверка",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 390,
+      "navWidth": 350,
+      "taskWidth": 350,
+      "footWidth": 350
+    },
+    "setup-review-768": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=review",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 3,
+      "wraps": [],
+      "platform": 4,
+      "cards": 1,
+      "editor": false,
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "К приложению"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 4 из 4 · Проверка",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 676,
+      "navWidth": 628,
+      "taskWidth": 628,
+      "footWidth": 628
+    },
+    "setup-review-1440": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=review",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 1,
+      "wraps": [],
+      "platform": 4,
+      "cards": 1,
+      "editor": false,
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "К приложению"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 4 из 4 · Проверка",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 1348,
+      "navWidth": 1300,
+      "taskWidth": 1300,
+      "footWidth": 1300
+    },
+    "setup-review-1920": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=review",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 1,
+      "wraps": [],
+      "platform": 4,
+      "cards": 1,
+      "editor": false,
+      "theme": "light",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "К приложению"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 4 из 4 · Проверка",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 1500,
+      "navWidth": 1452,
+      "taskWidth": 1452,
+      "footWidth": 1452
     },
     "setup-data-dark-1440": {
       "url": "/setup?app=app_27rnh0nsa6ykuppl&step=data",
@@ -183,7 +661,60 @@
       "platform": 0,
       "cards": 0,
       "editor": false,
-      "theme": "dark"
+      "theme": "dark",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "Продолжить"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 2 из 4 · Ваши данные",
+      "desktopSteps": 4,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 1,
+      "mainWidth": 720,
+      "navWidth": 672,
+      "taskWidth": 672,
+      "footWidth": 672
+    },
+    "setup-review-dark-390": {
+      "url": "/setup?app=app_27rnh0nsa6ykuppl&step=review",
+      "h1": "Настройка приложения",
+      "steps": 4,
+      "natives": 3,
+      "wraps": [],
+      "platform": 4,
+      "cards": 1,
+      "editor": false,
+      "theme": "dark",
+      "footCount": 2,
+      "footLabels": [
+        "Назад",
+        "К приложению"
+      ],
+      "footHeights": [
+        36,
+        36
+      ],
+      "helpInFooter": false,
+      "helpUnderlined": false,
+      "mobileLabel": "Шаг 4 из 4 · Проверка",
+      "desktopSteps": 0,
+      "progress": true,
+      "aloneMentions": 0,
+      "importOutside": 0,
+      "importInCard": 0,
+      "mainWidth": 390,
+      "navWidth": 350,
+      "taskWidth": 350,
+      "footWidth": 350
     }
   },
   "failures": [],

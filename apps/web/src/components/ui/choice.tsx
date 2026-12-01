@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckIcon } from '@phosphor-icons/react'
+import { IconCheck } from '@tabler/icons-react'
 import css from './ui.module.css'
 
 export function Checkbox({
@@ -25,7 +25,7 @@ export function Checkbox({
       data-demo-focus={demoFocus || undefined}
       onClick={() => onChecked(!checked)}
     >
-      <span className={css.box} aria-hidden>{checked ? <CheckIcon size={12} weight="bold" /> : null}</span>
+      <span className={css.box} aria-hidden>{checked ? <IconCheck size={12} stroke={2.5} /> : null}</span>
       {labelHidden ? <span className={css.srOnly}>{label}</span> : label}
     </button>
   )

@@ -41,7 +41,7 @@
 .editor button:disabled:not(:where([data-app-frame] *)), .dialog button:disabled { cursor: default; opacity: .5; }
 [data-app-frame] button:disabled { opacity: 1; }
 .editor :is(button, a, input, textarea, select):focus-visible,
-.dialog :is(button, input, select):focus-visible { outline: 2px solid var(--v2-accent, #3F6B5C); outline-offset: 3px; }
+.dialog :is(button, input, select):focus-visible { outline: 2px solid var(--v2-accent, var(--sc-accent)); outline-offset: 3px; }
 .editor :is(h1, h2, h3, p), .dialog :is(h2, p) { margin: 0; }
 .editor :is(input, select, textarea):not(:where([data-app-frame] *)),
 .dialog input, .dialog select {
@@ -57,7 +57,7 @@
 .editor textarea { resize: vertical; }
 .editor label:not(:where([data-app-frame] *)), .dialog label { display: grid; gap: 8px; font-size: 14px; }
 .editor .checkbox { display: flex; align-items: center; gap: 12px; }
-.editor .checkbox input { width: 18px; height: 18px; min-height: 0; accent-color: var(--v2-accent, #3F6B5C); }
+.editor .checkbox input { width: 18px; height: 18px; min-height: 0; accent-color: var(--v2-accent, var(--sc-accent)); }
 .editor fieldset, .dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .editor legend, .dialog legend { margin-bottom: 12px; }
 .skip { position: fixed; top: -64px; left: 16px; z-index: 100; padding: 12px; color: var(--v2-on-primary, #fff); background: var(--v2-ink, var(--sc-accent)); border-radius: 8px; }

@@ -51,11 +51,11 @@ function labelOn(fill: Rgb, options: readonly Rgb[]) {
   return options.reduce((best, option) => (contrastRatio(fill, option) > contrastRatio(fill, best) ? option : best))
 }
 
-/** Moves a color toward `toward` in small steps until it reads on `against`; returns it unchanged when it already does. */
-function ensureContrast(color: Rgb, toward: Rgb, against: Rgb) {
+/** Moves a color toward `toward` in small steps until it reads on every surface in `against`. */
+function ensureContrast(color: Rgb, toward: Rgb, against: readonly Rgb[]) {
   for (let step = 0; step <= 50; step++) {
     const candidate = mix(color, toward, step / 50)
-    if (contrastRatio(candidate, against) >= TEXT_MIN_CONTRAST) return candidate
+    if (against.every(surface => contrastRatio(candidate, surface) >= TEXT_MIN_CONTRAST)) return candidate
   }
   return toward
 }
@@ -67,12 +67,12 @@ function ensureContrast(color: Rgb, toward: Rgb, against: Rgb) {
 export function builderV2BrandVars(light: Rgb, night: Rgb = light): Record<string, string> {
   const soft = mix(light, WHITE, 0.9)
   const nightSoft = mix(night, NIGHT_SURFACE, 0.85)
-  const nightText = ensureContrast(night, WHITE, nightSoft)
+  const nightText = ensureContrast(night, WHITE, [nightSoft, NIGHT_PAGE])
   return {
     '--sc-brand': toHex(light),
     '--sc-brand-hover': toHex(mix(light, INK, 0.25)),
     '--sc-brand-soft': toHex(soft),
-    '--sc-brand-text': toHex(ensureContrast(light, INK, soft)),
+    '--sc-brand-text': toHex(ensureContrast(light, INK, [soft, PAPER])),
     '--sc-on-brand': toHex(labelOn(light, [WHITE, INK])),
     '--sc-brand-night': toHex(nightText),
     '--sc-brand-night-hover': toHex(mix(nightText, WHITE, 0.25)),

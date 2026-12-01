@@ -51,7 +51,7 @@ it('does not render an empty navigation and applies phone width to the container
 it('passes only the application presentation to a portaled dialog and preserves the editor outside the theme',()=>{
  const app=appV2Fixture();app.theme={...app.theme,scheme:'dark',accent:'violet'}
  render(<><div data-testid="chrome">Редактор</div><BuilderV2Theme app={app}><PrototypeDialog title="Проверка" onClose={vi.fn()}>Содержимое</PrototypeDialog></BuilderV2Theme></>)
- const dialog=screen.getByRole('dialog',{name:'Проверка'});expect(dialog.getAttribute('data-scheme')).toBe('dark');expect(dialog.style.getPropertyValue('--v2-brand')).toBe(BUILDER_V2_COLORS.violet[1]);expect(screen.getByTestId('chrome').getAttribute('data-scheme')).toBeNull()
+ const dialog=screen.getByRole('dialog',{name:'Проверка'});expect(dialog.getAttribute('data-scheme')).toBe('dark');expect(dialog.hasAttribute('data-brand-scope')).toBe(true);expect(dialog.style.getPropertyValue('--sc-brand')).toBe(BUILDER_V2_COLORS.violet[1].toUpperCase());expect(screen.getByTestId('chrome').getAttribute('data-scheme')).toBeNull()
 })
 it('updates appearance without changing screen audiences, authentication or grants',()=>{
  const app=appV2Fixture(),change=vi.fn();render(<BuilderV2AppearanceSettings app={app} onChange={change} onScreens={vi.fn()} onUploadLogo={vi.fn()}/>)

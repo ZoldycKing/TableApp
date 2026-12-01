@@ -282,6 +282,21 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 - ≥641px — таблица; если колонки не влезают, горизонтальный скролл с видимым краем (градиент-fade).
 - ≤640px — список карточек (лейбл → значение); колонки вроде «Сумма» не обрезаются.
 
+### 4.7a. MetricStrip (KPI-ряд)
+
+| | |
+| --- | --- |
+| Kit | `ui/metric-strip.tsx` — равные колонки, без карточек |
+| Эталон | `/app` обзор, «Сегодня» проката (`prokat-today`) |
+| Showcase | `/design-kit` → MetricStrip |
+
+Правила:
+
+- Верхняя линия и вертикальные разделители — один токен видимости: `--sc-border` (как горизонтали блоков `.next` / `.foot`), не `--sc-border-subtle` и не «толстая» `--sc-text`.
+- Паддинг ячейки: **16px** по вертикали; у 2-й/3-й — **20–24px** слева; справа перед линией — тот же inset (в kit `22px`, на ≤389: `14px`).
+- Подпись `small` + число `b` (tabular); `bad` красит число в `--sc-danger`. Ссылки — через `href` у пункта, не обёртка-карточка.
+- Не заменять этот ряд на KPI-карточки с бордером/фоном ради декора.
+
 ### 4.8. Карточки
 
 Карточка **не** базовый декоративный контейнер. Разрешена как контейнер взаимодействия (строка списка, товар, KPI действия).
@@ -408,14 +423,14 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 
 | Команда | Что делает |
 | --- | --- |
-| `pnpm design-guard:ci` | Только **новые/изменённые** файлы vs `origin/main...HEAD`. Падает на сырых цветах, native `<select>` / date-input, `window.confirm`/`alert`. Шаг **Design guards** в `.github/workflows/ci.yml`. |
+| `pnpm design-guard:ci` | Проверяет **добавленные строки** vs `origin/main...HEAD` (новые файлы — целиком). Падает на сырых цветах, native `<select>` / date-input, `window.confirm`/`alert`. Шаг **Design guards** в `.github/workflows/ci.yml`. |
 | `pnpm design-guard:full` | Полный отчёт по `apps/web`: число нарушений по правилам + топ файлов (exit 0). |
-| `pnpm lint:js` | ESLint flat (`eslint.config.mjs`, next/core-web-vitals) — запрет native select/date и `window.confirm`/`alert` в JSX. |
-| `pnpm lint:css` | Stylelint (`stylelint.config.mjs`) — `color-no-hex` и запрет `rgb`/`hsl` вне allowlist. |
+| `pnpm lint:js` | ESLint flat (`eslint.config.mjs`) — запрет native select/date и `window.confirm`/`alert` в JSX. **Не в CI и сейчас падает**: конфиг не парсит TSX (нет TS-парсера). Пока проверку несёт `design-guard`. |
+| `pnpm lint:css` | Stylelint (`stylelint.config.mjs`) — `color-no-hex` и запрет `rgb`/`hsl` вне allowlist. **Не в CI и сейчас падает**: общие стилевые правила дают ~4.5k старых замечаний. Пока проверку несёт `design-guard`. |
 
 Сырые `#hex` / `rgb()` / `hsl()` разрешены только в источниках токенов: `docs/brand/tokens.css`, `apps/web/src/app/globals.css`. В продуктовом коде — только `var(--sc-*)` (и алиасы kit). Нативные `<select>`, `<input type="date|time|datetime-local">`, `window.confirm` / `window.alert` — запрещены; брать kit (`Select`, `DateField`/`TimeField`, Modal/toast).
 
-Старый долг (~тысячи попаданий) **не** валит CI: gate смотрит только diff к `main`. Полный срез — в `docs/design-audit-2026-12.md` (обновлять числа после крупных волн миграции).
+Старый долг (~тысячи попаданий) **не** валит CI: gate смотрит только строки, добавленные относительно `main`, даже если файл уже был в PR. Поэтому правка в общем файле (например, `ui.module.css`) не требует переписывать его старые строки; но новый hex в любой строке падает. Полный срез — в `docs/design-audit-2026-12.md` (обновлять числа после крупных волн миграции).
 
 ## 8. Чек-лист приёмки нового экрана / PR
 
@@ -452,6 +467,7 @@ Tailwind: `accent-*` = UI-синий (`--sc-accent*`). `sage-*` = только �
 | Toast | `components/ui/toast.tsx` | есть |
 | Tooltip | `components/ui/tooltip.tsx` | есть |
 | EmptyState | `components/ui/empty-state.tsx` (+ runtime до миграции) | есть |
+| MetricStrip | `components/ui/metric-strip.tsx` | есть; hairline KPI `/app` + «Сегодня» |
 | Skeleton | `components/ui/skeleton.tsx` | есть |
 | Avatar | `components/ui/avatar.tsx` | есть; дубли |
 | Date/Time pickers | `components/ui/pickers.tsx` | есть |

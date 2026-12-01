@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/chip'
 import { DataTable } from '@/components/ui/data-table'
 import { DurationField } from '@/components/ui/duration-field'
 import { EmptyState } from '@/components/ui/empty-state'
+import { MetricStrip } from '@/components/ui/metric-strip'
 import { TextField } from '@/components/ui/field'
 import { formatMoney, formatMoneyOrZero } from '@/lib/money'
 import { Modal } from '@/components/ui/modal'
@@ -209,6 +210,28 @@ export function DesignKit() {
           title="Здесь пока пусто"
           hint="Одно предложение и одно действие — без декоративной карточки."
           action={<Button variant="secondary" size="sm">Добавить запись</Button>}
+        />
+      </Section>
+
+      <Section title="MetricStrip">
+        <p style={{ margin: 0, color: 'var(--sc-text-3)', fontSize: 13.5, lineHeight: 1.45 }}>
+          Hairline KPI-ряд без карточек. Верх и вертикали — `--sc-border` (как линии блоков). Ячейки: 16px по вертикали, 20–24px слева у 2+/справа перед линией.
+        </p>
+        <MetricStrip
+          label="Пример показателей"
+          items={[
+            { key: 'tables', label: 'Таблицы', value: '12' },
+            { key: 'rows', label: 'Записи', value: '1 480' },
+            { key: 'apps', label: 'Приложения', value: '3' },
+          ]}
+        />
+        <MetricStrip
+          label="Пример с акцентом"
+          items={[
+            { key: 'issue', label: 'Выдать', value: '2' },
+            { key: 'return', label: 'Вернуть', value: '2' },
+            { key: 'overdue', label: 'Просрочено', value: '1', bad: true },
+          ]}
         />
       </Section>
 

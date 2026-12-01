@@ -6,6 +6,7 @@ import { tableWorkLink } from '@/lib/table-work-link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { MetricStrip } from '@/components/ui/metric-strip'
 import { ShellIcon } from './shell/icons'
 import { FirstEntry } from './first-entry'
 import css from './business-overview.module.css'
@@ -29,9 +30,9 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
   const pending = data.apps.filter(app => !app.published || app.hasUnpublishedChanges).length
   const rowTotal = data.tables.reduce((sum, table) => sum + table.rowCount, 0)
   const metrics = [
-    { label: 'Таблицы', value: data.tables.length, href: '/tables' },
-    { label: 'Записи', value: rowTotal, href: '/tables' },
-    { label: 'Приложения', value: data.apps.length, href: '/apps' },
+    { key: 'tables', label: 'Таблицы', value: data.tables.length.toLocaleString('ru-RU'), href: '/tables' },
+    { key: 'rows', label: 'Записи', value: rowTotal.toLocaleString('ru-RU'), href: '/tables' },
+    { key: 'apps', label: 'Приложения', value: data.apps.length.toLocaleString('ru-RU'), href: '/apps' },
   ] as const
 
   return (
@@ -59,14 +60,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
         <Button href={next.href} variant="brand" size="sm">{next.label}</Button>
       </section>
 
-      <div className={css.mk} role="group" aria-label="Показатели пространства">
-        {metrics.map(metric => (
-          <Link key={metric.label} href={metric.href}>
-            <small>{metric.label}</small>
-            <b>{metric.value.toLocaleString('ru-RU')}</b>
-          </Link>
-        ))}
-      </div>
+      <MetricStrip className={css.metrics} label="Показатели пространства" items={metrics} />
 
       <div className={css.grid}>
         <section aria-labelledby="overview-tables">

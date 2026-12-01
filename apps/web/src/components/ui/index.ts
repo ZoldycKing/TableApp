@@ -1,4 +1,5 @@
 export { Avatar } from './avatar'
+export { AppIcon, type AppIconSize } from './app-icon'
 export { Badge } from './badge'
 export { Button, type ButtonVariant } from './button'
 export { Checkbox, Radio, RadioGroup, Switch } from './choice'

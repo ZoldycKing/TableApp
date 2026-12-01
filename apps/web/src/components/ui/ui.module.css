@@ -680,3 +680,32 @@
   top: calc(100% + 8px);
   bottom: auto;
 }
+
+/* App and table tiles: light brand tint behind a brand-colored mark. Tokens switch with the scheme. */
+.appTile {
+  --tile: 36px;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tile);
+  height: var(--tile);
+  flex-shrink: 0;
+  border-radius: calc(var(--tile) * 0.3);
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+  font-weight: 600;
+  font-size: calc(var(--tile) * 0.44);
+  line-height: 1;
+  user-select: none;
+}
+.appTile[data-size='sm'] { --tile: 28px; }
+.appTile[data-size='md'] { --tile: 36px; }
+.appTile[data-size='lg'] { --tile: 48px; }
+.appTile svg {
+  width: calc(var(--tile) * 0.58);
+  height: calc(var(--tile) * 0.58);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -392,7 +392,8 @@
   background: var(--v2-surface, var(--sc-bg-elevated)); color: inherit; font: inherit; font-size: 15px; cursor: pointer; list-style: none;
 }
 .moreActions summary::-webkit-details-marker { display: none; }
-.moreActions > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.moreActions > div { display: none; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.moreActions[open] > div { display: flex; }
 .actions button, .footer button, .empty button {
   min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--v2-line, var(--sc-border));
   background: var(--v2-surface, var(--sc-bg-elevated)); color: inherit; font: inherit; font-size: 15px; line-height: 1.2;

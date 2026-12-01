@@ -915,7 +915,7 @@ function DashboardScreen(props: ScreenProps) {
   }
 
   return <div className={css.root} data-prokat-root data-prokat-screen="dashboard" data-phone={phone || undefined}>
-    {desk && phone && frameHost ? createPortal(<button type="button" className={css.phoneAdd} aria-label="Новая бронь" onClick={() => setCreate(true)}><ProtoIcon name="plus" size={24} /></button>, frameHost) : null}
+    {desk && phone && frameHost ? createPortal(<button type="button" className={css.phoneAdd} data-fab="new-booking" aria-label="Новая бронь" onClick={() => setCreate(true)}><ProtoIcon name="plus" size={24} /></button>, frameHost) : null}
     <TodayView
       phone={phone}
       subtitle={subtitle}
@@ -1363,7 +1363,8 @@ function CreateDialog(props: ScreenProps & {
       status: item.status === 'Свободен' ? 'free' as const : item.status === 'В прокате' || item.status === 'На обслуживании' ? 'busy' as const : 'stock' as const,
     }))
   const frameDevice = useContext(AppFrameDeviceContext)
-  const phoneSeed = frameDevice === 'phone' || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches)
+  // Prefer frame device; never read matchMedia during render (hydration).
+  const phoneSeed = frameDevice === 'phone'
   const todayIso = sample ? DEMO_BOOKING_TODAY : prokatInstantParts(new Date(props.now).toISOString()).date
   const defaultTo = sample
     ? (phoneSeed ? DEMO_BOOKING_TO_PHONE : DEMO_BOOKING_TO)
@@ -1964,7 +1965,7 @@ function TimelineScreen(props: ScreenProps) {
     return (hour ?? 14) * 60 + (minute ?? 0)
   })()
   const frameDevice = useContext(AppFrameDeviceContext)
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches)
+  const [narrow, setNarrow] = useState(false)
   const phone = frameDevice === 'phone' || narrow
   const initialMode: ProkatTimelineRangeId = 'day'
   const [mode, setMode] = useState<ProkatTimelineRangeId>(initialMode)
@@ -1976,7 +1977,7 @@ function TimelineScreen(props: ScreenProps) {
   const [create, setCreate] = useState<{ itemId: string; date: string } | null>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const scrollSyncing = useRef(false)
-  const [trackWidthPx, setTrackWidthPx] = useState(phone ? 448 : 1100)
+  const [trackWidthPx, setTrackWidthPx] = useState(1100)
   const board = buildTimelineWindow({ mode, startDate, now: props.now })
   const columns = board.columns
   const columnCount = Math.max(1, columns.length)
@@ -1988,6 +1989,7 @@ function TimelineScreen(props: ScreenProps) {
     query.addEventListener('change', apply)
     return () => query.removeEventListener('change', apply)
   }, [])
+  useEffect(() => { setTrackWidthPx(phone ? 448 : 1100) }, [phone])
   const onTimelinePaneScroll = (event: { currentTarget: HTMLElement }) => {
     if (!phone || scrollSyncing.current) return
     const root = boardRef.current
@@ -2171,7 +2173,7 @@ function TimelineScreen(props: ScreenProps) {
   const dayWaiting = dayPlan ? dayPlan.blocks.filter(block => block.tone === 'w').length : 0
   return <div className={css.root} data-prokat-root data-prokat-screen="timeline" data-phone={phone || undefined}>
     {desk && phone && frameHost ? createPortal(
-      <button type="button" className={css.phoneAdd} aria-label="Новая бронь" onClick={() => setCreate({ itemId: items[0]?.id ?? '', date: startDate })}><ProtoIcon name="plus" size={24} /></button>,
+      <button type="button" className={css.phoneAdd} data-fab="new-booking" aria-label="Новая бронь" onClick={() => setCreate({ itemId: items[0]?.id ?? '', date: startDate })}><ProtoIcon name="plus" size={24} /></button>,
       frameHost,
     ) : null}
     <ListScreenShell

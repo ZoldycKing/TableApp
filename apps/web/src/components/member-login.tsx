@@ -67,7 +67,7 @@ export function MemberLogin({
           value={second}
           onChange={(event) => setSecond(event.target.value)}
           placeholder="123456"
-          className="w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.2em] outline-none transition-colors focus:border-sage-400 focus:bg-white"
+          className="w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.2em] outline-none transition-colors focus:border-accent-400 focus:bg-white"
         />
 
         {error ? (
@@ -156,7 +156,7 @@ export function MemberLogin({
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="123456"
-          className="w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.3em] outline-none transition-colors focus:border-sage-400 focus:bg-white"
+          className="w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.3em] outline-none transition-colors focus:border-accent-400 focus:bg-white"
         />
 
         {error ? (
@@ -246,7 +246,7 @@ export function MemberLogin({
             onClick={() => setIntent(option.id)}
             className={`rounded-xl border px-3.5 py-3 text-left transition-all ${
               intent === option.id
-                ? 'border-sage-400 bg-white shadow-soft'
+                ? 'border-accent-400 bg-white shadow-soft'
                 : 'border-sand-300 bg-sand-50 hover:border-sand-400'
             }`}
           >
@@ -272,7 +272,7 @@ export function MemberLogin({
           onChange={(event) => setEmail(event.target.value)}
           placeholder="name@example.ru"
           disabled={pending}
-          className="min-h-11 w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-base outline-none transition-colors focus:border-sage-400 focus:bg-white"
+          className="min-h-11 w-full rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-base outline-none transition-colors focus:border-accent-400 focus:bg-white"
         />
         <span className="mt-1.5 block text-xs text-ink-muted">
           {intent === 'owner'

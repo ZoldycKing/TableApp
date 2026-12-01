@@ -110,7 +110,7 @@ export default async function AppsPage() {
       </header>
 
       <details className="mb-6 [&:not([open])>:not(summary)]:hidden">
-        <summary className="cursor-pointer text-sm font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-sage-400">Название и контакты компании</summary>
+        <summary className="cursor-pointer text-sm font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent-400">Название и контакты компании</summary>
         <div className="mt-4"><BusinessSettings profile={await loadBusinessProfile(member.workspaceId)} canEdit={member.role !== 'viewer'} /></div>
       </details>
       <BuilderV2AppCards apps={builderApps} canEdit={builderV2Enabled() && member.role !== 'viewer'} />

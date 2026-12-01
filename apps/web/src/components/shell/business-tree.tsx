@@ -15,7 +15,7 @@ type Props = {
   onNavigate?: () => void
 }
 
-const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-sage-400'
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
 const ROW = `flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-wait disabled:opacity-50 ${FOCUS}`
 
 function resourceIsActive(pathname: string, kind: 'table' | 'app', id: string) {
@@ -149,7 +149,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
                       aria-current={active ? 'page' : undefined}
                       title={app ? `${resource.name} — ${app.published ? 'опубликовано' : 'черновик'}` : resource.name}
                       onClick={() => void go(business.workspaceId, { kind: tableGroup ? 'table' : 'app', id: resource.id })}
-                      className={`${ROW} ${active ? 'bg-sage-50 font-medium text-ink' : 'text-ink-soft hover:bg-sand-100 hover:text-ink'}`}
+                      className={`${ROW} ${active ? 'bg-accent-50 font-medium text-ink' : 'text-ink-soft hover:bg-sand-100 hover:text-ink'}`}
                     >
                       <span className="min-w-0 flex-1 truncate">{resource.name}</span>
                       {app && !app.published ? <span aria-label="Черновик" title="Черновик" className="size-1.5 shrink-0 rounded-full bg-sand-300" /> : null}
@@ -161,7 +161,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
                   disabled={pending}
                   aria-label={`${tableGroup ? 'Все таблицы' : 'Все приложения'}: ${business.workspaceName}`}
                   onClick={() => void go(business.workspaceId, { kind })}
-                  className={`my-1 px-2 py-1.5 text-xs text-ink-muted transition-colors hover:text-sage-700 disabled:opacity-50 ${FOCUS}`}
+                  className={`my-1 px-2 py-1.5 text-xs text-ink-muted transition-colors hover:text-accent-700 disabled:opacity-50 ${FOCUS}`}
                 >
                   {tableGroup ? 'Все таблицы' : 'Все приложения'}
                 </button>
@@ -228,7 +228,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
                     onClick={() => void go(business.workspaceId, { kind: 'home' })}
                     className={`${ROW} min-h-10 flex-1 font-medium ${active ? 'text-ink' : 'text-ink-soft'} hover:bg-sand-100`}
                   >
-                    <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${active ? 'bg-sage-50 text-sage-700' : 'bg-sand-100 text-ink-muted'}`}>
+                    <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${active ? 'bg-accent-50 text-accent-700' : 'bg-sand-100 text-ink-muted'}`}>
                       {(business.workspaceName.trim()[0] ?? 'Б').toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{business.workspaceName}</span>
@@ -262,7 +262,7 @@ export function BusinessTree({ businesses, activeWorkspaceId, pathname, variant,
             className={`w-full min-w-0 rounded-lg border border-sand-200 bg-white px-2.5 py-2 text-sm text-ink disabled:opacity-50 ${FOCUS}`}
           />
           <div className="flex items-center gap-2">
-            <button type="submit" disabled={pending} className={`rounded-lg bg-sage-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-sage-800 disabled:opacity-50 ${FOCUS}`}>
+            <button type="submit" disabled={pending} className={`rounded-lg bg-accent-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-800 disabled:opacity-50 ${FOCUS}`}>
               {pendingWorkspace === 'new' ? 'Создаём…' : 'Создать'}
             </button>
             <button type="button" disabled={pending} onClick={closeAdd} className={`rounded-lg px-2 py-2 text-xs text-ink-soft hover:bg-sand-100 disabled:opacity-50 ${FOCUS}`}>Отмена</button>

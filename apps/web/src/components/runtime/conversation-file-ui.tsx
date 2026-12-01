@@ -89,7 +89,7 @@ function ChipRemoveButton({ disabled, onRemove }: { disabled?: boolean; onRemove
       aria-label="Убрать файл"
       disabled={disabled}
       onClick={(event) => { event.preventDefault(); event.stopPropagation(); onRemove?.() }}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#3F6B5C] hover:bg-sage-100 disabled:opacity-40"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#3F6B5C] hover:bg-accent-100 disabled:opacity-40"
     >
       <ProtoIcon name="close" size={16} />
     </button>
@@ -111,7 +111,7 @@ export function ConversationAttachmentChip({ item, business = false, removable =
   const body = (
     <>
       {pending ? (
-        <span className="inline-flex shrink-0 motion-safe:animate-spin text-sage-700" aria-hidden>
+        <span className="inline-flex shrink-0 motion-safe:animate-spin text-accent-700" aria-hidden>
           <ProtoIcon name="spinner" size={16} />
         </span>
       ) : blocked ? (
@@ -119,7 +119,7 @@ export function ConversationAttachmentChip({ item, business = false, removable =
       ) : available && isInlineImage(item.mime) ? (
         <img src={fileUrl(item.key, business)} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
       ) : (
-        <span className="inline-flex shrink-0 text-sage-700" aria-hidden>
+        <span className="inline-flex shrink-0 text-accent-700" aria-hidden>
           <ProtoIcon name={fileTypeIconName(item.mime)} size={16} />
         </span>
       )}
@@ -131,10 +131,10 @@ export function ConversationAttachmentChip({ item, business = false, removable =
     blocked
       ? 'border-[#C4623A]/35 bg-[#C4623A]/10 text-[#C4623A]'
       : pending
-        ? 'border-sage-200 bg-sage-50 text-sage-800'
-        : 'border-sand-200 bg-white text-sage-800'
+        ? 'border-accent-200 bg-accent-50 text-accent-800'
+        : 'border-sand-200 bg-white text-accent-800'
   }`
-  const mainClass = `inline-flex min-w-0 flex-1 items-center gap-2 py-1 ${available && !blocked && !pending ? 'hover:text-sage-900' : ''}`
+  const mainClass = `inline-flex min-w-0 flex-1 items-center gap-2 py-1 ${available && !blocked && !pending ? 'hover:text-accent-900' : ''}`
 
   return (
     <span className={shellClass}>
@@ -167,7 +167,7 @@ export function ConversationAttachmentChip({ item, business = false, removable =
 
 export function ConversationPendingChip({ name, disabled, onRemove }: { name: string; disabled?: boolean; onRemove?: () => void }) {
   return (
-    <span className="inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-xl border border-sage-200 bg-sage-50 py-0.5 pl-2.5 pr-0.5 text-xs text-sage-800">
+    <span className="inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-xl border border-accent-200 bg-accent-50 py-0.5 pl-2.5 pr-0.5 text-xs text-accent-800">
       <span className="inline-flex min-w-0 flex-1 items-center gap-2 py-1" role="status">
         <span className="inline-flex shrink-0 motion-safe:animate-spin" aria-hidden><ProtoIcon name="spinner" size={16} /></span>
         <span className="min-w-0 truncate">Проверяется…</span>
@@ -221,7 +221,7 @@ export function ComposerModeSegment({
         disabled={disabled}
         onClick={() => onChange(false)}
         className={`min-h-9 whitespace-nowrap px-2 py-1.5 text-xs font-semibold leading-none disabled:opacity-40 ${
-          !internal ? 'bg-sage-50 text-ink' : 'bg-transparent text-ink-muted'
+          !internal ? 'bg-accent-50 text-ink' : 'bg-transparent text-ink-muted'
         }`}
       >
         <span className="hidden @min-[480px]:inline" aria-hidden="true">Ответ клиенту</span>
@@ -267,7 +267,7 @@ export function AutoGrowTextarea({
 }) {
   const shell = tone === 'internal'
     ? 'border-[#C4623A]/35 bg-[#C4623A]/08 focus-within:border-[#C4623A]/55'
-    : 'border-sand-200 bg-white focus-within:border-sage-400'
+    : 'border-sand-200 bg-white focus-within:border-accent-400'
   return (
     <div className={`rounded-xl border ${shell}`}>
       <label className="block px-3 pt-2 text-xs font-medium text-ink-muted">{label}

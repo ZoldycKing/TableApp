@@ -23,7 +23,7 @@ export default function NotFound() {
   return (
     <MarketingShell signedIn={false}>
       <section className="mx-auto w-full max-w-3xl px-5 py-24 text-center sm:px-8">
-        <p className="font-display text-6xl font-extrabold text-sage-300">404</p>
+        <p className="font-display text-6xl font-extrabold text-accent-300">404</p>
         <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">
           Такой страницы нет
         </h1>
@@ -43,7 +43,7 @@ export default function NotFound() {
               <Link
                 key={solution.slug}
                 href={`/solutions/${solution.slug}`}
-                className="group flex items-center gap-3 rounded-2xl border border-sand-200 bg-white px-5 py-4 transition-all hover:-translate-y-0.5 hover:border-sage-300 hover:shadow-lift"
+                className="group flex items-center gap-3 rounded-2xl border border-sand-200 bg-white px-5 py-4 transition-all hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-lift"
               >
                 <TemplateIcon id={solution.templateId ?? 'portal'} className="size-10" />
                 <span className="text-sm font-medium">{solution.name}</span>

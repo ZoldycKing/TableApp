@@ -5,7 +5,7 @@ import type { Field, FilterOp } from '@tableapp/schema'
 const SET_OPS: FilterOp[] = ['is_any_of', 'is_none_of', 'has_any_of', 'has_all_of', 'has_none_of', 'is_exactly']
 
 const INPUT_CLASS =
-  'min-w-36 rounded border border-[var(--color-border-subtle)] px-2 py-1 text-sm outline-none focus:border-sage-400'
+  'min-w-36 rounded border border-[var(--color-border-subtle)] px-2 py-1 text-sm outline-none focus:border-accent-400'
 
 /** Поле ввода операнда подбирается по типу поля и выбранному оператору. */
 export function FilterValueInput({
@@ -43,7 +43,7 @@ export function FilterValueInput({
                 }}
                 className={`rounded-full border px-2 py-0.5 text-xs ${
                   active
-                    ? 'border-sage-400 bg-sage-50 text-sage-700'
+                    ? 'border-accent-400 bg-accent-50 text-accent-700'
                     : 'border-[var(--color-border-subtle)] text-[var(--color-ink-muted)]'
                 }`}
               >

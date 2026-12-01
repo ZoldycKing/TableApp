@@ -6,7 +6,7 @@ import { OP_LABELS } from '@/lib/field-labels'
 import { FilterValueInput } from './filter-value-input'
 
 const SELECT_CLASS =
-  'rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-sage-400'
+  'rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400'
 
 type Props = {
   fields: Field[]
@@ -89,7 +89,7 @@ export function FilterBuilder({ fields, group, onChange, onRemove, depth = 0 }: 
           onClick={() =>
             onChange({ ...group, conditions: [...group.conditions, newCondition(fields)] })
           }
-          className="rounded px-2 py-1 text-sm text-sage-700 hover:bg-sage-50"
+          className="rounded px-2 py-1 text-sm text-accent-700 hover:bg-accent-50"
         >
           + Условие
         </button>

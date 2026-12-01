@@ -21,10 +21,10 @@ function HistoryRecord({ item, id, business, unified, onOpen }: { item: Customer
     <span id={`${id}-title`} className="mt-3 block text-[15px] font-semibold leading-relaxed text-ink [overflow-wrap:anywhere]">{item.title}</span>
     <span className="mt-4 flex flex-wrap items-center justify-between gap-3">
       {item.when ? <span id={`${id}-date`} className="flex items-center gap-1.5 text-xs text-ink-muted"><Icon name="calendar" className="size-3.5 shrink-0" />{item.when}</span> : null}
-      <span className="ml-auto flex items-center gap-1.5 text-[13px] font-medium text-sage-700">Открыть<Icon name="back" className="size-3.5 rotate-180 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" /></span>
+      <span className="ml-auto flex items-center gap-1.5 text-[13px] font-medium text-accent-700">Открыть<Icon name="back" className="size-3.5 rotate-180 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" /></span>
     </span>
   </>
-  const className = `group block h-full w-full rounded-2xl border border-sand-200 bg-white p-4 text-left shadow-soft transition-[border-color,box-shadow] duration-200 hover:border-sage-300 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500 focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-5 ${unified ? '@min-[740px]:bg-sand-50 @min-[740px]:shadow-none @min-[740px]:hover:shadow-none' : ''}`
+  const className = `group block h-full w-full rounded-2xl border border-sand-200 bg-white p-4 text-left shadow-soft transition-[border-color,box-shadow] duration-200 hover:border-accent-300 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-5 ${unified ? '@min-[740px]:bg-sand-50 @min-[740px]:shadow-none @min-[740px]:hover:shadow-none' : ''}`
   const description = `${id}-meta${item.when ? ` ${id}-date` : ''}`
   return business ? <a className={className} aria-labelledby={`${id}-title`} aria-describedby={description} href={`/t/${encodeURIComponent(item.tableId)}?r=${encodeURIComponent(item.id)}`}>{content}</a>
     : <button type="button" className={className} aria-labelledby={`${id}-title`} aria-describedby={description} onClick={() => onOpen?.(item)}>{content}</button>
@@ -57,10 +57,10 @@ export function CustomerHistoryPanel({ tableId, rowId, slug, business = false, p
     // Source changes invalidate every in-flight page, including the initial profile request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableId, rowId, slug, business, profile])
-  const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500 focus-visible:ring-offset-2'
+  const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2'
   const ordersTitle = page?.kinds.some(item => item.id === 'booking') ? page.kinds.length === 1 ? 'Записи' : 'Заказы и записи' : 'Заказы'
   const emptyOrders = ordersTitle === 'Записи' ? 'Записей пока нет.' : ordersTitle === 'Заказы и записи' ? 'Заказов и записей пока нет.' : 'Заказов пока нет.'
-  if (!open) return <section className="mt-4" aria-label="История клиента"><button type="button" className={`flex w-full items-center justify-between gap-3 rounded-2xl border border-sand-200 bg-white p-4 text-sm font-medium text-sage-700 shadow-soft transition-colors hover:bg-sand-50 ${focus}`} onClick={() => { setOpen(true); void read('') }}><span className="flex items-center gap-2"><Icon name="calendar" className="size-4" />История клиента</span><Icon name="back" className="size-4 rotate-180" /></button></section>
+  if (!open) return <section className="mt-4" aria-label="История клиента"><button type="button" className={`flex w-full items-center justify-between gap-3 rounded-2xl border border-sand-200 bg-white p-4 text-sm font-medium text-accent-700 shadow-soft transition-colors hover:bg-sand-50 ${focus}`} onClick={() => { setOpen(true); void read('') }}><span className="flex items-center gap-2"><Icon name="calendar" className="size-4" />История клиента</span><Icon name="back" className="size-4 rotate-180" /></button></section>
   return <section className="@container mt-4" aria-label="История клиента" aria-busy={pending}>
     <div className={`grid min-w-0 gap-5 ${profile ? '@min-[740px]:gap-0 @min-[740px]:rounded-3xl @min-[740px]:border @min-[740px]:border-sand-200 @min-[740px]:bg-white @min-[740px]:p-6 @min-[740px]:shadow-soft' : ''}`}>
       {profile && page ? <aside className="min-w-0 self-start rounded-2xl border border-sand-200 bg-white p-5 shadow-soft @min-[740px]:grid @min-[740px]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] @min-[740px]:items-center @min-[740px]:gap-6 @min-[740px]:rounded-none @min-[740px]:border-0 @min-[740px]:border-b @min-[740px]:bg-transparent @min-[740px]:p-0 @min-[740px]:pb-6 @min-[740px]:shadow-none" aria-label="Контакты клиента">

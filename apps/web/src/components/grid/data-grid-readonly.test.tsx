@@ -33,9 +33,9 @@ describe('readonly grid and stable selection', () => {
   it('restores the selected row by ID after reorder and reports keyboard changes', () => {
     const select = vi.fn()
     const view = render(<DataGrid {...props} selectedRowId="r2" onSelectRow={select} />)
-    expect(view.getByText('Вторая').closest('td')!.className).toContain('ring-sage-400')
+    expect(view.getByText('Вторая').closest('td')!.className).toContain('ring-accent-400')
     view.rerender(<DataGrid {...props} selectedRowId="r2" onSelectRow={select} groups={[{ key: '', value: null, rows: [row2, row1] }]} />)
-    expect(view.getByText('Вторая').closest('td')!.className).toContain('ring-sage-400')
+    expect(view.getByText('Вторая').closest('td')!.className).toContain('ring-accent-400')
     fireEvent.keyDown(view.getByRole('grid'), { key: 'ArrowDown' })
     expect(select).toHaveBeenCalledWith('r1')
   })

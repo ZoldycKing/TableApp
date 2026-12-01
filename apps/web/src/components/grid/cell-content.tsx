@@ -12,7 +12,7 @@ const CHOICE_COLORS: Record<string, string> = {
   green: 'bg-green-100 text-green-700',
   teal: 'bg-teal-100 text-teal-700',
   cyan: 'bg-cyan-100 text-cyan-700',
-  blue: 'bg-sage-100 text-sage-700',
+  blue: 'bg-accent-100 text-accent-700',
   indigo: 'bg-indigo-100 text-indigo-700',
   violet: 'bg-violet-100 text-violet-700',
   purple: 'bg-purple-100 text-purple-700',
@@ -74,7 +74,7 @@ export function CellContent({
       <span className="flex h-full items-center">
         <span
           className={`inline-flex h-4 w-4 items-center justify-center rounded border text-[10px] ${
-            value ? 'border-sage-600 bg-sage-600 text-white' : 'border-sand-300'
+            value ? 'border-accent-600 bg-accent-600 text-white' : 'border-sand-300'
           }`}
         >
           {value ? '✓' : ''}

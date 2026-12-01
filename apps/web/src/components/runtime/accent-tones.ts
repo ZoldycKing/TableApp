@@ -15,7 +15,7 @@ export function accentTones(accent: string): {
     purple: { solid: 'bg-purple-600', text: 'text-purple-700', soft: 'bg-purple-50', ring: 'ring-purple-500' },
     pink: { solid: 'bg-pink-600', text: 'text-pink-700', soft: 'bg-pink-50', ring: 'ring-pink-500' },
     blue: { solid: 'bg-blue-600', text: 'text-blue-700', soft: 'bg-blue-50', ring: 'ring-blue-500' },
-    green: { solid: 'bg-sage-600', text: 'text-sage-700', soft: 'bg-sage-50', ring: 'ring-sage-500' },
+    green: { solid: 'bg-accent-600', text: 'text-accent-700', soft: 'bg-accent-50', ring: 'ring-accent-500' },
     violet: { solid: 'bg-violet-600', text: 'text-violet-700', soft: 'bg-violet-50', ring: 'ring-violet-500' },
     rose: { solid: 'bg-rose-600', text: 'text-rose-700', soft: 'bg-rose-50', ring: 'ring-rose-500' },
     amber: { solid: 'bg-amber-700', text: 'text-amber-700', soft: 'bg-amber-50', ring: 'ring-amber-500' },

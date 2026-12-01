@@ -83,7 +83,7 @@ export function BookingScreen(props: Props) {
     const rows = data.rows.filter(row => row.values[masters ? booking.master.active : booking.service.active] === true)
     const table = props.tables.find(table => table.id === (masters ? booking.tables.masters : booking.tables.services))
     const titleField = node?.titleFieldId ?? (masters ? booking.master.name : booking.service.name)
-    const cards = rows.map(row => <button type="button" key={row.id} className={masters ? css.card : `${presentation.catalogCard} flex flex-col text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage-600`} onClick={() => navigate(masters ? booking.masterScreenId : booking.serviceScreenId, row.id)}>
+    const cards = rows.map(row => <button type="button" key={row.id} className={masters ? css.card : `${presentation.catalogCard} flex flex-col text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600`} onClick={() => navigate(masters ? booking.masterScreenId : booking.serviceScreenId, row.id)}>
       <Photo row={row} person={masters} name={label(row, titleField)} className={masters ? undefined : presentation.photo} fieldId={masters ? booking.masterPhotoFieldId : node?.cardImageFieldId ?? booking.servicePhotoFieldId} />
       {masters ? <span className={css.cardCopy}><strong>{label(row, titleField)}</strong>
         <span className={css.duration}>{(booking.masterRoleFieldId && label(row, booking.masterRoleFieldId)) || label(row, booking.masterDescriptionFieldId!) || 'Мастер студии'}</span>

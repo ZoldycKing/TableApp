@@ -289,16 +289,16 @@ function MobileBar({ email, onOpen }: { email: string; onOpen: () => void }) {
         type="button"
         onClick={onOpen}
         aria-label="Открыть меню"
-        className="flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-sage-400"
+        className="flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
       >
         <ShellIcon name="menu" className="size-5" />
       </button>
 
-      <Link href="/app" className="outline-none focus-visible:ring-2 focus-visible:ring-sage-400">
+      <Link href="/app" className="outline-none focus-visible:ring-2 focus-visible:ring-accent-400">
         <Logo mark height={28} />
       </Link>
 
-      <button type="button" aria-label="Помощь" onClick={() => window.dispatchEvent(new Event(OWNER_HELP_EVENT))} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft outline-none hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-sage-400"><ShellIcon name="help" className="size-5" /></button>
+      <button type="button" aria-label="Помощь" onClick={() => window.dispatchEvent(new Event(OWNER_HELP_EVENT))} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft outline-none hover:bg-sand-100 focus-visible:ring-2 focus-visible:ring-accent-400"><ShellIcon name="help" className="size-5" /></button>
       <Avatar id={email} size={32} />
     </header>
   )
@@ -404,7 +404,7 @@ function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Закрыть меню"
-            className="ml-auto flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-sage-400"
+            className="ml-auto flex size-9 items-center justify-center rounded-lg text-ink-soft outline-none transition-colors hover:bg-sand-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-400"
           >
             <ShellIcon name="close" className="size-5" />
           </button>

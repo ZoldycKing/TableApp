@@ -216,7 +216,7 @@ export function Workflow({ steps }: { steps: { actor: string; text: string }[] }
       {steps.map((step, index) => (
         <Reveal key={`${step.actor}-${step.text}`} delay={index * 80}>
           <li className="flex gap-4 rounded-2xl border border-sand-200 bg-white px-6 py-5 shadow-soft">
-            <span className="font-display text-2xl font-extrabold text-sage-300">0{index + 1}</span>
+            <span className="font-display text-2xl font-extrabold text-accent-300">0{index + 1}</span>
             <p className="text-sm leading-relaxed text-ink-soft">
               <span className="font-semibold text-ink">{step.actor}</span> {step.text}
             </p>
@@ -271,7 +271,7 @@ export function FaqList({ items }: { items: { question: string; answer: string }
       {items.map((item, index) => (
         <Reveal key={item.question} delay={index * 70}>
           <details className="group py-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 transition-colors hover:text-sage-700">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 transition-colors hover:text-accent-700">
               <h3 className="font-display text-base font-bold">{item.question}</h3>
               <span className="shrink-0 text-ink-muted transition-transform duration-300 group-open:rotate-45">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>

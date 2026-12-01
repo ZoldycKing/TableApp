@@ -68,7 +68,7 @@ export function AppsManager({ apps, tables, canEdit = true }: { apps: AppRow[]; 
                     href={`/a/${app.slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1 inline-block break-all text-xs text-sage-700 underline"
+                    className="mt-1 inline-block break-all text-xs text-accent-700 underline"
                   >
                     {url}
                   </a>
@@ -88,7 +88,7 @@ export function AppsManager({ apps, tables, canEdit = true }: { apps: AppRow[]; 
             </div>
 
             <details className="mt-4 border-t border-sand-200 pt-4">
-              <summary className="cursor-pointer text-sm font-medium text-ink-soft outline-none focus-visible:ring-2 focus-visible:ring-sage-400">Публикация, ссылка и доступ</summary>
+              <summary className="cursor-pointer text-sm font-medium text-ink-soft outline-none focus-visible:ring-2 focus-visible:ring-accent-400">Публикация, ссылка и доступ</summary>
               <p className="mt-3 text-sm leading-6 text-ink-soft">Настройки сохраняются в черновике. Пользователи увидят их после публикации.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {canEdit ? <><button
@@ -131,7 +131,7 @@ export function AppsManager({ apps, tables, canEdit = true }: { apps: AppRow[]; 
                     if (event.target.value.trim() === app.name) return
                     run(() => updateAppDraftAction(app.id, { ...app, name: event.target.value.trim() }))
                   }}
-                  className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-sage-400"
+                  className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-accent-400"
                 />
               </label>
               <AppAddress app={app} origin={origin} locked={addressLocked ?? isPublished} disabled={!canEdit || pending} onSave={slug => run(() => changeAppSlugAction(app.id, slug, app.slug))} />
@@ -161,7 +161,7 @@ function AppAddress({ app, origin, locked, disabled, onSave }: { app: App; origi
   useEffect(() => setSlug(app.slug), [app.slug])
   return <div className="space-y-1">
     <label className="block space-y-1"><span className="block text-xs text-[var(--color-ink-muted)]">Адрес</span>
-      <input value={slug} disabled={disabled || locked} onChange={event => setSlug(event.target.value)} className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 font-mono text-sm outline-none focus:border-sage-400 disabled:bg-sand-50" />
+      <input value={slug} disabled={disabled || locked} onChange={event => setSlug(event.target.value)} className="w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 font-mono text-sm outline-none focus:border-accent-400 disabled:bg-sand-50" />
     </label>
     {locked ? <p className="text-xs text-[var(--color-ink-muted)]">Адрес закреплён после первой публикации, чтобы ссылки клиентов продолжали работать.</p> : <>
       <p className="break-all text-xs text-[var(--color-ink-muted)]">После публикации: {origin}/a/{slug}</p>

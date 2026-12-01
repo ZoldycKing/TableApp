@@ -12,7 +12,7 @@ import { ownerPrimary } from './owner-ui'
 
 const FIELD_TYPES: Record<string, string> = { text: 'Текст', long_text: 'Длинный текст', number: 'Число', checkbox: 'Да / нет', email: 'Почта', phone: 'Телефон', url: 'Ссылка', member: 'Участник команды', date: 'Дата', datetime: 'Дата и время', single_select: 'Выбор из списка', multi_select: 'Несколько вариантов', relation: 'Связь с таблицей', attachment: 'Файлы', image: 'Изображение', formula: 'Формула', lookup: 'Данные по связи', rollup: 'Расчёт по связи', count: 'Количество по связи', created_time: 'Дата создания', updated_time: 'Дата изменения', created_by: 'Автор записи', updated_by: 'Автор изменения', row_id: 'Идентификатор записи' }
 const date = (value: string) => new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: APP_TIME_ZONE })
-const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400'
+const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
 
 function RelationGroup({ sourceId, links, tableId }: { sourceId: string; links: DirectoryRelation[]; tableId: string }) {
   const own = sourceId === tableId

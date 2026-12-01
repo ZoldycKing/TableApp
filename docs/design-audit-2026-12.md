@@ -134,6 +134,7 @@ Radio · Chip · Segmented · Toast · Skeleton · Card-примитив (нам
 
 | PR | Экраны | Фокус |
 | --- | ---: | --- |
+| 2.0 | Фундамент kit | Токены sage≠accent, `lib/money`, Radio/Chip/Segmented/Toast/Skeleton/Tooltip, `/design-kit` — **этот PR** |
 | 2.1 | `/login` | Убрать sage с UI-сегментов; выровнять поля/кнопки под kit |
 | 2.2 | `/app` обзор + `/my` | Убрать декоративные KPI-карточки; язык как «Сегодня» проката; развести клиентский `/my` |
 | 2.3 | `/apps` + `/apps/new` | Список/создание без platform-card шума; CTA как в эталоне |

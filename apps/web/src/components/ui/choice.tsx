@@ -36,3 +36,55 @@ export function Switch({
     </button>
   )
 }
+
+export function Radio({
+  checked, onChecked, label, disabled = false, name, value, labelHidden = false,
+}: {
+  checked: boolean
+  onChecked: () => void
+  label: string
+  disabled?: boolean
+  name?: string
+  value?: string
+  labelHidden?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      className={css.choice}
+      aria-checked={checked}
+      disabled={disabled}
+      name={name}
+      value={value}
+      onClick={onChecked}
+    >
+      <span className={css.radioDot} aria-hidden />
+      {labelHidden ? <span className={css.srOnly}>{label}</span> : label}
+    </button>
+  )
+}
+
+export function RadioGroup({
+  label, value, onValue, options, disabled = false,
+}: {
+  label: string
+  value: string
+  onValue: (value: string) => void
+  options: { value: string; label: string; disabled?: boolean }[]
+  disabled?: boolean
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} style={{ display: 'grid', gap: 8 }}>
+      {options.map(option => (
+        <Radio
+          key={option.value}
+          label={option.label}
+          checked={value === option.value}
+          disabled={disabled || option.disabled}
+          onChecked={() => onValue(option.value)}
+        />
+      ))}
+    </div>
+  )
+}

@@ -84,7 +84,7 @@ export function CalendarView({ view, fields, rows, titleField, onConfigChange, r
           disabled={readOnly}
           value={dateField.id}
           onChange={(event) => { if (!readOnly) onConfigChange({ ...view.config, dateFieldId: event.target.value }) }}
-          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-sage-400"
+          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400"
         >
           {candidates.map((field) => (
             <option key={field.id} value={field.id}>
@@ -151,7 +151,7 @@ export function CalendarView({ view, fields, rows, titleField, onConfigChange, r
                     <div
                       key={row.id}
                       title={titleField ? formatCell(titleField, row.data[titleField.id]) : ''}
-                      className="truncate rounded bg-sage-50 px-1.5 py-0.5 text-xs text-sage-700"
+                      className="truncate rounded bg-accent-50 px-1.5 py-0.5 text-xs text-accent-700"
                     >
                       {titleField ? formatCell(titleField, row.data[titleField.id]) || 'Без названия' : 'Запись'}
                     </div>

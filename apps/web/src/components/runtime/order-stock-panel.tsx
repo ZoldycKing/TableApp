@@ -17,7 +17,7 @@ export function OrderStockPanel({ tableId, rowId, version, slug, business = fals
   const [read, setRead] = useState<{ identity: string; loading: boolean; error: string | null } | null>(null), [retry, setRetry] = useState(0)
   const generation = useRef(0), inFlight = useRef<number | null>(null), router = useRouter()
   const [notice, setNotice] = useState<{ identity: string; text: string } | null>(null)
-  const tones = accent ? accentTones(accent) : { solid: 'bg-sage-700', soft: 'bg-sage-50', text: 'text-sage-700' }
+  const tones = accent ? accentTones(accent) : { solid: 'bg-accent-700', soft: 'bg-accent-50', text: 'text-accent-700' }
   useEffect(() => {
     const request = ++generation.current; setLoaded(null); setError(null); setPending(false); setConfirmReturn(false); inFlight.current = null
     setRead({ identity, loading: true, error: null })

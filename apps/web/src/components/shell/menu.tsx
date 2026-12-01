@@ -159,7 +159,7 @@ export function Menu({
         aria-expanded={open}
         aria-label={label}
         onClick={() => (open ? close() : setOpen(true))}
-        className="w-full rounded-xl text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sage-400"
+        className="w-full rounded-xl text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-400"
       >
         {trigger(open)}
       </button>

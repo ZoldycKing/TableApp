@@ -59,41 +59,41 @@ export function StartScreen() {
         <button
           type="button"
           onClick={() => router.push('/templates')}
-          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-sage-400"
+          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400"
         >
           <span aria-hidden className="text-2xl">🛠</span>
           <span className="mt-3 font-semibold text-ink">Взять готовый шаблон</span>
           <span className="mt-1.5 text-sm text-ink-soft">
             Заявки, склад или каталог — с колонками, примерами и готовым приложением. Потом всё правится под себя.
           </span>
-          <span className="mt-4 text-sm font-medium text-sage-700 group-hover:underline">Посмотреть шаблоны →</span>
+          <span className="mt-4 text-sm font-medium text-accent-700 group-hover:underline">Посмотреть шаблоны →</span>
         </button>
 
         <button
           type="button"
           onClick={() => setPath('import')}
-          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-sage-400"
+          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400"
         >
           <span aria-hidden className="text-2xl">📄</span>
           <span className="mt-3 font-semibold text-ink">Загрузить свою таблицу</span>
           <span className="mt-1.5 text-sm text-ink-soft">
             Excel или CSV. Колонки и их типы определятся сами, вы проверите и подтвердите.
           </span>
-          <span className="mt-4 text-sm font-medium text-sage-700 group-hover:underline">Выбрать файл →</span>
+          <span className="mt-4 text-sm font-medium text-accent-700 group-hover:underline">Выбрать файл →</span>
         </button>
 
         <button
           type="button"
           onClick={createEmpty}
           disabled={pending}
-          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-sage-400 disabled:opacity-50"
+          className="group flex flex-col rounded-2xl border border-sand-200 bg-white p-6 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-accent-400 disabled:opacity-50"
         >
           <span aria-hidden className="text-2xl">⬜</span>
           <span className="mt-3 font-semibold text-ink">Начать с пустой</span>
           <span className="mt-1.5 text-sm text-ink-soft">
             Две колонки и ни одной строки. Для тех, кто знает, что хочет получить.
           </span>
-          <span className="mt-4 text-sm font-medium text-sage-700 group-hover:underline">
+          <span className="mt-4 text-sm font-medium text-accent-700 group-hover:underline">
             {pending ? 'Создаём…' : 'Создать таблицу →'}
           </span>
         </button>

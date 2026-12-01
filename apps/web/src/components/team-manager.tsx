@@ -14,7 +14,7 @@ const ROLE_HINTS: Record<MemberRole, string> = {
   editor: 'Изменение данных, полей и приложений. Без управления командой.',
   viewer: 'Просмотр таблиц и настроек. Без изменения данных.',
 }
-const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-sage-400'
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
 const INPUT = `min-h-11 rounded-lg border border-sand-200 bg-white px-3 py-2 text-sm text-ink disabled:bg-sand-50 disabled:opacity-60 ${FOCUS}`
 
 export function TeamManager({ rows, canManage,tables=[] }: { rows: TeamRow[]; canManage: boolean;tables?:AccessTable[] }) {
@@ -64,9 +64,9 @@ export function TeamManager({ rows, canManage,tables=[] }: { rows: TeamRow[]; ca
           <button type="submit" disabled={pending} className={`min-h-11 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-40 ${FOCUS}`}>{pending ? 'Отправляем…' : 'Отправить приглашение'}</button>
         </div>
         <p className="text-sm leading-6 text-ink-soft">{ROLE_HINTS[role]}</p>
-        {role!=='owner'?<button type="button" onClick={()=>setEditingAccess('invite')} disabled={pending} className={`min-h-11 rounded-lg px-2 text-sm text-sage-700 underline underline-offset-4 ${FOCUS}`}>Таблицы: {inviteAccess?'выбранные':'все'} · Настроить</button>:null}
+        {role!=='owner'?<button type="button" onClick={()=>setEditingAccess('invite')} disabled={pending} className={`min-h-11 rounded-lg px-2 text-sm text-accent-700 underline underline-offset-4 ${FOCUS}`}>Таблицы: {inviteAccess?'выбранные':'все'} · Настроить</button>:null}
       </form> : null}
-      {sent ? <p role="status" className="mb-4 rounded-xl border border-sage-200 bg-sage-50 px-4 py-3 text-sm text-sage-700">Приглашение отправлено на {sent.email}.{sent.hint ? <span className="mt-1 block">{sent.hint}</span> : null}</p> : null}
+      {sent ? <p role="status" className="mb-4 rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-accent-700">Приглашение отправлено на {sent.email}.{sent.hint ? <span className="mt-1 block">{sent.hint}</span> : null}</p> : null}
       {error ? <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null}
       <ul className="divide-y divide-sand-200 rounded-2xl border border-sand-200 bg-white">
         {rows.map(row => <li key={row.userId} className="flex flex-wrap items-start gap-3 p-4 sm:items-center sm:p-5">

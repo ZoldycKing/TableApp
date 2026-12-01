@@ -59,7 +59,7 @@ export async function AppChrome({
     >
       <nav aria-label="Текущее пространство" className={`mx-auto flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 px-5 pt-5 text-sm sm:px-6 ${wide ? '' : 'w-full max-w-6xl'}`}>
         <span className="text-ink-muted">Пространство</span>
-        <Link href="/app" className="min-w-0 break-words font-medium text-sage-700 underline-offset-4 hover:underline">{member.workspaceName}</Link>
+        <Link href="/app" className="min-w-0 break-words font-medium text-accent-700 underline-offset-4 hover:underline">{member.workspaceName}</Link>
       </nav>
       {children}
       <OwnerHelp />

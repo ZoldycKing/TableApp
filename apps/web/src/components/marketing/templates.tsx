@@ -18,7 +18,7 @@ export function Templates() {
           <Link
             key={item.slug}
             href={`/solutions/${item.slug}`}
-            className="group flex h-full min-w-0 gap-4 rounded-2xl border border-sand-200 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-sage-300 hover:shadow-lift"
+            className="group flex h-full min-w-0 gap-4 rounded-2xl border border-sand-200 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-accent-300 hover:shadow-lift"
           >
             <TemplateIcon id={item.templateId ?? 'portal'} className="size-11" />
             <span className="min-w-0">
@@ -26,7 +26,7 @@ export function Templates() {
                 {item.name}
                 <span
                   aria-hidden
-                  className="ml-1.5 inline-block text-sage-700 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
+                  className="ml-1.5 inline-block text-accent-700 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
                 >
                   →
                 </span>

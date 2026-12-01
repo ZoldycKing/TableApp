@@ -12,7 +12,7 @@ const ROLES = [
 ] as const
 
 const REQUESTS = [
-  { code: '№ 1042', title: 'Ремонт витрины', who: 'Игорь', status: 'В работе', tone: 'bg-sage-100 text-sage-700' },
+  { code: '№ 1042', title: 'Ремонт витрины', who: 'Игорь', status: 'В работе', tone: 'bg-accent-100 text-accent-700' },
   { code: '№ 1041', title: 'Замена насоса', who: 'Пётр', status: 'Новая', tone: 'bg-clay-400/20 text-clay-500' },
   { code: '№ 1039', title: 'ТО холодильника', who: 'Игорь', status: 'Готово', tone: 'bg-sand-200 text-ink-soft' },
   { code: '№ 1036', title: 'Монтаж полок', who: 'Анна', status: 'Готово', tone: 'bg-sand-200 text-ink-soft' },
@@ -75,13 +75,13 @@ export function SceneShare() {
               key={item.id}
               className={`flex items-center gap-3 rounded-xl border p-2.5 transition-all duration-300 ${
                 index === role
-                  ? 'border-sage-300 bg-white shadow-soft'
+                  ? 'border-accent-300 bg-white shadow-soft'
                   : 'border-sand-200 bg-white/50'
               }`}
             >
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-colors duration-300 ${
-                  index === role ? 'bg-sage-500 text-sand-50' : 'bg-sand-200 text-ink-muted'
+                  index === role ? 'bg-accent-500 text-sand-50' : 'bg-sand-200 text-ink-muted'
                 }`}
               >
                 {item.name.slice(0, 1)}
@@ -101,8 +101,8 @@ export function SceneShare() {
       </div>
 
       <div className="w-full shrink-0 @min-[560px]:w-[248px]">
-        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-sage-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-sage-500" />
+        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-accent-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent-500" />
           Что видит {active.short}
         </p>
 
@@ -137,7 +137,7 @@ export function SceneShare() {
             </div>
 
             <div className="flex border-t border-sand-200 bg-white">
-              <span className="flex-1 py-2 text-center text-[11px] font-semibold text-sage-700">
+              <span className="flex-1 py-2 text-center text-[11px] font-semibold text-accent-700">
                 Заявки
               </span>
               <span className="flex-1 py-2 text-center text-[11px] text-ink-muted">Календарь</span>

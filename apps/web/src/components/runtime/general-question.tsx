@@ -52,15 +52,15 @@ export function GeneralQuestion({ slug, businessName, authenticated, body, onBod
     <form className="space-y-3" onSubmit={event => { event.preventDefault(); void submit() }}>
       <label className="block text-sm">Ваш вопрос
         <textarea value={body} onChange={event => { onBodyChange(event.target.value); setError(null) }} disabled={busy} required maxLength={4000} rows={5}
-          className="mt-1 w-full min-w-0 rounded-xl border border-sand-200 p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sage-400 disabled:opacity-50" />
+          className="mt-1 w-full min-w-0 rounded-xl border border-sand-200 p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50" />
       </label>
       {!authenticated ? <p className="text-xs leading-relaxed text-ink-muted">Для отправки подтвердите почту одноразовым кодом. Текст вопроса сохранится.</p> : null}
       {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy || !body.trim()} className="rounded-xl bg-sage-700 px-4 py-2.5 text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-sage-400 disabled:opacity-40">
+        <button type="submit" disabled={busy || !body.trim()} className="rounded-xl bg-accent-700 px-4 py-2.5 text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-40">
           {busy ? 'Отправляем…' : authenticated ? 'Отправить вопрос' : 'Задать вопрос'}
         </button>
-        <button type="button" onClick={onCancel} disabled={busy} className="rounded-xl px-3 py-2.5 text-sm text-ink-soft outline-none hover:bg-sand-50 focus-visible:ring-2 focus-visible:ring-sage-400 disabled:opacity-40">Отмена</button>
+        <button type="button" onClick={onCancel} disabled={busy} className="rounded-xl px-3 py-2.5 text-sm text-ink-soft outline-none hover:bg-sand-50 focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-40">Отмена</button>
       </div>
     </form>
   </section>

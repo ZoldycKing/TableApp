@@ -137,7 +137,7 @@ function PreviewChip({
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={`min-h-11 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-sage-400 ${
+      className={`min-h-11 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-accent-400 ${
         active
           ? 'bg-ink text-sand-50'
           : 'border border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-muted)]'
@@ -483,7 +483,7 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[14rem_minmax(0,1fr)_24rem]">
-      <div role="group" aria-label="Разделы полного конструктора" className="grid grid-cols-3 gap-1 rounded-full bg-sand-100 p-1 xl:hidden">{([['screens', 'Экраны'], ['settings', 'Настройки'], ['preview', 'Просмотр']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={builderPanel === id} aria-controls={`${builderId}-${id}`} onClick={() => setBuilderPanel(id)} className={`min-h-11 min-w-0 rounded-full px-2 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-500 ${builderPanel === id ? 'bg-white text-sage-700 shadow-soft' : 'text-ink-soft hover:bg-white/70'}`}>{name}</button>)}</div>
+      <div role="group" aria-label="Разделы полного конструктора" className="grid grid-cols-3 gap-1 rounded-full bg-sand-100 p-1 xl:hidden">{([['screens', 'Экраны'], ['settings', 'Настройки'], ['preview', 'Просмотр']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={builderPanel === id} aria-controls={`${builderId}-${id}`} onClick={() => setBuilderPanel(id)} className={`min-h-11 min-w-0 rounded-full px-2 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${builderPanel === id ? 'bg-white text-accent-700 shadow-soft' : 'text-ink-soft hover:bg-white/70'}`}>{name}</button>)}</div>
       <aside id={`${builderId}-screens`} aria-label="Экраны приложения" className={`${builderPanel === 'screens' ? 'block' : 'hidden'} min-w-0 space-y-2 xl:block`}>
         <h2 className="text-xs font-medium text-[var(--color-ink-muted)]">Экраны</h2>
         <div className="space-y-1">
@@ -541,7 +541,7 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
       </aside>
 
       <fieldset id={`${builderId}-settings`} disabled={!canEdit || publishing} aria-label="Настройки выбранного экрана" className={`${builderPanel === 'settings' ? 'block' : 'hidden'} min-w-0 space-y-4 xl:block`}>
-        <div className="flex items-center justify-between gap-3"><h2 ref={settingsHeading} tabIndex={-1} className="rounded text-base font-semibold focus-visible:outline-2 focus-visible:outline-sage-400">{screen?.name ?? 'Настройки экрана'}</h2><button type="button" className="min-h-11 rounded-lg px-3 py-2 text-sm text-sage-700 underline underline-offset-4 xl:hidden" onClick={() => setBuilderPanel('screens')}>К экранам</button></div>
+        <div className="flex items-center justify-between gap-3"><h2 ref={settingsHeading} tabIndex={-1} className="rounded text-base font-semibold focus-visible:outline-2 focus-visible:outline-accent-400">{screen?.name ?? 'Настройки экрана'}</h2><button type="button" className="min-h-11 rounded-lg px-3 py-2 text-sm text-accent-700 underline underline-offset-4 xl:hidden" onClick={() => setBuilderPanel('screens')}>К экранам</button></div>
         {screen ? (
           <>
             <div className="rounded-xl border border-[var(--color-border-subtle)] p-3">
@@ -584,7 +584,7 @@ export function AppEditor({ initialApp, tables, views, runtimeTables, relatedTit
                     key={item.id}
                     className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 ${
                       item.id === componentId
-                        ? 'border-sage-200 bg-sage-50'
+                        ? 'border-accent-200 bg-accent-50'
                         : 'border-[var(--color-border-subtle)]'
                     }`}
                   >

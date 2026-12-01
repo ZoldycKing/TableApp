@@ -4,7 +4,8 @@
 
 /**
  * Scatta brand: tokens from docs/brand/tokens.css (--sc-*) are the source of truth.
- * Tailwind @theme aliases keep existing sage/sand/ink utility classes in sync.
+ * accent-* = UI action blue. sage-* = logo greens only (not buttons/focus).
+ * clay-* = logo terracotta.
  */
 @theme {
   --font-sans: var(--font-scatta-sans), var(--sc-font);
@@ -28,17 +29,31 @@
   --color-ink-soft: var(--sc-text-2);
   --color-ink-muted: var(--sc-text-3);
 
-  --color-sage-50: var(--sc-accent-soft);
-  --color-sage-100: var(--sc-accent-soft);
+  --color-accent-50: var(--sc-accent-soft);
+  --color-accent-100: var(--sc-accent-soft);
+  --color-accent-200: #C9DAFC;
+  --color-accent-300: #9DB8F4;
+  --color-accent-400: var(--sc-accent);
+  --color-accent-500: var(--sc-accent);
+  --color-accent-600: var(--sc-accent-hover);
+  --color-accent-700: var(--sc-accent-pressed);
+  --color-accent-800: #153A8A;
+  --color-accent-900: #0F2A66;
+  --color-brand: var(--sc-accent);
+
+  /* Logo sage scale — do not use for UI accent / focus / primary actions. */
+  --color-sage-50: #E8F0EC;
+  --color-sage-100: #D7E5DE;
   --color-sage-200: #D3E0D9;
   --color-sage-300: #B0C9BC;
   --color-sage-400: #7FAE97;
-  --color-sage-500: var(--sc-accent);
-  --color-sage-600: var(--sc-accent-hover);
-  --color-sage-700: var(--sc-accent-pressed);
-  --color-brand: var(--sc-accent);
+  --color-sage-500: var(--sc-logo-sage);
+  --color-sage-600: #345A4D;
+  --color-sage-700: #2A4A3F;
+  --color-sage-800: #1F3830;
+  --color-sage-900: #152620;
 
-  --color-clay-400: var(--sc-logo-dot);
+  --color-clay-400: var(--sc-logo-terracotta);
   --color-clay-500: #A85230;
 
   --color-surface: var(--sc-bg-elevated);

@@ -47,7 +47,7 @@ export function GalleryView({
           onChange={(event) =>
             !readOnly && onConfigChange({ ...view.config, cardSize: event.target.value as 'small' | 'medium' | 'large' })
           }
-          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-sage-400"
+          className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400"
         >
           <option value="small">мелкие</option>
           <option value="medium">средние</option>
@@ -63,7 +63,7 @@ export function GalleryView({
               onChange={(event) =>
                 !readOnly && onConfigChange({ ...view.config, coverFieldId: event.target.value || null })
               }
-              className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-sage-400"
+              className="rounded border border-[var(--color-border-subtle)] bg-white px-2 py-1 text-sm outline-none focus:border-accent-400"
             >
               <option value="">без обложки</option>
               {covers.map((field) => (
@@ -91,7 +91,7 @@ export function GalleryView({
       {!readOnly ? <button
         type="button"
         onClick={onAddRow}
-        className="rounded-lg border border-dashed border-[var(--color-border-subtle)] px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:border-sage-400 hover:text-sage-700"
+        className="rounded-lg border border-dashed border-[var(--color-border-subtle)] px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:border-accent-400 hover:text-accent-700"
       >
         + Строка
       </button> : null}

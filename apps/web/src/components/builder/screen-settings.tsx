@@ -5,7 +5,7 @@ import type { TableSummary } from '@/lib/queries'
 import { ScreenAccessFields } from './screen-access'
 
 const INPUT =
-  'w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-sage-400'
+  'w-full rounded border border-[var(--color-border-subtle)] px-2 py-1.5 text-sm outline-none focus:border-accent-400'
 const LABEL = 'block text-xs font-medium text-[var(--color-ink-muted)]'
 
 export function ScreenSettings({

@@ -17,14 +17,14 @@ export function TableViewToolbar({readOnly=false,views,activeView,fields,search,
   const config=activeView.config
   return <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2" aria-label="Инструменты таблицы">
     {leading}
-    <select aria-label="Представление таблицы" value={activeView.id} onChange={event=>onSelectView(event.target.value)} className="min-h-11 min-w-0 max-w-60 rounded-full border border-sand-200 bg-white px-3 py-2 text-sm text-sage-700">{views.map(view=><option value={view.id} key={view.id}>{view.name}</option>)}</select>
+    <select aria-label="Представление таблицы" value={activeView.id} onChange={event=>onSelectView(event.target.value)} className="min-h-11 min-w-0 max-w-60 rounded-full border border-sand-200 bg-white px-3 py-2 text-sm text-accent-700">{views.map(view=><option value={view.id} key={view.id}>{view.name}</option>)}</select>
     <div className="sm:hidden"><Control label="Вид и фильтры"><MobileViewControls {...{readOnly,views,activeView,fields,search,hiddenCount,onSelectView,onCreateView,onRenameView,onDeleteView,onConfigChange,onSearch}}/></Control></div>
     <div className="hidden sm:contents"><Control label="Фильтр" count={countFilters(config)}><FilterBuilder fields={fields} group={config.filter} onChange={filter=>onConfigChange({...config,filter})}/></Control>
     <Control label="Сортировка" count={config.sorts.length}><SortEditor fields={fields} sorts={config.sorts} onChange={sorts=>onConfigChange({...config,sorts})}/></Control>
     <Control label="Группировка" count={config.groupBy.length}><GroupEditor fields={fields} groupBy={config.groupBy} onChange={groupBy=>onConfigChange({...config,groupBy})}/></Control>
     <Control label="Видимые поля" count={config.hiddenFieldIds.length}><FieldVisibilityEditor fields={fields} hiddenFieldIds={config.hiddenFieldIds} onChange={hiddenFieldIds=>onConfigChange({...config,hiddenFieldIds})}/></Control>
     {!readOnly?<Control label="Виды"><ViewManager {...{views,activeView,onRenameView,onCreateView,onDeleteView}}/></Control>:null}</div>
-    <label className="ml-auto flex min-w-0 flex-1 basis-40 items-center gap-2"><span className="sr-only">Поиск по записям</span><input type="search" aria-label="Поиск по записям" value={search} onChange={event=>onSearch(event.target.value)} placeholder="Найти запись" className="min-h-11 w-full min-w-0 rounded-full border border-sand-200 bg-white px-4 py-2 text-sm outline-none focus:border-sage-400"/></label>
+    <label className="ml-auto flex min-w-0 flex-1 basis-40 items-center gap-2"><span className="sr-only">Поиск по записям</span><input type="search" aria-label="Поиск по записям" value={search} onChange={event=>onSearch(event.target.value)} placeholder="Найти запись" className="min-h-11 w-full min-w-0 rounded-full border border-sand-200 bg-white px-4 py-2 text-sm outline-none focus:border-accent-400"/></label>
     {hiddenCount>0?<span className="text-xs text-ink-muted">Скрыто строк: {hiddenCount}</span>:null}
   </div>
 }

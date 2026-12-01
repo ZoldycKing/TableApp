@@ -66,7 +66,7 @@ export function GeneralMessageAccess() {
           setOpen(previous => !previous)
           if (!open && operators === null) load()
         }}
-        className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium text-ink transition-colors hover:bg-sand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400">
+        className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium text-ink transition-colors hover:bg-sand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400">
         <span>Кто отвечает на общие вопросы</span>
         <ShellIcon name="chevron" className={`size-4 shrink-0 text-ink-muted transition-transform ${open ? '' : '-rotate-90'}`} />
       </button>
@@ -82,7 +82,7 @@ export function GeneralMessageAccess() {
                       aria-label={`Разрешить отвечать: ${operator.name?.trim() || operator.email}`}
                       aria-describedby={`${id}-description`}
                       onChange={event => update(operator, event.currentTarget.checked)}
-                      className="mt-0.5 size-4 shrink-0 accent-sage-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400" />
+                      className="mt-0.5 size-4 shrink-0 accent-[var(--sc-accent-pressed)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400" />
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-ink">{operator.name?.trim() || operator.email}</span>
                       {operator.name?.trim() ? <span className="block break-all text-xs text-ink-muted">{operator.email}</span> : null}
@@ -96,7 +96,7 @@ export function GeneralMessageAccess() {
             <p className="text-sm text-ink-soft">Пока нет участников с ролью редактора. Владельцы бизнеса уже могут отвечать.</p>
           ) : pending ? <p role="status" className="text-sm text-ink-muted">Загружаем участников…</p> : null}
           {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-          {saved ? <p role="status" className="text-xs text-sage-700">{saved}</p> : null}
+          {saved ? <p role="status" className="text-xs text-accent-700">{saved}</p> : null}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <button type="button" disabled={pending} onClick={load} className="text-ink-muted underline underline-offset-4 hover:text-ink disabled:opacity-40">{operators === null ? 'Повторить загрузку' : 'Обновить список'}</button>
             <Link href="/team" className="text-ink-muted underline underline-offset-4 hover:text-ink">Открыть команду</Link>

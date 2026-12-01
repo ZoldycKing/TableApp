@@ -992,7 +992,7 @@ export function AppShell({
             ) : null}
             {viewer ? (
               <div className={`relative shrink-0${hasNavigation ? ' @min-[641px]:hidden' : ''}`} onKeyDown={event => { if (event.key === 'Escape') setAccountOpen(false) }}>
-                <button type="button" aria-label="Мой аккаунт" aria-expanded={accountOpen} onClick={() => setAccountOpen(open => !open)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sage-400">
+                <button type="button" aria-label="Мой аккаунт" aria-expanded={accountOpen} onClick={() => setAccountOpen(open => !open)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-400">
                   <Avatar name={viewer.name} email={viewer.email} size="s" />
                 </button>
                 {accountOpen ? <div className="absolute right-0 top-full z-30 mt-3 w-64 max-w-[80vw] space-y-3 rounded-xl border border-sand-200 bg-white p-4 shadow-soft" role="region" aria-label="Мой аккаунт">
@@ -1014,7 +1014,7 @@ export function AppShell({
             {error}
           </p>
         ) : null}
-        {currentSavedNotice ? <p role="status" className="border-b border-sage-200 bg-sage-50 px-4 py-3 text-sm text-ink-soft sm:px-6">{currentSavedNotice}</p> : null}
+        {currentSavedNotice ? <p role="status" className="border-b border-accent-200 bg-accent-50 px-4 py-3 text-sm text-ink-soft sm:px-6">{currentSavedNotice}</p> : null}
 
         {/*
          * Прокрутка только вдоль: поперёк приложению разъезжаться нечем, и
@@ -1032,7 +1032,7 @@ export function AppShell({
                 <Icon name="plus" className="size-4" />{action.name}
               </button>)}</div> : null}
             {questionAvailable && current.screenId !== GENERAL_QUESTION_SCREEN && current.screenId !== MESSAGES_SCREEN && sent === null && checkout === null && intake === null && screen.access.public && (screen.type === 'list' || screen.type === 'tiles' || screen.type === 'detail') ?
-              <div className="mb-4 flex justify-end"><button type="button" disabled={pending} onClick={startQuestion} className="inline-flex items-center gap-2 rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm font-medium text-sage-700 outline-none hover:bg-sand-50 focus-visible:ring-2 focus-visible:ring-sage-400 disabled:opacity-50"><Icon name="chat" className="size-4" />Задать вопрос</button></div> : null}
+              <div className="mb-4 flex justify-end"><button type="button" disabled={pending} onClick={startQuestion} className="inline-flex items-center gap-2 rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm font-medium text-accent-700 outline-none hover:bg-sand-50 focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"><Icon name="chat" className="size-4" />Задать вопрос</button></div> : null}
             {current.screenId === GENERAL_QUESTION_SCREEN ? questionDraft.login && !viewer ?
               <AppLogin embedded purpose="question" slug={app.slug} appName={runtime.business?.name ?? app.name} accent={app.theme.accent} initialError={null}
                 onCancel={() => setQuestionDraft(draft => ({ ...draft, login: false }))} onDone={() => router.refresh()} /> :

@@ -96,12 +96,12 @@ function CellFileChip({
           {item.name}
         </a>
       ) : (
-        <span className={`max-w-40 truncate rounded border px-2 py-1 text-xs ${blocked ? 'border-[#C4623A]/40 bg-[#C4623A]/10 text-[#C4623A]' : 'border-sage-200 bg-sage-50 text-sage-800'}`} title={item.name}>
+        <span className={`max-w-40 truncate rounded border px-2 py-1 text-xs ${blocked ? 'border-[#C4623A]/40 bg-[#C4623A]/10 text-[#C4623A]' : 'border-accent-200 bg-accent-50 text-accent-800'}`} title={item.name}>
           {item.name}
         </span>
       )}
       {pending || blocked ? (
-        <span className={`text-[10px] leading-tight ${blocked ? 'text-[#C4623A]' : 'text-sage-700'}`} role="status">
+        <span className={`text-[10px] leading-tight ${blocked ? 'text-[#C4623A]' : 'text-accent-700'}`} role="status">
           {pending ? 'Проверяется' : 'Файл заблокирован'}
         </span>
       ) : null}
@@ -256,7 +256,7 @@ function FileUploadInput({
               title="Прикрепить файл"
               aria-label="Прикрепить файл"
               onClick={() => inputRef.current?.click()}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-white text-sage-700 hover:border-sage-300 hover:bg-sage-50 disabled:opacity-40"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sand-200 bg-white text-accent-700 hover:border-accent-300 hover:bg-accent-50 disabled:opacity-40"
             >
               {busy ? <span className="motion-safe:animate-spin" aria-hidden><ProtoIcon name="spinner" size={18} /></span> : <ProtoIcon name="paperclip" size={18} />}
             </button>
@@ -282,8 +282,8 @@ function FileUploadInput({
         ))}
         {pending.map((item) => (
           <span key={item.id} className="inline-flex max-w-40 flex-col gap-0.5">
-            <span className="truncate rounded border border-sage-200 bg-sage-50 px-2 py-1 text-xs text-sage-800" title={item.name}>{item.name}</span>
-            <span className="text-[10px] leading-tight text-sage-700" role="status">Проверяется</span>
+            <span className="truncate rounded border border-accent-200 bg-accent-50 px-2 py-1 text-xs text-accent-800" title={item.name}>{item.name}</span>
+            <span className="text-[10px] leading-tight text-accent-700" role="status">Проверяется</span>
           </span>
         ))}
         {!full ? (
@@ -291,7 +291,7 @@ function FileUploadInput({
             type="button"
             disabled={busy || disabled}
             onClick={() => inputRef.current?.click()}
-            className={`rounded-lg border border-dashed border-[var(--color-border-subtle)] text-xs text-[var(--color-ink-muted)] hover:border-sage-400 hover:text-sage-700 disabled:opacity-50 ${
+            className={`rounded-lg border border-dashed border-[var(--color-border-subtle)] text-xs text-[var(--color-ink-muted)] hover:border-accent-400 hover:text-accent-700 disabled:opacity-50 ${
               compact ? 'px-2 py-1' : 'flex h-16 w-16 items-center justify-center'
             }`}
           >

@@ -38,9 +38,9 @@ export type UsageNumbers = {
 export type TableRow = { id: string; name: string; rows: number }
 
 const TONE: Record<UsageLevel, { bar: string; text: string; note: string | null }> = {
-  ok: { bar: 'bg-sage-500', text: 'text-[var(--color-ink-muted)]', note: null },
+  ok: { bar: 'bg-accent-500', text: 'text-[var(--color-ink-muted)]', note: null },
   notice: {
-    bar: 'bg-sage-500',
+    bar: 'bg-accent-500',
     text: 'text-[var(--color-ink-muted)]',
     note: 'Израсходовано больше двух третей.',
   },
@@ -50,8 +50,8 @@ const TONE: Record<UsageLevel, { bar: string; text: string; note: string | null 
     note: 'Лимит почти использован. Проверьте, хватит ли его для новых данных.',
   },
   reached: {
-    bar: 'bg-sage-600',
-    text: 'text-sage-700',
+    bar: 'bg-accent-600',
+    text: 'text-accent-700',
     // Точная формулировка: добавлять нельзя, но ничего из созданного
     // не выключено. Второе человек должен услышать в той же фразе,
     // иначе первое читается как «всё встало».

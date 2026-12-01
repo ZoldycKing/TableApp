@@ -68,7 +68,7 @@ export function TableSwitcher({
             aria-label="Название таблицы"
             disabled={pending}
             maxLength={160}
-            className="w-44 rounded border border-[var(--color-border-subtle)] px-2 py-1 text-sm outline-none focus:border-sage-400"
+            className="w-44 rounded border border-[var(--color-border-subtle)] px-2 py-1 text-sm outline-none focus:border-accent-400"
           />
           <button
             type="button"

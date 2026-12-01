@@ -1000,6 +1000,12 @@
   min-width: 0;
 }
 
+/* Ссылки под текстом — с той же вертикали, что текст (после колонки иконки). */
+.problemBlock[data-type] .problemLinks {
+  padding-left: calc(20px + 10px);
+  box-sizing: border-box;
+}
+
 .problemBlock[data-done] {
   border-color: var(--sc-border);
   background: var(--sc-bg-surface);

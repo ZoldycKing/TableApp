@@ -326,11 +326,15 @@ export function SheetPicker({
               />
               <div className={css.sectionCopy}>
                 <p className={css.sectionName} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                  <span>{sheet.name}</span>
+                  <span className={css.sheetTitle}>
+                    <ShellIcon name="table" className={css.sheetTitleIcon} />
+                    <span>{sheet.name}</span>
+                  </span>
                   {sheet.hidden ? <Tag tone="plain">скрытый лист</Tag> : null}
                   {ok ? null : <Tag tone="bad">не импортируется</Tag>}
                   {state === 'open' ? <Tag tone="warn">{`${problems.open} ${problemsWord(problems.open)}`}</Tag> : null}
                   {state === 'done' ? <Tag tone="good">Исправлено</Tag> : null}
+                  {ok && !state ? <Tag tone="good">Без проблем</Tag> : null}
                 </p>
                 <p className={css.sectionMeta}>
                   {number.format(sheet.rows)} {rowsWord(sheet.rows)} · {sheet.columns} {columnsWord(sheet.columns)}

@@ -134,7 +134,7 @@ describe('applyStructureFixes', () => {
   })
 
   it('книга structure.xlsx отдаёт структурные проблемы с листа', async () => {
-    const sheets = await readSheets(await structureBook(), ['Структура'])
+    const sheets = await readSheets(await structureBook(), ['Отчёт за март'])
     const info = sheets[0]!.info
     expect(info.structure.length).toBeGreaterThan(0)
     const kinds = new Set(info.structure.map((issue) => issue.kind))
@@ -148,7 +148,7 @@ describe('inspectWorkbook · structure preview', () => {
     const { inspectWorkbook } = await import('./xlsx')
     const bytes = new Uint8Array(await readFile(new URL('../fixtures/structure.xlsx', import.meta.url)))
     const sheets = await inspectWorkbook(bytes)
-    const info = sheets.find((sheet) => sheet.name === 'Структура')
+    const info = sheets.find((sheet) => sheet.name === 'Отчёт за март')
     expect(info).toBeTruthy()
     expect(info!.structure.length).toBeGreaterThan(0)
     expect(info!.structureMeta.merges?.length ?? 0).toBeGreaterThan(0)

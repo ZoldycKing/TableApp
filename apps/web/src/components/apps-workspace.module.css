@@ -798,18 +798,20 @@
   color: var(--sc-text-2);
 }
 
-.problemBar .fixActions {
+.problemBar .formActions {
   flex-wrap: wrap;
 }
 
-.problemBar .fixActions > * {
+.problemBar .formActions > * {
   white-space: nowrap;
 }
 
 .problemBlock {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
+  /* Фиксированная колонка иконки — текст всех блоков на одной вертикали. */
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 0;
   align-items: start;
   padding: 10px 12px;
   border-radius: var(--sc-radius-md);
@@ -822,10 +824,25 @@
   background: var(--sc-bg-surface);
 }
 
+/*
+ * Иконка: ячейка высотой как sm-кнопка (32). SVG 16×16 по центру —
+ * при однострочном совпадает с центром блока и кнопки; при многострочном
+ * визуально на первой строке (текст тоже поднят padding-top).
+ */
 .problemIcon {
-  display: inline-flex;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 32px;
+  padding: 0;
   color: var(--sc-warning);
-  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.problemIcon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .problemBlock[data-done] .problemIcon {
@@ -837,6 +854,8 @@
   font-size: 13.5px;
   line-height: 1.4;
   color: var(--sc-text);
+  /* Первая строка по центру с иконкой (ячейка 32px) и sm-кнопкой. */
+  padding-top: calc((32px - 1.4em) / 2);
 }
 
 .sheetFix {
@@ -849,6 +868,7 @@
 .sheetFixHead {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 10px;
   min-width: 0;
 }
@@ -856,7 +876,7 @@
 @media (min-width: 960px) {
   .sheetFixHead {
     flex-direction: row;
-    align-items: center;
+    align-items: start;
     justify-content: space-between;
     gap: 16px;
   }
@@ -866,31 +886,54 @@
     min-width: 0;
   }
 
-  .sheetFixHead .fixActions {
+  .sheetFixHead .formActions {
     flex-shrink: 0;
+    width: 13.5rem;
+  }
+
+  .problemBlock .formActions [data-size='sm'] {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
   }
 }
 
-.fixActions {
+.formActions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 /* В жёлтых блоках — компактные secondary, не стена primary. */
-.problemBlock .fixActions [data-size='sm'] {
+.problemBlock .formActions [data-size='sm'] {
   min-height: 32px;
   padding: 0 12px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
-.problemBlock .fixActions [data-variant='secondary'] {
+/* На узком — кнопки под текстом одной ширины. */
+@media (max-width: 959px) {
+  .sheetFixHead .formActions {
+    width: 100%;
+  }
+
+  .problemBlock .formActions [data-size='sm'] {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+.problemBlock .formActions [data-variant='secondary'] {
   background: var(--sc-bg-elevated);
   color: var(--sc-accent-text);
   box-shadow: inset 0 0 0 1px var(--sc-border-control);
 }
 
-.problemBlock .fixActions [data-variant='secondary']:hover {
+.problemBlock .formActions [data-variant='secondary']:hover {
   background: color-mix(in srgb, var(--sc-accent) 6%, var(--sc-bg-elevated));
 }
 
@@ -1251,6 +1294,21 @@
   min-width: 0;
 }
 
+.sheetTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sheetTitleIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--sc-text-3);
+}
+
 .sectionName {
   margin: 0;
   font-size: 14px;
@@ -1462,7 +1520,7 @@
 }
 
 /* Вторичные кнопки в сводке «Найдено» — с рамкой токена: в тёмной теме без неё читаются как текст. */
-.problemBar .fixActions [data-variant='secondary'] {
+.problemBar .formActions [data-variant='secondary'] {
   box-shadow: inset 0 0 0 1px var(--sc-border-control);
 }
 

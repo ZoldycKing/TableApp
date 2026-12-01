@@ -10,13 +10,21 @@
  * не accent бизнеса.
  */
 
-const PATHS: Record<string, string> = {
+/** Один path или несколько (Tabler часто режет иконку на несколько контуров). */
+type IconPaths = string | readonly string[]
+
+const PATHS: Record<string, IconPaths> = {
   phone: 'M7 3.5h10v17H7zM11 17.5h2',
   desktop: 'M3.5 4.5h17v12h-17zM12 16.5v4M8 20.5h8',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.5 9a2.5 2.5 0 1 1 4 2c-1 .6-1.5 1-1.5 2.5M12 16.5v.1',
   home: 'M3.5 10.5 12 3.5l8.5 7M5.5 9v11h13V9M9.5 20v-7h5v7',
   chat: 'M20 12.2c0 3.8-3.6 6.9-8 6.9-1 0-2-.2-2.9-.5L4 20l1.3-3.3A6.5 6.5 0 0 1 4 12.2c0-3.8 3.6-6.9 8-6.9s8 3.1 8 6.9Z',
-  table: 'M4 6.5h16v13H4zM4 11h16M9.5 11v8.5M4 6.5V11',
+  /** Tabler Icons (MIT) — table (лист/таблица). */
+  table: [
+    'M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14z',
+    'M3 10h18',
+    'M10 3v18',
+  ],
   template: 'M4 5.5h16v4H4zM4 13h6.5v6H4zM13.5 13H20v6h-6.5z',
   apps: 'M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z',
   users:
@@ -32,16 +40,26 @@ const PATHS: Record<string, string> = {
   /** Канцелярская кнопка: шляпка, ножка, игла. Ею закрепляют панель. */
   pin: 'M9.5 3.5h5M10 3.5v5l-3 3v1.5h10V11.5l-3-3v-5M12 13v7.5',
   expand: 'M10 8l4 4-4 4M19.5 4.5v15',
-  check: 'M5 12.5 9.5 17 19 7.5',
+  /** Tabler Icons (MIT) — check */
+  check: 'M5 12l5 5l10 -10',
   plus: 'M12 5v14M5 12h14',
   upload: 'M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14',
-  warning: 'M12 4 2.5 20h19L12 4ZM12 10v4.5M12 17.2v.1',
+  /**
+   * Tabler Icons (MIT) — alert-triangle.
+   * Три контура: треугольник, штрих, точка.
+   */
+  warning: [
+    'M12 9v4',
+    'M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z',
+    'M12 16h.01',
+  ],
 }
 
 export type ShellIconName = keyof typeof PATHS | (string & {})
 
 export function ShellIcon({ name, className = 'size-[18px]' }: { name: ShellIconName; className?: string }) {
-  const path = PATHS[name] ?? PATHS.apps!
+  const raw = PATHS[name] ?? PATHS.apps!
+  const paths = typeof raw === 'string' ? [raw] : raw
 
   return (
     <svg
@@ -56,7 +74,9 @@ export function ShellIcon({ name, className = 'size-[18px]' }: { name: ShellIcon
       // на кнопке — читать её голосом отдельно нечего.
       aria-hidden="true"
     >
-      <path d={path} />
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   )
 }

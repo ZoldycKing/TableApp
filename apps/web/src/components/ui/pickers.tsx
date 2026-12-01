@@ -102,7 +102,18 @@ export function DateField({
   const text = formatRuDate(value)
   const shown = draft ?? text
   const commit = (raw: string) => {
-    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(raw)
+    const trimmed = raw.trim()
+    // Programmatic / paste ISO (YYYY-MM-DD) — keep the posted value, show RU mask.
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+    if (isoMatch) {
+      const iso = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`
+      const parsed = parseIsoDate(iso)
+      if (!parsed || toIsoDate(parsed) !== iso) return false
+      setDraft(null)
+      if (iso !== value) onValue(iso)
+      return true
+    }
+    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(trimmed)
     if (!match) return false
     const iso = `${match[3]}-${match[2]}-${match[1]}`
     const parsed = parseIsoDate(iso)
@@ -123,6 +134,7 @@ export function DateField({
             inputMode="numeric"
             autoComplete="off"
             aria-labelledby={`${listId}-label`}
+            aria-label={labelHidden ? label : undefined}
             aria-required={required || undefined}
             disabled={disabled}
             placeholder={placeholder === 'Дата' ? 'дд.мм.гггг' : placeholder}

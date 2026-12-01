@@ -84,11 +84,31 @@ describe('firstLetter', () => {
   })
 })
 
+function mixRgb(from: Rgb, to: Rgb, amount: number): Rgb {
+  return [
+    Math.round(from[0]! + (to[0]! - from[0]!) * amount),
+    Math.round(from[1]! + (to[1]! - from[1]!) * amount),
+    Math.round(from[2]! + (to[2]! - from[2]!) * amount),
+  ]
+}
+
 describe('contrast of the tile glyph on the tile tint', () => {
-  it.each(Object.entries(BUILDER_V2_COLORS))('%s: знак ≥ 3:1 на подложке, светлая и ночная тема', (_key, [, light, night]) => {
-    const lightVars = builderV2BrandVars(hexToRgb(light))
-    const nightVars = builderV2BrandVars(hexToRgb(night))
-    expect(contrastRatio(token(lightVars, '--sc-brand-text'), token(lightVars, '--sc-brand-soft'))).toBeGreaterThanOrEqual(3)
-    expect(contrastRatio(token(nightVars, '--sc-brand-night-text'), token(nightVars, '--sc-brand-night-soft'))).toBeGreaterThanOrEqual(3)
+  it.each(Object.entries(BUILDER_V2_COLORS))('%s: знак ≥ 3:1 на подложке, светлая и ночная тема', (_key, [, light]) => {
+    const vars = builderV2BrandVars(hexToRgb(light))
+    const soft = token(vars, '--sc-brand-soft')
+    const text = token(vars, '--sc-brand-text')
+    const nightSoft = token(vars, '--sc-brand-night-soft')
+    const nightText = token(vars, '--sc-brand-night-text')
+    expect(contrastRatio(text, soft)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(nightText, nightSoft)).toBeGreaterThanOrEqual(3)
+    // dark AppIcon осветляет знак color-mix(text 58%, white) — контраст к плашке тоже ≥3.
+    expect(contrastRatio(mixRgb(nightText, [255, 255, 255], 0.42), nightSoft)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('Scatta night-токены: знак и осветлённый знак ≥ 3:1 на night-soft', () => {
+    const soft = hexToRgb('#1A2744')
+    const text = hexToRgb('#9DB8F4')
+    expect(contrastRatio(text, soft)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(mixRgb(text, [255, 255, 255], 0.42), soft)).toBeGreaterThanOrEqual(3)
   })
 })

@@ -5,7 +5,7 @@ import { firstLetter, resolveAppMark } from '@/lib/app-icon'
 import { APP_GLYPHS } from './app-icon-glyphs'
 import css from './ui.module.css'
 
-export type AppIconSize = 'sm' | 'md' | 'lg'
+export type AppIconSize = 'sm' | 'md' | 'xl' | 'lg'
 
 /**
  * Плашка иконки приложения или таблицы. Фон — светлый оттенок бренда, знак — бренд-цвет.

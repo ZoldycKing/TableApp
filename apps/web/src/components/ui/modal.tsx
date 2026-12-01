@@ -6,20 +6,28 @@ import { createPortal } from 'react-dom'
 import css from './ui.module.css'
 
 export function Modal({
-  title, open, onClose, children, footer,
+  title, open, onClose, children, footer, size = 'md',
 }: {
   title: string
   open: boolean
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** `lg` ≈ 640px — сетки и пикеры, где 32rem обрезает содержимое. */
+  size?: 'md' | 'lg'
 }) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    panel.current?.querySelector<HTMLElement>('button,a,input,[tabindex]')?.focus()
+    const root = panel.current
+    const focus =
+      root?.querySelector<HTMLElement>('[data-autofocus]')
+      ?? root?.querySelector<HTMLElement>('input:not([type="hidden"]),textarea,[role="searchbox"]')
+      ?? root?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?? root?.querySelector<HTMLElement>('button:not([aria-label="Закрыть"]),a,[tabindex]:not([tabindex="-1"])')
+    focus?.focus()
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
     }
@@ -32,7 +40,7 @@ export function Modal({
   if (!open || typeof document === 'undefined') return null
   return createPortal(
     <div className={css.scrim} onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-      <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={panel}>
+      <div className={css.modal} data-size={size === 'lg' ? 'lg' : undefined} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={panel}>
         <div className={css.modalHead}>
           <h2 id={titleId}>{title}</h2>
           <button type="button" className={css.iconButton} aria-label="Закрыть" onClick={onClose}><XIcon size={18} /></button>

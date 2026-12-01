@@ -174,9 +174,17 @@
       0,
       552,
       28,
-      48,
+      40,
       36
-    ]
+    ],
+    "modalBodyFound": true,
+    "modalScrolls": false,
+    "modalClientH": 638,
+    "modalScrollH": 638,
+    "dialogW": 640,
+    "pressedHasCheck": true,
+    "autoLabel": "Автоматически: Стоматология",
+    "specialCount": 30
   },
   "picker-390": {
     "scrollWidth": 390,
@@ -186,9 +194,17 @@
     "clippedGlyphs": 0,
     "tileWidths": [
       0,
-      48,
+      40,
       36
-    ]
+    ],
+    "modalBodyFound": true,
+    "modalScrolls": true,
+    "modalClientH": 655,
+    "modalScrollH": 1073,
+    "dialogW": 358,
+    "pressedHasCheck": true,
+    "autoLabel": "Автоматически: Стоматология",
+    "specialCount": 30
   },
   "icon-sheet": {
     "tiles": 64,

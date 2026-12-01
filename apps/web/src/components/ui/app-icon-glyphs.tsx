@@ -15,10 +15,18 @@ export const APP_GLYPHS: Record<AppMarkKey, ReactElement> = {
   ),
   flowers: (
     <>
-      <path d="M7.5 4.5c.8 3.8 2.3 6 4.5 6.5 2.2-.5 3.7-2.7 4.5-6.5-1.5 1.1-2.9 1.6-4.5 1.6S9 5.6 7.5 4.5Z" />
-      <path d="M12 11v10" />
-      <path d="M12 17c-2.6 0-4.4-1.6-4.7-4.3 2.6 0 4.4 1.6 4.7 4.3Z" />
-      <path d="M12 14.5c.3-2.6 2-4.2 4.6-4.2-.3 2.6-2 4.2-4.6 4.2Z" />
+      {/* Ромашка анфас — пять лепестков вокруг сердцевины */}
+      <g transform="translate(12 9.2)">
+        <ellipse cx="0" cy="-4.4" rx="2.15" ry="3.5" />
+        <ellipse cx="0" cy="-4.4" rx="2.15" ry="3.5" transform="rotate(72)" />
+        <ellipse cx="0" cy="-4.4" rx="2.15" ry="3.5" transform="rotate(144)" />
+        <ellipse cx="0" cy="-4.4" rx="2.15" ry="3.5" transform="rotate(216)" />
+        <ellipse cx="0" cy="-4.4" rx="2.15" ry="3.5" transform="rotate(288)" />
+        <circle cx="0" cy="0" r="2.35" />
+      </g>
+      <path d="M12 13.4V21" />
+      <path d="M12 16.8c-2.8.1-4.6 1.6-5.2 3.6" />
+      <path d="M12 15.6c2.2.5 3.8 1.7 4.4 3.4" />
     </>
   ),
   cafe: (
@@ -130,7 +138,13 @@ export const APP_GLYPHS: Record<AppMarkKey, ReactElement> = {
     </>
   ),
   tools: (
-    <path d="M14.5 6.5a4.2 4.2 0 0 0 5.2 5.2l-8 8a2.3 2.3 0 1 1-3.2-3.2l8-8Z" />
+    <>
+      {/* Крупный ключ по диагонали — заполняет всю плашку */}
+      <path d="M15.2 2.8a4.6 4.6 0 0 0 6 6L12.4 17.6a3 3 0 1 1-4.2-4.2L15.2 2.8Z" />
+      <path d="M18.6 4.4 20.4 6.2" />
+      <path d="M7.2 16.8 4 20" />
+      <path d="M4 17.8v2.2H6.2" />
+    </>
   ),
   animals: (
     <>
@@ -164,8 +178,12 @@ export const APP_GLYPHS: Record<AppMarkKey, ReactElement> = {
   ),
   factory: (
     <>
-      <path d="M3 20.5V9.5l5 3v-3l5 3V6.5l5-2.5v16.5Z" />
+      {/* Корпус завода, центрирован на сетке 24 */}
+      <path d="M3 20.5V10.5l4.2 2.8V8.8l4.2 2.8V5.5h3.2V3h2.4v2.5H21v15Z" />
       <path d="M3 20.5h18" />
+      <path d="M5.8 16.5h2.6v2.8H5.8zM10.7 16.5h2.6v2.8h-2.6zM15.6 16.5h2.6v2.8h-2.6z" />
+      <path d="M5.8 12.8h2.6v2.6H5.8zM10.7 12.8h2.6v2.6h-2.6zM15.6 12.8h2.6v2.6h-2.6z" />
+      <path d="M17.2 3c.3-1.1 1.1-1.9 2.2-2.3" />
     </>
   ),
   rental: (

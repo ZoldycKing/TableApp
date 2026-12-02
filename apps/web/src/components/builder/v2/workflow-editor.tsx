@@ -57,45 +57,43 @@ export function BuilderV2WorkflowEditor({ app, form, workflow, tables, onSave, o
         const update = (next: AppV2Step) => change(updateStep(flow.steps, step.id, next))
         const move = (delta: number) => { const next = [...steps]; [next[index], next[index + delta]] = [next[index + delta]!, next[index]!]; onSteps(next) }
         return <li key={step.id} className={ui.workflowStep} data-editing={expanded}>
-          <header>
-            <strong>{index + 1}. {main ? 'Сохранить форму' : builderV2StepLabel(step, tables, app.screens)}</strong>
-            <div className={ui.stepButtons}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`${expanded ? 'Готово' : 'Настроить'}: шаг ${index + 1}`}
-                aria-expanded={expanded}
-                onClick={() => setSelectedStepId(expanded ? null : step.id)}
-              >
-                {expanded ? 'Готово' : 'Настроить'}
-              </Button>
-              <button type="button" className={ui.stepIconButton} aria-label={`Поднять шаг ${index + 1}`} disabled={!index} onClick={() => move(-1)}>
-                <ProtoIcon name="up" size={16} />
-              </button>
-              <button type="button" className={ui.stepIconButton} aria-label={`Опустить шаг ${index + 1}`} disabled={index === steps.length - 1} onClick={() => move(1)}>
-                <ProtoIcon name="down" size={16} />
-              </button>
-              {main ? (
-                <span className={ui.stepIconSpacer} aria-hidden />
-              ) : (
-                <button
-                  type="button"
-                  className={ui.stepIconButton}
-                  aria-label={`Удалить шаг ${index + 1}`}
-                  onClick={() => {
-                    onSteps(steps.filter(item => item.id !== step.id))
-                    if (expanded) setSelectedStepId(null)
-                  }}
-                >
-                  <ProtoIcon name="trash" size={16} />
-                </button>
-              )}
-            </div>
-          </header>
+          <h3 className={ui.workflowStepTitle}>{index + 1}. {main ? 'Сохранить форму' : builderV2StepLabel(step, tables, app.screens)}</h3>
           {!expanded && <div className={ui.workflowSummary}><p>{summary(step, own)}</p>{step.type === 'branch' && <><p>Если да: {step.then.map(child => summary(child, own) || builderV2StepLabel(child, tables, app.screens)).join('; ') || 'Продолжить'}</p><p>Если нет: {step.else.map(child => summary(child, own) || builderV2StepLabel(child, tables, app.screens)).join('; ') || 'Продолжить'}</p></>}</div>}
-          {main && expanded && <p className={ui.hint}>Этот шаг сохраняет заполненные поля формы в таблицу. Его нельзя удалить.</p>}
-          {!main && expanded && <>
+          <div className={ui.stepButtons}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={`${expanded ? 'Готово' : 'Настроить'}: шаг ${index + 1}`}
+              aria-expanded={expanded}
+              onClick={() => setSelectedStepId(expanded ? null : step.id)}
+            >
+              {expanded ? 'Готово' : 'Настроить'}
+            </Button>
+            <button type="button" className={ui.stepIconButton} aria-label={`Поднять шаг ${index + 1}`} disabled={!index} onClick={() => move(-1)}>
+              <ProtoIcon name="up" size={16} />
+            </button>
+            <button type="button" className={ui.stepIconButton} aria-label={`Опустить шаг ${index + 1}`} disabled={index === steps.length - 1} onClick={() => move(1)}>
+              <ProtoIcon name="down" size={16} />
+            </button>
+            {main ? (
+              <span className={ui.stepIconSpacer} aria-hidden />
+            ) : (
+              <button
+                type="button"
+                className={ui.stepIconButton}
+                aria-label={`Удалить шаг ${index + 1}`}
+                onClick={() => {
+                  onSteps(steps.filter(item => item.id !== step.id))
+                  if (expanded) setSelectedStepId(null)
+                }}
+              >
+                <ProtoIcon name="trash" size={16} />
+              </button>
+            )}
+          </div>
+          {main && expanded && <p className={`${ui.hint} ${ui.workflowStepBody}`}>Этот шаг сохраняет заполненные поля формы в таблицу. Его нельзя удалить.</p>}
+          {!main && expanded && <div className={ui.workflowStepBody}>
             {(step.type === 'require' || step.type === 'branch') && <WorkflowCondition scope={own} value={step.condition} onChange={condition => update({ ...step, condition })} />}
             {step.type === 'require' && <TextField label="Если условие не выполнено" maxLength={500} value={step.message} onChange={event => update({ ...step, message: event.target.value })} />}
             {(step.type === 'create_row' || step.type === 'update_row') && <>
@@ -157,7 +155,7 @@ export function BuilderV2WorkflowEditor({ app, form, workflow, tables, onSave, o
               {app.screens.find(screen => screen.id === step.screenId)?.contextTableId && <WorkflowTarget scope={own} tableId={app.screens.find(screen => screen.id === step.screenId)!.contextTableId!} value={step.record} onChange={record => update({ ...step, record })} />}
             </>}
             {step.type === 'branch' && <div className={ui.workflowBranches}><section aria-label="Если да"><h3>Если да</h3>{stepList(step.then, own, then => update({ ...step, then }), depth + 1)}</section><section aria-label="Если нет"><h3>Если нет</h3>{stepList(step.else, own, otherwise => update({ ...step, else: otherwise }), depth + 1)}</section></div>}
-          </>}
+          </div>}
         </li>
       })}</ol>
       <Select

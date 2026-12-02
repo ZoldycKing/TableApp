@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { readBuilderV2WorkflowRunsAction, type BuilderV2WorkflowHistory } from '@/app/builder-v2-workflow-actions'
 import type { BuilderV2WorkflowRun, BuilderV2WorkflowHistorySource } from '@/lib/builder-v2-workflow-types'
 import { BuilderV2WorkflowTrace } from './workflow-feedback'
-import { Button, EmptyState, Modal } from '@/components/ui'
+import { Button, EmptyState, Modal, Segmented } from '@/components/ui'
 import { ProtoIcon } from '../prototype/icons'
 import ui from './view.module.css'
 
@@ -114,19 +114,28 @@ export function BuilderV2WorkflowHistory({ appId, onClose, initialSource = 'auth
         ) : (
           <>
             <div className={ui.historyToolbar}>
-              <div className={ui.inspectorTabs} role="tablist" aria-label="Чьи запуски">
-                {([
-                  ['author', 'Мои действия'],
-                  ['published', 'В приложении'],
-                ] as const).map(([id, label]) => (
-                  <button key={id} type="button" role="tab" aria-selected={source === id} onClick={() => choose(id)}>
-                    {label}
-                  </button>
-                ))}
+              <div className={ui.historySegment}>
+                <Segmented
+                  label="Чьи запуски"
+                  fullWidth
+                  value={source}
+                  onValue={(value) => choose(value as BuilderV2WorkflowHistorySource)}
+                  options={[
+                    { value: 'author', label: 'Мои действия' },
+                    { value: 'published', label: 'В приложении' },
+                  ]}
+                />
               </div>
-              <Button type="button" variant="secondary" size="sm" disabled={visible.busy} onClick={() => setRefresh((value) => value + 1)}>
-                Обновить
-              </Button>
+              <button
+                type="button"
+                className={`${ui.stepIconButton} ${ui.historyRefresh}`}
+                aria-label="Обновить"
+                title="Обновить"
+                disabled={visible.busy}
+                onClick={() => setRefresh((value) => value + 1)}
+              >
+                <ProtoIcon name="refresh" size={18} />
+              </button>
             </div>
             {!visible.data && visible.busy ? <p role="status">Загружаем историю…</p> : null}
             {visible.data && !visible.data.runs.length ? (

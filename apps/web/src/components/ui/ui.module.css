@@ -504,6 +504,8 @@
   /* Compact so long RU labels stay one line down to ~360 in form panels */
   padding: 0 6px;
   font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .segment {
   display: inline-flex;
@@ -518,6 +520,8 @@
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 .segment:hover { color: var(--sc-text); }

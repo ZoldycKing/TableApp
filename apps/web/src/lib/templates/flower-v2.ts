@@ -14,9 +14,10 @@ export function isFlowerTemplate(templateId: string) {
 /**
  * Склад цветка + приёмка партий на App V2.
  *
- * Без app.inventory: остаток из rollup партий, приёмка — create_row партии и
- * движения «Приход». Состав букета, списание на «Собирается» и FIFO — позже
- * (зафиксировано в подсказках полей шаблона).
+ * Без app.inventory: остаток из rollup партий (партии меняются движениями),
+ * приёмка — create_row партии + patch remaining + движение «Приход».
+ * Состав букета, списание на «Собирается», FIFO, витрина с фото — следующие PR;
+ * онлайн-оплата — платный модуль позже (см. limits/help шаблона).
  */
 export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; workspaceId: string; name: string; slug: string; email: string }): AppV2 {
   const itemsTable = built.tables.find(table => table.name === 'Номенклатура')
@@ -66,6 +67,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const batchRemaining = fieldByName(batchesTableId, 'Остаток партии')
   const batchPrice = fieldByName(batchesTableId, 'Закупочная цена')
   const batchReceivedAt = fieldByName(batchesTableId, 'Дата приёмки')
+  const batchSupplier = fieldByName(batchesTableId, 'Поставщик')
   const batchNote = fieldByName(batchesTableId, 'Комментарий')
 
   const movementName = fieldByName(movementsTableId, 'Операция')
@@ -108,14 +110,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     input(batchItem, 'Позиция', true),
     input(batchQty, 'Количество', true, { kind: 'literal', value: 1 }),
     input(batchPrice, 'Закупочная цена', true),
-    input(batchReceivedAt, 'Дата приёмки', true),
+    // Пример даты в формате дд.мм.гггг (24.11.2026) — как в демо-партиях.
+    input(batchReceivedAt, 'Дата приёмки', true, { kind: 'literal', value: '2026-11-24' }),
+    input(batchSupplier, 'Поставщик', false),
     input(batchNote, 'Комментарий', false),
   ]
 
   // create_row для формы обязан 1:1 совпадать с полями формы (kind:form, fieldId===ключ),
   // иначе builderV2SaveFormAction вернёт null → «Сохранение формы недоступно».
-  const batchFormFields = [batchItem, batchQty, batchPrice, batchReceivedAt, batchNote]
-  const batchCreateFields = [...batchFormFields, batchName, batchRemaining]
+  const batchFormFields = [batchItem, batchQty, batchPrice, batchReceivedAt, batchSupplier, batchNote]
   const batchPatchFields = [batchName, batchRemaining]
   const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason]
   const patchBatchStep = newId('action')
@@ -225,7 +228,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         id: totalHintId,
         name: 'Сумма приёмки',
         type: 'text',
-        value: { kind: 'literal', value: 'Сумма = количество × закупочная цена. Она сохранится в поле «Сумма» партии после записи.' },
+        value: { kind: 'literal', value: 'Итого = количество × закупочная цена. Сумма сохранится в партии после записи. Поставщик необязателен.' },
         visibleTo: null,
         visibleWhen: null,
       },

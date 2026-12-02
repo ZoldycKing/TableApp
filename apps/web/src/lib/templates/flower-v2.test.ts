@@ -80,6 +80,10 @@ describe('flower template v2 installation', () => {
     expect(form).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Сохранить приёмку' })
     expect(priemka!.rootIds).toContain(form!.id)
     expect(form && form.type === 'form' ? builderV2SaveFormAction(app, form) : null).toBeTruthy()
+    const supplierInput = app.nodes.find(node => node.type === 'input' && node.label === 'Поставщик')
+    expect(supplierInput).toMatchObject({ type: 'input', required: false })
+    const dateInput = app.nodes.find(node => node.type === 'input' && node.label === 'Дата приёмки')
+    expect(dateInput).toMatchObject({ type: 'input', required: true, initialValue: { kind: 'literal', value: '2026-11-24' } })
 
     const save = app.workflows.find(flow => flow.id === (form && form.type === 'form' ? form.events.submit : null))
     expect(save?.steps.some(step => step.type === 'create_row' && step.tableId === built.tables.find(t => t.name === 'Партии')!.id)).toBe(true)

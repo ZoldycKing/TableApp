@@ -1,0 +1,359 @@
+import { newId } from '@tableapp/schema'
+import type { AppV2, AppV2Audience, AppV2Binding, AppV2Grant } from '@tableapp/schema/app-v2'
+import type { BuiltTemplate } from './build'
+
+const writable = new Set(['text', 'long_text', 'number', 'email', 'phone', 'url', 'date', 'datetime', 'checkbox', 'single_select', 'multi_select', 'relation', 'image', 'attachment'])
+const roles = { kind: 'roles' as const }
+const team: AppV2Audience = { ...roles, roleIds: ['owner', 'staff'] }
+
+/** Flower shop starter installs as editable builder v2. */
+export function isFlowerTemplate(templateId: string) {
+  return templateId === 'cvety'
+}
+
+/**
+ * Склад цветка + приёмка партий на App V2.
+ *
+ * Без app.inventory: остаток из rollup партий, приёмка — create_row партии и
+ * движения «Приход». Состав букета, списание на «Собирается» и FIFO — позже
+ * (зафиксировано в подсказках полей шаблона).
+ */
+export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; workspaceId: string; name: string; slug: string; email: string }): AppV2 {
+  const itemsTable = built.tables.find(table => table.name === 'Номенклатура')
+  const batchesTable = built.tables.find(table => table.name === 'Партии')
+  const movementsTable = built.tables.find(table => table.name === 'Движения')
+  if (!itemsTable || !batchesTable || !movementsTable) throw new Error('В шаблоне цветов нет таблиц склада')
+
+  const itemsTableId = itemsTable.id
+  const batchesTableId = batchesTable.id
+  const movementsTableId = movementsTable.id
+
+  const fieldByName = (tableId: string, name: string) => {
+    const found = built.fields.find(field => field.tableId === tableId && field.name === name)
+    if (!found) throw new Error(`В шаблоне цветов нет поля «${name}»`)
+    return found.id
+  }
+  const choice = (tableId: string, fieldId: string, name: string) => {
+    const column = built.fields.find(item => item.id === fieldId && item.tableId === tableId)
+    const match = (column?.options as { choices?: { id: string; name: string }[] } | undefined)?.choices?.find(item => item.name === name)
+    if (!match) throw new Error(`В шаблоне цветов нет вида «${name}»`)
+    return match.id
+  }
+
+  const columns = (tableId: string) => built.fields.filter(item => item.tableId === tableId)
+  const editable = (tableId: string) => columns(tableId).filter(item => writable.has(item.type)).map(item => item.id)
+  const grant = (audience: AppV2Audience, permission: Omit<AppV2Grant, 'audience'>): AppV2Grant => ({ audience, ...permission })
+  const input = (fieldId: string, name: string, required: boolean, initialValue: null | AppV2Binding = null) => ({
+    id: newId('component'), name, type: 'input' as const, fieldId, label: name, required, visibleTo: null, visibleWhen: null, initialValue,
+  })
+  const fact = (fieldId: string, label: string) => ({
+    id: newId('component'), name: label, type: 'field' as const, label, visibleTo: null, visibleWhen: null, value: { kind: 'row' as const, fieldId },
+  })
+
+  const itemName = fieldByName(itemsTableId, 'Наименование')
+  const itemType = fieldByName(itemsTableId, 'Тип')
+  const itemCost = fieldByName(itemsTableId, 'Себестоимость')
+  const itemStock = fieldByName(itemsTableId, 'Остаток')
+  const itemAge = fieldByName(itemsTableId, 'Возраст, дн.')
+  const itemFreshness = fieldByName(itemsTableId, 'Свежесть')
+  const itemOldestAt = fieldByName(itemsTableId, 'Старейшая партия')
+  const itemBatches = fieldByName(itemsTableId, 'Партии')
+
+  const batchName = fieldByName(batchesTableId, 'Партия')
+  const batchItem = fieldByName(batchesTableId, 'Позиция')
+  const batchQty = fieldByName(batchesTableId, 'Количество')
+  const batchRemaining = fieldByName(batchesTableId, 'Остаток партии')
+  const batchPrice = fieldByName(batchesTableId, 'Закупочная цена')
+  const batchReceivedAt = fieldByName(batchesTableId, 'Дата приёмки')
+  const batchNote = fieldByName(batchesTableId, 'Комментарий')
+
+  const movementName = fieldByName(movementsTableId, 'Операция')
+  const movementKind = fieldByName(movementsTableId, 'Вид')
+  const movementItem = fieldByName(movementsTableId, 'Позиция')
+  const movementBatch = fieldByName(movementsTableId, 'Партия')
+  const movementQty = fieldByName(movementsTableId, 'Количество')
+  const movementDate = fieldByName(movementsTableId, 'Дата')
+  const movementNote = fieldByName(movementsTableId, 'Комментарий')
+  const movementReason = fieldByName(movementsTableId, 'Причина')
+  const typeReceipt = choice(movementsTableId, movementKind, 'Приход')
+
+  const skladScreenId = newId('screen')
+  const priemkaScreenId = newId('screen')
+  const itemScreenId = newId('screen')
+  const itemsNode = newId('component')
+  const itemsSource = newId('component')
+  const batchesNode = newId('component')
+  const batchesSource = newId('component')
+  const receiptFormId = newId('component')
+  const receiptButton = newId('component')
+  const totalHintId = newId('component')
+  const openPriemka = newId('action')
+  const openItem = newId('action')
+  const saveReceipt = newId('action')
+  const createBatchStep = newId('action')
+  const createMovementStep = newId('action')
+
+  const cardType = fact(itemType, 'Тип')
+  const cardCost = fact(itemCost, 'Себестоимость')
+  const cardAge = fact(itemAge, 'Возраст, дн.')
+  const cardFreshness = fact(itemFreshness, 'Свежесть')
+  const detailType = fact(itemType, 'Тип')
+  const detailStock = fact(itemStock, 'Остаток')
+  const detailCost = fact(itemCost, 'Себестоимость')
+  const detailAge = fact(itemAge, 'Возраст, дн.')
+  const detailFreshness = fact(itemFreshness, 'Свежесть')
+  const detailOldest = fact(itemOldestAt, 'Старейшая партия')
+  const batchRemainingFact = fact(batchRemaining, 'Остаток партии')
+  const batchPriceFact = fact(batchPrice, 'Закупочная цена')
+  const batchDateFact = fact(batchReceivedAt, 'Дата приёмки')
+
+  const receiptInputs = [
+    input(batchItem, 'Позиция', true),
+    input(batchQty, 'Количество', true, { kind: 'literal', value: 1 }),
+    input(batchPrice, 'Закупочная цена', true),
+    input(batchReceivedAt, 'Дата приёмки', true),
+    input(batchNote, 'Комментарий', false),
+  ]
+
+  const batchCreateFields = [batchName, batchItem, batchQty, batchRemaining, batchPrice, batchReceivedAt, batchNote]
+  const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason]
+
+  return {
+    formatVersion: 2,
+    id: meta.id,
+    workspaceId: meta.workspaceId,
+    name: meta.name,
+    slug: meta.slug,
+    purpose: 'business',
+    appearance: { navigation: 'sidebar', icon: 'box', density: 'regular', corners: 'rounded', mark: 'flowers' },
+    theme: { accent: 'scatta', scheme: 'light', logoKey: null, iconKey: null },
+    roles: [{ id: 'owner', name: 'Владелец' }, { id: 'staff', name: 'Сотрудник' }],
+    authentication: {
+      mode: 'invite_only',
+      defaultRoleId: null,
+      members: [{ email: meta.email.trim().toLowerCase(), roleIds: ['owner'], company: '' }],
+    },
+    homeScreenId: skladScreenId,
+    screens: [
+      {
+        id: skladScreenId,
+        name: 'Склад цветка',
+        menuLabel: 'Склад цветка',
+        icon: 'box',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [receiptButton, itemsNode],
+        events: { enter: null },
+      },
+      {
+        id: priemkaScreenId,
+        name: 'Приёмка',
+        menuLabel: 'Приёмка',
+        icon: 'clipboard',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [totalHintId, receiptFormId],
+        events: { enter: null },
+      },
+      {
+        id: itemScreenId,
+        name: 'Позиция',
+        icon: 'tag',
+        navigation: false,
+        audience: team,
+        contextTableId: itemsTableId,
+        recordTitleFieldId: itemName,
+        rootIds: [detailType.id, detailStock.id, detailCost.id, detailAge.id, detailFreshness.id, detailOldest.id, batchesNode],
+        events: { enter: null },
+      },
+    ],
+    nodes: [
+      {
+        id: receiptButton,
+        name: 'Приёмка',
+        type: 'button',
+        label: 'Приёмка',
+        variant: 'primary',
+        visibleTo: team,
+        visibleWhen: null,
+        events: { press: openPriemka },
+      },
+      {
+        id: itemsNode,
+        name: 'Номенклатура',
+        type: 'collection',
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: itemsSource,
+        layout: 'list',
+        titleFieldId: itemName,
+        subtitleFieldId: itemType,
+        statusFieldId: itemFreshness,
+        cardDetailFieldId: itemStock,
+        itemIds: [cardType.id, cardCost.id, cardAge.id, cardFreshness.id],
+        events: { itemPress: openItem },
+      },
+      cardType,
+      cardCost,
+      cardAge,
+      cardFreshness,
+      detailType,
+      detailStock,
+      detailCost,
+      detailAge,
+      detailFreshness,
+      detailOldest,
+      // Партии по полю «Позиция» (не через обратную связь номенклатуры) — новые приёмки видны сразу.
+      {
+        id: batchesNode,
+        name: 'Партии',
+        type: 'collection',
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: batchesSource,
+        layout: 'list',
+        titleFieldId: batchName,
+        subtitleFieldId: batchReceivedAt,
+        cardDetailFieldId: batchRemaining,
+        itemIds: [batchRemainingFact.id, batchPriceFact.id, batchDateFact.id],
+        events: { itemPress: null },
+      },
+      batchRemainingFact,
+      batchPriceFact,
+      batchDateFact,
+      {
+        id: totalHintId,
+        name: 'Сумма приёмки',
+        type: 'text',
+        value: { kind: 'literal', value: 'Сумма = количество × закупочная цена. Она сохранится в поле «Сумма» партии после записи.' },
+        visibleTo: null,
+        visibleWhen: null,
+      },
+      {
+        id: receiptFormId,
+        name: 'Приёмка партии',
+        type: 'form',
+        visibleTo: team,
+        visibleWhen: null,
+        tableId: batchesTableId,
+        mode: 'create',
+        childIds: receiptInputs.map(item => item.id),
+        events: { submit: saveReceipt },
+        submitLabel: 'Сохранить приёмку',
+      },
+      ...receiptInputs,
+    ],
+    sources: [
+      {
+        id: itemsSource,
+        tableId: itemsTableId,
+        viewId: null,
+        filter: null,
+        sorts: [{ fieldId: itemName, direction: 'asc' }],
+        searchFieldIds: [itemName, itemType],
+        pageSize: 40,
+      },
+      {
+        id: batchesSource,
+        tableId: batchesTableId,
+        screenTableId: itemsTableId,
+        viewId: null,
+        filter: { op: 'includes', left: { kind: 'row', fieldId: batchItem }, right: { kind: 'screen_row_id' } },
+        sorts: [{ fieldId: batchReceivedAt, direction: 'asc' }],
+        searchFieldIds: [],
+        pageSize: 30,
+      },
+    ],
+    workflows: [
+      {
+        id: openPriemka,
+        name: 'Открыть приёмку',
+        input: { rowTableId: null, formId: null, screenTableId: null },
+        steps: [{ id: newId('action'), type: 'open_screen', screenId: priemkaScreenId, record: null }],
+      },
+      {
+        id: openItem,
+        name: 'Открыть позицию',
+        input: { rowTableId: itemsTableId, formId: null, screenTableId: null },
+        steps: [{ id: newId('action'), type: 'open_screen', screenId: itemScreenId, record: { kind: 'current' } }],
+      },
+      {
+        id: saveReceipt,
+        name: 'Сохранить приёмку',
+        input: { rowTableId: null, formId: receiptFormId, screenTableId: null },
+        steps: [
+          {
+            id: createBatchStep,
+            type: 'create_row',
+            tableId: batchesTableId,
+            values: {
+              [batchName]: { kind: 'literal', value: 'Партия' },
+              [batchItem]: { kind: 'form', formId: receiptFormId, fieldId: batchItem },
+              [batchQty]: { kind: 'form', formId: receiptFormId, fieldId: batchQty },
+              // Остаток партии при приходе равен принятому количеству.
+              [batchRemaining]: { kind: 'form', formId: receiptFormId, fieldId: batchQty },
+              [batchPrice]: { kind: 'form', formId: receiptFormId, fieldId: batchPrice },
+              [batchReceivedAt]: { kind: 'form', formId: receiptFormId, fieldId: batchReceivedAt },
+              [batchNote]: { kind: 'form', formId: receiptFormId, fieldId: batchNote },
+            },
+          },
+          {
+            id: createMovementStep,
+            type: 'create_row',
+            tableId: movementsTableId,
+            values: {
+              [movementName]: { kind: 'literal', value: 'Приход' },
+              [movementKind]: { kind: 'literal', value: typeReceipt },
+              [movementItem]: { kind: 'form', formId: receiptFormId, fieldId: batchItem },
+              [movementBatch]: { kind: 'record_ids', tableId: batchesTableId, record: { kind: 'result', stepId: createBatchStep } },
+              [movementQty]: { kind: 'form', formId: receiptFormId, fieldId: batchQty },
+              [movementDate]: { kind: 'form', formId: receiptFormId, fieldId: batchReceivedAt },
+              [movementNote]: { kind: 'form', formId: receiptFormId, fieldId: batchNote },
+            },
+          },
+          { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Партия принята, приход записан в журнал.' } },
+          { id: newId('action'), type: 'open_screen', screenId: skladScreenId, record: null },
+        ],
+      },
+    ],
+    policy: {
+      tables: [
+        {
+          tableId: itemsTableId,
+          grants: [
+            grant(team, {
+              read: { fieldIds: columns(itemsTableId).map(item => item.id), rows: { kind: 'all' } },
+              update: { fieldIds: editable(itemsTableId).filter(id => id !== itemBatches), rows: { kind: 'all' } },
+            }),
+          ],
+        },
+        {
+          tableId: batchesTableId,
+          grants: [
+            grant(team, {
+              read: { fieldIds: columns(batchesTableId).map(item => item.id), rows: { kind: 'all' } },
+              create: { fieldIds: batchCreateFields },
+              update: { fieldIds: editable(batchesTableId), rows: { kind: 'all' } },
+            }),
+          ],
+        },
+        {
+          tableId: movementsTableId,
+          grants: [
+            grant(team, {
+              read: { fieldIds: columns(movementsTableId).map(item => item.id), rows: { kind: 'all' } },
+              create: { fieldIds: movementCreateFields },
+            }),
+          ],
+        },
+      ],
+      workflows: [
+        { workflowId: openPriemka, audience: team },
+        { workflowId: openItem, audience: team },
+        { workflowId: saveReceipt, audience: team },
+      ],
+    },
+  }
+}

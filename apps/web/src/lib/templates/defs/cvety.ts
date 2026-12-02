@@ -1,0 +1,340 @@
+import type { TemplateDef } from '../types'
+import { inDays } from '../types'
+
+/**
+ * Цветочный магазин (PR1): номенклатура, партии и журнал движений.
+ *
+ * Инварианты на потом (пока только в подсказках, без полной логики продажи):
+ * — состав букета обязателен перед продажей;
+ * — списание цветка при статусе «Собирается»;
+ * — расход партий по FIFO (сначала старейшая открытая партия).
+ *
+ * Остаток позиции = сумма remaining по партиям. Возраст и свежесть в PR1
+ * денормализованы (дата старейшей партии + формула дней / выбор свежести).
+ */
+export const cvety: TemplateDef = {
+  id: 'cvety',
+  name: 'Цветочный магазин',
+  tagline: 'Склад цветка и приёмка партий: остатки, свежесть и движение',
+  audience: 'Небольшой цветочный магазин: владелец и сотрудники на смене',
+  emoji: '🌸',
+  kin: ['sklad', 'zakazy', 'katalog'],
+  gives: [
+    'Склад цветка: номенклатура с остатком из партий и пометкой свежести',
+    'Приёмка новой партии с записью прихода в журнал движений',
+    'Цены в ₽ и понятные русские примеры: роза, хризантема, тюльпан, зелень, упаковка',
+  ],
+  limits: [
+    'Продажа букетов и списание при «Собирается» появятся позже — в PR1 только склад и приёмка',
+    'FIFO партий и обязательный состав букета пока описаны в подсказках, без автосписания',
+  ],
+  appTable: 'items',
+  appName: 'Цветочный магазин',
+  tables: [
+    {
+      key: 'items',
+      name: 'Номенклатура',
+      icon: 'tag',
+      primary: 'name',
+      fields: [
+        {
+          key: 'name',
+          name: 'Наименование',
+          type: 'text',
+          help: 'Как позицию называют в магазине: «Роза красная 60 см», «Эвкалипт», «Лента атласная».',
+        },
+        {
+          key: 'type',
+          name: 'Тип',
+          type: 'single_select',
+          choices: [
+            { name: 'Цветок', color: 'pink' },
+            { name: 'Зелень', color: 'green' },
+            { name: 'Упаковка', color: 'teal' },
+          ],
+          help: 'Цветок и зелень стареют; упаковка — расходник без срока свежести.',
+        },
+        {
+          key: 'cost',
+          name: 'Себестоимость',
+          type: 'number',
+          options: { format: 'currency', precision: 2, currency: 'RUB' },
+          help: 'Ориентир за единицу в ₽. Позже можно считать из партий; сейчас задаётся вручную.',
+        },
+        {
+          key: 'batches',
+          name: 'Партии',
+          type: 'relation',
+          relationTable: 'batches',
+          allowMultiple: true,
+          help: 'Открытые и закрытые партии этой позиции. Остаток считается как сумма remaining.',
+        },
+        {
+          key: 'stock',
+          name: 'Остаток',
+          type: 'rollup',
+          through: 'batches',
+          target: 'remaining',
+          fn: 'sum',
+          help: 'Сумма остатков по партиям. Вручную не правится — меняется приёмкой и списаниями.',
+        },
+        {
+          key: 'oldestAt',
+          name: 'Старейшая партия',
+          type: 'date',
+          options: { dateFormat: 'ru' },
+          help: 'Дата приёмки старейшей открытой партии. Нужна для возраста и FIFO; при полном учёте будет обновляться автоматически.',
+        },
+        {
+          key: 'ageDays',
+          name: 'Возраст, дн.',
+          type: 'formula',
+          expression: 'DATEDIFF(TODAY(), {Старейшая партия}, "дни")',
+          help: 'Сколько дней прошло с даты старейшей открытой партии. Для цветка и зелени влияет на свежесть.',
+        },
+        {
+          key: 'freshness',
+          name: 'Свежесть',
+          type: 'single_select',
+          choices: [
+            { name: 'Норма', color: 'green' },
+            { name: 'Внимание', color: 'orange' },
+            { name: 'Срочно', color: 'red' },
+          ],
+          defaultChoice: 'Норма',
+          help: 'Норма / Внимание / Срочно — по возрасту цветка. Позже: списание в букет при «Собирается», расход партий по FIFO.',
+        },
+      ],
+      views: [
+        { name: 'Весь склад', type: 'grid', hiddenFields: ['batches'] },
+        { name: 'Срочно', type: 'grid', filter: { field: 'freshness', op: 'is', value: 'Срочно' }, hiddenFields: ['batches'] },
+      ],
+      rows: [
+        {
+          key: 'i1',
+          values: {
+            name: 'Роза красная, 60 см',
+            type: 'Цветок',
+            cost: 85,
+            oldestAt: inDays(-8),
+            freshness: 'Норма',
+            batches: { rowKeys: ['b1', 'b1b'] },
+          },
+        },
+        {
+          key: 'i2',
+          values: {
+            name: 'Хризантема белая',
+            type: 'Цветок',
+            cost: 45,
+            oldestAt: inDays(-12),
+            freshness: 'Внимание',
+            batches: { rowKeys: ['b2'] },
+          },
+        },
+        {
+          key: 'i3',
+          values: {
+            name: 'Тюльпан розовый',
+            type: 'Цветок',
+            cost: 55,
+            oldestAt: inDays(-16),
+            freshness: 'Срочно',
+            batches: { rowKeys: ['b3'] },
+          },
+        },
+        {
+          key: 'i4',
+          values: {
+            name: 'Эвкалипт',
+            type: 'Зелень',
+            cost: 30,
+            oldestAt: inDays(-5),
+            freshness: 'Норма',
+            batches: { rowKeys: ['b4'] },
+          },
+        },
+        {
+          key: 'i5',
+          values: {
+            name: 'Лента атласная бордо',
+            type: 'Упаковка',
+            cost: 12,
+            oldestAt: inDays(-20),
+            freshness: 'Норма',
+            batches: { rowKeys: ['b5'] },
+          },
+        },
+        {
+          key: 'i6',
+          values: {
+            name: 'Бумага крафт',
+            type: 'Упаковка',
+            cost: 18,
+            oldestAt: inDays(-10),
+            freshness: 'Норма',
+            batches: { rowKeys: ['b6'] },
+          },
+        },
+      ],
+    },
+    {
+      key: 'batches',
+      name: 'Партии',
+      icon: 'box',
+      primary: 'name',
+      fields: [
+        {
+          key: 'name',
+          name: 'Партия',
+          type: 'text',
+          help: 'Короткое имя партии, например «Роза · 24.11». При приёмке можно оставить «Партия».',
+        },
+        {
+          key: 'item',
+          name: 'Позиция',
+          type: 'relation',
+          relationTable: 'items',
+          allowMultiple: false,
+          help: 'Номенклатура, на которую приходуем стебли или упаковку.',
+        },
+        {
+          key: 'qty',
+          name: 'Количество',
+          type: 'number',
+          options: { format: 'plain', precision: 0 },
+          help: 'Сколько единиц приняли в этой партии.',
+        },
+        {
+          key: 'remaining',
+          name: 'Остаток партии',
+          type: 'number',
+          options: { format: 'plain', precision: 0 },
+          help: 'Сколько ещё не списано. При приёмке равно количеству; расход по FIFO уменьшает сначала старые партии.',
+        },
+        {
+          key: 'purchasePrice',
+          name: 'Закупочная цена',
+          type: 'number',
+          options: { format: 'currency', precision: 2, currency: 'RUB' },
+          help: 'Цена за единицу в этой поставке, ₽.',
+        },
+        {
+          key: 'total',
+          name: 'Сумма',
+          type: 'formula',
+          expression: '{Количество} * {Закупочная цена}',
+          help: 'Количество × закупочная цена этой партии.',
+        },
+        {
+          key: 'receivedAt',
+          name: 'Дата приёмки',
+          type: 'date',
+          options: { dateFormat: 'ru', defaultToday: true },
+          help: 'Когда партия пришла на склад. От неё считается возраст и порядок FIFO.',
+        },
+        {
+          key: 'note',
+          name: 'Комментарий',
+          type: 'text',
+          help: 'Накладная или заметка к поставке. Копируется в журнал движений при приёмке.',
+        },
+      ],
+      views: [{ name: 'Все партии', type: 'grid' }],
+      rows: [
+        // ~24.11.2026 при «сегодня» 2026-12-02 → inDays(-8)
+        { key: 'b1', values: { name: 'Роза · 24.11', item: { rowKey: 'i1' }, qty: 80, remaining: 50, purchasePrice: 82, receivedAt: inDays(-8), note: 'Накладная ЦВ-2411' } },
+        { key: 'b1b', values: { name: 'Роза · 28.11', item: { rowKey: 'i1' }, qty: 40, remaining: 40, purchasePrice: 88, receivedAt: inDays(-4), note: 'Довоз «ФлораОпт»' } },
+        { key: 'b2', values: { name: 'Хризантема · 20.11', item: { rowKey: 'i2' }, qty: 60, remaining: 35, purchasePrice: 42, receivedAt: inDays(-12) } },
+        { key: 'b3', values: { name: 'Тюльпан · 16.11', item: { rowKey: 'i3' }, qty: 50, remaining: 18, purchasePrice: 52, receivedAt: inDays(-16), note: 'Партия с опта' } },
+        { key: 'b4', values: { name: 'Эвкалипт · 27.11', item: { rowKey: 'i4' }, qty: 30, remaining: 22, purchasePrice: 28, receivedAt: inDays(-5) } },
+        { key: 'b5', values: { name: 'Лента · 12.11', item: { rowKey: 'i5' }, qty: 100, remaining: 74, purchasePrice: 12, receivedAt: inDays(-20), note: 'Рулоны' } },
+        { key: 'b6', values: { name: 'Крафт · 22.11', item: { rowKey: 'i6' }, qty: 40, remaining: 31, purchasePrice: 18, receivedAt: inDays(-10) } },
+      ],
+    },
+    {
+      key: 'movements',
+      name: 'Движения',
+      icon: 'truck',
+      primary: 'name',
+      fields: [
+        {
+          key: 'name',
+          name: 'Операция',
+          type: 'text',
+          help: 'Кратко: вид операции и позиция, например «Приход · Роза красная».',
+        },
+        {
+          key: 'kind',
+          name: 'Вид',
+          type: 'single_select',
+          choices: [
+            { name: 'Приход', color: 'green' },
+            { name: 'Списание', color: 'red' },
+            { name: 'Продажа', color: 'blue' },
+            { name: 'Возврат', color: 'teal' },
+          ],
+          help: 'Приход увеличивает партию. Списание и продажа — со знаком минус; полный FIFO и букеты — в следующих этапах.',
+        },
+        {
+          key: 'item',
+          name: 'Позиция',
+          type: 'relation',
+          relationTable: 'items',
+          allowMultiple: false,
+          help: 'Номенклатура, по которой меняется остаток.',
+        },
+        {
+          key: 'batch',
+          name: 'Партия',
+          type: 'relation',
+          relationTable: 'batches',
+          allowMultiple: false,
+          help: 'Партия, с которой связано движение. При приёмке — только что созданная партия.',
+        },
+        {
+          key: 'qty',
+          name: 'Количество',
+          type: 'number',
+          options: { format: 'plain', precision: 0 },
+          help: 'Приход — положительное, списание/продажа — отрицательное. Знак задаёт смысл операции.',
+        },
+        {
+          key: 'date',
+          name: 'Дата',
+          type: 'date',
+          options: { dateFormat: 'ru', defaultToday: true },
+          help: 'Когда зафиксировали движение.',
+        },
+        {
+          key: 'note',
+          name: 'Комментарий',
+          type: 'text',
+          help: 'Накладная поставщика или заметка смены.',
+        },
+        {
+          key: 'reason',
+          name: 'Причина',
+          type: 'text',
+          help: 'Для списания: увядшие стебли, брак, порча. Для продажи позже — ссылка на букет.',
+        },
+      ],
+      views: [{ name: 'Вся история', type: 'grid' }],
+      rows: [
+        { key: 'm1', values: { name: 'Приход · Роза красная, 60 см', kind: 'Приход', item: { rowKey: 'i1' }, batch: { rowKey: 'b1' }, qty: 80, date: inDays(-8), note: 'Накладная ЦВ-2411' } },
+        { key: 'm1b', values: { name: 'Продажа · Роза красная, 60 см', kind: 'Продажа', item: { rowKey: 'i1' }, batch: { rowKey: 'b1' }, qty: -30, date: inDays(-3), note: 'Букеты выходного дня', reason: 'Сборка букетов' } },
+        { key: 'm1c', values: { name: 'Приход · Роза красная, 60 см', kind: 'Приход', item: { rowKey: 'i1' }, batch: { rowKey: 'b1b' }, qty: 40, date: inDays(-4), note: 'Довоз «ФлораОпт»' } },
+        { key: 'm2', values: { name: 'Приход · Хризантема белая', kind: 'Приход', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: 60, date: inDays(-12), note: '' } },
+        { key: 'm2b', values: { name: 'Списание · Хризантема белая', kind: 'Списание', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: -25, date: inDays(-2), note: '', reason: 'Увядшие стебли' } },
+        { key: 'm3', values: { name: 'Приход · Тюльпан розовый', kind: 'Приход', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: 50, date: inDays(-16), note: 'Партия с опта' } },
+        { key: 'm3b', values: { name: 'Продажа · Тюльпан розовый', kind: 'Продажа', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: -32, date: inDays(-6), note: 'Витрина', reason: 'Сборка букетов' } },
+        { key: 'm4', values: { name: 'Приход · Эвкалипт', kind: 'Приход', item: { rowKey: 'i4' }, batch: { rowKey: 'b4' }, qty: 30, date: inDays(-5), note: '' } },
+        { key: 'm4b', values: { name: 'Продажа · Эвкалипт', kind: 'Продажа', item: { rowKey: 'i4' }, batch: { rowKey: 'b4' }, qty: -8, date: inDays(-1), note: '', reason: 'В букеты' } },
+        { key: 'm5', values: { name: 'Приход · Лента атласная бордо', kind: 'Приход', item: { rowKey: 'i5' }, batch: { rowKey: 'b5' }, qty: 100, date: inDays(-20), note: 'Рулоны' } },
+        { key: 'm5b', values: { name: 'Продажа · Лента атласная бордо', kind: 'Продажа', item: { rowKey: 'i5' }, batch: { rowKey: 'b5' }, qty: -26, date: inDays(-7), note: 'Упаковка букетов' } },
+        { key: 'm6', values: { name: 'Приход · Бумага крафт', kind: 'Приход', item: { rowKey: 'i6' }, batch: { rowKey: 'b6' }, qty: 40, date: inDays(-10), note: '' } },
+        { key: 'm6b', values: { name: 'Продажа · Бумага крафт', kind: 'Продажа', item: { rowKey: 'i6' }, batch: { rowKey: 'b6' }, qty: -9, date: inDays(-2), note: '' } },
+      ],
+    },
+  ],
+}

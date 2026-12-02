@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
+import { IconArrowUpRight } from '@tabler/icons-react'
 import { isCurrent, NAV_HEADER } from '@/lib/site'
 import { ElayaBrand } from './brand'
 import styles from './site.module.css'
@@ -56,7 +56,7 @@ export function ElayaHeader({ signedIn }: { signedIn: boolean }) {
       </nav>
       <div className={styles.navActions}>
         {!signedIn && <Link href="/login" className={styles.login}>Войти</Link>}
-        <Link href={signedIn ? '/app' : '/login?next=%2Fimport'} className={styles.navCta}><span className={styles.desktopCtaText}>{signedIn ? 'Моё пространство' : 'Начать бесплатно'}</span><span className={styles.mobileCtaText}>{signedIn ? 'Открыть' : 'Начать'}</span><ArrowUpRightIcon size={16} aria-hidden /></Link>
+        <Link href={signedIn ? '/app' : '/login?next=%2Fimport'} className={styles.navCta}><span className={styles.desktopCtaText}>{signedIn ? 'Моё пространство' : 'Начать бесплатно'}</span><span className={styles.mobileCtaText}>{signedIn ? 'Открыть' : 'Начать'}</span><IconArrowUpRight size={16} stroke={1.75} aria-hidden /></Link>
         <button ref={toggle} type="button" className={styles.menuButton} aria-label={open ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={open} aria-controls="elaya-mobile-menu" onClick={() => setOpen(value => !value)}>
           <span className={styles.menuBars} aria-hidden><span /><span /></span>
         </button>
@@ -64,9 +64,9 @@ export function ElayaHeader({ signedIn }: { signedIn: boolean }) {
     </header>
     {open && <div className={styles.menuOverlay} id="elaya-mobile-menu" ref={overlay}>
       <nav className={styles.menuInner} aria-label="Мобильная навигация">
-        {LINKS.map(link => <Link href={link.href} key={link.href} onClick={() => setOpen(false)} aria-current={isCurrent(pathname, link.href) ? 'page' : undefined}>{link.label}<ArrowUpRightIcon size={28} aria-hidden /></Link>)}
-        <Link href="/how-it-works" onClick={() => setOpen(false)}>Как это работает<ArrowUpRightIcon size={28} aria-hidden /></Link>
-        <Link href={signedIn ? '/app' : '/login'} onClick={() => setOpen(false)}>{signedIn ? 'Моё пространство' : 'Войти'}<ArrowUpRightIcon size={28} aria-hidden /></Link>
+        {LINKS.map(link => <Link href={link.href} key={link.href} onClick={() => setOpen(false)} aria-current={isCurrent(pathname, link.href) ? 'page' : undefined}>{link.label}<IconArrowUpRight size={28} stroke={1.5} aria-hidden /></Link>)}
+        <Link href="/how-it-works" onClick={() => setOpen(false)}>Как это работает<IconArrowUpRight size={28} stroke={1.5} aria-hidden /></Link>
+        <Link href={signedIn ? '/app' : '/login'} onClick={() => setOpen(false)}>{signedIn ? 'Моё пространство' : 'Войти'}<IconArrowUpRight size={28} stroke={1.5} aria-hidden /></Link>
       </nav>
     </div>}
   </div>

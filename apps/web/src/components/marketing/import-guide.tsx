@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { XIcon } from '@phosphor-icons/react/ssr'
+import { IconX } from '@tabler/icons-react'
 import styles from './elaya/first-visit.module.css'
 
 export function ImportGuideContent() {
@@ -34,7 +34,7 @@ export function ImportGuideLink({ className }: { className?: string } = {}) {
       event.preventDefault(); setOpen(true)
     }}>Как перенести свою таблицу</a>
     <dialog ref={dialog} aria-labelledby={titleId} className={styles.importDialog} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === dialog.current) close() }}>
-      <div className={styles.importHeader}><h2 id={titleId}>Как перенести свою таблицу</h2><button type="button" onClick={close} aria-label="Закрыть помощь"><XIcon size={24} aria-hidden /></button></div>
+      <div className={styles.importHeader}><h2 id={titleId}>Как перенести свою таблицу</h2><button type="button" onClick={close} aria-label="Закрыть помощь"><IconX size={24} stroke={1.75} aria-hidden /></button></div>
       <ImportGuideContent />
       <div className={styles.importFooter}><button type="button" onClick={close}>Понятно</button></div>
     </dialog>

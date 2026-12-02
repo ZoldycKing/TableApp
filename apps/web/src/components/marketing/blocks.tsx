@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { IconArrowRight } from '@tabler/icons-react'
+import { Button } from '@/components/ui'
 import { Reveal } from './reveal'
 import { SiteFooter } from './site-footer'
 import { SiteHeader } from './site-header'
 import elaya from './elaya/site.module.css'
 import content from './elaya/content-pages.module.css'
-import controls from './elaya/inner-pages.module.css'
 
 /**
  * Общие блоки публичных страниц.
@@ -128,26 +129,19 @@ export function PageHero({
 /** Главная кнопка страницы: одно действие, названное действием. */
 export function PrimaryLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link
-      href={href}
-      className={controls.primary}
-    >
+    <Button href={href} className={content.actionBtn}>
       {children}
-    </Link>
+    </Button>
   )
 }
 
 /** Второе действие: посмотреть, прежде чем начинать. */
 export function SecondaryLink({ href, children }: { href: string; children: ReactNode }) {
-  const Element = href.startsWith('#') ? 'a' : Link
   return (
-    <Element
-      href={href}
-      className={controls.secondary}
-    >
+    <Button href={href} variant="secondary" className={content.actionBtn}>
       {children}
-      <span className="ml-1.5 inline-block transition-transform group-hover:translate-x-1">→</span>
-    </Element>
+      <IconArrowRight size={16} stroke={1.75} aria-hidden />
+    </Button>
   )
 }
 
@@ -176,10 +170,10 @@ export function Section({
     <section id={id} className={content.section} data-width={width} data-tone={tone}>
       <div>
         {title ? (
-          <Reveal>
+          <>
             <h2 className={content.sectionHeading}>{title}</h2>
             {lead ? <p className={content.sectionLead}>{lead}</p> : null}
-          </Reveal>
+          </>
         ) : null}
         <div className={title ? content.sectionBody : ''}>{children}</div>
       </div>
@@ -268,20 +262,18 @@ export function Limits({ items }: { items: string[] }) {
 export function FaqList({ items }: { items: { question: string; answer: string }[] }) {
   return (
     <div className="divide-y divide-sand-200 border-y border-sand-200">
-      {items.map((item, index) => (
-        <Reveal key={item.question} delay={index * 70}>
-          <details className="group py-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 transition-colors hover:text-accent-700">
-              <h3 className="font-display text-base font-bold">{item.question}</h3>
-              <span className="shrink-0 text-ink-muted transition-transform duration-300 group-open:rotate-45">
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
-                  <path d="M9 3.5v11M3.5 9h11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                </svg>
-              </span>
-            </summary>
-            <p className="mt-3 text-sm leading-relaxed text-ink-soft">{item.answer}</p>
-          </details>
-        </Reveal>
+      {items.map(item => (
+        <details key={item.question} className="group py-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 transition-colors hover:text-accent-700">
+            <h3 className="font-display text-base font-bold">{item.question}</h3>
+            <span className="shrink-0 text-ink-muted transition-transform duration-300 group-open:rotate-45">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                <path d="M9 3.5v11M3.5 9h11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              </svg>
+            </span>
+          </summary>
+          <p className="mt-3 text-sm leading-relaxed text-ink-soft">{item.answer}</p>
+        </details>
       ))}
     </div>
   )

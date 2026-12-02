@@ -1,0 +1,200 @@
+/**
+ * Kit overlays for ScattaLanding — tokens only (design-guard on diff).
+ * Keep landing.css untouched legacy; overrides live here.
+ */
+
+/* Legacy landing.css pins a light paper fill on html/body — follow the theme page token. */
+html:has(.scatta-land),
+body:has(.scatta-land) {
+  background: var(--sc-bg-page);
+  overflow-x: clip;
+}
+
+.scatta-land .btn {
+  justify-content: center;
+  background: var(--acc);
+  color: var(--sc-on-accent);
+}
+
+.scatta-land .btn:before {
+  background: var(--sc-accent-hover);
+}
+
+/* Shared ElayaHeader sits above; hide the legacy Scatta bar. */
+.scatta-land .hdr {
+  display: none !important;
+}
+
+.scatta-land .hero {
+  padding-top: calc(28px * var(--z));
+}
+
+/* Table-row `.r` leaked border under the CTA cluster. */
+.scatta-land .hdr .r {
+  display: flex;
+  grid-template-columns: none;
+  height: auto;
+  padding: 0;
+  border-bottom: none;
+}
+
+/* Logo mark: three squares follow ink so they stay visible in dark. */
+.scatta-land .lm rect:not(:last-child),
+.scatta-land .logo .lm rect:not(:last-child),
+.scatta-land #bigm rect:not(:last-child) {
+  fill: var(--ink);
+}
+
+/* Rental range: own fill (not white-on-white waiting for #hrf). */
+.scatta-land .rng .c1,
+.scatta-land .rng .c3 {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.scatta-land .rng .c1 {
+  border-radius: calc(7px * var(--z)) 0 0 calc(7px * var(--z));
+}
+
+.scatta-land .rng .c3 {
+  border-radius: 0 calc(7px * var(--z)) calc(7px * var(--z)) 0;
+}
+
+.scatta-land .rng .rf {
+  background: var(--ink);
+}
+
+/* Mock CTA stays neutral — page primary lives in the real header/hero. */
+.scatta-land .hbtn {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.scatta-land .hbtn:before {
+  background: transparent;
+}
+
+/* Stats: stack on narrow phones so titles do not wrap in three columns. */
+@media (max-width: 420px) {
+  .scatta-land .hl .facts {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: calc(14px * var(--z));
+  }
+
+  .scatta-land .hl .facts div {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .scatta-land .hl .facts b {
+    white-space: nowrap;
+    hyphens: none;
+  }
+}
+
+html[data-theme='dark'] .scatta-land {
+  color-scheme: dark;
+  --paper: var(--sc-bg-page);
+  --ink: var(--sc-text);
+  --ink2: var(--sc-text-2);
+  --g: var(--sc-text-3);
+  --g2: var(--sc-text-4);
+  --ln: var(--sc-border);
+  --ln2: var(--sc-border-subtle);
+  --soft: var(--sc-bg-surface);
+  --acc: var(--sc-accent);
+  --acc2: var(--sc-accent-soft);
+  --ok: var(--sc-success);
+  --wait: var(--sc-warning);
+  --bad: var(--sc-danger);
+  --beige: var(--sc-bg-surface);
+  --blue: var(--sc-bg-blue);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-theme='dark'] .scatta-land .hdr.solid {
+  background: color-mix(in srgb, var(--sc-bg-elevated) 86%, transparent);
+}
+
+html[data-theme='dark'] .scatta-land .btn,
+html[data-theme='dark'] .scatta-land .pbtn,
+html[data-theme='dark'] .scatta-land .pvb,
+html[data-theme='dark'] .scatta-land .bp .go,
+html[data-theme='dark'] .scatta-land .det .acts .b2.dk {
+  background: var(--sc-accent);
+  color: var(--sc-on-accent);
+}
+
+html[data-theme='dark'] .scatta-land .hbtn {
+  background: var(--sc-text);
+  color: var(--sc-bg-page);
+}
+
+html[data-theme='dark'] .scatta-land .btn:before {
+  background: var(--sc-accent-hover);
+}
+
+html[data-theme='dark'] .scatta-land .lm rect:not(:last-child),
+html[data-theme='dark'] .scatta-land .logo .lm rect:not(:last-child),
+html[data-theme='dark'] .scatta-land #bigm rect:not(:last-child) {
+  fill: var(--sc-text);
+}
+
+html[data-theme='dark'] .scatta-land .tone-w,
+html[data-theme='dark'] .scatta-land .tone-b {
+  background: var(--sc-bg-surface);
+  color: var(--sc-text);
+}
+
+html[data-theme='dark'] .scatta-land .tone-b .deco {
+  color: var(--sc-accent);
+}
+
+html[data-theme='dark'] .scatta-land .tone-w .deco {
+  color: var(--sc-text-3);
+}
+
+html[data-theme='dark'] .scatta-land .frame,
+html[data-theme='dark'] .scatta-land .lyr,
+html[data-theme='dark'] .scatta-land .pscr,
+html[data-theme='dark'] .scatta-land .nd,
+html[data-theme='dark'] .scatta-land .fly,
+html[data-theme='dark'] .scatta-land .hb,
+html[data-theme='dark'] .scatta-land .hc,
+html[data-theme='dark'] .scatta-land .hk,
+html[data-theme='dark'] .scatta-land .tc,
+html[data-theme='dark'] .scatta-land .pvh,
+html[data-theme='dark'] .scatta-land .pvm span,
+html[data-theme='dark'] .scatta-land .pvsl span,
+html[data-theme='dark'] .scatta-land .cal,
+html[data-theme='dark'] .scatta-land .pvf,
+html[data-theme='dark'] .scatta-land .stp,
+html[data-theme='dark'] .scatta-land .seats,
+html[data-theme='dark'] .scatta-land .blk span,
+html[data-theme='dark'] .scatta-land .pok,
+html[data-theme='dark'] .scatta-land .wtop {
+  background: var(--sc-bg-elevated);
+  color: var(--sc-text);
+}
+
+html[data-theme='dark'] .scatta-land .r.sel {
+  background: color-mix(in srgb, var(--sc-accent) 12%, var(--sc-bg-elevated));
+}
+
+html[data-theme='dark'] .scatta-land .toast,
+html[data-theme='dark'] .scatta-land .hn,
+html[data-theme='dark'] .scatta-land .phone {
+  background: var(--sc-bg-elevated);
+  color: var(--sc-text);
+}
+
+html[data-theme='dark'] .scatta-land .days .on,
+html[data-theme='dark'] .scatta-land .pdays .on,
+html[data-theme='dark'] .scatta-land .pvm .on {
+  background: var(--sc-accent);
+  color: var(--sc-on-accent);
+}

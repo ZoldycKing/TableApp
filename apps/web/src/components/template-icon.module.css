@@ -1,12 +1,24 @@
-.plate {
+/* Higher specificity via [data-icon-plate] so card CTA rules like
+   `.solutionCard span` / `.templateCard > span` cannot steal display
+   and leave the glyph stuck in a corner. */
+.plate[data-icon-plate] {
   display: inline-grid;
   place-items: center;
+  justify-content: center;
+  align-items: center;
   flex-shrink: 0;
+  box-sizing: border-box;
   border-radius: 12px;
   background: var(--sc-accent-soft);
   color: var(--sc-accent-text);
   line-height: 0;
+  overflow: hidden;
 }
-.plate :global(svg) {
+
+.plate[data-icon-plate] :global(svg) {
   display: block;
+  margin: 0;
+  flex-shrink: 0;
+  max-width: 100%;
+  max-height: 100%;
 }

@@ -60,7 +60,8 @@
 .solutionCard > :first-child { flex-shrink: 0; }
 .solutionCard h2 { font-size: 24px; line-height: 32px; overflow-wrap: anywhere; }
 .solutionCard p { margin-top: 12px; color: var(--sc-text-2); font-size: 14px; line-height: 20px; }
-.solutionCard span { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; color: var(--sc-accent-text); font-size: 14px; line-height: 20px; font-weight: 600; }
+/* Only the CTA row inside the copy column — never the TemplateIcon plate. */
+.solutionCard > div > span { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; color: var(--sc-accent-text); font-size: 14px; line-height: 20px; font-weight: 600; }
 .journey { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; }
 .journey article { padding: 32px; background: var(--sc-bg-elevated); border: 1px solid var(--sc-border); border-radius: 16px; }
 .journey article > span { display: block; margin-bottom: 24px; color: var(--sc-accent); font-size: 14px; line-height: 20px; }

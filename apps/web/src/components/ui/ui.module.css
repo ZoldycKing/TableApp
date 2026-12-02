@@ -337,7 +337,27 @@
 .modalFoot { border-top: 1px solid var(--sc-border-subtle); justify-content: flex-end; align-items: center; }
 .modalFoot:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .modalFoot:has(> :nth-child(2)) > * { width: 100%; min-width: 0; justify-content: center; }
-.iconButton { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--sc-text-3); cursor: pointer; }
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sc-text-3);
+  line-height: 0;
+  cursor: pointer;
+}
+.iconButton :global(svg) {
+  display: block;
+  margin: 0;
+  flex-shrink: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
   .modal { animation: scatta-pop 0.35s var(--sc-ease); }
 }
@@ -587,15 +607,23 @@
   white-space: nowrap;
 }
 .toastClose {
+  display: inline-grid;
+  place-items: center;
+  justify-content: center;
+  align-items: center;
   flex: none;
+  box-sizing: border-box;
   width: 28px;
   height: 28px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--sc-text-3);
+  line-height: 0;
   cursor: pointer;
 }
+.toastClose :global(svg) { display: block; margin: 0; }
 .toastClose:hover { background: var(--sc-bg-surface); color: var(--sc-text); }
 
 .toastAction {

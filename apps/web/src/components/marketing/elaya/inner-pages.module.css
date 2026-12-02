@@ -25,7 +25,23 @@
 .segment :is(a,button):hover { color: var(--sc-accent-text); background: var(--sc-accent-soft); }
 .segment :is([aria-pressed=true],[aria-current]) { color: var(--sc-accent-text); background: var(--sc-bg-elevated); box-shadow: 0 2px 8px color-mix(in srgb, var(--sc-accent) 3%, transparent); }
 .demoTools { display: flex; align-items: center; gap: 8px; }
-.iconButton { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sc-border); border-radius: 9999px; background: var(--sc-bg-elevated); color: var(--sc-text-2); transition: background .7s var(--fluid); }
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--sc-border);
+  border-radius: 9999px;
+  background: var(--sc-bg-elevated);
+  color: var(--sc-text-2);
+  line-height: 0;
+  transition: background .7s var(--fluid);
+}
+.iconButton :global(svg) { display: block; margin: 0; flex-shrink: 0; }
 .iconButton:hover { background: var(--sc-bg-surface); }
 .demoDescription { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 16px 0; }
 .demoDescription > p { font-size: 14px; line-height: 20px; color: var(--sc-text-2); }
@@ -123,7 +139,19 @@
 .templateBody { min-width: 0; padding: 32px; }
 .templatePresentation { display: grid; gap: 24px; }
 .templatePresentation .templateCopy { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; column-gap: 16px; row-gap: 10px; }
-.templatePresentation .templateCopy > :first-child { display: block; width: 44px; height: 44px; margin: 0; grid-column: 1; grid-row: 1; align-self: center; }
+.templatePresentation .templateCopy > :first-child {
+  display: inline-grid;
+  place-items: center;
+  justify-content: center;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  line-height: 0;
+}
 .templatePresentation .templateCopy > h2 { grid-column: 2; grid-row: 1; margin: 0; align-self: center; }
 .templatePresentation .templateCopy > p { grid-column: 2; margin: 0; }
 .templatePresentation .templateCopy :is(.primary,.textLink) { grid-column: 2; justify-self: start; margin: 0; }

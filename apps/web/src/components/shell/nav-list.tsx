@@ -68,7 +68,7 @@ export function NavList({
           </div>
         )
       })}
-      <button type="button" title="Помощь" aria-label="Помощь" onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(OWNER_HELP_EVENT)) }} className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl text-sm text-ink-soft outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]}`}><ShellIcon name="help" className="size-[18px] shrink-0" /><span className={`${LABEL_MOTION} ${LABEL[variant]}`}>Помощь</span></button>
+      <button type="button" title="Помощь" aria-label="Помощь" onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(OWNER_HELP_EVENT)) }} className={`flex min-h-11 w-full items-center rounded-xl text-sm text-ink-soft outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]}`}><ShellIcon name="help" className="size-[18px] shrink-0" /><span className={`${LABEL_MOTION} ${LABEL[variant]}`}>Помощь</span></button>
     </nav>
   )
 }
@@ -111,7 +111,7 @@ function NavLink({
        * не будет, и она — единственное, что объясняет значок.
        */
       title={item.label}
-      className={`flex h-10 items-center gap-2.5 rounded-xl text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]} ${tone}`}
+      className={`flex h-10 items-center rounded-xl text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-400 ${ROW[variant]} ${tone}`}
     >
       <ShellIcon name={item.icon} className={`size-[18px] shrink-0 ${active ? 'text-[color:var(--sc-accent-text)]' : ''}`} />
       {/* Подпись сжимается до нуля вместе с панелью, но из разметки

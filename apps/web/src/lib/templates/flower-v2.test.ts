@@ -55,15 +55,35 @@ describe('flower template v2 installation', () => {
 
     const sklad = app.screens.find(screen => screen.name === 'Склад цветка')
     const priemka = app.screens.find(screen => screen.name === 'Приёмка')
+    const writeoffs = app.screens.find(screen => screen.name === 'Списания')
     expect(sklad).toBeTruthy()
     expect(priemka).toBeTruthy()
+    expect(writeoffs).toBeTruthy()
     expect(app.homeScreenId).toBe(sklad!.id)
     expect(sklad!.navigation).toBe(true)
     expect(priemka!.navigation).toBe(true)
+    expect(writeoffs!.navigation).toBe(true)
+    expect(writeoffs!.menuLabel).toBe('Списания')
+    expect(writeoffs!.icon).toBe('trash')
+    expect(app.flower?.writeOffsScreenId).toBe(writeoffs!.id)
+    expect(app.flower?.flowerFreshMaxDays).toBe(7)
+    expect(app.flower?.greenSoonMaxDays).toBe(10)
 
     const primary = app.nodes.find(node => node.type === 'button' && node.label === 'Приёмка')
     expect(primary).toMatchObject({ variant: 'primary' })
     expect(sklad!.rootIds).toContain(primary!.id)
+    const writeOffButton = app.nodes.find(node => node.type === 'button' && node.label === 'Списать')
+    expect(writeOffButton).toMatchObject({ variant: 'primary' })
+    expect(sklad!.rootIds).not.toContain(writeOffButton!.id)
+    expect(writeoffs!.rootIds).toContain(writeOffButton!.id)
+    expect(sklad!.rootIds).not.toContain(app.flower!.writeOffFormId)
+    expect(writeoffs!.rootIds).toContain(app.flower!.writeOffFormId)
+
+    const writeOffForm = app.nodes.find(node => node.type === 'form' && node.name === 'Списание')
+    expect(writeOffForm).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Списать', tableId: app.flower!.movementsTableId })
+    expect(writeOffForm && writeOffForm.type === 'form' ? builderV2SaveFormAction(app, writeOffForm) : null).toBeTruthy()
+    const saveWriteOff = app.workflows.find(flow => flow.id === (writeOffForm && writeOffForm.type === 'form' ? writeOffForm.events.submit : null))
+    expect(saveWriteOff?.steps.some(step => step.type === 'create_flower_writeoff')).toBe(true)
 
     const itemsTable = built.tables.find(t => t.name === 'Номенклатура')!
     const freshness = built.fields.find(field => field.tableId === itemsTable.id && field.name === 'Свежесть')!

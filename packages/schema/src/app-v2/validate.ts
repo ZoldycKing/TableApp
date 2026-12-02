@@ -294,7 +294,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
           if (!app.inventory || !countsId) issue('missing_inventory', ownPath, 'Инвентаризация доступна только в установленном складе')
           else if (current.rowTableId !== countsId) issue('missing_record_context', ownPath, 'Откройте инвентаризацию')
           else { table(countsId, ownPath); results.set(step.id, countsId) }
-        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt') {
+        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff') {
           const writeTableId = step.type === 'record_inventory_movement' ? app.inventory?.movementsTableId : step.tableId
           if (step.type === 'record_inventory_movement') {
             if (!app.inventory) issue('missing_inventory', ownPath, 'Складское движение доступно только в установленном складе')
@@ -330,6 +330,18 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
               const required = [flower.receiptDateFieldId, flower.receiptSupplierFieldId, flower.receiptNoteFieldId, flower.receiptPayloadFieldId]
               if (required.some(fieldId => !fieldId || step.values[fieldId]?.kind !== 'form')) issue('flower_form_binding', ownPath, 'Дата, поставщик, комментарий и состав берутся из формы')
               if (step.values[flower.receiptTotalFieldId]) issue('flower_server_field', ownPath, 'Сумму приёмки заполняет сервер')
+            }
+          }
+          if (step.type === 'create_flower_writeoff') {
+            const flower = app.flower
+            if (!flower) issue('missing_flower', ownPath, 'Списание цветка доступно только в установленном цветочном магазине')
+            else if (step.tableId !== flower.movementsTableId) issue('flower_writeoff_table', ownPath, 'Списание цветка записывает журнал движений')
+            else {
+              const required = [flower.movementDateFieldId, flower.movementItemFieldId, flower.movementQtyFieldId, flower.movementReasonFieldId, flower.movementNoteFieldId]
+              if (required.some(fieldId => !fieldId || step.values[fieldId]?.kind !== 'form')) issue('flower_writeoff_form', ownPath, 'Дата, позиция, количество, причина и комментарий берутся из формы')
+              if (step.values[flower.movementCostFieldId] || step.values[flower.movementAuthorFieldId] || step.values[flower.movementNameFieldId] || step.values[flower.movementKindFieldId] || step.values[flower.movementBatchFieldId]) {
+                issue('flower_writeoff_server_field', ownPath, 'Вид, партию, сумму и автора заполняет сервер')
+              }
             }
           }
           if (step.type === 'create_inventory_count' || step.type === 'update_inventory_count') {
@@ -760,18 +772,23 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
   if (app.flower) {
     const flower = app.flower, path = 'flower'
     table(flower.itemsTableId, path); table(flower.batchesTableId, path); table(flower.movementsTableId, path); table(flower.receiptsTableId, path)
-    for (const screenId of [flower.skladScreenId, flower.priemkaScreenId, flower.itemScreenId]) {
+    for (const screenId of [flower.skladScreenId, flower.priemkaScreenId, flower.itemScreenId, flower.writeOffsScreenId]) {
       if (!screens.has(screenId)) issue('flower_screen', path, 'Экран цветочного склада удалён')
     }
     if (nodes.get(flower.receiptFormId)?.type !== 'form') issue('flower_form', path, 'Форма приёмки цветка удалена')
+    if (nodes.get(flower.writeOffFormId)?.type !== 'form') issue('flower_writeoff_form_missing', path, 'Форма списания цветка удалена')
     const item = (fieldId: string) => field(fieldId, flower.itemsTableId, path)
     const batch = (fieldId: string) => field(fieldId, flower.batchesTableId, path)
     const movement = (fieldId: string) => field(fieldId, flower.movementsTableId, path)
     const receipt = (fieldId: string) => field(fieldId, flower.receiptsTableId, path)
     for (const fieldId of [flower.itemNameFieldId, flower.itemTypeFieldId, flower.itemStockFieldId, flower.itemCostFieldId, flower.itemAgeFieldId, flower.itemFreshnessFieldId, flower.itemOldestFieldId]) item(fieldId)
     for (const fieldId of [flower.batchItemFieldId, flower.batchQtyFieldId, flower.batchRemainingFieldId, flower.batchPriceFieldId, flower.batchReceivedAtFieldId, flower.batchSupplierFieldId, flower.batchNoteFieldId, flower.batchNameFieldId]) batch(fieldId)
-    for (const fieldId of [flower.movementNameFieldId, flower.movementKindFieldId, flower.movementItemFieldId, flower.movementBatchFieldId, flower.movementQtyFieldId, flower.movementDateFieldId, flower.movementNoteFieldId]) movement(fieldId)
+    for (const fieldId of [flower.movementNameFieldId, flower.movementKindFieldId, flower.movementItemFieldId, flower.movementBatchFieldId, flower.movementQtyFieldId, flower.movementDateFieldId, flower.movementNoteFieldId, flower.movementReasonFieldId, flower.movementCostFieldId, flower.movementAuthorFieldId]) movement(fieldId)
     for (const fieldId of [flower.receiptDateFieldId, flower.receiptSupplierFieldId, flower.receiptNoteFieldId, flower.receiptPayloadFieldId, flower.receiptTotalFieldId]) receipt(fieldId)
+    const reasons = [flower.reasonWilted, flower.reasonDefect, flower.reasonDisplay, flower.reasonOther]
+    if (new Set(reasons).size !== reasons.length) issue('flower_reason_ids', path, 'Причины списания должны различаться')
+    if (flower.flowerSoonMaxDays < flower.flowerFreshMaxDays) issue('flower_threshold', path, 'Порог «скоро» для цветка не меньше порога «свежий»')
+    if (flower.greenSoonMaxDays < flower.greenFreshMaxDays) issue('flower_threshold', path, 'Порог «скоро» для зелени не меньше порога «свежий»')
     const payload = catalog.fields.get(flower.receiptPayloadFieldId)
     if (payload && payload.type !== 'long_text') issue('flower_payload_type', path, 'Состав приёмки в форме должен быть длинным текстом')
     const itemLink = catalog.fields.get(flower.batchItemFieldId)

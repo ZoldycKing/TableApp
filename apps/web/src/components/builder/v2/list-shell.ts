@@ -13,6 +13,7 @@ export type ListShellKind =
   | 'inventory-counts'
   | 'flower-items'
   | 'flower-receipt'
+  | 'flower-writeoffs'
   | 'crm-board'
   | 'crm-clients'
   | 'shop-orders'
@@ -40,6 +41,48 @@ function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<
   return attention
 }
 
+/** Rows marked «Списать» (red freshness), packaging excluded. */
+export function flowerSpoilCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
+  let count = 0
+  for (const row of rows) {
+    const type = String(row.values[flower.itemTypeFieldId] ?? '')
+    if (type === flower.typePack) continue
+    if (String(row.values[flower.itemFreshnessFieldId] ?? '') === flower.freshnessSpoil) count += 1
+  }
+  return count
+}
+
+function flowerMovementDay(raw: unknown): string | null {
+  if (typeof raw !== 'string' && typeof raw !== 'number') return null
+  const text = String(raw).trim()
+  const ymd = text.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`
+  const dmy = text.match(/^(\d{2})\.(\d{2})\.(\d{4})/)
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
+  const ms = Date.parse(text)
+  if (!Number.isFinite(ms)) return null
+  const date = new Date(ms)
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+}
+
+function flowerPeriodCutoff(period: string): string | null {
+  if (!period || period === 'all') return null
+  const now = new Date()
+  const yyyy = now.getFullYear()
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const dd = String(now.getDate()).padStart(2, '0')
+  const today = `${yyyy}-${mm}-${dd}`
+  if (period === '7d' || period === '30d') {
+    const days = period === '7d' ? 7 : 30
+    const from = new Date(now)
+    from.setDate(from.getDate() - (days - 1))
+    return `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`
+  }
+  if (period === 'month') return `${yyyy}-${mm}-01`
+  if (period === 'today') return today
+  return null
+}
+
 /** Maps a published list screen to the shared layout skeleton kind. */
 export function listShellScreen(app: AppV2, screenId: string): ListShellKind | null {
   const inv = app.inventory
@@ -53,6 +96,7 @@ export function listShellScreen(app: AppV2, screenId: string): ListShellKind | n
   const flower = app.flower
   if (flower && screenId === flower.skladScreenId) return 'flower-items'
   if (flower && screenId === flower.priemkaScreenId) return 'flower-receipt'
+  if (flower && screenId === flower.writeOffsScreenId) return 'flower-writeoffs'
   const crm = app.crm
   if (crm) {
     if (screenId === crm.boardScreenId) return 'crm-board'
@@ -72,6 +116,7 @@ export function listShellTitle(kind: ListShellKind): string {
     case 'inventory-counts': return 'Инвентаризация'
     case 'flower-items': return 'Склад цветка'
     case 'flower-receipt': return 'Приёмка'
+    case 'flower-writeoffs': return 'Списания'
     case 'crm-board': return 'Сделки'
     case 'crm-clients': return 'Клиенты'
     case 'shop-orders': return 'Заказы'
@@ -118,7 +163,7 @@ function rowsOf(input: ShellMetricsInput): readonly AppV2Record[] {
 }
 
 export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
-  const { kind, page, inventory, crm, shop, table, lowStockCount, openPurchaseTotal, clientOpenDeals, clientPipelineAmount } = input
+  const { kind, page, inventory, flower, crm, shop, table, lowStockCount, openPurchaseTotal, clientOpenDeals, clientPipelineAmount } = input
   const rows = rowsOf(input)
   const total = page?.total ?? rows.length
 
@@ -167,6 +212,39 @@ export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
       metrics.push({ key: id, value: String(count), caption: labels.get(id) ?? 'Операции' })
     }
     return metrics.filter(metric => metricVisible(metric.value))
+  }
+
+  if (kind === 'flower-writeoffs' && flower) {
+    let losses = 0
+    for (const row of rows) {
+      const cost = Number(row.values[flower.movementCostFieldId])
+      if (Number.isFinite(cost) && cost > 0) losses += cost
+    }
+    return [
+      { key: 'ops', value: formatShellCount(total, 'списание', 'списания', 'списаний'), caption: 'В журнале' },
+      { key: 'losses', value: formatShellMoney(losses), caption: 'Сумма потерь' },
+    ]
+  }
+
+  if (kind === 'flower-items' && flower) {
+    const spoil = flowerSpoilCount(rows, flower)
+    let stockValue = 0
+    for (const row of rows) {
+      const stock = Number(row.values[flower.itemStockFieldId])
+      const cost = Number(row.values[flower.itemCostFieldId])
+      if (Number.isFinite(stock) && Number.isFinite(cost)) stockValue += stock * cost
+    }
+    const metrics: ShellMetric[] = []
+    if (stockValue > 0) {
+      metrics.push({ key: 'value', value: formatShellMoney(stockValue), caption: 'Стоимость остатка' })
+    }
+    metrics.push({
+      key: 'spoil',
+      value: String(spoil),
+      caption: spoil === 1 ? 'Позиция пора списать' : spoil >= 2 && spoil <= 4 ? 'Позиции пора списать' : 'Позиций пора списать',
+      ...(spoil > 0 ? { pill: 'Списать ›', tone: 'rose' as const } : {}),
+    })
+    return metrics
   }
 
   if (kind === 'inventory-purchases' && inventory) {
@@ -319,6 +397,9 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
   if (kind === 'flower-receipt') {
     return 'Партии и закупочные цены'
   }
+  if (kind === 'flower-writeoffs') {
+    return formatShellCount(total, 'списание', 'списания', 'списаний')
+  }
   if (kind === 'flower-items' && flower) {
     const attention = flowerAttentionCount(rows, flower)
     return `${formatShellCount(total, 'позиция', 'позиции', 'позиций')} · ${formatShellCount(attention, 'требует внимания', 'требуют внимания', 'требуют внимания')}`
@@ -374,14 +455,37 @@ export function buildListShellTabs(input: ShellMetricsInput & { activeTab: strin
       const key = String(row.values[flower.itemTypeFieldId] ?? '')
       if (key) byType.set(key, (byType.get(key) ?? 0) + 1)
     }
+    const spoil = flowerSpoilCount(rows, flower)
     return {
       defaultTab: 'all',
       tabs: [
         { id: 'all', label: 'Все', count: page?.total ?? rows.length },
+        ...(spoil > 0 ? [{ id: 'spoil', label: 'Пора списать', count: spoil }] : []),
         ...types.map(choice => ({
           id: choice.id,
           label: flowerTypeChipLabel(choice.name),
           count: byType.get(choice.id) ?? 0,
+        })),
+      ],
+    }
+  }
+
+  if (kind === 'flower-writeoffs' && flower) {
+    const reasonField = table?.fields.find(field => field.id === flower.movementReasonFieldId)
+    const reasons = (reasonField?.choices ?? []).filter(choice => choice.name)
+    const byReason = new Map<string, number>()
+    for (const row of rows) {
+      const key = String(row.values[flower.movementReasonFieldId] ?? '')
+      if (key) byReason.set(key, (byReason.get(key) ?? 0) + 1)
+    }
+    return {
+      defaultTab: 'all',
+      tabs: [
+        { id: 'all', label: 'Все', count: page?.total ?? rows.length },
+        ...reasons.map(choice => ({
+          id: choice.id,
+          label: choice.name,
+          count: byReason.get(choice.id) ?? 0,
         })),
       ],
     }
@@ -481,7 +585,17 @@ export function filterListShellRows(
 ): readonly AppV2Record[] {
   if (tab === 'all' || !tab) return rows
   if (kind === 'flower-items' && flower) {
+    if (tab === 'spoil') {
+      return rows.filter(row => {
+        const type = String(row.values[flower.itemTypeFieldId] ?? '')
+        if (type === flower.typePack) return false
+        return String(row.values[flower.itemFreshnessFieldId] ?? '') === flower.freshnessSpoil
+      })
+    }
     return rows.filter(row => String(row.values[flower.itemTypeFieldId] ?? '') === tab)
+  }
+  if (kind === 'flower-writeoffs' && flower) {
+    return rows.filter(row => String(row.values[flower.movementReasonFieldId] ?? '') === tab)
   }
   if (kind === 'inventory-items' && inventory) {
     if (tab === 'low') return rows.filter(row => row.values[inventory.itemLowFieldId] === true)
@@ -552,6 +666,15 @@ export function buildListShellFilters(input: ShellMetricsInput & {
   const defs: ListFilterDef[] = []
 
   if (kind === 'flower-items' && flower) {
+    const spoil = flowerSpoilCount(rows, flower)
+    defs.push({
+      id: 'freshness',
+      label: 'Свежесть',
+      options: [
+        { id: ALL, label: 'Все', count: total },
+        { id: 'spoil', label: 'Пора списать', count: spoil },
+      ],
+    })
     const typeField = table?.fields.find(field => field.id === flower.itemTypeFieldId)
     const types = (typeField?.choices ?? []).filter(choice => choice.name)
     if (types.length) {
@@ -573,6 +696,42 @@ export function buildListShellFilters(input: ShellMetricsInput & {
         ],
       })
     }
+    return defs
+  }
+
+  if (kind === 'flower-writeoffs' && flower) {
+    const reasonField = table?.fields.find(field => field.id === flower.movementReasonFieldId)
+    const reasons = (reasonField?.choices ?? []).filter(choice => choice.name)
+    if (reasons.length) {
+      const byReason = new Map<string, number>()
+      for (const row of rows) {
+        const key = String(row.values[flower.movementReasonFieldId] ?? '')
+        if (key) byReason.set(key, (byReason.get(key) ?? 0) + 1)
+      }
+      defs.push({
+        id: 'reason',
+        label: 'Причина',
+        options: [
+          { id: ALL, label: 'Все', count: total },
+          ...reasons.map(choice => ({
+            id: choice.id,
+            label: choice.name,
+            count: byReason.get(choice.id) ?? 0,
+          })),
+        ],
+      })
+    }
+    defs.push({
+      id: 'period',
+      label: 'Период',
+      options: [
+        { id: ALL, label: 'Все даты' },
+        { id: 'today', label: 'Сегодня' },
+        { id: '7d', label: '7 дней' },
+        { id: '30d', label: '30 дней' },
+        { id: 'month', label: 'Этот месяц' },
+      ],
+    })
     return defs
   }
 
@@ -766,8 +925,33 @@ export function applyListShellFilters(
   let next = rows
 
   if (kind === 'flower-items' && flower) {
+    const freshness = filters.freshness ?? ALL
     const type = filters.type ?? ALL
-    if (type !== ALL) next = next.filter(row => String(row.values[flower.itemTypeFieldId] ?? '') === type)
+    if (freshness === 'spoil') {
+      next = next.filter(row => {
+        const typeId = String(row.values[flower.itemTypeFieldId] ?? '')
+        if (typeId === flower.typePack) return false
+        return String(row.values[flower.itemFreshnessFieldId] ?? '') === flower.freshnessSpoil
+      })
+    }
+    if (type !== ALL && type !== 'spoil') next = next.filter(row => String(row.values[flower.itemTypeFieldId] ?? '') === type)
+    return next
+  }
+
+  if (kind === 'flower-writeoffs' && flower) {
+    const reason = filters.reason ?? ALL
+    const period = filters.period ?? ALL
+    if (reason !== ALL) next = next.filter(row => String(row.values[flower.movementReasonFieldId] ?? '') === reason)
+    const cutoff = flowerPeriodCutoff(period)
+    if (cutoff) {
+      const end = flowerPeriodCutoff('today') ?? cutoff
+      next = next.filter(row => {
+        const day = flowerMovementDay(row.values[flower.movementDateFieldId])
+        if (!day) return false
+        if (period === 'today') return day === end
+        return day >= cutoff && day <= end
+      })
+    }
     return next
   }
 
@@ -844,7 +1028,12 @@ export function listShellTabToFilters(
   tab: string,
   current: Record<string, string>,
 ): Record<string, string> {
-  if (kind === 'flower-items') return { ...current, type: tab }
+  if (kind === 'flower-items') {
+    if (tab === 'spoil') return { ...current, type: ALL, freshness: 'spoil' }
+    if (tab === ALL) return { ...current, type: ALL, freshness: ALL }
+    return { ...current, type: tab, freshness: ALL }
+  }
+  if (kind === 'flower-writeoffs') return { ...current, reason: tab }
   if (kind === 'inventory-items') {
     if (tab === ALL) return { ...current, stock: ALL, category: ALL }
     if (tab === 'low') return { ...current, stock: 'low', category: ALL }
@@ -858,7 +1047,11 @@ export function listShellTabToFilters(
 }
 
 export function listShellFiltersToTab(kind: ListShellKind, filters: Record<string, string>): string {
-  if (kind === 'flower-items') return filters.type ?? ALL
+  if (kind === 'flower-items') {
+    if ((filters.freshness ?? ALL) === 'spoil') return 'spoil'
+    return filters.type ?? ALL
+  }
+  if (kind === 'flower-writeoffs') return filters.reason ?? ALL
   if (kind === 'inventory-items') {
     if ((filters.stock ?? ALL) === 'low') return 'low'
     const category = filters.category ?? ALL
@@ -877,6 +1070,7 @@ export function listShellMetaForCount(kind: ListShellKind, count: number): strin
     case 'inventory-items': return formatShellCount(count, 'товар', 'товара', 'товаров')
     case 'flower-items': return formatShellCount(count, 'позиция', 'позиции', 'позиций')
     case 'flower-receipt': return 'Партии и закупочные цены'
+    case 'flower-writeoffs': return formatShellCount(count, 'списание', 'списания', 'списаний')
     case 'crm-clients': return formatShellCount(count, 'клиент', 'клиента', 'клиентов')
     case 'shop-orders':
     case 'inventory-purchases': return formatShellCount(count, 'заказ', 'заказа', 'заказов')
@@ -928,5 +1122,19 @@ export function flowerStockListFooter(rows: readonly AppV2Record[], flower: NonN
     label: formatShellCount(rows.length, 'позиция', 'позиции', 'позиций'),
     units: `${units.toLocaleString('ru-RU')} шт.`,
     ...(total > 0 ? { total: `Итого ${formatShellMoney(total)}` } : {}),
+  }
+}
+
+/** Sum of write-off cost losses for the journal footer. */
+export function flowerWriteoffListFooter(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): { label: string; total: string } | null {
+  if (!rows.length) return null
+  let total = 0
+  for (const row of rows) {
+    const cost = Number(row.values[flower.movementCostFieldId])
+    if (Number.isFinite(cost) && cost > 0) total += cost
+  }
+  return {
+    label: formatShellCount(rows.length, 'списание', 'списания', 'списаний'),
+    total: `Потери ${formatShellMoney(total)}`,
   }
 }

@@ -2835,6 +2835,43 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .plainList[data-flower-stock] {
   --flower-stock-cols: 44px minmax(12rem, 1.5fr) 7rem 6.5rem 8.5rem 7rem 8rem;
 }
+.row[data-flower-row] {
+  position: relative;
+}
+.flowerRowWriteOff {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 80%, transparent);
+  border-radius: 10px;
+  background: var(--v2-surface, #fff);
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 8%, transparent);
+}
+.flowerRowWriteOff:hover {
+  border-color: color-mix(in srgb, var(--sc-accent, #266DF0) 35%, var(--v2-line, var(--sc-border)));
+  color: var(--sc-accent, #266DF0);
+}
+@media (min-width: 900px) {
+  .row[data-flower-row]:has(.recordButton[data-flower-stock]) .flowerRowWriteOff {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .row[data-flower-row]:has(.recordButton[data-flower-stock]):hover .flowerRowWriteOff,
+  .row[data-flower-row]:has(.recordButton[data-flower-stock]):focus-within .flowerRowWriteOff {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .flowerStockListHeader { display: none; }
 .flowerStockListHeader > span,
 .recordStockColDash {
@@ -3159,4 +3196,178 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   .flowerStickyBar {
     display: none !important;
   }
+}
+
+/* —— Flower write-off modal + journal —— */
+.flowerWriteoffEditor {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.flowerWriteoffBlock {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.flowerWriteoffLabel {
+  color: var(--v2-muted, var(--sc-text-3, #6E7076));
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.flowerWriteoffMeta {
+  color: var(--v2-muted, var(--sc-text-3, #6E7076));
+  font-size: 12.5px;
+}
+.flowerItemPick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, #fff);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.flowerItemPick > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.flowerWriteoffQty,
+.flowerWriteoffNote {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+.flowerReasonChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flowerReasonChip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 999px;
+  background: var(--v2-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flowerReasonChip[data-active] {
+  border-color: color-mix(in srgb, var(--sc-accent, #266DF0) 55%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--sc-accent, #266DF0) 12%, var(--v2-surface, #fff));
+  color: var(--sc-accent, #266DF0);
+}
+.flowerSpoilBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, #e11d48 28%, var(--v2-line, var(--sc-border)));
+  border-radius: 12px;
+  background: color-mix(in srgb, #e11d48 8%, var(--v2-surface, #fff));
+  color: color-mix(in srgb, #9f1239 70%, var(--v2-ink, var(--sc-text)));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+.flowerSpoilBanner > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flowerSpoilBanner[data-active] {
+  border-color: color-mix(in srgb, #e11d48 45%, var(--v2-line, var(--sc-border)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #e11d48 25%, transparent);
+}
+:global(html[data-theme='dark']) .flowerSpoilBanner {
+  color: color-mix(in srgb, #fda4af 75%, #fff);
+  background: color-mix(in srgb, #e11d48 16%, var(--v2-surface, #1a1b1e));
+}
+
+.plainList[data-flower-writeoff] {
+  --flower-writeoff-cols: 44px 7rem minmax(10rem, 1.4fr) 5.5rem 6.5rem 7rem minmax(7rem, 0.9fr);
+}
+.flowerWriteoffListHeader { display: none; }
+.flowerWriteoffCopy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.flowerWriteoffCopy > strong {
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+}
+.recordButton[data-compact][data-flower-writeoff] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: center;
+}
+.recordButton[data-compact][data-flower-writeoff] > .recordAvatar {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+}
+.recordButton[data-compact][data-flower-writeoff] > .recordStockCol { display: none; }
+
+@media (min-width: 900px) {
+  .plainList[data-flower-writeoff] .flowerWriteoffListHeader {
+    display: grid;
+    grid-template-columns: var(--flower-writeoff-cols);
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+    color: var(--v2-muted);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    background: color-mix(in srgb, var(--v2-bg) 88%, var(--v2-surface));
+  }
+  .flowerWriteoffListHeader > span:nth-child(4),
+  .flowerWriteoffListHeader > span:nth-child(6) {
+    text-align: end;
+  }
+  .recordButton[data-compact][data-flower-writeoff] {
+    grid-template-columns: var(--flower-writeoff-cols);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .recordButton[data-compact][data-flower-writeoff] > .flowerWriteoffCopy > .recordStockMobileMeta { display: none; }
+  .recordButton[data-compact][data-flower-writeoff] > .recordStockCol {
+    display: block;
+    align-self: center;
+    padding-top: 0;
+  }
+  .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='qty'],
+  .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='cost'] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    color: var(--v2-ink, var(--sc-accent));
+  }
+}
+
+.form[data-flower-writeoff] .input[data-flower-field='date'] input {
+  min-height: 44px;
 }

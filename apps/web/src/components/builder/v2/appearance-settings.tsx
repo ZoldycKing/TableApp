@@ -90,6 +90,53 @@ function ShopStockSettings({ app, onChange }: { app: AppV2; onChange: (app: AppV
   </fieldset>
 }
 
+function FlowerFreshnessSettings({ app, onChange }: { app: AppV2; onChange: (app: AppV2) => void }) {
+  const flower = app.flower
+  if (!flower) return null
+  const fields = [
+    { key: 'flowerFreshMaxDays' as const, label: 'Цветок · свежий до, дн.' },
+    { key: 'flowerSoonMaxDays' as const, label: 'Цветок · скоро продать до, дн.' },
+    { key: 'greenFreshMaxDays' as const, label: 'Зелень · свежая до, дн.' },
+    { key: 'greenSoonMaxDays' as const, label: 'Зелень · скоро продать до, дн.' },
+  ]
+  const [values, setValues] = useState(() => Object.fromEntries(fields.map(field => [field.key, String(flower[field.key])])))
+  const [error, setError] = useState('')
+  useEffect(() => {
+    setValues(Object.fromEntries(fields.map(field => [field.key, String(flower[field.key])])))
+    setError('')
+  }, [flower.flowerFreshMaxDays, flower.flowerSoonMaxDays, flower.greenFreshMaxDays, flower.greenSoonMaxDays])
+  return <fieldset className={shell.logoField}>
+    <legend>Свежесть на складе</legend>
+    {fields.map(field => <label key={field.key}>{field.label}
+      <input
+        type="number"
+        min="0"
+        max="365"
+        step="1"
+        value={values[field.key] ?? ''}
+        aria-invalid={Boolean(error)}
+        onChange={event => {
+          const raw = event.target.value
+          setValues(current => ({ ...current, [field.key]: raw }))
+          const number = Number(raw)
+          if (raw === '' || !Number.isInteger(number) || number < 0 || number > 365) {
+            setError('Введите целое число от 0 до 365.')
+            return
+          }
+          const next = { ...flower, [field.key]: number }
+          if (next.flowerSoonMaxDays < next.flowerFreshMaxDays || next.greenSoonMaxDays < next.greenFreshMaxDays) {
+            setError('Порог «скоро» не меньше порога «свежий».')
+            return
+          }
+          setError('')
+          onChange({ ...app, flower: next })
+        }}
+      />
+    </label>)}
+    <p className={ui.hint}>{error || 'Упаковка без срока свежести. После порога «скоро» позиция помечается «Списать».'}</p>
+  </fieldset>
+}
+
 export function BuilderV2IconPicker({value,onChange,label}:{value:string;onChange:(value:string)=>void;label:string}) {
   return (
     <Select
@@ -146,12 +193,13 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
       }
     }
   }
-  const [section, setSection] = useState<'look' | 'booking' | 'shop'>('look')
+  const [section, setSection] = useState<'look' | 'booking' | 'shop' | 'flower'>('look')
   return <div className={`${styles.inspectorContent} ${ui.settingsLayout}`}>
     <nav className={ui.settingsNav} aria-label="Разделы настроек">
       <button type="button" aria-current={section === 'look' ? 'page' : undefined} onClick={() => setSection('look')}>Оформление</button>
       {app.booking ? <button type="button" aria-current={section === 'booking' ? 'page' : undefined} onClick={() => setSection('booking')}>Запись</button> : null}
       {app.shop ? <button type="button" aria-current={section === 'shop' ? 'page' : undefined} onClick={() => setSection('shop')}>Магазин</button> : null}
+      {app.flower ? <button type="button" aria-current={section === 'flower' ? 'page' : undefined} onClick={() => setSection('flower')}>Склад цветка</button> : null}
     </nav>
     <aside className={ui.clientPreview} aria-label="Так видит клиент">
       <small>Так видит клиент</small>
@@ -188,5 +236,6 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
     <button type="button" className={styles.secondary} onClick={onScreens}>Настроить разделы<ProtoIcon name="arrow"/></button></> : null}
     {section === 'shop' && app.shop ? <ShopStockSettings app={app} onChange={onChange} /> : null}
     {section === 'booking' && app.booking ? <BookingRulesSettings app={app} onChange={onChange} /> : null}
+    {section === 'flower' && app.flower ? <FlowerFreshnessSettings app={app} onChange={onChange} /> : null}
   </div>
 }

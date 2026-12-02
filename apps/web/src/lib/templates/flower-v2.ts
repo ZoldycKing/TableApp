@@ -16,7 +16,7 @@ export function isFlowerTemplate(templateId: string) {
  *
  * `app.flower` binds tables/fields for create_flower_receipt. Остаток из rollup
  * партий; приёмка создаёт партии + движения «Приход» и обновляет свежесть.
- * Состав букета, списание на «Собирается», FIFO, витрина с фото — следующие PR.
+ * Состав букета, списание на «Собирается», витрина с фото — следующие PR. FIFO списания — create_flower_writeoff.
  */
 export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; workspaceId: string; name: string; slug: string; email: string }): AppV2 {
   const itemsTable = built.tables.find(table => table.name === 'Номенклатура')
@@ -78,7 +78,14 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const movementDate = fieldByName(movementsTableId, 'Дата')
   const movementNote = fieldByName(movementsTableId, 'Комментарий')
   const movementReason = fieldByName(movementsTableId, 'Причина')
+  const movementCost = fieldByName(movementsTableId, 'Сумма потерь')
+  const movementAuthor = fieldByName(movementsTableId, 'Кто списал')
   const typeReceipt = choice(movementsTableId, movementKind, 'Приход')
+  const typeWriteOff = choice(movementsTableId, movementKind, 'Списание')
+  const reasonWilted = choice(movementsTableId, movementReason, 'Увял')
+  const reasonDefect = choice(movementsTableId, movementReason, 'Брак')
+  const reasonDisplay = choice(movementsTableId, movementReason, 'Витрина')
+  const reasonOther = choice(movementsTableId, movementReason, 'Прочее')
 
   const receiptName = fieldByName(receiptsTableId, 'Приёмка')
   const receiptDate = fieldByName(receiptsTableId, 'Дата')
@@ -107,6 +114,13 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const openItem = newId('action')
   const saveReceipt = newId('action')
   const createReceiptStep = newId('action')
+  const writeOffsScreenId = newId('screen')
+  const writeOffFormId = newId('component')
+  const writeOffsNode = newId('component')
+  const writeOffsSource = newId('component')
+  const writeOffButton = newId('component')
+  const saveWriteOff = newId('action')
+  const createWriteOffStep = newId('action')
 
   const detailType = fact(itemType, 'Тип')
   const detailStock = fact(itemStock, 'Остаток')
@@ -126,8 +140,16 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     input(receiptPayload, 'Состав', true, { kind: 'literal', value: '{"lines":[]}' }),
   ]
   const receiptFormFields = [receiptDate, receiptSupplier, receiptNote, receiptPayload]
+  const writeOffInputs = [
+    input(movementDate, 'Дата', true, { kind: 'literal', value: '2026-11-24' }),
+    input(movementItem, 'Позиция', true),
+    input(movementQty, 'Количество', true, { kind: 'literal', value: 1 }),
+    input(movementReason, 'Причина', true),
+    input(movementNote, 'Комментарий', false),
+  ]
+  const writeOffFormFields = [movementDate, movementItem, movementQty, movementReason, movementNote]
   const batchCreateFields = [batchName, batchItem, batchQty, batchRemaining, batchPrice, batchReceivedAt, batchSupplier, batchNote]
-  const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason]
+  const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason, movementCost, movementAuthor]
   const itemUpdateFields = [itemOldestAt, itemFreshness, itemBatches, itemCost]
   const receiptCreateFields = [...receiptFormFields, receiptName, receiptTotal]
 
@@ -171,6 +193,17 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         events: { enter: null },
       },
       {
+        id: writeOffsScreenId,
+        name: 'Списания',
+        menuLabel: 'Списания',
+        icon: 'trash',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [writeOffButton, writeOffFormId, writeOffsNode],
+        events: { enter: null },
+      },
+      {
         id: itemScreenId,
         name: 'Позиция',
         icon: 'tag',
@@ -192,6 +225,16 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         visibleTo: team,
         visibleWhen: null,
         events: { press: openPriemka },
+      },
+      {
+        id: writeOffButton,
+        name: 'Списать',
+        type: 'button',
+        label: 'Списать',
+        variant: 'primary',
+        visibleTo: team,
+        visibleWhen: null,
+        events: { press: null },
       },
       {
         id: itemsNode,
@@ -245,6 +288,34 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         submitLabel: 'Провести приёмку',
       },
       ...receiptInputs,
+      {
+        id: writeOffFormId,
+        name: 'Списание',
+        type: 'form',
+        visibleTo: team,
+        visibleWhen: null,
+        tableId: movementsTableId,
+        mode: 'create',
+        childIds: writeOffInputs.map(item => item.id),
+        events: { submit: saveWriteOff },
+        submitLabel: 'Списать',
+      },
+      ...writeOffInputs,
+      {
+        id: writeOffsNode,
+        name: 'Списания',
+        type: 'collection',
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: writeOffsSource,
+        layout: 'list',
+        titleFieldId: movementName,
+        subtitleFieldId: movementDate,
+        statusFieldId: movementReason,
+        cardDetailFieldId: movementCost,
+        itemIds: [],
+        events: { itemPress: null },
+      },
     ],
     sources: [
       {
@@ -254,6 +325,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         filter: null,
         sorts: [{ fieldId: itemName, direction: 'asc' }],
         searchFieldIds: [itemName, itemType],
+        pageSize: 40,
+      },
+      {
+        id: writeOffsSource,
+        tableId: movementsTableId,
+        viewId: null,
+        filter: { op: 'eq', left: { kind: 'row', fieldId: movementKind }, right: { kind: 'literal', value: typeWriteOff } },
+        sorts: [{ fieldId: movementDate, direction: 'desc' }],
+        searchFieldIds: [movementName, movementReason, movementAuthor],
         pageSize: 40,
       },
       {
@@ -293,6 +373,20 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
           },
           { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Приёмка проведена' } },
           { id: newId('action'), type: 'open_screen', screenId: skladScreenId, record: null },
+        ],
+      },
+      {
+        id: saveWriteOff,
+        name: 'Списать',
+        input: { rowTableId: null, formId: writeOffFormId, screenTableId: null },
+        steps: [
+          {
+            id: createWriteOffStep,
+            type: 'create_flower_writeoff',
+            tableId: movementsTableId,
+            values: Object.fromEntries(writeOffFormFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: writeOffFormId, fieldId }])),
+          },
+          { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Списание проведено' } },
         ],
       },
     ],
@@ -340,6 +434,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         { workflowId: openPriemka, audience: team },
         { workflowId: openItem, audience: team },
         { workflowId: saveReceipt, audience: team },
+        { workflowId: saveWriteOff, audience: team },
       ],
     },
     flower: {
@@ -384,7 +479,21 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       movementQtyFieldId: movementQty,
       movementDateFieldId: movementDate,
       movementNoteFieldId: movementNote,
+      movementReasonFieldId: movementReason,
+      movementCostFieldId: movementCost,
+      movementAuthorFieldId: movementAuthor,
       typeReceipt,
+      typeWriteOff,
+      writeOffsScreenId,
+      writeOffFormId,
+      reasonWilted,
+      reasonDefect,
+      reasonDisplay,
+      reasonOther,
+      flowerFreshMaxDays: 7,
+      flowerSoonMaxDays: 14,
+      greenFreshMaxDays: 5,
+      greenSoonMaxDays: 10,
     },
   }
 }

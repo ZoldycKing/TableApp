@@ -225,7 +225,7 @@ export function TableRecordsEditor({
           ) : null}
         </div>
       </aside>
-      <div className={`${css.panel} ${selected ? '' : 'hidden lg:block'}`} data-open={selected ? 'true' : undefined}>
+      <div className={css.panel} data-open={selected ? 'true' : undefined}>
         {selected ? (
           <RecordForm
             key={selected.id}

@@ -16,8 +16,11 @@
   padding:12px 16px;border-bottom:1px solid var(--sc-border);
 }
 .listScroll{
-  max-height:65vh;overflow-y:auto;padding:8px 8px 28px;
+  max-height:65vh;overflow-y:auto;padding:8px 8px 12px;
   -webkit-overflow-scrolling:touch;
+}
+@media (min-width:1024px){
+  .listScroll{padding-bottom:28px}
 }
 .card{
   display:block;width:100%;min-width:0;scroll-margin-top:5rem;
@@ -49,8 +52,12 @@
   color:var(--sc-success-text);
 }
 .panel{
-  min-width:0;display:flex;flex-direction:column;
+  min-width:0;display:none;flex-direction:column;
   max-height:min(78vh, 900px);
+}
+.panel[data-open='true']{display:flex}
+@media (min-width:1024px){
+  .panel{display:flex}
 }
 @media (max-width:1023px){
   .panel[data-open='true']{

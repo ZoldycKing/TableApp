@@ -23,7 +23,6 @@ import { applyView, visibleFields } from '@/lib/apply-view'
 
 import { HistoryPanel } from '@/components/history-panel'
 import { NewRecordPanel } from '@/components/grid/new-record-panel'
-import { RowCard } from '@/components/grid/row-card'
 import { OrderDeliveryPanel } from '@/components/runtime/order-delivery-panel'
 import { InventoryBalancePanel, OrderStockPanel } from '@/components/runtime/order-stock-panel'
 import { CustomerHistoryPanel } from '@/components/runtime/customer-history-panel'
@@ -531,7 +530,38 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
 
   const openCreatePanel=()=>{
     if(draftRowRef.current&&draftIsEmpty(draftRowRef.current,store.table.fields))discardDraft()
+    setOpenRowId(null)
     setCreatingRecord(true)
+  }
+
+  const openEditPanel=(rowId:string)=>{
+    void canLeaveRecord().then(allowed=>{
+      if(!allowed)return
+      selectGridRow(rowId)
+      setCreatingRecord(false)
+      setOpenRowId(rowId)
+    })
+  }
+
+  const saveEditedRecord=async(data:Record<string,unknown>):Promise<boolean>=>{
+    if(!openRowId||readOnly)return false
+    setSavingRecord(true)
+    try{
+      const row=store.table.rows.find(item=>item.id===openRowId)
+      if(!row)return false
+      const writable:Record<string,unknown>={}
+      for(const field of store.table.fields){
+        if(isComputed(field.type))continue
+        if(!(field.id in data))continue
+        try{writable[field.id]=parseEditorValue(field,data[field.id])}
+        catch(cause){setError(cause instanceof Error?cause.message:'Проверьте значение.');return false}
+      }
+      const result=await saveRecordRow(openRowId,writable,row.data)
+      if(!result.ok){setError(result.error);return false}
+      setOpenRowId(null);setError(null)
+      return true
+    }catch{setError('Не удалось сохранить запись.');return false}
+    finally{setSavingRecord(false)}
   }
 
   const renameField = (fieldId: string, name: string) => {
@@ -788,7 +818,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
           onSavingChange={setEditorSaving}
           registerLeaveGuard={registerGridGuard}
           isGrouped={shown.isGrouped}
-          onOpenRow={id => { void canLeaveRecord().then(allowed=>{if(allowed){selectGridRow(id);setOpenRowId(id)}}) }}
+          onOpenRow={openEditPanel}
           groupField={groupField}
           relatedTitles={table.relatedTitles}
           people={people}
@@ -839,6 +869,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
           titleField={titleField}
           onConfigChange={changeConfig}
           onAddRow={() => addRow()}
+          onOpenRow={openEditPanel}
         />
       ) : null}
 
@@ -859,41 +890,26 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         />
       ) : null}
 
-      {mode === 'grid' && openRowId ? (() => {
-        const index = shown.rows.findIndex((row) => row.id === openRowId)
-        const row = shown.rows[index] ?? store.table.rows.find(row => row.id === openRowId)
-        if (!row) return null
+      {(() => {
+        const editingRow = openRowId
+          ? (shown.rows.find(row => row.id === openRowId) ?? store.table.rows.find(row => row.id === openRowId))
+          : null
+        const panelOpen = creatingRecord || !!editingRow
         return (
-          <RowCard
-            row={row}
-            actions={rowActions(row)}
+          <NewRecordPanel
+            key={editingRow?.id ?? 'create'}
+            open={panelOpen}
+            mode={editingRow ? 'edit' : 'create'}
+            initialData={editingRow?.data}
             fields={store.table.fields}
+            people={people}
             relatedTitles={table.relatedTitles}
-            relatedTables={Object.fromEntries(
-              table.workspaceTables.map((item) => [item.id, { name: item.name, fields: item.fields }]),
-            )}
-            readOnly={readOnly}
-            position={index >= 0 ? index + 1 : 1}
-            total={index >= 0 ? shown.rows.length : 1}
-            onSetCell={setCell}
-            onPrev={index > 0 ? () => { const id = shown.rows[index - 1]!.id; setOpenRowId(id); void selectRecord(id) } : undefined}
-            onNext={
-              index >= 0 && index < shown.rows.length - 1 ? () => { const id = shown.rows[index + 1]!.id; setOpenRowId(id); void selectRecord(id) } : undefined
-            }
-            onClose={() => setOpenRowId(null)}
+            saving={savingRecord}
+            onSave={editingRow ? saveEditedRecord : saveNewRecord}
+            onCancel={() => { setCreatingRecord(false); setOpenRowId(null) }}
           />
         )
-      })() : null}
-
-      <NewRecordPanel
-        open={creatingRecord}
-        fields={store.table.fields}
-        people={people}
-        relatedTitles={table.relatedTitles}
-        saving={savingRecord}
-        onSave={saveNewRecord}
-        onCancel={() => setCreatingRecord(false)}
-      />
+      })()}
 
       {historyOpen ? (
         <HistoryPanel
@@ -936,6 +952,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       >
         <dl className={gridCss.helpList}>
           <dt>Enter или F2</dt><dd>Изменить выбранную ячейку</dd>
+          <dt>Shift + Space / Enter</dt><dd>Открыть запись выделенной строки</dd>
           <dt>Tab / Shift + Tab</dt><dd>Перейти к соседней ячейке</dd>
           <dt>Shift + стрелки</dt><dd>Выделить диапазон</dd>
           <dt>Ctrl / ⌘ + C, V</dt><dd>Скопировать или вставить диапазон</dd>

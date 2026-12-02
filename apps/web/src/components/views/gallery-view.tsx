@@ -14,6 +14,7 @@ type GalleryProps = {
   titleField: Field | undefined
   onConfigChange: (config: ViewOf<'gallery'>['config']) => void
   onAddRow: () => void
+  onOpenRow?: (id: string) => void
 }
 
 const IMAGE_TYPES = new Set(['image', 'attachment'])
@@ -33,6 +34,7 @@ export function GalleryView({
   titleField,
   onConfigChange,
   onAddRow,
+  onOpenRow,
 }: GalleryProps) {
   const covers = fields.filter((field) => IMAGE_TYPES.has(field.type))
   const coverField = fields.find((field) => field.id === view.config.coverFieldId) ?? covers[0]
@@ -80,7 +82,13 @@ export function GalleryView({
       ) : (
         <div className={`grid gap-3 ${CARD_COLUMNS[view.config.cardSize] ?? CARD_COLUMNS.medium}`}>
           {rows.map((row) => (
-            <RowCard key={row.id} row={row} titleField={titleField} detailFields={detailFields} />
+            <RowCard
+              key={row.id}
+              row={row}
+              titleField={titleField}
+              detailFields={detailFields}
+              onClick={onOpenRow ? () => onOpenRow(row.id) : undefined}
+            />
           ))}
         </div>
       )}

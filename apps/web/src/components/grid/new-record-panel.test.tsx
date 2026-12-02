@@ -39,4 +39,22 @@ describe('NewRecordPanel', () => {
     expect(onCancel).toHaveBeenCalled()
     expect(onSave).not.toHaveBeenCalled()
   })
+
+  it('opens in edit mode with seeded values', async () => {
+    const onSave = vi.fn(async () => true)
+    const view = render(
+      <NewRecordPanel
+        open
+        mode="edit"
+        initialData={{ name: 'Существующая' }}
+        fields={[name]}
+        onSave={onSave}
+        onCancel={() => {}}
+      />,
+    )
+    expect(view.getByRole('dialog', { name: 'Запись' })).toBeTruthy()
+    expect((view.getByLabelText('Название') as HTMLInputElement).value).toBe('Существующая')
+    fireEvent.click(view.getByRole('button', { name: 'Сохранить' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Существующая' }))
+  })
 })

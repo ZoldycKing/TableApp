@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { isComputed, type Field, type RowGroup } from '@tableapp/schema'
-import { IconCaretDown, IconExternalLink, IconLink, IconLock, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconCaretDown, IconLink, IconLock, IconPlus, IconTrash } from '@tabler/icons-react'
 import { groupLabel } from '@/lib/apply-view'
 import type { TableRow } from '@/lib/table-store'
 import type { TitleIndex } from '@/lib/table-export'
@@ -68,6 +68,17 @@ export function SpreadsheetGrid(props: Props) {
   const virtual = useVirtualRows(root, virtualKeys, 44, display.flatMap((item, index) => item.row && (item.row.id === focus?.rowId || item.row.id === editing?.rowId) ? [index] : []))
   const [writing,setWriting] = useState(false)
   const [savingCell,setSavingCell]=useState(false)
+  /** Trash appears after a short linger so a quick click on the row number still opens the record. */
+  const [deleteArmedRowId,setDeleteArmedRowId]=useState<string|null>(null)
+  const deleteArmTimer=useRef<number|null>(null)
+  const armDelete=(rowId:string)=>{
+    if(deleteArmTimer.current)window.clearTimeout(deleteArmTimer.current)
+    deleteArmTimer.current=window.setTimeout(()=>setDeleteArmedRowId(rowId),220)
+  }
+  const disarmDelete=()=>{
+    if(deleteArmTimer.current){window.clearTimeout(deleteArmTimer.current);deleteArmTimer.current=null}
+    setDeleteArmedRowId(null)
+  }
   const dragging = useRef(false), suppressClick = useRef(false)
   const current = useRef({anchor,focus,editing,paste}); current.current={anchor,focus,editing,paste}
   const commitPromise = useRef<Promise<boolean>|null>(null), committing = useRef(false)
@@ -80,6 +91,7 @@ export function SpreadsheetGrid(props: Props) {
   useEffect(()=>{props.onDirtyChange?.(dirty);return()=>props.onDirtyChange?.(false)},[dirty,props.onDirtyChange])
   useEffect(()=>{props.onSavingChange?.(writing||savingCell);return()=>props.onSavingChange?.(false)},[writing,savingCell,props.onSavingChange])
   useEffect(()=>{const stop=()=>{dragging.current=false};window.addEventListener('pointerup',stop);return()=>window.removeEventListener('pointerup',stop)},[])
+  useEffect(()=>()=>{if(deleteArmTimer.current)window.clearTimeout(deleteArmTimer.current)},[])
   useEffect(()=>{if(root.current&&props.bookmark){root.current.scrollLeft=props.bookmark.scrollLeft;root.current.scrollTop=props.bookmark.scrollTop}},[])
   useEffect(()=>{
     if(!rows.length||!fields.length)return
@@ -330,6 +342,9 @@ export function SpreadsheetGrid(props: Props) {
     if((event.ctrlKey||event.metaKey)&&event.key==='Enter'&&draftRow){event.preventDefault();void props.onSaveDraft?.();return}
     if(event.key.startsWith('Arrow')){event.preventDefault();move(event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0,event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0,event.shiftKey);return}
     if(event.key==='Tab'){event.preventDefault();move(0,event.shiftKey?-1:1);return}
+    if(event.shiftKey&&(event.key==='Enter'||event.key===' ')&&props.onOpenRow&&focus.rowId!==draftRow?.id){
+      event.preventDefault();props.onOpenRow(focus.rowId);return
+    }
     if(event.key==='Enter'||event.key==='F2'){event.preventDefault();begin(focus);return}
     if(event.key===' '&&fields.find(field=>field.id===focus.fieldId)?.type==='checkbox'){event.preventDefault();begin(focus);return}
     if(event.key==='Escape'){if(paste){setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}else{setAnchor(focus);current.current.anchor=focus}return}
@@ -356,8 +371,8 @@ export function SpreadsheetGrid(props: Props) {
   const renderRow=(row:TableRow)=>{
     const rowIndex=rows.findIndex(candidate=>candidate.id===row.id),isDraft=row.id===draftRow?.id
     const rowNumber=rowIndex+1+(props.rowOffset??0)
-    return <tr key={row.id} role="row" aria-rowindex={rowIndex + 2} data-virtual-key={row.id} ref={virtual.measure}>
-      <td role="rowheader" className={styles.number}><span className={styles.rowTools}><span className={styles.rowIndex}>{isDraft?'+':rowNumber}</span>{!isDraft&&props.onOpenRow?<button type="button" title="Открыть запись" aria-label={`Открыть запись ${rowNumber}`} onClick={()=>props.onOpenRow?.(row.id)}><IconExternalLink size={14}/></button>:null}{!readOnly&&!isDraft?<button type="button" className={styles.delete} title="Удалить строку" onClick={()=>props.onDeleteRow(row.id)}><IconTrash size={14}/></button>:null}</span></td>
+    return <tr key={row.id} role="row" aria-rowindex={rowIndex + 2} data-virtual-key={row.id} ref={virtual.measure} data-delete-armed={deleteArmedRowId===row.id||undefined} onPointerEnter={()=>{if(!readOnly&&!isDraft)armDelete(row.id)}} onPointerLeave={disarmDelete}>
+      <td role="rowheader" className={styles.number} data-openable={!isDraft&&props.onOpenRow?true:undefined}><span className={styles.rowTools}>{!isDraft&&props.onOpenRow?<button type="button" className={styles.rowIndex} title="Открыть запись" aria-label={`Открыть запись ${rowNumber}`} onClick={()=>props.onOpenRow?.(row.id)}>{rowNumber}</button>:<span className={styles.rowIndex}>{isDraft?'+':rowNumber}</span>}{!readOnly&&!isDraft?<button type="button" className={styles.delete} title="Удалить строку" onClick={()=>props.onDeleteRow(row.id)}><IconTrash size={14}/></button>:null}</span></td>
       {fields.map((field,columnIndex)=>{
         const point={rowId:row.id,fieldId:field.id},selected=selectionValid&&rowIndex>=bounds.top&&rowIndex<=bounds.bottom&&columnIndex>=bounds.left&&columnIndex<=bounds.right
         const active=focus?.rowId===row.id&&focus.fieldId===field.id,isEditing=editing?.rowId===row.id&&editing.fieldId===field.id
@@ -387,7 +402,7 @@ export function SpreadsheetGrid(props: Props) {
       {notice?<div className={styles.error} id="spreadsheet-error" role="alert"><p>{notice.error}</p>{paste?<div className="flex gap-2"><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>void applyPaste(paste,pasteCreatesRef.current??undefined)}>Повторить вставку</Button><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>{setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}}>Отменить вставку</Button></div>:null}</div>:null}
       <div ref={root} role="grid" aria-label="Данные таблицы" aria-rowcount={rows.length+1} aria-colcount={fields.length+1} aria-activedescendant={focus?cellId(focus):undefined} aria-busy={writing||savingCell||savingDraft} tabIndex={0} onKeyDown={handleKey} onCopy={copy} onPaste={pasteCells} onScroll={event=>{virtual.onScroll();props.onBookmarkChange?.({anchor:current.current.anchor,focus:current.current.focus,scrollLeft:event.currentTarget.scrollLeft,scrollTop:event.currentTarget.scrollTop})}} className={styles.viewport}>
         <table role="presentation" className={styles.table} style={{width:`calc(${otherWidths}px + ${firstWidth})`}}>
-          <colgroup><col style={{width:48}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:columnWidth(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:addFieldWidth}}/>:null}</colgroup>
+          <colgroup><col style={{width:36}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:columnWidth(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:addFieldWidth}}/>:null}</colgroup>
           <thead role="rowgroup"><tr role="row"><th role="columnheader" className={styles.number}>#</th>{fields.map((field,i)=><th key={field.id} role="columnheader" className={i===0?styles.first:''} title={`${field.name} · ${FIELD_LABELS[field.type]}${isComputed(field.type)?' · Только просмотр':''}`}>
             {!readOnly&&props.onEditField?<button type="button" className={styles.heading} onClick={()=>props.onEditField?.(field)} aria-label={`Настройки поля «${field.name}»`}><span>{field.name}</span>{isComputed(field.type)?<IconLock size={14} aria-hidden/>:field.type==='relation'?<IconLink size={14} aria-hidden/>:null}</button>:<span className={styles.heading}><span>{field.name}</span>{isComputed(field.type)?<IconLock size={14} aria-hidden/>:null}</span>}
           </th>)}{!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.heading} type="button" onClick={props.onAddField}><IconPlus size={14} aria-hidden/>Поле</button></th>:null}</tr></thead>

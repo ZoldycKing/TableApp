@@ -50,6 +50,30 @@ async function shot(page, name) {
 
 const browser = await chromium.launch({ headless: true })
 
+// --- 1440 rest (no open-icon in #) ---
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: SESSION, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  await shot(page, '1440-rest')
+  await ctx.close()
+}
+
+// --- 1440 row hover: trash centered, no external-link ---
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: SESSION, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  const row = page.locator('tbody tr').filter({ has: page.locator('td[role=gridcell]') }).nth(1)
+  await row.hover()
+  await page.waitForSelector('tbody tr[data-delete-armed] button[title="Удалить строку"]', { timeout: 3000 })
+  await page.waitForTimeout(150)
+  await shot(page, 'row-hover')
+  await ctx.close()
+}
+
 // --- 1440 light: quick-row-editing ---
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -192,7 +216,7 @@ const browser = await chromium.launch({ headless: true })
   // hover last visible data row's number cell to show trash, click delete
   const row = page.locator('tbody tr').filter({ has: page.locator('td[role=gridcell]') }).last()
   await row.hover()
-  await page.waitForTimeout(200)
+  await page.waitForSelector('tbody tr[data-delete-armed] button[title="Удалить строку"]', { timeout: 3000 })
   await row.locator('button[title="Удалить строку"]').click()
   await page.waitForFunction(() => /Строка удалена/.test(document.body.innerText), null, { timeout: 8000 })
   await page.waitForTimeout(300)

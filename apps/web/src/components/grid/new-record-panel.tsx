@@ -15,22 +15,39 @@ type Props = {
   people?: WorkspacePerson[]
   relatedTitles?: TitleIndex
   saving?: boolean
+  /** Create empty row (default) or edit an existing one with the same kit editors. */
+  mode?: 'create' | 'edit'
+  /** Seed values when `mode="edit"` (and on reopen). */
+  initialData?: Record<string, unknown>
   onSave: (data: Record<string, unknown>) => Promise<boolean>
   onCancel: () => void
 }
 
-/** Side panel (desktop) / full-viewport sheet (mobile) for creating a table row. */
-export function NewRecordPanel({ open, fields, people = [], relatedTitles = {}, saving, onSave, onCancel }: Props) {
+/** Side panel (desktop) / full-viewport sheet (mobile) for creating or editing a table row. */
+export function NewRecordPanel({
+  open,
+  fields,
+  people = [],
+  relatedTitles = {},
+  saving,
+  mode = 'create',
+  initialData,
+  onSave,
+  onCancel,
+}: Props) {
   const titleId = useId()
   const writable = fields.filter(field => !isComputed(field.type))
-  const [data, setData] = useState<Record<string, unknown>>(() => emptyData(writable))
+  const editing = mode === 'edit'
+  const [data, setData] = useState<Record<string, unknown>>(() => (
+    editing ? { ...emptyData(writable), ...pickWritable(writable, initialData) } : emptyData(writable)
+  ))
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
-    setData(emptyData(writable))
+    setData(editing ? { ...emptyData(writable), ...pickWritable(writable, initialData) } : emptyData(writable))
     setError(null)
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- reset only when the panel opens
+  }, [open, mode]) // eslint-disable-line react-hooks/exhaustive-deps -- remount via key when the edited row changes; seed only on open
 
   useEffect(() => {
     if (!open) return
@@ -70,8 +87,10 @@ export function NewRecordPanel({ open, fields, people = [], relatedTitles = {}, 
       >
         <header className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
           <div>
-            <h2 id={titleId} className="text-base font-semibold">Новая запись</h2>
-            <p className="text-xs text-[var(--color-ink-muted)]">Заполните поля и сохраните</p>
+            <h2 id={titleId} className="text-base font-semibold">{editing ? 'Запись' : 'Новая запись'}</h2>
+            <p className="text-xs text-[var(--color-ink-muted)]">
+              {editing ? 'Измените поля и сохраните' : 'Заполните поля и сохраните'}
+            </p>
           </div>
           <Button type="button" variant="secondary" size="sm" onClick={onCancel}>Отмена</Button>
         </header>
@@ -110,6 +129,15 @@ function emptyData(fields: Field[]): Record<string, unknown> {
     if (field.type === 'relation' || field.type === 'multi_select' || field.type === 'member') return [field.id, []]
     return [field.id, null]
   }))
+}
+
+function pickWritable(fields: Field[], source?: Record<string, unknown>): Record<string, unknown> {
+  if (!source) return {}
+  const next: Record<string, unknown> = {}
+  for (const field of fields) {
+    if (field.id in source) next[field.id] = source[field.id]
+  }
+  return next
 }
 
 function RecordFieldControl({

@@ -199,7 +199,13 @@ function ViewToolButton({
 }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLSpanElement>(null)
-  const active = viewSettingsActive(activeView.config)
+  const active = viewSettingsActive({
+    hiddenFieldIds: activeView.config.hiddenFieldIds,
+    groupBy: activeView.config.groupBy,
+    rowHeight: 'rowHeight' in activeView.config ? activeView.config.rowHeight : undefined,
+    showMobileLayout,
+    mobileLayout,
+  })
   return (
     <>
       <span ref={trigger} className="inline-flex">

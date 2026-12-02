@@ -82,7 +82,7 @@ export function MobileRowCards({
   }
 
   return (
-    <div>
+    <div className={styles.wrap} data-bulk={selecting || undefined}>
       {rows.length === 0 ? (
         <p className={styles.empty}>Под условия представления не попала ни одна строка.</p>
       ) : (
@@ -109,47 +109,47 @@ export function MobileRowCards({
                     }
                   }}
                 >
-                  <div className={styles.head}>
-                    <button
-                      type="button"
-                      className={styles.check}
-                      role="checkbox"
-                      aria-checked={selected}
-                      aria-label={selected ? `Снять выбор строки ${index + 1}` : `Выбрать строку ${index + 1}`}
-                      onPointerDown={event => {
-                        event.stopPropagation()
-                        clearPress()
-                      }}
-                      onPointerUp={event => event.stopPropagation()}
-                      onClick={event => {
-                        event.stopPropagation()
-                        clearPress()
-                        toggle(row.id)
-                      }}
-                    >
-                      {selected ? <IconCheck size={14} stroke={2.5} aria-hidden /> : null}
-                    </button>
+                  <button
+                    type="button"
+                    className={styles.check}
+                    role="checkbox"
+                    aria-checked={selected}
+                    aria-label={selected ? `Снять выбор строки ${index + 1}` : `Выбрать строку ${index + 1}`}
+                    onPointerDown={event => {
+                      event.stopPropagation()
+                      clearPress()
+                    }}
+                    onPointerUp={event => event.stopPropagation()}
+                    onClick={event => {
+                      event.stopPropagation()
+                      clearPress()
+                      toggle(row.id)
+                    }}
+                  >
+                    {selected ? <IconCheck size={12} stroke={2.5} aria-hidden /> : null}
+                  </button>
+                  <div className={styles.body}>
                     <h3 className={styles.title}>
                       {title || <span className={styles.titleMuted}>Без названия</span>}
                     </h3>
-                  </div>
-                  {detailFields.length > 0 ? (
-                    <div className={styles.rows}>
-                      {detailFields.map(field => (
-                        <div key={field.id} className={styles.row}>
-                          <p className={styles.label}>{field.name}</p>
-                          <div className={styles.value}>
-                            <CellContent
-                              field={field}
-                              value={row.data[field.id]}
-                              people={people}
-                              relatedTitles={relatedTitles}
-                            />
+                    {detailFields.length > 0 ? (
+                      <div className={styles.rows}>
+                        {detailFields.map(field => (
+                          <div key={field.id} className={styles.row}>
+                            <p className={styles.label}>{field.name}</p>
+                            <div className={styles.value}>
+                              <CellContent
+                                field={field}
+                                value={row.data[field.id]}
+                                people={people}
+                                relatedTitles={relatedTitles}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </article>
               </li>
             )

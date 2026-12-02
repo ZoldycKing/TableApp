@@ -51,9 +51,32 @@ async function openGrid(page) {
   await page.waitForTimeout(600)
 }
 
+/** Clear grouping left by earlier shots so the View badge stays off for defaults. */
+async function clearViewExtras(page) {
+  const view = page.getByRole('button', { name: /Вид/ })
+  const label = await view.getAttribute('aria-label')
+  if (label !== 'Вид: есть изменения') return
+  await openView(page)
+  const dialog = page.locator('[role=dialog]').filter({ has: page.locator('h2', { hasText: 'Вид' }) })
+  const group = dialog.getByRole('button', { name: 'Группировать по' })
+  const text = await group.innerText()
+  if (!/Без группировки/.test(text)) {
+    await group.click()
+    await page.getByRole('option', { name: 'Без группировки' }).click()
+    await page.waitForTimeout(300)
+  }
+  const regular = dialog.getByRole('radio', { name: 'Обычно' })
+  if (await regular.count() && (await regular.getAttribute('aria-checked')) === 'true') {
+    await dialog.getByRole('radio', { name: 'Компактно' }).click()
+    await page.waitForTimeout(200)
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+}
+
 async function openView(page) {
-  await page.getByRole('button', { name: /^Вид/ }).click()
-  await page.getByRole('dialog', { name: 'Вид' }).waitFor({ timeout: 5000 })
+  await page.getByRole('button', { name: /Вид/ }).click()
+  await page.locator('h2', { hasText: 'Вид' }).waitFor({ timeout: 5000 })
   await page.waitForTimeout(150)
 }
 
@@ -78,6 +101,7 @@ async function withPage(viewport, theme, run) {
 await withPage({ width: 1440, height: 900 }, 'light', async (page) => {
   await openGrid(page)
   await page.getByRole('grid').waitFor({ timeout: 30000 })
+  await clearViewExtras(page)
   await openView(page)
   await shot(page, 'view-popover-1440')
 })
@@ -96,11 +120,11 @@ await withPage({ width: 1440, height: 900 }, 'light', async (page) => {
   await openGrid(page)
   await page.getByRole('grid').waitFor({ timeout: 30000 })
   await openView(page)
-  const dialog = page.getByRole('dialog', { name: 'Вид' })
+  const dialog = page.locator('[role=dialog]').filter({ has: page.locator('h2', { hasText: 'Вид' }) })
   await dialog.getByRole('button', { name: 'Группировать по' }).click()
   await page.getByRole('option', { name: 'Статус' }).click()
   await page.waitForTimeout(400)
-  await page.getByRole('button', { name: 'Группировать по' }).filter({ hasText: 'Статус' }).waitFor({ timeout: 5000 })
+  await dialog.getByRole('button', { name: 'Группировать по' }).filter({ hasText: 'Статус' }).waitFor({ timeout: 5000 })
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
   await page.getByRole('button', { name: /Вид: есть изменения/ }).waitFor({ timeout: 5000 })
@@ -118,6 +142,9 @@ await withPage({ width: 768, height: 900 }, 'light', async (page) => {
 await withPage({ width: 390, height: 844 }, 'light', async (page) => {
   await openGrid(page)
   await page.getByRole('list', { name: 'Записи карточками' }).waitFor({ timeout: 30000 })
+  await clearViewExtras(page)
+  const badge = await page.getByRole('button', { name: /Вид/ }).getAttribute('aria-label')
+  if (badge !== 'Вид') throw new Error(`expected default View badge off, got ${badge}`)
   await shot(page, 'mobile-cards-390')
 })
 
@@ -125,6 +152,7 @@ await withPage({ width: 390, height: 844 }, 'light', async (page) => {
 await withPage({ width: 360, height: 800 }, 'light', async (page) => {
   await openGrid(page)
   await page.getByRole('list', { name: 'Записи карточками' }).waitFor({ timeout: 30000 })
+  await clearViewExtras(page)
   await shot(page, 'mobile-cards-360')
 })
 
@@ -133,17 +161,20 @@ await withPage({ width: 390, height: 844 }, 'dark', async (page) => {
   await openGrid(page)
   await enableDark(page)
   await page.getByRole('list', { name: 'Записи карточками' }).waitFor({ timeout: 30000 })
+  await clearViewExtras(page)
   await shot(page, 'mobile-cards-390-dark')
 })
 
-// mobile-cards-selected-390
+// mobile-cards-selected-390 — scroll to end so last card clears the bulk bar
 await withPage({ width: 390, height: 844 }, 'light', async (page) => {
   await openGrid(page)
   await page.getByRole('list', { name: 'Записи карточками' }).waitFor({ timeout: 30000 })
+  await clearViewExtras(page)
   await page.getByRole('checkbox', { name: 'Выбрать строку 1' }).click()
   await page.getByRole('checkbox', { name: 'Выбрать строку 2' }).click()
   await page.getByLabel('Массовые действия').waitFor({ timeout: 5000 })
-  await page.waitForTimeout(200)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.waitForTimeout(250)
   await shot(page, 'mobile-cards-selected-390')
 })
 
@@ -152,7 +183,7 @@ await withPage({ width: 390, height: 844 }, 'light', async (page) => {
   await openGrid(page)
   await page.getByRole('list', { name: 'Записи карточками' }).waitFor({ timeout: 30000 })
   await openView(page)
-  await page.getByRole('dialog', { name: 'Вид' }).getByText('Карточки').waitFor({ timeout: 3000 })
+  await page.locator('[role=dialog]').getByText('Карточки').waitFor({ timeout: 3000 })
   await shot(page, 'view-popover-390')
 })
 

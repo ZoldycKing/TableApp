@@ -30,9 +30,26 @@ export function writeMobileGridLayout(tableId: string, layout: MobileGridLayout)
   }
 }
 
-/** Badge on «Вид» when hidden fields or grouping differ from defaults. */
-export function viewSettingsActive(config: Pick<ViewConfig, 'hiddenFieldIds' | 'groupBy'>): boolean {
-  return config.hiddenFieldIds.length > 0 || config.groupBy.length > 0
+type ViewBadgeInput = {
+  hiddenFieldIds: readonly string[]
+  groupBy: readonly unknown[]
+  rowHeight?: string
+  /** Narrow viewport only; default is cards — do not badge for that alone. */
+  mobileLayout?: MobileGridLayout
+  showMobileLayout?: boolean
+}
+
+/**
+ * Badge on «Вид» for non-default settings: hidden fields, grouping,
+ * non-default density, or mobile layout switched to table.
+ * Cards on mobile is the default and must not light the badge.
+ */
+export function viewSettingsActive(input: ViewBadgeInput): boolean {
+  if (input.hiddenFieldIds.length > 0) return true
+  if (input.groupBy.length > 0) return true
+  if (input.rowHeight && densityFromRowHeight(input.rowHeight) !== 'compact') return true
+  if (input.showMobileLayout && input.mobileLayout === 'table') return true
+  return false
 }
 
 /** All fields in view order (including hidden) for the View → Fields list. */

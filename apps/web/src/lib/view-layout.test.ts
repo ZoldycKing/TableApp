@@ -31,13 +31,26 @@ function config(overrides: Partial<ViewConfig> = {}): ViewConfig {
 }
 
 describe('viewSettingsActive', () => {
-  it('is false for defaults', () => {
+  it('is false for defaults including mobile cards', () => {
     expect(viewSettingsActive({ hiddenFieldIds: [], groupBy: [] })).toBe(false)
+    expect(viewSettingsActive({
+      hiddenFieldIds: [],
+      groupBy: [],
+      showMobileLayout: true,
+      mobileLayout: 'cards',
+    })).toBe(false)
   })
 
-  it('is true when fields are hidden or grouped', () => {
+  it('is true for hidden fields, grouping, density, or mobile table mode', () => {
     expect(viewSettingsActive({ hiddenFieldIds: ['f2'], groupBy: [] })).toBe(true)
     expect(viewSettingsActive({ hiddenFieldIds: [], groupBy: [{ fieldId: 'f2', direction: 'asc' }] })).toBe(true)
+    expect(viewSettingsActive({ hiddenFieldIds: [], groupBy: [], rowHeight: 'medium' })).toBe(true)
+    expect(viewSettingsActive({
+      hiddenFieldIds: [],
+      groupBy: [],
+      showMobileLayout: true,
+      mobileLayout: 'table',
+    })).toBe(true)
   })
 })
 

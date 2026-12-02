@@ -118,56 +118,58 @@ export function ViewPopover({
 
       <section className={styles.section} aria-labelledby={`${titleId}-fields`}>
         <h3 id={`${titleId}-fields`} className={styles.sectionTitle}>Поля</h3>
-        <ul className={styles.fieldList}>
-          {ordered.map((field, index) => {
-            const visible = !hidden.has(field.id)
-            return (
-              <li
-                key={field.id}
-                className={styles.fieldRow}
-                data-dragging={dragId === field.id || undefined}
-                data-drop={dropId === field.id || undefined}
-                onDragOver={event => {
-                  event.preventDefault()
-                  setDropId(field.id)
-                }}
-                onDrop={event => {
-                  event.preventDefault()
-                  onDrop(field.id)
-                }}
-              >
-                <button
-                  type="button"
-                  className={styles.drag}
-                  draggable={!readOnly}
-                  aria-label={`Переместить «${field.name}»`}
-                  disabled={readOnly}
-                  onDragStart={() => {
-                    setDragId(field.id)
-                    dragFrom.current = index
+        <div className={styles.fieldScroll} data-scrollable={ordered.length > 8 || undefined}>
+          <ul className={styles.fieldList}>
+            {ordered.map((field, index) => {
+              const visible = !hidden.has(field.id)
+              return (
+                <li
+                  key={field.id}
+                  className={styles.fieldRow}
+                  data-dragging={dragId === field.id || undefined}
+                  data-drop={dropId === field.id || undefined}
+                  onDragOver={event => {
+                    event.preventDefault()
+                    setDropId(field.id)
                   }}
-                  onDragEnd={() => {
-                    setDragId(null)
-                    setDropId(null)
+                  onDrop={event => {
+                    event.preventDefault()
+                    onDrop(field.id)
                   }}
                 >
-                  <IconGripVertical size={16} aria-hidden />
-                </button>
-                <span className={styles.fieldName}>{field.name}</span>
-                <span className={styles.switchWrap}>
-                  <Switch
-                    checked={visible}
-                    disabled={readOnly || (visible && ordered.length - hidden.size <= 1)}
-                    label={visible ? `Скрыть «${field.name}»` : `Показать «${field.name}»`}
-                    onChecked={checked => {
-                      patch({ hiddenFieldIds: toggleHiddenField(config.hiddenFieldIds, field.id, checked) })
+                  <button
+                    type="button"
+                    className={styles.drag}
+                    draggable={!readOnly}
+                    aria-label={`Переместить «${field.name}»`}
+                    disabled={readOnly}
+                    onDragStart={() => {
+                      setDragId(field.id)
+                      dragFrom.current = index
                     }}
-                  />
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+                    onDragEnd={() => {
+                      setDragId(null)
+                      setDropId(null)
+                    }}
+                  >
+                    <IconGripVertical size={16} aria-hidden />
+                  </button>
+                  <span className={styles.fieldName}>{field.name}</span>
+                  <span className={styles.switchWrap}>
+                    <Switch
+                      checked={visible}
+                      disabled={readOnly || (visible && ordered.length - hidden.size <= 1)}
+                      label={visible ? `Скрыть «${field.name}»` : `Показать «${field.name}»`}
+                      onChecked={checked => {
+                        patch({ hiddenFieldIds: toggleHiddenField(config.hiddenFieldIds, field.id, checked) })
+                      }}
+                    />
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
         {onManageFields ? (
           <button
             type="button"

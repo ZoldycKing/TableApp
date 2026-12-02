@@ -34,14 +34,36 @@
   color: var(--sc-text);
 }
 
+.fieldScroll {
+  position: relative;
+  min-width: 0;
+}
+
 .fieldList {
   display: grid;
   gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 14rem;
+  /* Up to ~8 rows without scroll; beyond that soft-fade at the bottom. */
+  max-height: calc(8 * 40px);
   overflow: auto;
+}
+
+.fieldScroll::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--sc-bg-elevated));
+  opacity: 0;
+}
+
+.fieldScroll[data-scrollable='true']::after {
+  opacity: 1;
 }
 
 .fieldRow {
@@ -111,7 +133,7 @@
 
 .footerLink {
   justify-self: start;
-  margin: 0;
+  margin: 10px 0 0;
   padding: 0;
   border: 0;
   background: transparent;

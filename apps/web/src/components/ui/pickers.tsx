@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarBlankIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
+import { IconCalendar, IconChevronDown, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { useDismiss } from './dismiss'
 import { formatRuDate, formatRuTime, parseIsoDate, toIsoDate } from './format'
@@ -39,9 +39,9 @@ function Calendar({
   return (
     <div className={css.calendar}>
       <div className={css.calHead}>
-        <button type="button" className={css.iconButton} aria-label="Предыдущий месяц" onClick={() => shift(-1)}><CaretLeftIcon size={16} /></button>
+        <button type="button" className={css.iconButton} aria-label="Предыдущий месяц" onClick={() => shift(-1)}><IconChevronLeft size={16} /></button>
         <strong>{monthTitle(cursor.year, cursor.month)}</strong>
-        <button type="button" className={css.iconButton} aria-label="Следующий месяц" onClick={() => shift(1)}><CaretRightIcon size={16} /></button>
+        <button type="button" className={css.iconButton} aria-label="Следующий месяц" onClick={() => shift(1)}><IconChevronRight size={16} /></button>
       </div>
       <div className={css.week}>{WEEK.map(name => <span key={name}>{name}</span>)}</div>
       <div className={css.days}>
@@ -102,7 +102,18 @@ export function DateField({
   const text = formatRuDate(value)
   const shown = draft ?? text
   const commit = (raw: string) => {
-    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(raw)
+    const trimmed = raw.trim()
+    // Programmatic / paste ISO (YYYY-MM-DD) — keep the posted value, show RU mask.
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+    if (isoMatch) {
+      const iso = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`
+      const parsed = parseIsoDate(iso)
+      if (!parsed || toIsoDate(parsed) !== iso) return false
+      setDraft(null)
+      if (iso !== value) onValue(iso)
+      return true
+    }
+    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(trimmed)
     if (!match) return false
     const iso = `${match[3]}-${match[2]}-${match[1]}`
     const parsed = parseIsoDate(iso)
@@ -123,6 +134,7 @@ export function DateField({
             inputMode="numeric"
             autoComplete="off"
             aria-labelledby={`${listId}-label`}
+            aria-label={labelHidden ? label : undefined}
             aria-required={required || undefined}
             disabled={disabled}
             placeholder={placeholder === 'Дата' ? 'дд.мм.гггг' : placeholder}
@@ -146,7 +158,7 @@ export function DateField({
               setOpen(current => !current)
             }}
           >
-            <CalendarBlankIcon size={16} aria-hidden />
+            <IconCalendar size={16} aria-hidden />
           </button>
         </div>
         <input type="hidden" name={name} value={value} />
@@ -222,7 +234,7 @@ export function DateRangeField({
       <div className={css.anchor}>
         <button type="button" className={`${css.trigger} ${css.mono}`} data-empty={text ? undefined : true} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(current => !current)}>
           <span>{text || 'Даты'}</span>
-          <CaretDownIcon size={14} aria-hidden />
+          <IconChevronDown size={14} aria-hidden />
         </button>
         {open ? (
           <div className={css.panel} role="dialog" aria-label={label}>
@@ -271,7 +283,7 @@ export function TimeField({
           onClick={() => setOpen(current => !current)}
         >
           <span>{text || 'Время'}</span>
-          <CaretDownIcon size={14} aria-hidden />
+          <IconChevronDown size={14} aria-hidden />
         </button>
         <input
           id={id}

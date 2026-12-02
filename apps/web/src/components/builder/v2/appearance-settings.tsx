@@ -91,7 +91,19 @@ function ShopStockSettings({ app, onChange }: { app: AppV2; onChange: (app: AppV
 }
 
 export function BuilderV2IconPicker({value,onChange,label}:{value:string;onChange:(value:string)=>void;label:string}) {
-  return <label>{label}<span className={shell.iconField}><span aria-hidden><ProtoIcon name={value}/></span><select value={value} onChange={event=>onChange(event.target.value)}>{!BUILDER_V2_ICONS.some(([id])=>id===value)&&<option value={value}>Текущая иконка</option>}{BUILDER_V2_ICONS.map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></span></label>
+  return (
+    <Select
+      label={label}
+      value={value}
+      onValue={onChange}
+      options={[
+        ...(!BUILDER_V2_ICONS.some(([id]) => id === value)
+          ? [{ value, label: 'Текущая иконка', icon: <ProtoIcon name={value} /> }]
+          : []),
+        ...BUILDER_V2_ICONS.map(([id, name]) => ({ value: id, label: name, icon: <ProtoIcon name={id} /> })),
+      ]}
+    />
+  )
 }
 export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUploadLogo, onLogoPending }: {
   app: AppV2; onChange: (app: AppV2) => void; onScreens: () => void; onLogoPending?: (pending: boolean) => void
@@ -146,7 +158,7 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
       <strong>{app.name}</strong>
       <span style={{ background: 'var(--sc-accent, #266DF0)' }}>Записаться</span>
     </aside>
-    <div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name="palette"/></span><div><span>Всё приложение</span><h2>Оформление</h2></div></div>
+    <div className={styles.inspectorHeading}><span className={styles.elementMark}><ProtoIcon name="palette"/></span><h2>Оформление</h2></div>
     {section === 'look' ? <><fieldset className={shell.logoField} disabled={pending}>
       <legend>Логотип приложения</legend>
       <div className={shell.logoHint}>

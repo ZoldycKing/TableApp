@@ -24,6 +24,7 @@ import type { BuilderV2WorkflowEffect, BuilderV2WorkflowTrace } from '@/lib/buil
 import { ruPrepText } from './ru-prep-text'
 import { BookingDemoAvailability, BookingTimeFields } from './booking-time'
 import bookingCss from './booking.module.css'
+import { Checkbox, DateField, Select, TimeField } from '@/components/ui'
 
 export type WorkingFormOptions = { tableName: string; listHref: string; recordHref?: string; learning?:boolean; revision?: string }
 type FormContext = { app: AppV2; scope: BuilderV2FormScope; state?: BuilderV2FormState; values: Record<string, AppV2Json>; errors: Record<string, string>; disabled: boolean; key:string; upload?: (fieldId:string,file:File,signal:AbortSignal)=>Promise<Attachment>; onPending:(id:string,pending:boolean)=>void; change: (id: string, value: AppV2Json) => void; inspect: (request: BuilderV2FormRequest) => Promise<BuilderV2FormResult | BuilderV2FormOptionsResult> }
@@ -137,7 +138,8 @@ export function BuilderV2FormPreview({ app, form, screenId, recordId, enabled, e
     {bookingForm ? null : <h3 className={ui.formTitle} id={checkout ? 'shop-checkout' : undefined}>{checkout ? 'Оформление заказа' : formTitle}</h3>}
     <div className={ownerForm ? bookingCss.ownerStack : bookingForm ? bookingCss.clientFields : undefined}>
     {bookingForm && <div className={bookingCss.picker}><BookingTimeFields app={app} editing={editing} /></div>}
-    {checkout ? <p className={ui.shopCheckoutNote}>После оформления мы свяжемся, чтобы подтвердить заказ. Оплата при получении.</p> : null}
+    {/* Live basket hides the screen intro text and shows this note inside the form card. */}
+    {checkout && !editing ? <p className={ui.shopCheckoutNote}>После оформления мы свяжемся, чтобы подтвердить заказ. Оплата при получении.</p> : null}
     <ShopCheckoutSync />
     {!editing && enabled && visible.loading && <p role="status" className={ui.hint}>Подготавливаем форму…</p>}
     <div className={ownerForm ? bookingCss.ownerFields : `${bookingForm ? bookingCss.afterSlots : ''} ${styles.canvasBlocks}${purchaseForm || countForm ? ` ${ui.purchaseFields}` : ''}`}>{children}</div>
@@ -202,13 +204,43 @@ function RelationInput({ context, field, id, errorId }: { context: FormContext; 
       </ul>}
     </div>
   }
+  const selectOptions = [
+    ...selected
+      .filter(selectedId => !visible.values.some(item => item.id === selectedId))
+      .map(selectedId => ({
+        value: selectedId,
+        label: known.current.labels.get(selectedId)
+          || (Array.isArray(context.state?.values[field.fieldId]) && (context.state.values[field.fieldId] as string[]).includes(selectedId) ? context.state?.labels[field.fieldId] : '')
+          || selectedFallback,
+      })),
+    ...visible.values.map(option => ({ value: option.id, label: option.label })),
+  ]
   return <div className={ui.relationInput} data-warehouse={warehouseField || undefined} data-purchase-relation={purchaseRelation || undefined}>
     {!simpleSelect && <input type="search" disabled={context.disabled} value={search} placeholder="Найти запись" aria-label={`Найти: ${field.label}`} onChange={event => setSearch(event.target.value)} />}
-    <select id={id} aria-describedby={errorId} aria-invalid={Boolean(errorId)} multiple={field.allowMultiple} disabled={context.disabled} value={field.allowMultiple ? selected : selected[0] ?? ''} onChange={event => context.change(field.fieldId, field.allowMultiple ? Array.from(event.target.selectedOptions).map(option => option.value).filter(Boolean) : event.target.value ? [event.target.value] : [])}>
-      {!field.allowMultiple && <option value="">{emptyLabel}</option>}
-      {selected.filter(id => !visible.values.some(item => item.id === id)).map(id => <option key={id} value={id}>{known.current.labels.get(id) || (Array.isArray(context.state?.values[field.fieldId]) && (context.state.values[field.fieldId] as string[]).includes(id) ? context.state?.labels[field.fieldId] : '') || selectedFallback}</option>)}
-      {visible.values.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-    </select>
+    {field.allowMultiple ? (
+      <fieldset>
+        <legend>{field.label}</legend>
+        {selectOptions.map(option => (
+          <Checkbox
+            key={option.value}
+            label={option.label}
+            disabled={context.disabled}
+            checked={selected.includes(option.value)}
+            onChecked={checked => context.change(field.fieldId, checked ? [...selected, option.value] : selected.filter(id => id !== option.value))}
+          />
+        ))}
+      </fieldset>
+    ) : (
+      <Select
+        label={field.label}
+        labelHidden
+        disabled={context.disabled}
+        value={selected[0] ?? ''}
+        placeholder={emptyLabel}
+        onValue={value => context.change(field.fieldId, value ? [value] : [])}
+        options={[{ value: '', label: emptyLabel }, ...selectOptions]}
+      />
+    )}
     {visible.loading && !context.disabled && <span role="status" className={ui.hint}>{loadingLabel}</span>}
     {visible.error && <><span role="alert" className={ui.dataError}>{visible.error}</span><button type="button" className={styles.textButton} onClick={() => setRefresh(value => value + 1)}>Повторить</button></>}
     {visible.next && !simpleSelect && <button type="button" className={styles.textButton} disabled={visible.loading} onClick={() => void more()}>Показать ещё записи</button>}
@@ -228,46 +260,6 @@ function ShopCheckoutSync() {
     if (token !== basket.requestId) context.change(shop.submissionFieldId, basket.requestId)
   }, [context, shop, cart, token])
   return null
-}
-
-function InventoryDateInput({ id, disabled, errorId, required, label, value, onChange }: {
-  id: string
-  disabled: boolean
-  errorId?: string
-  required: boolean
-  label: string
-  value: string
-  onChange: (value: AppV2Json) => void
-}) {
-  const formatted = (() => {
-    if (!value) return ''
-    const [y = '', m = '', d = ''] = value.split('-')
-    return y && m && d ? `${d}.${m}.${y}` : ''
-  })()
-  const [draft, setDraft] = useState(formatted)
-  useEffect(() => { setDraft(formatted) }, [formatted])
-  const commit = (raw: string) => {
-    const trimmed = raw.trim()
-    if (!trimmed) { onChange(null); return }
-    // Programmatic / paste ISO (YYYY-MM-DD) — keep the posted value, show RU mask.
-    const iso = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-    if (iso) {
-      setDraft(`${iso[3]}.${iso[2]}.${iso[1]}`)
-      onChange(`${iso[1]}-${iso[2]}-${iso[3]}`)
-      return
-    }
-    const match = trimmed.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
-    if (match) onChange(`${match[3]}-${match[2]}-${match[1]}`)
-  }
-  return <input id={id} disabled={disabled} aria-describedby={errorId} aria-invalid={Boolean(errorId)} aria-required={required} aria-label={label} type="text" inputMode="numeric" placeholder="дд.мм.гггг" autoComplete="off" value={draft} onChange={event => {
-    const raw = event.target.value.trim()
-    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) { commit(raw); return }
-    const digits = raw.replace(/\D/g, '').slice(0, 8)
-    const next = digits.length <= 2 ? digits : digits.length <= 4 ? `${digits.slice(0, 2)}.${digits.slice(2)}` : `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`
-    setDraft(next)
-    if (!digits.length) onChange(null)
-    else if (digits.length === 8) commit(next)
-  }} onBlur={event => commit(event.target.value)} />
 }
 
 export function BuilderV2FormInput({ node, table }: { node: BuilderV2Input; table?: BuilderV2Table }) {
@@ -306,17 +298,81 @@ export function BuilderV2FormInput({ node, table }: { node: BuilderV2Input; tabl
     const wall = value.endsWith('Z') ? instantToWallClock(value, field?.timeZone ?? 'Europe/Moscow') : { date: value.slice(0, 10), time: value.includes('T') ? value.slice(11, 16) : '12:00' }
     return wall ? (inventoryDate || type === 'date' ? wall.date : `${wall.date}T${wall.time}`) : ''
   })() : value.slice(0, 10) : ''
+  const choices = field?.choices ?? column?.choices ?? []
+  const multiSelected = Array.isArray(value) ? value.map(String) : []
+  const datePart = dateValue.includes('T') ? dateValue.slice(0, 10) : dateValue
+  const timePart = dateValue.includes('T') ? dateValue.slice(11, 16) : ''
   const control = type==='image'||type==='attachment'?<BuilderV2AttachmentInput key={context?.key+':'+node.fieldId} id={unique} field={field??{nodeId:node.id,fieldId:node.fieldId,label,type,required:node.required,readOnly:Boolean(node.readOnly),supported:true}} value={value} disabled={disabled||Boolean(field?.readOnly)} errorId={errorId} slug={published?.slug} upload={context?.upload?(file,signal)=>context.upload!(node.fieldId,file,signal):undefined} onChange={change} onPending={context?.onPending??(()=>{})}/>:readonly ? <output id={unique} className={ui.autoValue}>{context.state?.labels[node.fieldId] || (type === 'checkbox' ? value ? 'Да' : 'Нет' : Array.isArray(value) ? value.join(', ') : String(value ?? 'Не заполнено'))}<small>Заполняется автоматически</small></output>
     : type === 'relation' && field && context ? <RelationInput context={context} field={field} id={unique} errorId={errorId} />
-    : type === 'checkbox' ? <input {...common} type="checkbox" checked={value === true} onChange={event => change(event.target.checked)} />
-    : type === 'single_select' || type === 'multi_select' ? <select {...common} multiple={type === 'multi_select'} value={type === 'multi_select' ? Array.isArray(value) ? value as string[] : [] : String(value ?? '')} onChange={event => change(type === 'multi_select' ? Array.from(event.target.selectedOptions).map(option => option.value) : event.target.value || null)}>{type === 'single_select' && <option value="">Выберите значение</option>}{(field?.choices ?? column?.choices)?.map(choice => <option key={choice.id} value={choice.id}>{choice.name}</option>)}</select>
-    : type === 'long_text' ? <textarea {...common} rows={3} value={String(value ?? '')} maxLength={10000} onChange={event => change(event.target.value)} />
-    : type === 'date' || inventoryDate ? <InventoryDateInput id={unique} disabled={disabled} errorId={errorId} required={node.required} label={label} value={dateValue} onChange={change} />
-    : type === 'datetime' ? <input {...common} type="datetime-local" value={dateValue} onChange={event => {
-      const next = event.target.value
-      if (!next) { change(null); return }
-      change(next)
-    }} />
+    : type === 'checkbox' ? (
+      <Checkbox
+        label={label}
+        labelHidden
+        disabled={disabled}
+        checked={value === true}
+        onChecked={checked => change(checked)}
+      />
+    )
+    : type === 'single_select' ? (
+      <Select
+        label={label}
+        labelHidden
+        disabled={disabled}
+        value={String(value ?? '')}
+        placeholder="Выберите значение"
+        onValue={next => change(next || null)}
+        options={[
+          { value: '', label: 'Выберите значение' },
+          ...choices.map(choice => ({ value: choice.id, label: choice.name })),
+        ]}
+      />
+    )
+    : type === 'multi_select' ? (
+      <fieldset>
+        <legend>{label}</legend>
+        {choices.map(choice => (
+          <Checkbox
+            key={choice.id}
+            label={choice.name}
+            disabled={disabled}
+            checked={multiSelected.includes(choice.id)}
+            onChecked={checked => change(checked ? [...multiSelected, choice.id] : multiSelected.filter(id => id !== choice.id))}
+          />
+        ))}
+      </fieldset>
+    )
+    : type === 'long_text' ? <textarea {...common} rows={3} style={{ resize: 'none' }} value={String(value ?? '')} maxLength={10000} onChange={event => change(event.target.value)} />
+    : type === 'date' || inventoryDate ? (
+      <DateField
+        id={unique}
+        label={label}
+        labelHidden
+        disabled={disabled}
+        required={node.required}
+        value={datePart}
+        onValue={next => change(next || null)}
+      />
+    )
+    : type === 'datetime' ? (
+      <>
+        <DateField
+          id={unique}
+          label={`${label}: дата`}
+          labelHidden
+          disabled={disabled}
+          required={node.required}
+          value={datePart}
+          onValue={next => change(next ? (timePart ? `${next}T${timePart}` : next) : null)}
+        />
+        <TimeField
+          label={`${label}: время`}
+          labelHidden
+          disabled={disabled}
+          value={timePart}
+          onValue={next => change(datePart ? `${datePart}T${next}` : null)}
+        />
+      </>
+    )
     : type==='member' ? <span className={ui.hint}>Этот тип поля появится в форме позже.</span>
     : type === 'number' && builderV2IsMoneyFieldLabel(label)
       ? <BuilderV2MoneyInput {...common} value={value} onValueChange={change} maxLength={32} />

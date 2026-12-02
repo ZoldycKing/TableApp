@@ -15,7 +15,7 @@ import type { BuilderBusinessApp } from '@/lib/builder-v2-business-types'
 import { createDraftSaveQueue } from '@/lib/draft-save-queue'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import { Logo } from '@/components/marketing/logo'
-import { PrototypeDialog } from '../prototype/dialog'
+import { Button, Modal, Select, TextField } from '@/components/ui'
 import { BuilderThemeContext } from '../prototype/theme-context'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
@@ -52,11 +52,57 @@ type Panel = 'screens' | 'canvas' | 'properties'
 
 function NameForm({ onCreate }: { onCreate: (name: string) => void }) {
   const [name, setName] = useState('')
-  return <form className={styles.newPageForm} onSubmit={event => { event.preventDefault(); if (name.trim()) onCreate(name.trim()) }}><label>Название экрана<input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="Например, Мои проекты" /></label><button type="submit" className={styles.primary} disabled={!name.trim()}>Создать экран<ProtoIcon name="arrow" /></button></form>
+  return (
+    <form
+      className={styles.newPageForm}
+      onSubmit={event => {
+        event.preventDefault()
+        if (name.trim()) onCreate(name.trim())
+      }}
+    >
+      <TextField
+        label="Название экрана"
+        required
+        maxLength={120}
+        value={name}
+        onChange={event => setName(event.target.value)}
+        placeholder="Например, Мои проекты"
+        data-autofocus
+      />
+      <Button type="submit" size="sm" disabled={!name.trim()} className="inline-flex w-full items-center justify-center gap-1.5">
+        Создать экран
+        <ProtoIcon name="arrow" size={16} />
+      </Button>
+    </form>
+  )
 }
 function SourceForm({ tables, onChoose }: { tables: readonly BuilderV2Table[]; onChoose: (id: string) => void }) {
   const [tableId, setTableId] = useState(tables[0]?.id ?? '')
-  return <form className={styles.newPageForm} onSubmit={event => { event.preventDefault(); if (tableId) onChoose(tableId) }}>{tables.length ? <><label>Таблица<select value={tableId} onChange={event => setTableId(event.target.value)}>{tables.map(table => <option key={table.id} value={table.id}>{table.name}</option>)}</select></label><button type="submit" className={styles.primary}>Добавить элемент</button></> : <p className={ui.hint}>Подходящих таблиц пока нет. Создайте таблицу с полями в разделе «Таблицы», затем обновите редактор.</p>}</form>
+  return (
+    <form
+      className={styles.newPageForm}
+      onSubmit={event => {
+        event.preventDefault()
+        if (tableId) onChoose(tableId)
+      }}
+    >
+      {tables.length ? (
+        <>
+          <Select
+            label="Таблица"
+            value={tableId}
+            options={tables.map(table => ({ value: table.id, label: table.name }))}
+            onValue={setTableId}
+          />
+          <Button type="submit" size="sm" disabled={!tableId} className="w-full">
+            Добавить элемент
+          </Button>
+        </>
+      ) : (
+        <p className={ui.hint}>Подходящих таблиц пока нет. Создайте таблицу с полями в разделе «Таблицы», затем обновите редактор.</p>
+      )}
+    </form>
+  )
 }
 export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialLearning = null }: { initialApp: AppV2; initialRevision: string; initialPublishedRevision?: string | null; tables: readonly BuilderV2Table[]; businessApps?: readonly BuilderBusinessApp[]; canEdit: boolean; actor: AppV2Actor; initialScreen?: string; initialRecordId?: string; fromImport?: boolean; initialLearning?: BuilderLearningProgress | null }) {
   const router = useRouter(), revision = useRef(initialRevision), conflictRef = useRef(false)
@@ -371,16 +417,154 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
                   <AppV2Renderer live app={app} tables={tables} businessApps={businessApps} actor={actor} screenId={page.id} editing={editing && canEdit} selectedId={selectedId} onSelect={chooseNode} onAdd={library} record={record.record} onNavigate={(screenId, rowId) => { navigation.navigate(screenId, rowId); setSelectedId(null); setInspectScreen(false) }} />
                 </BuilderV2RecordContent>
               </BuilderV2OrderWorkbench> : <button type="button" className={styles.emptyCanvas} disabled={!canEdit} onClick={() => setModal({ type: 'page' })}><ProtoIcon name="plus" /><strong>Добавьте первый экран</strong><span>С него начнётся ваше приложение</span></button>}</BuilderV2AppFrame></BuilderV2Theme></div></main>
-      {editing && showProperties && <aside className={styles.properties} data-area="properties"><div className={styles.panelHeading}><h2>{appearance?'Оформление':selected?'Блок':'Экран'}</h2><button type="button" className={styles.mobileBack} onClick={() => {setAppearance(false);setTab('screens');setPanel('canvas')}}><ProtoIcon name="back" size={16} />К приложению</button></div><fieldset className={ui.readOnlyFieldset} disabled={!canEdit}>{appearance?<BuilderV2AppearanceSettings app={app} onChange={commit} onUploadLogo={form => uploadBuilderV2LogoAction(app.id, form)} onLogoPending={setLogoUploading} onScreens={()=>{setAppearance(false);setTab('screens');setSelectedId(null);setInspectScreen(true);setPanel('properties')}}/>:page && <BuilderV2Inspector key={selected?.id ?? page.id} app={app} tables={tables} businessApps={businessApps} screenId={page.id} selected={selected} onNode={updateNode} onScreen={updatePage} onEnterConfigure={roles=>attempt(()=>{if(page)commit(configureBuilderV2Enter(app,page.id,roles))})} onEnterWorkflow={flow=>{if(!page)return 'Выберите экран';try{const next=configureBuilderV2EnterWorkflow(app,page.id,flow),parsed=appV2Schema.safeParse(next);if(!parsed.success)return 'Проверьте шаги действия';const issues=validateAppV2(parsed.data,editorCatalog(parsed.data,tables));if(issues.length)return issues[0]!.message;return commit(parsed.data)?null:'Не удалось сохранить шаги'}catch(error){return error instanceof Error?error.message:'Не удалось сохранить шаги'}}} canOpenEnter={!page.contextTableId||Boolean(navigation.recordId)} onOpenEnter={()=>{void flush().then(result=>{if(result.ok)router.push(`/apps/${encodeURIComponent(app.id)}/events/${encodeURIComponent(page.id)}${navigation.recordId?`?row=${encodeURIComponent(navigation.recordId)}`:''}`)})}} onHome={() => commit({ ...app, homeScreenId: page.id })} onMove={delta => { if (selected) commit(moveNode(app, selected.id, delta)) }} onDuplicate={() => attempt(() => { if (selected) { const result = duplicateNode(app, page.id, selected.id); if (commit(result.app)) setSelectedId(result.id) } })} onDelete={() => { if (selected) { if (commit(removeNode(app, selected.id))) setSelectedId(null) } }} onPlace={id => attempt(() => { if (selected) commit(placeNode(app, page.id, selected.id, id)) })} onSource={source} onSourceSettings={patch => { if (selected) commit(updateNodeSource(app, selected.id, patch)) }} onCard={id => attempt(() => { if (!selected) return; if (id === 'create') { const result = createCollectionCard(app, selected.id, tables, catalogFor(selected)); if (commit(result.app)) chooseScreen(result.screenId) } else commit(setCollectionCard(app, selected.id, id)) })} onMoveScreen={delta => { const screens = [...app.screens], index = screens.findIndex(screen => screen.id === page.id); if (index + delta >= 0 && index + delta < screens.length) { [screens[index], screens[index + delta]] = [screens[index + delta]!, screens[index]!]; commit({ ...app, screens }) } }} onDeleteScreen={() => setModal({ type: 'delete-page' })} onBoardMove={roles=>attempt(()=>{if(selected?.type==='collection')commit(configureBuilderV2BoardMove(app,selected.id,roles))})} onItemAction={roles=>attempt(()=>{if(selected?.type==='collection')commit(configureBuilderV2ItemAction(app,selected.id,roles))})} onOpenItemAction={()=>{void flush().then(result=>{if(result.ok){setEditing(false);setPanel('canvas');setNotice('Нажмите на нужную строку списка. Откроется рабочее действие.')}})}} onItemWorkflow={flow=>{if(selected?.type!=='collection')return 'Выберите список';try{const next=configureBuilderV2ItemWorkflow(app,selected.id,flow),parsed=appV2Schema.safeParse(next);if(!parsed.success)return 'Проверьте шаги действия';const issues=validateAppV2(parsed.data,editorCatalog(parsed.data,tables));if(issues.length)return issues[0]!.message;return commit(parsed.data)?null:'Не удалось сохранить шаги'}catch(error){return error instanceof Error?error.message:'Не удалось сохранить шаги'}}} onFormWorkflow={flow => { if (selected?.type !== 'form') return 'Выберите форму'; try { const next = configureBuilderV2FormWorkflow(app, selected.id, flow), parsed = appV2Schema.safeParse(next); if (!parsed.success) return 'Проверьте поля и сообщения в шагах действия'; const issues = validateAppV2(parsed.data, editorCatalog(parsed.data, tables)); if (issues.length) return issues[0]!.message; return commit(parsed.data) ? null : 'Не удалось сохранить шаги' } catch (error) { return error instanceof Error ? error.message : 'Не удалось сохранить шаги' } }} onFormMode={mode => attempt(() => { if (selected?.type !== 'form') return; const next = configureBuilderV2FormSave(app, selected.id, null), form = next.nodes.find(node => node.id === selected.id); if (form?.type === 'form') commit(replaceNode(next, { ...form, mode, name: form.name === 'Новая запись' && mode === 'edit' ? 'Изменить запись' : form.name })) })} onButtonAction={roles => attempt(() => { if(selected?.type==='button') commit(configureBuilderV2Button(app,selected.id,roles)) })} onButtonWorkflow={flow => { if(selected?.type!=='button') return 'Выберите кнопку'; try { const next=configureBuilderV2ButtonWorkflow(app,selected.id,flow),parsed=appV2Schema.safeParse(next); if(!parsed.success) return 'Проверьте поля и сообщения в шагах действия'; const issues=validateAppV2(parsed.data,editorCatalog(parsed.data,tables)); if(issues.length) return issues[0]!.message; return commit(parsed.data)?null:'Не удалось сохранить шаги' } catch(error) { return error instanceof Error?error.message:'Не удалось сохранить шаги' } }} onDeleteAction={roles => attempt(() => { if (selected?.type === 'button') commit(configureBuilderV2Delete(app, selected.id, roles)) })} onOpenAction={() => { if (selected?.type !== 'button' || !page) return; if(builderV2ButtonContext(app,page.id,selected.id)?.collection){void flush().then(result=>{if(result.ok){setEditing(false);setPanel('canvas');setNotice('Нажмите кнопку в нужной строке списка. Откроется рабочее действие.')}});return} if (page.contextTableId && !navigation.recordId) { setError('Сначала откройте запись из списка'); return } void flush().then(result => { if (result.ok) router.push(`/apps/${encodeURIComponent(app.id)}/actions/${encodeURIComponent(selected.id)}?screen=${encodeURIComponent(page.id)}${navigation.recordId ? `&row=${encodeURIComponent(navigation.recordId)}` : ''}`) }) }} onFormAction={roles => attempt(() => { if (selected?.type === 'form') commit(configureBuilderV2FormSave(app, selected.id, roles)) })} onOpenForm={() => { if (selected?.type !== 'form' || !page) return; if (selected.mode === 'edit' && !navigation.recordId) { setError('Сначала откройте запись из списка'); return } void flush().then(result => { if (result.ok) router.push(`/apps/${encodeURIComponent(app.id)}/forms/${encodeURIComponent(selected.id)}?screen=${encodeURIComponent(page.id)}${navigation.recordId ? `&row=${encodeURIComponent(navigation.recordId)}` : ''}`) }) }} />}</fieldset></aside>}
+      {editing && showProperties && <aside className={styles.properties} data-area="properties"><div className={styles.panelHeading}><h2>{appearance ? 'Оформление' : 'Свойства'}</h2><button type="button" className={styles.mobileBack} onClick={() => {setAppearance(false);setTab('screens');setPanel('canvas')}}><ProtoIcon name="back" size={16} />К приложению</button></div><fieldset className={ui.readOnlyFieldset} disabled={!canEdit}>{appearance?<BuilderV2AppearanceSettings app={app} onChange={commit} onUploadLogo={form => uploadBuilderV2LogoAction(app.id, form)} onLogoPending={setLogoUploading} onScreens={()=>{setAppearance(false);setTab('screens');setSelectedId(null);setInspectScreen(true);setPanel('properties')}}/>:page && <BuilderV2Inspector key={selected?.id ?? page.id} app={app} tables={tables} businessApps={businessApps} screenId={page.id} selected={selected} onNode={updateNode} onScreen={updatePage} onEnterConfigure={roles=>attempt(()=>{if(page)commit(configureBuilderV2Enter(app,page.id,roles))})} onEnterWorkflow={flow=>{if(!page)return 'Выберите экран';try{const next=configureBuilderV2EnterWorkflow(app,page.id,flow),parsed=appV2Schema.safeParse(next);if(!parsed.success)return 'Проверьте шаги действия';const issues=validateAppV2(parsed.data,editorCatalog(parsed.data,tables));if(issues.length)return issues[0]!.message;return commit(parsed.data)?null:'Не удалось сохранить шаги'}catch(error){return error instanceof Error?error.message:'Не удалось сохранить шаги'}}} canOpenEnter={!page.contextTableId||Boolean(navigation.recordId)} onOpenEnter={()=>{void flush().then(result=>{if(result.ok)router.push(`/apps/${encodeURIComponent(app.id)}/events/${encodeURIComponent(page.id)}${navigation.recordId?`?row=${encodeURIComponent(navigation.recordId)}`:''}`)})}} onHome={() => commit({ ...app, homeScreenId: page.id })} onMove={delta => { if (selected) commit(moveNode(app, selected.id, delta)) }} onDuplicate={() => attempt(() => { if (selected) { const result = duplicateNode(app, page.id, selected.id); if (commit(result.app)) setSelectedId(result.id) } })} onDelete={() => { if (selected) { if (commit(removeNode(app, selected.id))) setSelectedId(null) } }} onPlace={id => attempt(() => { if (selected) commit(placeNode(app, page.id, selected.id, id)) })} onSource={source} onSourceSettings={patch => { if (selected) commit(updateNodeSource(app, selected.id, patch)) }} onCard={id => attempt(() => { if (!selected) return; if (id === 'create') { const result = createCollectionCard(app, selected.id, tables, catalogFor(selected)); if (commit(result.app)) chooseScreen(result.screenId) } else commit(setCollectionCard(app, selected.id, id)) })} onMoveScreen={delta => { const screens = [...app.screens], index = screens.findIndex(screen => screen.id === page.id); if (index + delta >= 0 && index + delta < screens.length) { [screens[index], screens[index + delta]] = [screens[index + delta]!, screens[index]!]; commit({ ...app, screens }) } }} onDeleteScreen={() => setModal({ type: 'delete-page' })} onBoardMove={roles=>attempt(()=>{if(selected?.type==='collection')commit(configureBuilderV2BoardMove(app,selected.id,roles))})} onItemAction={roles=>attempt(()=>{if(selected?.type==='collection')commit(configureBuilderV2ItemAction(app,selected.id,roles))})} onOpenItemAction={()=>{void flush().then(result=>{if(result.ok){setEditing(false);setPanel('canvas');setNotice('Нажмите на нужную строку списка. Откроется рабочее действие.')}})}} onItemWorkflow={flow=>{if(selected?.type!=='collection')return 'Выберите список';try{const next=configureBuilderV2ItemWorkflow(app,selected.id,flow),parsed=appV2Schema.safeParse(next);if(!parsed.success)return 'Проверьте шаги действия';const issues=validateAppV2(parsed.data,editorCatalog(parsed.data,tables));if(issues.length)return issues[0]!.message;return commit(parsed.data)?null:'Не удалось сохранить шаги'}catch(error){return error instanceof Error?error.message:'Не удалось сохранить шаги'}}} onFormWorkflow={flow => { if (selected?.type !== 'form') return 'Выберите форму'; try { const next = configureBuilderV2FormWorkflow(app, selected.id, flow), parsed = appV2Schema.safeParse(next); if (!parsed.success) return 'Проверьте поля и сообщения в шагах действия'; const issues = validateAppV2(parsed.data, editorCatalog(parsed.data, tables)); if (issues.length) return issues[0]!.message; return commit(parsed.data) ? null : 'Не удалось сохранить шаги' } catch (error) { return error instanceof Error ? error.message : 'Не удалось сохранить шаги' } }} onFormMode={mode => attempt(() => { if (selected?.type !== 'form') return; const next = configureBuilderV2FormSave(app, selected.id, null), form = next.nodes.find(node => node.id === selected.id); if (form?.type === 'form') commit(replaceNode(next, { ...form, mode, name: form.name === 'Новая запись' && mode === 'edit' ? 'Изменить запись' : form.name })) })} onButtonAction={roles => attempt(() => { if(selected?.type==='button') commit(configureBuilderV2Button(app,selected.id,roles)) })} onButtonWorkflow={flow => { if(selected?.type!=='button') return 'Выберите кнопку'; try { const next=configureBuilderV2ButtonWorkflow(app,selected.id,flow),parsed=appV2Schema.safeParse(next); if(!parsed.success) return 'Проверьте поля и сообщения в шагах действия'; const issues=validateAppV2(parsed.data,editorCatalog(parsed.data,tables)); if(issues.length) return issues[0]!.message; return commit(parsed.data)?null:'Не удалось сохранить шаги' } catch(error) { return error instanceof Error?error.message:'Не удалось сохранить шаги' } }} onDeleteAction={roles => attempt(() => { if (selected?.type === 'button') commit(configureBuilderV2Delete(app, selected.id, roles)) })} onOpenAction={() => { if (selected?.type !== 'button' || !page) return; if(builderV2ButtonContext(app,page.id,selected.id)?.collection){void flush().then(result=>{if(result.ok){setEditing(false);setPanel('canvas');setNotice('Нажмите кнопку в нужной строке списка. Откроется рабочее действие.')}});return} if (page.contextTableId && !navigation.recordId) { setError('Сначала откройте запись из списка'); return } void flush().then(result => { if (result.ok) router.push(`/apps/${encodeURIComponent(app.id)}/actions/${encodeURIComponent(selected.id)}?screen=${encodeURIComponent(page.id)}${navigation.recordId ? `&row=${encodeURIComponent(navigation.recordId)}` : ''}`) }) }} onFormAction={roles => attempt(() => { if (selected?.type === 'form') commit(configureBuilderV2FormSave(app, selected.id, roles)) })} onOpenForm={() => { if (selected?.type !== 'form' || !page) return; if (selected.mode === 'edit' && !navigation.recordId) { setError('Сначала откройте запись из списка'); return } void flush().then(result => { if (result.ok) router.push(`/apps/${encodeURIComponent(app.id)}/forms/${encodeURIComponent(selected.id)}?screen=${encodeURIComponent(page.id)}${navigation.recordId ? `&row=${encodeURIComponent(navigation.recordId)}` : ''}`) }) }} />}</fieldset></aside>}
     </div>
     </>}
 {learningHelp && <BuilderLearningDialog mode={learningHelp} listScreen={listScreen} onOpenFields={() => { setLearningHelp(null); customizeFirstList() }} progress={learning.progress} busy={learning.busy} error={learning.error} onClose={() => setLearningHelp(null)} onContinue={() => { void (async () => { if (!(await flush()).ok) return; const intent = !learning.progress ? 'start' : builderLearningStep(learning.progress) ? 'resume' : 'pause'; if (await learning.perform(intent)) setLearningHelp(null) })() }} onRetryStep={step => { void learning.perform(`retry_${step}`).then(ok => { if (ok) setLearningHelp(null) }) }} />}
-    {modal?.type === 'fields' && <PrototypeDialog title="Добавить поле" onClose={() => setModal(null)}><div className={styles.library}>{(() => { const form = app.nodes.find(node => node.id === modal.parentId); if (form?.type !== 'form') return null; const used = new Set(builderV2FormInputs(app, form).map(input => input.fieldId)), fields = tables.find(table => table.id === form.tableId)?.fields.filter(field => BUILDER_V2_FORM_TYPES.includes(field.type) && !used.has(field.id)) ?? []; return fields.length ? fields.map(field => <button type="button" key={field.id} onClick={() => insert('input', form.id, '', field.id)}><span className={styles.elementMark}><ProtoIcon name="plus" size={22} /></span><span><strong>{field.name}</strong><small>Поле формы</small></span></button>) : <p className={ui.hint}>Все доступные поля уже добавлены.</p> })()}</div></PrototypeDialog>}
-    {modal?.type === 'page' && <PrototypeDialog title="Новый экран" onClose={() => setModal(null)}><NameForm onCreate={name => { const next = newScreen(app, name); if (commit(next)) { chooseScreen(next.screens.at(-1)!.id); setModal(null) } }} /></PrototypeDialog>}
-    {modal?.type === 'source' && <PrototypeDialog title="Выберите таблицу" onClose={() => setModal(null)}><SourceForm tables={tables.filter(table => (!modal.history || table.fields.some(field=>['date','datetime'].includes(field.type)))&&table.fields.length&&(modal.nodeType!=='chart'||table.fields.some(field=>['text','long_text','single_select','checkbox','date','datetime'].includes(field.type))))} onChoose={id => insert(modal.nodeType, modal.parentId, id)} /></PrototypeDialog>}
-    {modal?.type === 'library' && <PrototypeDialog title="Добавить блок" onClose={() => setModal(null)}><input className={styles.librarySearch} aria-label="Найти блок" placeholder="Например, список или форма" value={search} onChange={event => setSearch(event.target.value)} /><div className={styles.library}>{(appV2ComponentPresets.history.name+' '+appV2ComponentPresets.history.description).toLowerCase().includes(search.toLowerCase()) && <button type="button" onClick={() => setModal({ type: 'source', parentId: modal.parentId, nodeType: 'collection', history: true })}><span className={styles.elementMark}><ProtoIcon name={appV2ComponentPresets.history.icon} size={22}/></span><span><strong>{appV2ComponentPresets.history.name}</strong><small>{appV2ComponentPresets.history.description}</small></span><ProtoIcon name="plus" size={16}/></button>}{Object.entries(NODE_KINDS).filter(([type, value]) => `${value[0]} ${value[1]}`.toLowerCase().includes(search.toLowerCase()) && (!['chart','business','team_calendar'].includes(type)||!modal.parentId||!app.nodes.some(node=>node.type==='collection'&&nodeDescendants(app,node.id).has(modal.parentId!))) && (!['business','team_calendar'].includes(type)||!nodeContext(app,page?.id??'',modal.parentId).formId) && (type!=='team_calendar'||!nodeContext(app,page?.id??'',modal.parentId).rowTableId) && (type !== 'input' || nodeContext(app, page?.id ?? '', modal.parentId).formId) && (type !== 'field' || nodeContext(app, page?.id ?? '', modal.parentId).rowTableId)).map(([type, [title, hint, icon]]) => <button key={type} type="button" onClick={() => ['collection', 'metric', 'chart', 'form'].includes(type) ? setModal({ type: 'source', parentId: modal.parentId, nodeType: type as 'collection' | 'metric' | 'chart' | 'form' }) : insert(type as AppV2Node['type'], modal.parentId)}><span className={styles.elementMark}><ProtoIcon name={icon} size={22} /></span><span><strong>{title}</strong><small>{hint}</small></span><ProtoIcon name="plus" size={16} /></button>)}</div></PrototypeDialog>}
-    {modal?.type === 'delete-page' && <PrototypeDialog title={`Удалить экран «${page?.name}»?`} onClose={() => setModal(null)}><p className={styles.deleteCopy}>Элементы экрана и связанные переходы будут удалены. Таблицы и записи сохранятся.</p><div className={styles.confirmButtons}><button type="button" className={styles.secondary} onClick={() => setModal(null)}>Оставить</button><button type="button" className={styles.danger} onClick={() => attempt(() => { if (page) { const next = removeScreen(app, page.id); if (commit(next)) { chooseScreen(next.homeScreenId ?? next.screens[0]!.id); setModal(null) } } })}>Удалить экран</button></div></PrototypeDialog>}
-    {modal?.type === 'reload' && <PrototypeDialog title="Открыть серверную версию?" closeDisabled={saving} onClose={() => { if (!saving) setModal(null) }}><p className={styles.deleteCopy}>Несохранённые правки этой вкладки будут заменены сохранённой версией. Можно остаться и продолжить редактирование здесь.</p>{reloadError && <p className={styles.errorBanner} role="alert">{reloadError}</p>}<div className={styles.confirmButtons}><button type="button" className={styles.secondary} disabled={saving} onClick={() => setModal(null)}>Остаться</button><button type="button" className={styles.primary} disabled={saving} onClick={() => void reload()}>Открыть серверную версию</button></div></PrototypeDialog>}
-    {modal?.type === 'leave' && <PrototypeDialog title="Покинуть без сохранения?" onClose={() => setModal(null)}><p className={styles.deleteCopy}>Последние правки не удалось сохранить. При выходе они будут потеряны.</p><div className={styles.confirmButtons}><button type="button" className={styles.primary} onClick={() => setModal(null)}>Остаться</button><button type="button" className={styles.secondary} onClick={() => { queueRef.current!.reset(app); router.push('/apps') }}>Покинуть без сохранения</button></div></PrototypeDialog>}
+    <Modal
+      title="Добавить поле"
+      open={modal?.type === 'fields'}
+      onClose={() => setModal(null)}
+      size="lg"
+      sheet
+    >
+      {modal?.type === 'fields' ? (
+        <div className={styles.library}>{(() => {
+          const form = app.nodes.find(node => node.id === modal.parentId)
+          if (form?.type !== 'form') return null
+          const used = new Set(builderV2FormInputs(app, form).map(input => input.fieldId))
+          const fields = tables.find(table => table.id === form.tableId)?.fields.filter(field => BUILDER_V2_FORM_TYPES.includes(field.type) && !used.has(field.id)) ?? []
+          return fields.length
+            ? fields.map(field => (
+              <button type="button" key={field.id} onClick={() => insert('input', form.id, '', field.id)}>
+                <span className={styles.elementMark}><ProtoIcon name="plus" size={22} /></span>
+                <span><strong>{field.name}</strong><small>Поле формы</small></span>
+              </button>
+            ))
+            : <p className={ui.hint}>Все доступные поля уже добавлены.</p>
+        })()}</div>
+      ) : null}
+    </Modal>
+    <Modal title="Новый экран" open={modal?.type === 'page'} onClose={() => setModal(null)}>
+      {modal?.type === 'page' ? (
+        <NameForm onCreate={name => {
+          const next = newScreen(app, name)
+          if (commit(next)) {
+            chooseScreen(next.screens.at(-1)!.id)
+            setModal(null)
+          }
+        }} />
+      ) : null}
+    </Modal>
+    <Modal title="Выберите таблицу" open={modal?.type === 'source'} onClose={() => setModal(null)}>
+      {modal?.type === 'source' ? (
+        <SourceForm
+          tables={tables.filter(table =>
+            (!modal.history || table.fields.some(field => ['date', 'datetime'].includes(field.type)))
+            && table.fields.length
+            && (modal.nodeType !== 'chart' || table.fields.some(field => ['text', 'long_text', 'single_select', 'checkbox', 'date', 'datetime'].includes(field.type))),
+          )}
+          onChoose={id => insert(modal.nodeType, modal.parentId, id)}
+        />
+      ) : null}
+    </Modal>
+    <Modal title="Добавить блок" open={modal?.type === 'library'} onClose={() => setModal(null)} size="lg" sheet>
+      {modal?.type === 'library' ? (
+        <>
+          <TextField
+            label="Найти блок"
+            labelHidden
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Например, список или форма"
+            className={styles.librarySearch}
+          />
+          <div className={styles.library}>
+            {(appV2ComponentPresets.history.name + ' ' + appV2ComponentPresets.history.description).toLowerCase().includes(search.toLowerCase()) && (
+              <button type="button" onClick={() => setModal({ type: 'source', parentId: modal.parentId, nodeType: 'collection', history: true })}>
+                <span className={styles.elementMark}><ProtoIcon name={appV2ComponentPresets.history.icon} size={22} /></span>
+                <span><strong>{appV2ComponentPresets.history.name}</strong><small>{appV2ComponentPresets.history.description}</small></span>
+                <ProtoIcon name="plus" size={16} />
+              </button>
+            )}
+            {Object.entries(NODE_KINDS).filter(([type, value]) =>
+              `${value[0]} ${value[1]}`.toLowerCase().includes(search.toLowerCase())
+              && (!['chart', 'business', 'team_calendar'].includes(type) || !modal.parentId || !app.nodes.some(node => node.type === 'collection' && nodeDescendants(app, node.id).has(modal.parentId!)))
+              && (!['business', 'team_calendar'].includes(type) || !nodeContext(app, page?.id ?? '', modal.parentId).formId)
+              && (type !== 'team_calendar' || !nodeContext(app, page?.id ?? '', modal.parentId).rowTableId)
+              && (type !== 'input' || nodeContext(app, page?.id ?? '', modal.parentId).formId)
+              && (type !== 'field' || nodeContext(app, page?.id ?? '', modal.parentId).rowTableId),
+            ).map(([type, [title, hint, icon]]) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => ['collection', 'metric', 'chart', 'form'].includes(type)
+                  ? setModal({ type: 'source', parentId: modal.parentId, nodeType: type as 'collection' | 'metric' | 'chart' | 'form' })
+                  : insert(type as AppV2Node['type'], modal.parentId)}
+              >
+                <span className={styles.elementMark}><ProtoIcon name={icon} size={22} /></span>
+                <span><strong>{title}</strong><small>{hint}</small></span>
+                <ProtoIcon name="plus" size={16} />
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </Modal>
+    <Modal
+      title={page ? `Удалить экран «${page.name}»?` : 'Удалить экран?'}
+      open={modal?.type === 'delete-page'}
+      onClose={() => setModal(null)}
+      footer={(
+        <>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setModal(null)}>Оставить</Button>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={() => attempt(() => {
+              if (page) {
+                const next = removeScreen(app, page.id)
+                if (commit(next)) {
+                  chooseScreen(next.homeScreenId ?? next.screens[0]!.id)
+                  setModal(null)
+                }
+              }
+            })}
+          >
+            Удалить экран
+          </Button>
+        </>
+      )}
+    >
+      <p className={styles.deleteCopy}>Элементы экрана и связанные переходы будут удалены. Таблицы и записи сохранятся.</p>
+    </Modal>
+    <Modal
+      title="Открыть серверную версию?"
+      open={modal?.type === 'reload'}
+      onClose={() => { if (!saving) setModal(null) }}
+      footer={(
+        <>
+          <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => setModal(null)}>Остаться</Button>
+          <Button type="button" size="sm" disabled={saving} loading={saving} onClick={() => void reload()}>Открыть серверную версию</Button>
+        </>
+      )}
+    >
+      <p className={styles.deleteCopy}>Несохранённые правки этой вкладки будут заменены сохранённой версией. Можно остаться и продолжить редактирование здесь.</p>
+      {reloadError ? <p className={styles.errorBanner} role="alert">{reloadError}</p> : null}
+    </Modal>
+    <Modal
+      title="Покинуть без сохранения?"
+      open={modal?.type === 'leave'}
+      onClose={() => setModal(null)}
+      footer={(
+        <>
+          <Button type="button" size="sm" onClick={() => setModal(null)}>Остаться</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => { queueRef.current!.reset(app); router.push('/apps') }}>Покинуть без сохранения</Button>
+        </>
+      )}
+    >
+      <p className={styles.deleteCopy}>Последние правки не удалось сохранить. При выходе они будут потеряны.</p>
+    </Modal>
   </div></BuilderThemeContext.Provider>
 }

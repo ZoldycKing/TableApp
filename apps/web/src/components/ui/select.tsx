@@ -1,6 +1,6 @@
 'use client'
 
-import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react'
+import { IconCheck, IconChevronDown } from '@tabler/icons-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { useDismiss } from './dismiss'
 import css from './ui.module.css'
@@ -56,7 +56,7 @@ export function Select({
             {leadingIcon ? <span className={css.triggerLeading} aria-hidden>{leadingIcon}</span> : null}
             <span>{current?.label ?? placeholder}</span>
           </span>
-          <CaretDownIcon size={14} aria-hidden />
+          <IconChevronDown size={14} aria-hidden />
         </button>
         {name ? <input type="hidden" name={name} value={value} /> : null}
         {open ? (
@@ -74,7 +74,7 @@ export function Select({
                     {option.icon ? <span className={css.triggerLeading} aria-hidden>{option.icon}</span> : null}
                     <span>{option.label}</span>
                   </span>
-                  {option.value === value ? <CheckIcon size={14} aria-hidden /> : null}
+                  {option.value === value ? <IconCheck size={14} aria-hidden /> : null}
                 </button>
               </li>
             ))}

@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs } from '@/components/ui/tabs'
 import { ToastDemoButton } from '@/components/ui/toast'
 import { Tooltip } from '@/components/ui/tooltip'
+import { StockAutomationPanel } from '@/components/stock-automation-panel'
 
 const PEOPLE = [
   { id: 'olga', name: 'Ольга' },
@@ -292,6 +293,25 @@ export function DesignKit() {
           <IconSetSheet scheme="dark" />
         </div>
       </Section>
+
+      <div id="stock-automation">
+        <Section title="Автоматизация склада">
+          <p style={{ margin: 0, color: 'var(--sc-text-3)', fontSize: 13.5, lineHeight: 1.45 }}>
+            Панель `/apps/[id]/automations`: kit Select, TimeField и Button без native select/time.
+          </p>
+          <StockAutomationPanel
+            appId="app_design_kit"
+            itemTableId="tbl_items"
+            columns={[{ id: 'fld_min', name: 'Минимальный остаток' }, { id: 'fld_qty', name: 'Остаток' }]}
+            settings={{ minimumFieldId: 'fld_min', localTime: '09:00', timeZone: 'Europe/Moscow', nextRunAt: '02.12.2026, 09:00' }}
+            taskTable={{ id: 'tbl_tasks', name: 'Задачи на закупку' }}
+            runs={[
+              { id: 'run_1', trigger: 'schedule', status: 'succeeded', time: '01.12.2026, 09:00', checked: 12, createdTasks: 2, attempts: 1, error: null },
+              { id: 'run_2', trigger: 'manual', status: 'failed', time: '30.11.2026, 14:20', checked: 0, createdTasks: 0, attempts: 1, error: 'Нет соединения' },
+            ]}
+          />
+        </Section>
+      </div>
     </main>
   )
 }

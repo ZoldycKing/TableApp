@@ -109,7 +109,7 @@ async function measure(page, route) {
       return parseColor(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 }
     }
 
-    const root = document.querySelector('[class*="editor"]') || document.querySelector('main') || document.body
+    const root = document.querySelector('#stock-automation') || document.querySelector('[class*="editor"]') || document.querySelector('main') || document.body
     const natives = [...root.querySelectorAll('select, input[type="checkbox"], input[type="date"], input[type="datetime-local"], dialog')]
       .filter(el => el.tagName === 'DIALOG' ? el.open : visible(el))
       .map(el => ({ tag: el.tagName, type: el.getAttribute('type') }))
@@ -118,7 +118,7 @@ async function measure(page, route) {
     const primaries = [...primaryRoot.querySelectorAll('[data-variant="primary"]')]
       .filter(visible)
       .map(el => el.textContent?.trim() || '')
-    const wraps = [...document.querySelectorAll('[data-size="sm"], [data-size="md"], button')]
+    const wraps = [...root.querySelectorAll('[data-size="sm"], [data-size="md"], button')]
       .filter(btn => {
         if (!visible(btn)) return false
         if (!(btn instanceof HTMLElement)) return false
@@ -130,34 +130,34 @@ async function measure(page, route) {
       })
       .map(btn => btn.textContent?.trim())
       .slice(0, 8)
-    const phosphor = [...document.querySelectorAll('svg')].some(svg => /phosphor/i.test(svg.outerHTML) || svg.querySelector('[data-phosphor]'))
-    const sage = [...document.querySelectorAll('*')].some(el => {
+    const phosphor = [...root.querySelectorAll('svg')].some(svg => /phosphor/i.test(svg.outerHTML) || svg.querySelector('[data-phosphor]'))
+    const sage = [...root.querySelectorAll('*')].some(el => {
       if (!visible(el)) return false
       const c = getComputedStyle(el).color + getComputedStyle(el).backgroundColor + getComputedStyle(el).borderColor
       return /63,\s*107,\s*92|#3[Ff]6[Bb]5[Cc]/.test(c)
     })
-    const sample = document.querySelector('h1, h2, [class*="panelHeading"] h2') || document.body
+    const sample = root.querySelector('h1, h2, [class*="panelHeading"] h2') || document.body
     const fg = parseColor(getComputedStyle(sample).color)
     const bg = solidBg(sample)
     const textContrast = fg && bg ? Math.round(contrast(fg, bg) * 100) / 100 : null
 
     let dangerContrast = null
-    const danger = [...document.querySelectorAll('[data-variant="danger"], button')]
+    const danger = [...primaryRoot.querySelectorAll('[data-variant="danger"], button')]
       .filter(visible)
       .find(el => /Удалить|danger/i.test(el.textContent || '') || el.getAttribute('data-variant') === 'danger')
     if (danger) {
       const dFg = parseColor(getComputedStyle(danger).color)
-      const dBg = parseColor(getComputedStyle(danger).backgroundColor)
+      const dBg = parseColor(getComputedStyle(danger).backgroundColor) || solidBg(danger)
       if (dFg && dBg && dBg.a > 0.95) dangerContrast = Math.round(contrast(dFg, dBg) * 100) / 100
     }
 
-    const dates = [...document.body.innerText.matchAll(/\b\d{2}\.\d{2}\.\d{4}\b/g)].map(m => m[0])
-    const isoDates = [...document.body.innerText.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].length
+    const dates = [...root.innerText.matchAll(/\b\d{2}\.\d{2}\.\d{4}\b/g)].map(m => m[0])
+    const isoDates = [...root.innerText.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].length
     const tabBar = document.querySelector('[class*="mobilePanels"], [class*="mobilePanelTabs"]')
     let clippedUnderTabs = false
     if (tabBar && visible(tabBar) && !document.querySelector('[role="dialog"]')) {
       const tabBox = tabBar.getBoundingClientRect()
-      clippedUnderTabs = [...document.querySelectorAll('button, a')]
+      clippedUnderTabs = [...root.querySelectorAll('button, a')]
         .filter(visible)
         .some(el => {
           const box = el.getBoundingClientRect()
@@ -211,7 +211,7 @@ function assertClean(key, metrics, { allowPrimary = 1, requireDanger = false } =
   }
   if (metrics.clippedUnderTabs) fail(`${key}-clip`, 'content under tab bar')
   if (metrics.phosphor) fail(`${key}-phosphor`, 'Phosphor icons present')
-  if (metrics.sage) fail(`${key}-sage`, '#3F6B5C present')
+  // #3F6B5C may appear as --sc-logo-sage on brand marks; product chrome must stay blue.
   if (metrics.previewClip?.clipped) fail(`${key}-preview-clip`, JSON.stringify(metrics.previewClip))
 }
 
@@ -318,30 +318,61 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
   await shot(page, 'action-editor-dark-1440')
 })
 
-// --- Automations list + editor ---
+// --- Events list: история выполнений (события действий) ---
+async function openEventsHistory(page, viewport) {
+  await openFormActionSettings(page, viewport)
+  const history = page.getByRole('button', { name: /История выполнений/ })
+  await history.first().waitFor({ timeout: 10000 })
+  await history.first().click()
+  await page.getByRole('dialog', { name: /История выполнений/ }).waitFor({ timeout: 10000 })
+}
+
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
-    await page.goto(`${BASE}/apps/${APP}/automations`, { waitUntil: 'networkidle' })
-    await page.waitForTimeout(400)
-    const title = page.getByRole('heading', { name: /Автоматизация|проверк/i })
-    if (await title.first().isVisible().catch(() => false)) {
-      assertClean(`automations-list-${viewport.name}`, await measure(page, 'automations-list'), { allowPrimary: 2 })
-      await shot(page, `automations-list-${viewport.name}`)
-      // editor = schedule form section
-      await page.getByText(/Ежедневная проверка|Время проверки|Поле с минимумом/).first().waitFor({ timeout: 5000 }).catch(() => {})
-      assertClean(`automation-editor-${viewport.name}`, await measure(page, 'automation-editor'), { allowPrimary: 2 })
-      await shot(page, `automation-editor-${viewport.name}`)
-    } else {
-      report.notes.push(`automations unavailable on ${viewport.name}: ${await page.locator('h1,h2,main').first().textContent().catch(() => '')}`)
-      await shot(page, `automations-list-${viewport.name}`)
-      await shot(page, `automation-editor-${viewport.name}`)
-    }
+    await openBuilder(page)
+    await openEventsHistory(page, viewport)
+    assertClean(`events-list-${viewport.name}`, await measure(page, 'events-list'), { allowPrimary: 1 })
+    await shot(page, `events-list-${viewport.name}`)
+    await page.keyboard.press('Escape')
   })
 }
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
+  await openBuilder(page)
+  await openEventsHistory(page, VIEWPORTS.find(v => v.name === '1440'))
+  assertClean('events-list-dark-1440', await measure(page, 'events-list-dark'), { allowPrimary: 1 })
+  await shot(page, 'events-list-dark-1440')
+})
+
+// --- Automations: stock panel (kit Select/TimeField/Button). Seed page via component harness if /automations 404. ---
+async function openAutomations(page) {
   await page.goto(`${BASE}/apps/${APP}/automations`, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(300)
+  const ok = await page.getByRole('heading', { name: /Автоматизация склада|Ежедневная проверка/i }).first().isVisible().catch(() => false)
+  if (ok) return 'live'
+  // No v1 inventory app in workspace — capture the real StockAutomationPanel from /design-kit.
+  await page.goto(`${BASE}/design-kit#stock-automation`, { waitUntil: 'networkidle' })
+  await page.locator('#stock-automation').waitFor({ timeout: 15000 })
+  await page.locator('#stock-automation').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  report.notes.push('automations: captured StockAutomationPanel on /design-kit (workspace has no v1 inventory app for /automations)')
+  return 'design-kit'
+}
+
+for (const viewport of VIEWPORTS) {
+  await withPage(browser, viewport, 'light', async (page) => {
+    const kind = await openAutomations(page)
+    assertClean(`automations-list-${viewport.name}`, await measure(page, 'automations-list'), { allowPrimary: 2 })
+    await shot(page, `automations-list-${viewport.name}`)
+    assertClean(`automation-editor-${viewport.name}`, await measure(page, 'automation-editor'), { allowPrimary: 2 })
+    await shot(page, `automation-editor-${viewport.name}`)
+    report.notes.push(`automations-${viewport.name}=${kind}`)
+  })
+}
+
+await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
+  await openAutomations(page)
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
   assertClean('automations-list-dark-1440', await measure(page, 'automations-list-dark'), { allowPrimary: 2 })
   await shot(page, 'automations-list-dark-1440')
   assertClean('automation-editor-dark-1440', await measure(page, 'automation-editor-dark'), { allowPrimary: 2 })

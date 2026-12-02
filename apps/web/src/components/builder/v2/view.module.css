@@ -197,6 +197,21 @@
   .orderActionPanel[data-dialog][data-wide='true'] { width: min(calc(100% - 32px), 44rem); }
 }
 .orderActionPanel[data-dialog] {
+  /* Portaled to body — inherit Scatta tokens when app-frame --v2-* is out of scope. */
+  --v2-ink: var(--sc-text);
+  --v2-muted: var(--sc-text-2);
+  --v2-line: var(--sc-border);
+  --v2-surface: var(--sc-bg-elevated);
+  --v2-bg: var(--sc-bg-page);
+  --v2-control: var(--sc-bg-surface);
+  --v2-accent: var(--sc-accent);
+  --v2-soft: var(--sc-accent-soft);
+  --pn-ink: var(--sc-text);
+  --pn-ink2: var(--sc-text-2);
+  --pn-ln: var(--sc-border);
+  --pn-soft: var(--sc-bg-hover);
+  --pn-elevated: var(--sc-bg-elevated);
+  --pn-acc: var(--sc-accent);
   position: fixed;
   top: 50%;
   left: 50%;
@@ -211,17 +226,18 @@
   gap: 0;
   padding: 0;
   border-radius: 16px;
-  background: var(--v2-surface, #fff);
-  box-shadow: var(--shadow-app-lg, 0 18px 40px color-mix(in srgb, #122018 18%, transparent));
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  box-shadow: var(--shadow-app-lg, 0 18px 40px color-mix(in srgb, var(--sc-text) 18%, transparent));
   border: 1px solid var(--v2-line, var(--sc-border));
 }
-.orderActionPanel[data-dialog] .orderActionHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 16px 18px 12px; border-bottom: 1px solid var(--v2-line, var(--sc-border)); flex: none; }
+.orderActionPanel[data-dialog] .orderActionHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 16px 18px 12px; border-bottom: 1px solid var(--v2-line, var(--sc-border)); flex: none; color: var(--v2-ink); }
 .orderActionPanel[data-dialog] .orderActionHeader .sectionTitle,
-.orderActionPanel[data-dialog] .orderActionHeader :is(h2) { margin: 0; min-width: 0; }
-.orderActionClose { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--v2-control-radius, 8px); background: transparent; color: var(--v2-muted, #687568); cursor: pointer; }
-.orderActionClose:hover { background: var(--v2-bg, #f8faf6); color: var(--v2-ink, var(--sc-accent)); }
-.orderActionPanel[data-dialog] .orderActionBody { overflow: auto; padding: 16px 18px; min-height: 0; flex: 1 1 auto; }
-.orderActionPanel[data-dialog] .orderActionFooter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--v2-line, var(--sc-border)); background: var(--v2-surface, #fff); flex: none; }
+.orderActionPanel[data-dialog] .orderActionHeader :is(h2) { margin: 0; min-width: 0; color: var(--v2-ink, var(--sc-text)); }
+.orderActionClose { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--v2-control-radius, 8px); background: transparent; color: var(--v2-muted, var(--sc-text-2)); cursor: pointer; }
+.orderActionClose:hover { background: var(--v2-bg, var(--sc-bg-page)); color: var(--v2-ink, var(--sc-text)); }
+.orderActionPanel[data-dialog] .orderActionBody { overflow: auto; padding: 16px 18px; min-height: 0; flex: 1 1 auto; color: var(--v2-ink, var(--sc-text)); }
+.orderActionPanel[data-dialog] .orderActionFooter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--v2-line, var(--sc-border)); background: var(--v2-surface); color: var(--v2-ink, var(--sc-text)); flex: none; }
 .orderActionPanel[data-dialog] .orderActionFooter > button { min-height: 44px; }
 .orderActionFooterActions { display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; margin-inline-start: auto; min-width: 0; }
 .orderActionFooterActions > button { min-height: 44px; flex: none; }
@@ -2829,8 +2845,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .settingsNav button { min-height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
 .settingsNav button[aria-current='page'] { background: var(--sc-accent-soft); color: var(--sc-text); box-shadow: none; }
 .clientPreview { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--sc-bg-blue); }
-.clientPreview small { color: var(--sc-text-3, #6E7076); }
-.clientPreview span { justify-self: start; padding: 6px 12px; border-radius: 999px; color: #fff; }
+.clientPreview small { color: var(--sc-text-3); }
+.clientPreview span { justify-self: start; padding: 6px 12px; border-radius: 999px; color: var(--sc-on-accent); }
 
 /* —— Flower stock list (Склад цветка) —— */
 .plainList[data-flower-stock] {
@@ -3731,6 +3747,15 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+.flowerBouquetPricing :global([class*='switchTrack']) {
+  background: color-mix(in srgb, var(--sc-border) 78%, var(--sc-bg-elevated));
+}
+.flowerBouquetPricing :global([role='switch'][aria-checked='true'] [class*='switchTrack']) {
+  background: var(--sc-accent);
+}
+.flowerBouquetPricing :global([role='switch']) {
+  color: var(--v2-ink, var(--sc-text));
 }
 .flowerBouquetSummaryPane {
   display: grid;

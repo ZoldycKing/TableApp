@@ -1483,11 +1483,11 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 if (/микс/.test(hay) || (/роз/.test(hay) && /тюльпан/.test(hay))) return 'mix'
                 return 'bloom'
               })()
-              const thumbIcon = thumbKey === 'rose' ? 'heart'
-                : thumbKey === 'tulip' ? 'star'
-                  : thumbKey === 'chrys' ? 'tag'
-                    : thumbKey === 'mix' ? 'apps'
-                      : 'heart'
+              const thumbIcon = thumbKey === 'rose' ? 'flower'
+                : thumbKey === 'tulip' ? 'flower'
+                  : thumbKey === 'chrys' ? 'leaf'
+                    : thumbKey === 'mix' ? 'plant'
+                      : 'plant'
               const shortageChip = (withHint: boolean) => <span className={ui.flowerBouquetShortage}>
                 <span className={ui.statusBadge} data-tone="rose" title={shortfallItem || shortfall || 'Не хватает'}>Не хватает</span>
                 {withHint && shortfallItem ? <span className={ui.flowerBouquetShortageHint}>{shortfallItem}</span> : null}

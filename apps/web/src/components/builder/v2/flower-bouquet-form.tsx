@@ -181,8 +181,6 @@ export function FlowerBouquetEditor() {
     manualPrice,
     priceOverride: manualPrice && Number.isFinite(priceNum) ? priceNum : null,
   })
-  const emptyComposition = !lines.length
-
   const closeSearch = () => {
     setSearchOpen(false)
     setQuery('')
@@ -261,7 +259,6 @@ export function FlowerBouquetEditor() {
           {lines.length ? <span className={ui.flowerReceiptHeadTotal}>{lines.length} поз.</span> : null}
         </div>
         {compositionError ? <p role="alert" className={ui.dataError}>{compositionError}</p> : null}
-        {emptyComposition && !searchOpen && !compositionError ? <p role="alert" className={ui.dataError}>Добавьте хотя бы одну позицию в состав</p> : null}
 
         {!lines.length && !searchOpen ? <div className={ui.purchaseEditorEmpty}>
           <p>Соберите букет из позиций склада</p>

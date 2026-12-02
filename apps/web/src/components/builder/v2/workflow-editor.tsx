@@ -10,7 +10,6 @@ import { ProtoIcon } from '../prototype/icons'
 import { v2Id } from './model'
 import { defaultWorkflowCondition, WorkflowCondition, WorkflowTarget, WorkflowValue, workflowConditionLabel, workflowDefaultValue, workflowTargets, workflowValueLabel, type WorkflowScope } from './workflow-values'
 import { Button, Modal, Select, TextField } from '@/components/ui'
-import styles from '../prototype/prototype.module.css'
 import ui from './view.module.css'
 
 const writable = (table?: BuilderV2Table) => table?.fields.filter(field => !isComputed(field.type) && BUILDER_V2_FORM_TYPES.includes(field.type)) ?? []
@@ -61,13 +60,41 @@ export function BuilderV2WorkflowEditor({ app, form, workflow, tables, onSave, o
           <header>
             <strong>{index + 1}. {main ? 'Сохранить форму' : builderV2StepLabel(step, tables, app.screens)}</strong>
             <div className={ui.stepButtons}>
-              {!main && <Button type="button" variant="ghost" size="sm" aria-label={`${expanded ? 'Готово' : 'Настроить'}: шаг ${index + 1}`} aria-expanded={expanded} onClick={() => setSelectedStepId(expanded ? null : step.id)}>{expanded ? 'Готово' : 'Настроить'}</Button>}
-              <button type="button" className={styles.iconButton} aria-label={`Поднять шаг ${index + 1}`} disabled={!index} onClick={() => move(-1)}><ProtoIcon name="up" size={16} /></button>
-              <button type="button" className={styles.iconButton} aria-label={`Опустить шаг ${index + 1}`} disabled={index === steps.length - 1} onClick={() => move(1)}><ProtoIcon name="down" size={16} /></button>
-              {!main && <button type="button" className={styles.iconButton} aria-label={`Удалить шаг ${index + 1}`} onClick={() => { onSteps(steps.filter(item => item.id !== step.id)); if (expanded) setSelectedStepId(null) }}><ProtoIcon name="trash" size={16} /></button>}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={`${expanded ? 'Готово' : 'Настроить'}: шаг ${index + 1}`}
+                aria-expanded={expanded}
+                onClick={() => setSelectedStepId(expanded ? null : step.id)}
+              >
+                {expanded ? 'Готово' : 'Настроить'}
+              </Button>
+              <button type="button" className={ui.stepIconButton} aria-label={`Поднять шаг ${index + 1}`} disabled={!index} onClick={() => move(-1)}>
+                <ProtoIcon name="up" size={16} />
+              </button>
+              <button type="button" className={ui.stepIconButton} aria-label={`Опустить шаг ${index + 1}`} disabled={index === steps.length - 1} onClick={() => move(1)}>
+                <ProtoIcon name="down" size={16} />
+              </button>
+              {main ? (
+                <span className={ui.stepIconSpacer} aria-hidden />
+              ) : (
+                <button
+                  type="button"
+                  className={ui.stepIconButton}
+                  aria-label={`Удалить шаг ${index + 1}`}
+                  onClick={() => {
+                    onSteps(steps.filter(item => item.id !== step.id))
+                    if (expanded) setSelectedStepId(null)
+                  }}
+                >
+                  <ProtoIcon name="trash" size={16} />
+                </button>
+              )}
             </div>
           </header>
           {!expanded && <div className={ui.workflowSummary}><p>{summary(step, own)}</p>{step.type === 'branch' && <><p>Если да: {step.then.map(child => summary(child, own) || builderV2StepLabel(child, tables, app.screens)).join('; ') || 'Продолжить'}</p><p>Если нет: {step.else.map(child => summary(child, own) || builderV2StepLabel(child, tables, app.screens)).join('; ') || 'Продолжить'}</p></>}</div>}
+          {main && expanded && <p className={ui.hint}>Этот шаг сохраняет заполненные поля формы в таблицу. Его нельзя удалить.</p>}
           {!main && expanded && <>
             {(step.type === 'require' || step.type === 'branch') && <WorkflowCondition scope={own} value={step.condition} onChange={condition => update({ ...step, condition })} />}
             {step.type === 'require' && <TextField label="Если условие не выполнено" maxLength={500} value={step.message} onChange={event => update({ ...step, message: event.target.value })} />}

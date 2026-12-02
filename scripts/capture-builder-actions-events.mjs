@@ -22,7 +22,16 @@ const VIEWPORTS = [
 await mkdir(OUT, { recursive: true })
 await mkdir(ART, { recursive: true })
 
-const report = { shots: [], checks: {}, failures: [], appId: APP, notes: [] }
+// Drop stale PNGs so review cannot confuse #88 leftovers with this run.
+for (const dir of [OUT, ART]) {
+  const { readdir, unlink } = await import('node:fs/promises')
+  for (const name of await readdir(dir).catch(() => [])) {
+    if (dir === OUT && name.endsWith('.png')) await unlink(path.join(dir, name)).catch(() => {})
+    if (dir === ART && name.startsWith('builder-ae-') && name.endsWith('.png')) await unlink(path.join(dir, name)).catch(() => {})
+  }
+}
+
+const report = { shots: [], checks: {}, failures: [], appId: APP, notes: [], capturedAt: new Date().toISOString(), headHint: 'builder-actions-events-r1' }
 
 function fail(key, message) {
   report.failures.push({ key, message })
@@ -57,6 +66,19 @@ async function dismissHelp(page) {
   }
 }
 
+async function forceScheme(page, theme) {
+  await page.evaluate((scheme) => {
+    document.documentElement.setAttribute('data-theme', scheme)
+    document.documentElement.style.colorScheme = scheme
+    for (const el of document.querySelectorAll('[data-scheme], [data-brand-scope]')) {
+      if (el instanceof HTMLElement) {
+        el.setAttribute('data-scheme', scheme)
+        el.style.colorScheme = scheme
+      }
+    }
+  }, theme === 'dark' ? 'dark' : 'light')
+}
+
 async function withPage(browser, viewport, theme, run) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -68,7 +90,10 @@ async function withPage(browser, viewport, theme, run) {
   ])
   const page = await context.newPage()
   if (theme === 'dark') {
-    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await page.addInitScript(() => {
+      document.documentElement.setAttribute('data-theme', 'dark')
+      document.documentElement.style.colorScheme = 'dark'
+    })
   }
   try {
     await run(page)
@@ -215,7 +240,7 @@ function assertClean(key, metrics, { allowPrimary = 1, requireDanger = false } =
   if (metrics.previewClip?.clipped) fail(`${key}-preview-clip`, JSON.stringify(metrics.previewClip))
 }
 
-async function openBuilder(page) {
+async function openBuilder(page, theme = 'light') {
   await page.goto(`${BASE}/apps/${APP}`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
   const edit = page.getByRole('button', { name: /Редактировать|Конструктор|Изменить/ })
@@ -223,6 +248,7 @@ async function openBuilder(page) {
   await page.getByRole('navigation', { name: 'Конструктор' }).waitFor({ timeout: 20000 })
   const screensTab = page.getByRole('navigation', { name: 'Конструктор' }).getByRole('button', { name: 'Экраны' })
   if (await screensTab.isVisible().catch(() => false)) await screensTab.click()
+  await forceScheme(page, theme)
 }
 
 async function openMobilePanel(page, name) {
@@ -262,21 +288,23 @@ async function openFormActionSettings(page, viewport) {
 
 const browser = await chromium.launch({ headless: true })
 
-// --- Actions list: form action settings in properties ---
+// --- Actions list: form action settings (Настроить шаги / История) ---
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
-    await openBuilder(page)
+    await openBuilder(page, 'light')
     await openFormActionSettings(page, viewport)
-    const heading = page.getByText(/Сохранение формы|Что делает форма|После отправки|Настроить шаги/)
-    await heading.first().waitFor({ timeout: 10000 }).catch(() => {})
+    await page.getByRole('button', { name: /Настроить шаги/ }).first().waitFor({ timeout: 12000 })
+    await scrollPropertiesEnd(page)
     assertClean(`actions-list-${viewport.name}`, await measure(page, 'actions-list'), { allowPrimary: 2 })
     await shot(page, `actions-list-${viewport.name}`)
   })
 }
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
-  await openBuilder(page)
+  await openBuilder(page, 'dark')
   await openFormActionSettings(page, VIEWPORTS.find(v => v.name === '1440'))
+  await forceScheme(page, 'dark')
+  await page.getByRole('button', { name: /Настроить шаги/ }).first().waitFor({ timeout: 12000 })
   assertClean('actions-list-dark-1440', await measure(page, 'actions-list-dark'), { allowPrimary: 2 })
   await shot(page, 'actions-list-dark-1440')
 })
@@ -302,8 +330,9 @@ async function openActionEditor(page, viewport) {
 
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
-    await openBuilder(page)
+    await openBuilder(page, 'light')
     const kind = await openActionEditor(page, viewport)
+    await forceScheme(page, 'light')
     assertClean(`action-editor-${viewport.name}`, await measure(page, 'action-editor'), { allowPrimary: 1 })
     await shot(page, `action-editor-${viewport.name}`)
     report.notes.push(`action-editor-${viewport.name}=${kind}`)
@@ -312,8 +341,9 @@ for (const viewport of VIEWPORTS) {
 }
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
-  await openBuilder(page)
+  await openBuilder(page, 'dark')
   await openActionEditor(page, VIEWPORTS.find(v => v.name === '1440'))
+  await forceScheme(page, 'dark')
   assertClean('action-editor-dark-1440', await measure(page, 'action-editor-dark'), { allowPrimary: 1 })
   await shot(page, 'action-editor-dark-1440')
 })
@@ -329,8 +359,9 @@ async function openEventsHistory(page, viewport) {
 
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
-    await openBuilder(page)
+    await openBuilder(page, 'light')
     await openEventsHistory(page, viewport)
+    await forceScheme(page, 'light')
     assertClean(`events-list-${viewport.name}`, await measure(page, 'events-list'), { allowPrimary: 1 })
     await shot(page, `events-list-${viewport.name}`)
     await page.keyboard.press('Escape')
@@ -338,8 +369,9 @@ for (const viewport of VIEWPORTS) {
 }
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
-  await openBuilder(page)
+  await openBuilder(page, 'dark')
   await openEventsHistory(page, VIEWPORTS.find(v => v.name === '1440'))
+  await forceScheme(page, 'dark')
   assertClean('events-list-dark-1440', await measure(page, 'events-list-dark'), { allowPrimary: 1 })
   await shot(page, 'events-list-dark-1440')
 })
@@ -362,6 +394,7 @@ async function openAutomations(page) {
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
     const kind = await openAutomations(page)
+    await forceScheme(page, 'light')
     assertClean(`automations-list-${viewport.name}`, await measure(page, 'automations-list'), { allowPrimary: 2 })
     await shot(page, `automations-list-${viewport.name}`)
     assertClean(`automation-editor-${viewport.name}`, await measure(page, 'automation-editor'), { allowPrimary: 2 })
@@ -372,7 +405,7 @@ for (const viewport of VIEWPORTS) {
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openAutomations(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await forceScheme(page, 'dark')
   assertClean('automations-list-dark-1440', await measure(page, 'automations-list-dark'), { allowPrimary: 2 })
   await shot(page, 'automations-list-dark-1440')
   assertClean('automation-editor-dark-1440', await measure(page, 'automation-editor-dark'), { allowPrimary: 2 })
@@ -382,12 +415,13 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
 // --- Confirm modal: delete screen (danger contrast) ---
 for (const viewport of VIEWPORTS) {
   await withPage(browser, viewport, 'light', async (page) => {
-    await openBuilder(page)
+    await openBuilder(page, 'light')
     if (viewport.width < 1100) await openMobilePanel(page, 'Экраны')
     await selectScreen(page, 'Товар')
     if (viewport.width < 1100) await openMobilePanel(page, 'Свойства')
     await page.getByRole('button', { name: 'Удалить экран' }).click({ timeout: 10000 })
     await page.getByRole('dialog', { name: /Удалить экран/ }).waitFor()
+    await forceScheme(page, 'light')
     assertClean(`confirm-${viewport.name}`, await measure(page, 'confirm'), { allowPrimary: 0, requireDanger: true })
     await shot(page, `confirm-${viewport.name}`)
     await page.getByRole('button', { name: 'Оставить' }).click()
@@ -395,17 +429,19 @@ for (const viewport of VIEWPORTS) {
 }
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
-  await openBuilder(page)
+  await openBuilder(page, 'dark')
   await selectScreen(page, 'Товар')
+  await forceScheme(page, 'dark')
   await page.getByRole('button', { name: 'Удалить экран' }).click()
   await page.getByRole('dialog', { name: /Удалить экран/ }).waitFor()
+  await forceScheme(page, 'dark')
   assertClean('confirm-dark-1440', await measure(page, 'confirm-dark'), { allowPrimary: 0, requireDanger: true })
   await shot(page, 'confirm-dark-1440')
 })
 
 // --- Tail: form preview intro padding at 1440 ---
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (page) => {
-  await openBuilder(page)
+  await openBuilder(page, 'light')
   const cart = page.locator('[data-area="screens"] button').filter({ hasText: 'Корзина' }).first()
   if (await cart.isVisible().catch(() => false)) await cart.click()
   await page.waitForTimeout(400)

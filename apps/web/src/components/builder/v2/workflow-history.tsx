@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { readBuilderV2WorkflowRunsAction, type BuilderV2WorkflowHistory } from '@/app/builder-v2-workflow-actions'
 import type { BuilderV2WorkflowRun, BuilderV2WorkflowHistorySource } from '@/lib/builder-v2-workflow-types'
 import { BuilderV2WorkflowTrace } from './workflow-feedback'
-import { Button, Modal } from '@/components/ui'
+import { Button, EmptyState, Modal } from '@/components/ui'
+import { ProtoIcon } from '../prototype/icons'
 import ui from './view.module.css'
 
 type HistoryData = Extract<BuilderV2WorkflowHistory, { ok: true }>
@@ -18,8 +19,12 @@ function runWhen(iso: string) {
 }
 
 export function BuilderV2WorkflowHistory({ appId, onClose, initialSource = 'author' }: { appId: string; onClose: () => void; initialSource?: BuilderV2WorkflowHistorySource }) {
-  const [source, setSource] = useState(initialSource), [selected, setSelected] = useState<BuilderV2WorkflowRun | null>(null), [refresh, setRefresh] = useState(0)
-  const key = JSON.stringify([appId, source]), generation = useRef(0), lock = useRef(false)
+  const [source, setSource] = useState(initialSource)
+  const [selected, setSelected] = useState<BuilderV2WorkflowRun | null>(null)
+  const [refresh, setRefresh] = useState(0)
+  const key = JSON.stringify([appId, source])
+  const generation = useRef(0)
+  const lock = useRef(false)
   const [state, setState] = useState<State>({ key: '', data: null, busy: true, error: '', reset: false })
   const visible = state.key === key ? state : { key, data: null, busy: true, error: '', reset: false }
   useEffect(() => {
@@ -27,28 +32,49 @@ export function BuilderV2WorkflowHistory({ appId, onClose, initialSource = 'auth
     lock.current = true
     setSelected(null)
     setState({ key, data: null, busy: true, error: '', reset: false })
-    void readBuilderV2WorkflowRunsAction(appId, undefined, source).then(result => {
-      if (version !== generation.current) return
-      setState(result.ok ? { key, data: result, busy: false, error: '', reset: false } : { key, data: null, busy: false, error: result.error, reset: Boolean(result.reset) })
-    }).catch(() => {
-      if (version === generation.current) setState({ key, data: null, busy: false, error: 'Не удалось загрузить историю. Попробуйте ещё раз.', reset: false })
-    }).finally(() => {
-      if (version === generation.current) lock.current = false
-    })
-    return () => { generation.current++ }
+    void readBuilderV2WorkflowRunsAction(appId, undefined, source)
+      .then((result) => {
+        if (version !== generation.current) return
+        setState(
+          result.ok
+            ? { key, data: result, busy: false, error: '', reset: false }
+            : { key, data: null, busy: false, error: result.error, reset: Boolean(result.reset) },
+        )
+      })
+      .catch(() => {
+        if (version === generation.current) setState({ key, data: null, busy: false, error: 'Не удалось загрузить историю. Попробуйте ещё раз.', reset: false })
+      })
+      .finally(() => {
+        if (version === generation.current) lock.current = false
+      })
+    return () => {
+      generation.current++
+    }
   }, [appId, source, key, refresh])
 
   const more = async () => {
     if (lock.current || visible.busy || !visible.data?.next) return
-    const version = generation.current, previous = visible.data
+    const version = generation.current
+    const previous = visible.data
     lock.current = true
     setState({ ...visible, busy: true, error: '' })
     try {
       const result = await readBuilderV2WorkflowRunsAction(appId, previous.next, source)
       if (version !== generation.current) return
-      setState(result.ok
-        ? { key, data: { ...result, runs: [...previous.runs, ...result.runs.filter(run => !previous.runs.some(old => old.id === run.id))] }, busy: false, error: '', reset: false }
-        : { key, data: previous, busy: false, error: result.error, reset: Boolean(result.reset) })
+      setState(
+        result.ok
+          ? {
+              key,
+              data: {
+                ...result,
+                runs: [...previous.runs, ...result.runs.filter((run) => !previous.runs.some((old) => old.id === run.id))],
+              },
+              busy: false,
+              error: '',
+              reset: false,
+            }
+          : { key, data: previous, busy: false, error: result.error, reset: Boolean(result.reset) },
+      )
     } catch {
       if (version === generation.current) setState({ key, data: previous, busy: false, error: 'Не удалось загрузить историю. Попробуйте ещё раз.', reset: false })
     } finally {
@@ -68,36 +94,82 @@ export function BuilderV2WorkflowHistory({ appId, onClose, initialSource = 'auth
       <div className={ui.form}>
         {selected ? (
           <>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(null)}>← К истории</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(null)}>
+              ← К истории
+            </Button>
             <strong>{selected.workflowName}</strong>
-            {selected.actor ? <p className={ui.hint}>{selected.actor.name ? `${selected.actor.name} · ` : ''}{selected.actor.email}</p> : null}
-            {selected.error ? <p role="alert" className={ui.dataError}>{selected.error}</p> : null}
+            {selected.actor ? (
+              <p className={ui.hint}>
+                {selected.actor.name ? `${selected.actor.name} · ` : ''}
+                {selected.actor.email}
+              </p>
+            ) : null}
+            {selected.error ? (
+              <p role="alert" className={ui.dataError}>
+                {selected.error}
+              </p>
+            ) : null}
             <BuilderV2WorkflowTrace trace={selected.trace} />
           </>
         ) : (
           <>
-            <div className={ui.inspectorTabs} role="tablist" aria-label="Чьи запуски">
-              {([['author', 'Мои действия'], ['published', 'В приложении']] as const).map(([id, label]) => (
-                <button key={id} type="button" role="tab" aria-selected={source === id} onClick={() => choose(id)}>{label}</button>
-              ))}
+            <div className={ui.historyToolbar}>
+              <div className={ui.inspectorTabs} role="tablist" aria-label="Чьи запуски">
+                {([
+                  ['author', 'Мои действия'],
+                  ['published', 'В приложении'],
+                ] as const).map(([id, label]) => (
+                  <button key={id} type="button" role="tab" aria-selected={source === id} onClick={() => choose(id)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <Button type="button" variant="secondary" size="sm" disabled={visible.busy} onClick={() => setRefresh((value) => value + 1)}>
+                Обновить
+              </Button>
             </div>
-            <Button type="button" variant="ghost" size="sm" disabled={visible.busy} onClick={() => setRefresh(value => value + 1)}>Обновить</Button>
             {!visible.data && visible.busy ? <p role="status">Загружаем историю…</p> : null}
             {visible.data && !visible.data.runs.length ? (
-              <p className={ui.hint}>{source === 'published' ? 'Пока никто не запускал действия в опубликованном приложении.' : 'Здесь появятся ваши запуски действий. Предпросмотр в историю не записывается.'}</p>
+              <div className={ui.historyEmpty}>
+                <EmptyState
+                  icon={<ProtoIcon name="history" size={28} />}
+                  title="Пока нет запусков"
+                  hint={
+                    source === 'published'
+                      ? 'Пока никто не запускал действия в опубликованном приложении.'
+                      : 'Здесь появятся ваши запуски действий. Предпросмотр в историю не записывается.'
+                  }
+                />
+              </div>
             ) : null}
-            {visible.data?.runs.map(run => (
+            {visible.data?.runs.map((run) => (
               <article key={run.id} className={ui.workflowRun}>
                 <strong>{run.workflowName}</strong>
-                {run.actor ? <span className={ui.runActor}>{run.actor.name ? `${run.actor.name} · ` : ''}{run.actor.email}</span> : null}
-                <span className={ui.hint}>{run.status === 'succeeded' ? 'Выполнено' : 'Ошибка · изменения отменены'} · {runWhen(run.createdAt)}</span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(run)}>Посмотреть шаги</Button>
+                {run.actor ? (
+                  <span className={ui.runActor}>
+                    {run.actor.name ? `${run.actor.name} · ` : ''}
+                    {run.actor.email}
+                  </span>
+                ) : null}
+                <span className={ui.hint}>
+                  {run.status === 'succeeded' ? 'Выполнено' : 'Ошибка · изменения отменены'} · {runWhen(run.createdAt)}
+                </span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(run)}>
+                  Посмотреть шаги
+                </Button>
               </article>
             ))}
             {visible.error ? (
               <>
-                <p role="alert" className={ui.dataError}>{visible.error}</p>
-                <Button type="button" variant="secondary" disabled={visible.busy} onClick={() => visible.reset || !visible.data?.next ? setRefresh(value => value + 1) : void more()}>
+                <p role="alert" className={ui.dataError}>
+                  {visible.error}
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={visible.busy}
+                  onClick={() => (visible.reset || !visible.data?.next ? setRefresh((value) => value + 1) : void more())}
+                >
                   {visible.reset ? 'Обновить список' : 'Повторить'}
                 </Button>
               </>

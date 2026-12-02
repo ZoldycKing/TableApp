@@ -475,11 +475,15 @@ export function SpreadsheetGrid(props: Props) {
           onClick={event=>{if(suppressClick.current){suppressClick.current=false;return}if(!isEditing){root.current?.focus({preventScroll:true});choose(point,event.shiftKey)}}}
           onDoubleClick={()=>begin(point)}>
           {isEditing&&!readOnly?<fieldset disabled={savingCell} className="contents"><CellEditor field={field} value={typingValue??row.data[field.id]} relatedOptions={field.type==='relation'?relatedTitles[field.options.tableId]:undefined} people={people} onCommit={(value,navigate)=>commit(point,value,navigate)} onCancel={cancelEdit}/></fieldset>:
-            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span>{soft?<span className={styles.pasteRaw}>{soft.raw || '—'}</span>:openable?(
-              <button type="button" className={styles.openTitle} title="Открыть запись" aria-label="Открыть запись" onClick={event=>{event.stopPropagation();props.onOpenRow?.(row.id)}}>
-                <CellContent field={field} value={value} relatedTitles={relatedTitles} people={people}/>
-              </button>
-            ):<CellContent field={field} value={value} relatedTitles={relatedTitles} people={people}/>}</span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
+            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span
+              className={openable?styles.openTitle:undefined}
+              role={openable?'button':undefined}
+              tabIndex={openable?0:undefined}
+              aria-label={openable?'Открыть запись':undefined}
+              title={openable?'Открыть запись':undefined}
+              onClick={openable?(event)=>{event.stopPropagation();props.onOpenRow?.(row.id)}:undefined}
+              onKeyDown={openable?(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();props.onOpenRow?.(row.id)}}:undefined}
+            >{soft?<span className={styles.pasteRaw}>{soft.raw || '—'}</span>:<CellContent field={field} value={value} relatedTitles={relatedTitles} people={people}/>}</span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
         </td>
       })}
       {!readOnly&&props.onAddField?<td role="gridcell"/>:null}

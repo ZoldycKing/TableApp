@@ -35,14 +35,27 @@
 }
 .item {
   display: flex;
+  justify-content: flex-start;
   align-items: center;
   gap: 10px;
   width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-text);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
   white-space: nowrap;
+  cursor: pointer;
 }
+.item:hover { background: var(--sc-accent-soft); }
 .item[data-danger='true'] { color: var(--sc-danger-text); }
 .icon {
   display: inline-flex;
+  flex: none;
   width: 16px;
   height: 16px;
   align-items: center;
@@ -50,7 +63,7 @@
   color: var(--sc-text-3);
 }
 .item[data-danger='true'] .icon { color: var(--sc-danger-text); }
-.label { min-width: 0; }
+.label { min-width: 0; flex: none; }
 .sep {
   height: 1px;
   margin: 4px 6px;

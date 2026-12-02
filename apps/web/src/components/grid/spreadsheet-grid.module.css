@@ -34,14 +34,12 @@
 }
 .resizeHandle:hover,.resizeHandle[data-active='true']{background:color-mix(in srgb, var(--sc-accent) 35%, transparent)}
 .choice{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
-.choice>span{min-width:0;flex:1}
+.choice>span{display:flex;align-items:center;min-width:0;flex:1;line-height:20px}
 .choice>svg{flex-shrink:0;opacity:0;color:var(--sc-text-3)}
 .table td:hover .choice>svg,.table td[data-focus=true] .choice>svg{opacity:1}
-.openTitle{
-  display:inline;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  border:0;padding:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
-}
+.openTitle{min-width:0;cursor:pointer;line-height:20px}
 .openTitle:hover,.openTitle:focus-visible{text-decoration:underline;color:var(--sc-accent-pressed)}
+.openTitle:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px;border-radius:4px}
 .rowTools{display:flex;align-items:center;justify-content:center;gap:0;width:100%;min-height:28px;position:relative}
 .rowTools button{display:flex;align-items:center;justify-content:center;border:0;border-radius:4px;background:transparent;color:var(--sc-text-3);width:28px;height:28px}
 .rowTools button:hover{background:var(--sc-accent-soft)}

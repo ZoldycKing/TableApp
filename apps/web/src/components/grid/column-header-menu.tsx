@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type RefObject, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  IconAdjustmentsHorizontal,
   IconArrowDown,
   IconArrowUp,
   IconChevronDown,
@@ -115,7 +116,7 @@ export function ColumnHeaderMenu({ field, sort = null, readOnly = false, actions
                 <>
                   <div className={styles.sep} role="separator" />
                   <MenuItem icon={<IconPencil size={16} />} label="Переименовать" onClick={() => setRenaming(true)} />
-                  <MenuItem icon={<IconPencil size={16} />} label="Тип поля" onClick={() => { actions.onEditType(); setOpen(false) }} />
+                  <MenuItem icon={<IconAdjustmentsHorizontal size={16} />} label="Тип поля" onClick={() => { actions.onEditType(); setOpen(false) }} />
                   <MenuItem icon={<IconEyeOff size={16} />} label="Скрыть" onClick={() => { actions.onHide(); setOpen(false) }} />
                   {!isComputed(field.type) ? (
                     <MenuItem
@@ -166,8 +167,8 @@ function MenuItem({
   danger?: boolean
 }) {
   return (
-    <button type="button" role="menuitem" className={`${ui.option} ${styles.item}`} data-danger={danger || undefined} onClick={onClick}>
-      <span className={styles.icon}>{icon}</span>
+    <button type="button" role="menuitem" className={styles.item} data-danger={danger || undefined} onClick={onClick}>
+      <span className={styles.icon} aria-hidden>{icon}</span>
       <span className={styles.label}>{label}</span>
     </button>
   )

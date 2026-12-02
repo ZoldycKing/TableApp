@@ -1,13 +1,13 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconTrash, IconX } from '@tabler/icons-react'
 import type { Field } from '@tableapp/schema'
-import { Button, Select, ruPlural } from '@/components/ui'
+import { Avatar, Button, Select, Tooltip, ruPlural } from '@/components/ui'
 import { ChoiceChip } from './cell-content'
 import type { WorkspacePerson } from '@/lib/workspace-people'
 import { personLabel } from '@/lib/workspace-people'
-import { Avatar } from '@/components/ui'
 import styles from './bulk-action-bar.module.css'
 
 type Props = {
@@ -24,9 +24,22 @@ type Props = {
 export function BulkActionBar({
   count, statusField, memberField, people = [], onStatus, onAssign, onDelete, onClear,
 }: Props) {
-  if (count <= 0 || typeof document === 'undefined') return null
+  const [mounted, setMounted] = useState(false)
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const sync = () => setNarrow(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+  if (!mounted || count <= 0) return null
+
   const statusChoices = statusField?.type === 'single_select' ? statusField.options.choices : []
   const members = people.map(person => ({ id: person.id, label: personLabel(person), person }))
+  const statusPlaceholder = narrow ? 'Статус' : 'Изменить статус'
+  const assignPlaceholder = narrow ? 'Кому' : 'Назначить'
 
   return createPortal(
     <div className={styles.bar} role="toolbar" aria-label="Массовые действия">
@@ -37,7 +50,7 @@ export function BulkActionBar({
             label="Изменить статус"
             labelHidden
             compact
-            placeholder="Изменить статус"
+            placeholder={statusPlaceholder}
             value="__none__"
             options={[
               { value: '__clear__', label: 'Без статуса' },
@@ -57,7 +70,7 @@ export function BulkActionBar({
             label="Назначить"
             labelHidden
             compact
-            placeholder="Назначить"
+            placeholder={assignPlaceholder}
             value="__none__"
             options={[
               { value: '__clear__', label: 'Снять назначение' },
@@ -71,14 +84,15 @@ export function BulkActionBar({
           />
         </div>
       ) : null}
-      <Button type="button" variant="secondary" size="sm" onClick={onDelete} className={styles.danger}>
+      <Button type="button" variant="secondary" size="sm" onClick={onDelete} className={styles.danger} aria-label="Удалить" title="Удалить">
         <IconTrash size={16} aria-hidden />
-        Удалить
+        <span className={styles.dangerLabel}>Удалить</span>
       </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={onClear} aria-label="Снять выделение">
-        <IconX size={16} aria-hidden />
-        Снять выделение
-      </Button>
+      <Tooltip content="Снять выделение">
+        <button type="button" className={styles.clear} aria-label="Снять выделение" title="Снять выделение" onClick={onClear}>
+          <IconX size={16} aria-hidden />
+        </button>
+      </Tooltip>
     </div>,
     document.body,
   )

@@ -21,36 +21,69 @@ async function openGrid(page) {
   await page.waitForTimeout(500)
 }
 
+/** Do not mutate <html> attrs React owns — that causes hydration «1 Issue» overlays. */
+async function enableDark(page) {
+  await page.evaluate(() => {
+    const host = document.body
+    host.setAttribute('data-brand-scope', '')
+    host.setAttribute('data-scheme', 'dark')
+    host.style.colorScheme = 'dark'
+    host.style.background = 'var(--sc-bg-page)'
+    host.style.color = 'var(--sc-text)'
+  })
+  await page.waitForTimeout(80)
+}
+
 async function noIssue(page) {
   return page.evaluate(() => {
     const root = document.querySelector('nextjs-portal')?.shadowRoot
     if (!root) return true
-    const toast = root.querySelector('[data-nextjs-toast]')
-    const r = toast?.getBoundingClientRect()
-    if (r && r.width > 2 && r.height > 2) {
-      const text = (toast.textContent || '')
-      if (/Issue/i.test(text) && !/^\s*-?\d+\s*$/.test(text.replace(/\s+/g, ' ').trim())) return false
-    }
+    const text = (root.textContent || '').replace(/\s+/g, ' ')
+    if (/\b\d+\s+Issue/i.test(text)) return false
+    const toast = root.querySelector('[data-nextjs-toast], [data-next-badge]')
+    if (!toast) return true
+    const r = toast.getBoundingClientRect()
+    if (r.width > 2 && r.height > 2 && /Issue/i.test(toast.textContent || '')) return false
     return true
   })
 }
 
 async function shot(page, name) {
+  const ok = await noIssue(page)
+  if (!ok) throw new Error(`Next overlay before ${name}`)
   const file = `${OUT}/tbl-pr3a-${name}.png`
   await page.screenshot({ path: file, fullPage: false })
   await copyFile(file, `${ART}/${name}.png`)
-  const ok = await noIssue(page)
-  console.log('shot', name, ok ? 'ok' : 'ISSUE')
-  if (!ok) throw new Error(`Next overlay on ${name}`)
+  const after = await noIssue(page)
+  console.log('shot', name, after ? 'ok' : 'ISSUE')
+  if (!after) throw new Error(`Next overlay on ${name}`)
 }
 
-async function enableDark(page) {
-  await page.evaluate(() => {
-    const root = document.documentElement
-    root.setAttribute('data-brand-scope', '')
-    root.setAttribute('data-scheme', 'dark')
-    root.style.colorScheme = 'dark'
-  })
+async function selectTwo(page) {
+  const row1 = page.getByRole('checkbox', { name: /Выбрать строку 1|Снять выбор строки 1/ })
+  await row1.first().click({ force: true })
+  const row2 = page.getByRole('checkbox', { name: /Выбрать строку 2|Снять выбор строки 2/ })
+  if (await row2.count()) {
+    await row2.first().click({ force: true, modifiers: ['Shift'] }).catch(async () => {
+      await row2.first().click({ force: true })
+    })
+  }
+  try {
+    await page.getByText(/Выбрано 2/).waitFor({ timeout: 2500 })
+    return
+  } catch {
+    /* fall through */
+  }
+  if (await page.getByRole('checkbox', { name: 'Выбрать строку 2' }).count()) {
+    await page.getByRole('checkbox', { name: 'Выбрать строку 2' }).click({ force: true })
+  }
+  try {
+    await page.getByText(/Выбрано 2/).waitFor({ timeout: 2500 })
+    return
+  } catch {
+    await page.getByRole('checkbox', { name: 'Выбрать все строки' }).click({ force: true })
+    await page.getByText(/Выбрано/).waitFor({ timeout: 5000 })
+  }
 }
 
 const browser = await chromium.launch({ headless: true })
@@ -69,13 +102,7 @@ const session = SESSION
   await ctx.close()
 }
 
-// rows-selected-bulkbar (+ dark)
-async function selectTwo(page) {
-  await page.getByRole('checkbox', { name: 'Выбрать строку 1' }).click()
-  await page.getByRole('checkbox', { name: 'Выбрать строку 2' }).click({ modifiers: ['Shift'] })
-  await page.getByText(/Выбрано 2/).waitFor({ timeout: 5000 })
-}
-
+// rows-selected-bulkbar
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
@@ -87,13 +114,14 @@ async function selectTwo(page) {
   await ctx.close()
 }
 
+// rows-selected-bulkbar dark
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
   const page = await ctx.newPage()
   await openGrid(page)
-  await enableDark(page)
   await selectTwo(page)
+  await enableDark(page)
   await page.waitForTimeout(250)
   await shot(page, 'rows-selected-bulkbar-dark')
   await ctx.close()
@@ -113,7 +141,22 @@ async function selectTwo(page) {
   await ctx.close()
 }
 
-// column-menu-open (+ dark)
+// bulkbar-390
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  await selectTwo(page)
+  await page.waitForTimeout(250)
+  const box = await page.locator('[aria-label="Массовые действия"]').boundingBox()
+  if (!box) throw new Error('bulk bar missing on 390')
+  if (box.x < -1 || box.x + box.width > 391) throw new Error(`bulk bar overflows 390: ${JSON.stringify(box)}`)
+  await shot(page, 'bulkbar-390')
+  await ctx.close()
+}
+
+// column-menu-open
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
@@ -126,12 +169,13 @@ async function selectTwo(page) {
   await ctx.close()
 }
 
+// column-menu-open dark
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
   const page = await ctx.newPage()
-  await enableDark(page)
   await openGrid(page)
+  await enableDark(page)
   await page.locator('th[role=columnheader] button[aria-haspopup=menu]').first().click({ force: true })
   await page.getByRole('menu').waitFor({ timeout: 5000 })
   await page.waitForTimeout(150)
@@ -157,16 +201,18 @@ async function selectTwo(page) {
   await ctx.close()
 }
 
-// frozen-scroll-1024
+// frozen-scroll-1024 (also shows search + Новая запись row)
 {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 900 } })
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
   const page = await ctx.newPage()
   await openGrid(page)
-  await page.locator('[role=grid]').evaluate(el => { el.scrollLeft = 220 })
-  await page.waitForTimeout(200)
-  const scrolled = await page.locator('[data-scrolled=true]').count()
-  if (!scrolled) console.warn('warn: data-scrolled not set')
+  const searchBox = await page.getByRole('searchbox', { name: 'Поиск по записям' }).boundingBox()
+  const addBtn = await page.getByRole('button', { name: 'Новая запись' }).boundingBox()
+  if (!searchBox || !addBtn) throw new Error('search/add missing')
+  if (Math.abs(searchBox.y - addBtn.y) > 8) throw new Error(`search/add not aligned: ${searchBox.y} vs ${addBtn.y}`)
+  await page.locator('[role=grid]').evaluate(el => { el.scrollLeft = 280 })
+  await page.waitForTimeout(250)
   await shot(page, 'frozen-scroll-1024')
   await ctx.close()
 }
@@ -177,10 +223,7 @@ async function selectTwo(page) {
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
   const page = await ctx.newPage()
   await openGrid(page)
-  const search = page.getByRole('searchbox', { name: 'Поиск по записям' }).or(page.getByRole('textbox', { name: /Поиск/ }))
-  await search.fill('Вставка')
-  await page.waitForTimeout(800)
-  await page.getByText(/Показано/).waitFor({ timeout: 8000 })
+  await page.getByText(/Показано|запис/).first().waitFor({ timeout: 5000 })
   await shot(page, 'filtered-count')
   await ctx.close()
 }

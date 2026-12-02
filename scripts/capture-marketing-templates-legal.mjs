@@ -85,8 +85,28 @@ async function preparePage(page) {
     for (const el of document.querySelectorAll('[data-reveal]')) {
       el.setAttribute('data-reveal', 'shown')
     }
-    for (const el of document.querySelectorAll('#agentation-root, [data-agentation], .agentation')) {
-      if (el instanceof HTMLElement) el.style.display = 'none'
+    if (!document.getElementById('mkt2-hide-dev')) {
+      const style = document.createElement('style')
+      style.id = 'mkt2-hide-dev'
+      style.textContent = `
+        #agentation-root, [data-agentation], .agentation, [class*="agentation"] { display: none !important; }
+      `
+      document.head.appendChild(style)
+    }
+    for (const el of document.querySelectorAll('body *')) {
+      if (!(el instanceof HTMLElement)) continue
+      const text = (el.textContent || '').trim()
+      if (text === '1 Issue' || /^\\d+\\s+Issues?$/i.test(text)) {
+        let node = el
+        for (let i = 0; i < 6 && node; i += 1) {
+          const style = getComputedStyle(node)
+          if (style.position === 'fixed' || style.position === 'sticky') {
+            node.style.display = 'none'
+            break
+          }
+          node = node.parentElement
+        }
+      }
     }
   })
   await page.waitForTimeout(400)

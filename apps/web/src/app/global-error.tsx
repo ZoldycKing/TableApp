@@ -79,6 +79,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           }
           .ge .actions button,
           .ge .actions a {
+            box-sizing: border-box;
             display: inline-flex;
             align-items: center;
             justify-content: center;

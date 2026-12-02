@@ -364,6 +364,7 @@ async function mountErrorPage(page, theme, fontUrl) {
     width: 100%; max-width: 24rem; margin: 36px auto 0;
   }
   .errorActions .button {
+    box-sizing: border-box;
     width: 100%; min-width: 0; justify-content: center; white-space: nowrap;
     display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px;
     border: 0; border-radius: var(--sc-radius-md); background: var(--sc-accent); color: var(--sc-on-accent);

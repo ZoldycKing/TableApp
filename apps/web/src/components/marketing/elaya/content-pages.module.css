@@ -284,6 +284,7 @@
   margin: 36px auto 0;
 }
 .errorAction {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   justify-content: center;

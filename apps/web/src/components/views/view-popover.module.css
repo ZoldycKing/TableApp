@@ -1,0 +1,147 @@
+.panel {
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(22rem, calc(100vw - 24px));
+  max-height: min(32rem, calc(100dvh - 24px));
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg, 14px);
+  background: var(--sc-bg-elevated);
+  box-shadow: var(--sc-shadow-float);
+  color: var(--sc-text);
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sc-text);
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--sc-text);
+}
+
+.fieldList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
+  overflow: auto;
+}
+
+.fieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border-radius: var(--sc-radius-md, 10px);
+  background: transparent;
+}
+
+.fieldRow[data-dragging='true'] {
+  opacity: 0.55;
+}
+
+.fieldRow[data-drop='true'] {
+  background: var(--sc-accent-soft);
+}
+
+.drag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sc-text-3);
+  cursor: grab;
+}
+
+.drag:active {
+  cursor: grabbing;
+}
+
+.drag:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 1px;
+}
+
+.fieldName {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--sc-text);
+}
+
+.switchWrap {
+  flex: none;
+}
+
+.switchWrap :global(button[role='switch']) {
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+  color: transparent;
+  font-size: 0;
+}
+
+.footerLink {
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sc-accent-text);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.footerLink:hover {
+  text-decoration: underline;
+}
+
+.footerLink:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}

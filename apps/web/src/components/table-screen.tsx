@@ -22,6 +22,14 @@ import {
 } from '@/app/view-actions'
 import { applyView, countFilters, visibleFields } from '@/lib/apply-view'
 import {
+  densityFromRowHeight,
+  mobileCardDetailFields,
+  mobileCardTitleField,
+  readMobileGridLayout,
+  writeMobileGridLayout,
+  type MobileGridLayout,
+} from '@/lib/view-layout'
+import {
   buildBulkEditCells,
   bulkConfirmTitle,
   bulkEditToastMessage,
@@ -51,6 +59,7 @@ import { CalendarView } from './views/calendar-view'
 import { GalleryView } from './views/gallery-view'
 import { KanbanView } from './views/kanban-view'
 import { ViewBar } from './views/view-bar'
+import { MobileRowCards } from './views/mobile-row-cards'
 import { TableRecordsEditor } from './table-records-editor'
 import { TableFieldsDialog } from './table-fields-dialog'
 import { Button, Modal, Segmented, ToastProvider, ruPlural, useToast } from '@/components/ui'
@@ -124,14 +133,27 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const [fieldsOpen,setFieldsOpen]=useState(false)
   const [helpOpen,setHelpOpen]=useState(false)
   const [desktopModeSwitch, setDesktopModeSwitch] = useState(false)
+  const [narrowViewport, setNarrowViewport] = useState(false)
+  const [mobileLayout, setMobileLayout] = useState<MobileGridLayout>('cards')
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(min-width: 768px)')
-    const sync = () => setDesktopModeSwitch(query.matches)
+    const sync = () => {
+      const wide = query.matches
+      setDesktopModeSwitch(wide)
+      setNarrowViewport(!wide)
+    }
     sync()
     query.addEventListener('change', sync)
     return () => query.removeEventListener('change', sync)
   }, [])
+  useEffect(() => {
+    setMobileLayout(readMobileGridLayout(table.id))
+  }, [table.id])
+  const changeMobileLayout = useCallback((layout: MobileGridLayout) => {
+    setMobileLayout(layout)
+    writeMobileGridLayout(table.id, layout)
+  }, [table.id])
   const [gridDirty,setGridDirty]=useState(false)
   const gridDirtyRef=useRef(false);gridDirtyRef.current=gridDirty
   const [editorSaving,setEditorSaving]=useState(false)
@@ -829,6 +851,9 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         fields={store.table.fields}
         search={search}
         hiddenCount={applied.hiddenCount}
+        showMobileLayout={narrowViewport}
+        mobileLayout={mobileLayout}
+        onMobileLayout={changeMobileLayout}
         onSelectView={id=>{void canLeaveRecord().then(allowed=>{if(allowed){setActiveViewId(id);setPageOffset(0)}})}}
         onCreateView={createView}
         onRenameView={renameView}
@@ -871,6 +896,20 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
 
       {mode === 'grid' && activeView.type === 'grid' ? (
         <div data-guide="table-data" className="min-w-0">
+        {narrowViewport && mobileLayout === 'cards' ? (
+          <MobileRowCards
+            rows={shown.rows}
+            titleField={mobileCardTitleField(store.table.fields, activeView.config, table.primaryFieldId)}
+            detailFields={mobileCardDetailFields(store.table.fields, activeView.config, table.primaryFieldId)}
+            people={people}
+            relatedTitles={table.relatedTitles}
+            checkedRowIds={checkedRowIds}
+            readOnly={readOnly}
+            onOpenRow={openEditPanel}
+            onCheckedRowsChange={setCheckedRowIds}
+            onAddRow={readOnly ? undefined : () => addRow()}
+          />
+        ) : (
         <DataGrid
           key={`grid:${resetVersion}`}
           autoEditRowId={newGridRowId}
@@ -897,6 +936,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
           groupField={groupField}
           relatedTitles={table.relatedTitles}
           people={people}
+          density={densityFromRowHeight(activeView.config.rowHeight)}
           onEditField={readOnly||limitedAccess ? undefined : (field) => setEditingField(field)}
           onAddField={readOnly||limitedAccess ? undefined : () => setEditingField('new')}
           onSetCell={setCell}
@@ -941,6 +981,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
             })
           }}
         />
+        )}
         {!readOnly && checkedRowIds.size > 0 ? (
           <BulkActionBar
             count={checkedRowIds.size}

@@ -5,6 +5,8 @@
 .table{table-layout:fixed;border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px;line-height:20px;color:var(--sc-text)}
 .table th{height:44px;background:var(--sc-bg-surface);color:var(--sc-text);font-weight:500;text-align:left;position:sticky;top:0;z-index:20;border-right:1px solid var(--sc-border);border-bottom:1px solid var(--sc-border);padding:8px 12px}
 .table td{height:40px;padding:8px 12px;border-right:1px solid var(--sc-border-subtle);border-bottom:1px solid var(--sc-border-subtle);background:var(--sc-bg-elevated);color:var(--sc-text);position:relative;vertical-align:middle}
+.sheet[data-density='compact'] .table td{height:36px;padding:4px 10px}
+.sheet[data-density='regular'] .table td{height:48px;padding:10px 12px}
 .table td[data-computed=true]{background:var(--sc-bg-surface);color:var(--sc-text-3)}
 .table td[data-draft=true]{background:var(--sc-accent-soft)}
 .table td[data-selected=true]{background:var(--sc-accent-soft)}

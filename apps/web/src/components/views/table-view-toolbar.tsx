@@ -5,18 +5,20 @@ import {
   ArrowsDownUpIcon,
   CaretDownIcon,
   CheckIcon,
-  ColumnsIcon,
   FunnelIcon,
-  RowsIcon,
 } from '@phosphor-icons/react'
+import { IconAdjustments } from '@tabler/icons-react'
 import type { Field, View, ViewType } from '@tableapp/schema'
 import { countFilters } from '@/lib/apply-view'
 import { VIEW_TYPE_LABELS } from '@/lib/field-labels'
+import { viewSettingsActive, type MobileGridLayout } from '@/lib/view-layout'
 import { Button, Modal, Select, TextField } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
 import css from '@/components/ui/ui.module.css'
 import { FilterBuilder } from './filter-builder'
-import { GroupEditor, SortEditor } from './view-controls'
+import { SortEditor } from './view-controls'
+import { ViewPopover } from './view-popover'
+import viewStyles from './view-popover.module.css'
 
 function ToolButton({
   label,
@@ -164,6 +166,9 @@ type Props = {
   search: string
   hiddenCount: number
   trailing?: ReactNode
+  showMobileLayout?: boolean
+  mobileLayout?: MobileGridLayout
+  onMobileLayout?: (layout: MobileGridLayout) => void
   onSelectView: (id: string) => void
   onCreateView: (type: ViewType) => void
   onRenameView: (name: string) => void
@@ -171,6 +176,63 @@ type Props = {
   onConfigChange: (config: View['config']) => void
   onSearch: (query: string) => void
   onOpenFields?: () => void
+}
+
+function ViewToolButton({
+  activeView,
+  fields,
+  readOnly,
+  showMobileLayout,
+  mobileLayout,
+  onMobileLayout,
+  onConfigChange,
+  onOpenFields,
+}: {
+  activeView: View
+  fields: Field[]
+  readOnly: boolean
+  showMobileLayout?: boolean
+  mobileLayout?: MobileGridLayout
+  onMobileLayout?: (layout: MobileGridLayout) => void
+  onConfigChange: (config: View['config']) => void
+  onOpenFields?: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLSpanElement>(null)
+  const active = viewSettingsActive(activeView.config)
+  return (
+    <>
+      <span ref={trigger} className="inline-flex">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          aria-label={active ? 'Вид: есть изменения' : 'Вид'}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(value => !value)}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap"
+        >
+          <IconAdjustments size={16} aria-hidden />
+          <span>Вид</span>
+          {active ? <span className={viewStyles.badge} aria-hidden>•</span> : null}
+        </Button>
+      </span>
+      <ViewPopover
+        open={open}
+        fields={fields}
+        config={activeView.config}
+        readOnly={readOnly}
+        trigger={trigger}
+        showMobileLayout={showMobileLayout}
+        mobileLayout={mobileLayout}
+        onMobileLayout={onMobileLayout}
+        onClose={() => setOpen(false)}
+        onConfigChange={onConfigChange}
+        onManageFields={onOpenFields}
+      />
+    </>
+  )
 }
 
 export function TableViewToolbar({
@@ -181,6 +243,9 @@ export function TableViewToolbar({
   search,
   hiddenCount,
   trailing,
+  showMobileLayout = false,
+  mobileLayout = 'cards',
+  onMobileLayout,
   onSelectView,
   onCreateView,
   onRenameView,
@@ -212,7 +277,7 @@ export function TableViewToolbar({
         <div className="flex items-center gap-1.5 sm:hidden">
           <ToolButton
             label="Фильтр"
-            count={filterCount + config.sorts.length + config.groupBy.length}
+            count={filterCount + config.sorts.length}
             icon={<FunnelIcon size={16} aria-hidden />}
           >
             <MobileFilterTools
@@ -221,12 +286,16 @@ export function TableViewToolbar({
               onConfigChange={onConfigChange}
             />
           </ToolButton>
-          {onOpenFields ? (
-            <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
-              <ColumnsIcon size={16} aria-hidden />
-              Поля
-            </Button>
-          ) : null}
+          <ViewToolButton
+            activeView={activeView}
+            fields={fields}
+            readOnly={readOnly}
+            showMobileLayout={showMobileLayout}
+            mobileLayout={mobileLayout}
+            onMobileLayout={onMobileLayout}
+            onConfigChange={onConfigChange}
+            onOpenFields={onOpenFields}
+          />
         </div>
 
         <div className="hidden items-center gap-1.5 sm:flex">
@@ -244,19 +313,16 @@ export function TableViewToolbar({
               onChange={(sorts) => onConfigChange({ ...config, sorts })}
             />
           </ToolButton>
-          <ToolButton label="Группировка" count={config.groupBy.length} icon={<RowsIcon size={16} aria-hidden />}>
-            <GroupEditor
-              fields={fields}
-              groupBy={config.groupBy}
-              onChange={(groupBy) => onConfigChange({ ...config, groupBy })}
-            />
-          </ToolButton>
-          {onOpenFields ? (
-            <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
-              <ColumnsIcon size={16} aria-hidden />
-              Поля
-            </Button>
-          ) : null}
+          <ViewToolButton
+            activeView={activeView}
+            fields={fields}
+            readOnly={readOnly}
+            showMobileLayout={showMobileLayout}
+            mobileLayout={mobileLayout}
+            onMobileLayout={onMobileLayout}
+            onConfigChange={onConfigChange}
+            onOpenFields={onOpenFields}
+          />
         </div>
 
         <div className="flex min-w-0 flex-1 basis-full items-center gap-2 xl:basis-0 xl:min-w-[16rem]">
@@ -331,7 +397,6 @@ function MobileFilterTools({
           options={[
             { value: 'filter', label: 'Фильтр' },
             { value: 'sort', label: 'Сортировка' },
-            { value: 'group', label: 'Группировка' },
           ]}
           onValue={setTool}
         />
@@ -348,13 +413,6 @@ function MobileFilterTools({
           fields={fields}
           sorts={config.sorts}
           onChange={(sorts) => onConfigChange({ ...config, sorts })}
-        />
-      ) : null}
-      {tool === 'group' ? (
-        <GroupEditor
-          fields={fields}
-          groupBy={config.groupBy}
-          onChange={(groupBy) => onConfigChange({ ...config, groupBy })}
         />
       ) : null}
     </>

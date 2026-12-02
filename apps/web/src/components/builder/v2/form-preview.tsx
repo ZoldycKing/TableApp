@@ -25,6 +25,8 @@ import { ruPrepText } from './ru-prep-text'
 import { BookingDemoAvailability, BookingTimeFields } from './booking-time'
 import bookingCss from './booking.module.css'
 import { Checkbox, DateField, Select, TimeField } from '@/components/ui'
+import { flowerReceiptTotalFromPayload } from '@/lib/flower-receipt-total'
+import { purchaseMoney } from '@/lib/purchase-format'
 
 export type WorkingFormOptions = { tableName: string; listHref: string; recordHref?: string; learning?:boolean; revision?: string }
 type FormContext = { app: AppV2; scope: BuilderV2FormScope; state?: BuilderV2FormState; values: Record<string, AppV2Json>; errors: Record<string, string>; disabled: boolean; key:string; upload?: (fieldId:string,file:File,signal:AbortSignal)=>Promise<Attachment>; onPending:(id:string,pending:boolean)=>void; change: (id: string, value: AppV2Json) => void; inspect: (request: BuilderV2FormRequest) => Promise<BuilderV2FormResult | BuilderV2FormOptionsResult> }
@@ -134,9 +136,17 @@ export function BuilderV2FormPreview({ app, form, screenId, recordId, enabled, e
   const bookingForm = Boolean(app.booking && [app.booking.createFormId, app.booking.ownerCreateFormId, app.booking.rescheduleFormId].includes(form.id))
   const ownerForm = form.id === app.booking?.ownerCreateFormId
   const saveLabel = ownerForm ? 'Сохранить запись' : form.submitLabel || 'Сохранить'
-  return <Context.Provider value={{ app, scope, inspect, state: visible.state, values: visible.values, errors: visible.errors, disabled, key:key+':'+refresh,upload,onPending, change: (id, value) => { if (disabled) return; generation.current++; setData(old=>old.key===key?{...old,values:{...old.values,[id]:value},errors:{},error:'',success:false}:old) } }}><form ref={formRef} className={`${styles.formBlock} ${ui.form} ${checkout ? ui.commerceForm : ''} ${inventoryDialogForm || reorderForm || flowerForm ? ui.purchaseForm : ''}`} data-commerce={checkout ? 'checkout' : undefined} data-purchase={purchaseForm || undefined} data-count={countForm || undefined} data-reorder={reorderForm || undefined} data-flower={flowerForm || undefined} noValidate onSubmit={event => { event.preventDefault(); void check() }} aria-label={formTitle} aria-busy={!editing && enabled && (visible.loading || visible.checking || pendingCount>0)}>
+  const flowerPayloadId = flowerForm ? app.flower?.receiptPayloadFieldId : undefined
+  const flowerTotal = flowerPayloadId ? flowerReceiptTotalFromPayload(visible.values[flowerPayloadId]) : 0
+  const submitBusy = unavailable || pendingCount > 0
+  const submitLabel = visible.checking ? working ? 'Сохраняем…' : 'Проверяем…' : working ? visible.uncertain ? 'Повторить сохранение' : saveLabel : 'Проверить форму'
+  const cancelFlower = () => {
+    if (published && app.flower?.skladScreenId) published.navigate(app.flower.skladScreenId)
+    else if (typeof window !== 'undefined') window.history.back()
+  }
+  return <Context.Provider value={{ app, scope, inspect, state: visible.state, values: visible.values, errors: visible.errors, disabled, key:key+':'+refresh,upload,onPending, change: (id, value) => { if (disabled) return; generation.current++; setData(old=>old.key===key?{...old,values:{...old.values,[id]:value},errors:{},error:'',success:false}:old) } }}><form ref={formRef} className={`${styles.formBlock} ${ui.form} ${checkout ? ui.commerceForm : ''} ${inventoryDialogForm || reorderForm || flowerForm ? ui.purchaseForm : ''}`} data-commerce={checkout ? 'checkout' : undefined} data-purchase={purchaseForm || undefined} data-count={countForm || undefined} data-reorder={reorderForm || undefined} data-flower={flowerForm || undefined} data-shell-title={flowerForm || undefined} noValidate onSubmit={event => { event.preventDefault(); void check() }} aria-label={formTitle} aria-busy={!editing && enabled && (visible.loading || visible.checking || pendingCount>0)}>
     <div data-form-body>
-    {bookingForm ? null : <h3 className={ui.formTitle} id={checkout ? 'shop-checkout' : undefined}>{checkout ? 'Оформление заказа' : formTitle}</h3>}
+    {bookingForm || flowerForm ? null : <h3 className={ui.formTitle} id={checkout ? 'shop-checkout' : undefined}>{checkout ? 'Оформление заказа' : formTitle}</h3>}
     <div className={ownerForm ? bookingCss.ownerStack : bookingForm ? bookingCss.clientFields : undefined}>
     {bookingForm && <div className={bookingCss.picker}><BookingTimeFields app={app} editing={editing} /></div>}
     {/* Live basket hides the screen intro text and shows this note inside the form card. */}
@@ -150,13 +160,16 @@ export function BuilderV2FormPreview({ app, form, screenId, recordId, enabled, e
     {Boolean(visible.effects?.length || visible.trace?.length) && <BuilderV2WorkflowFeedback appId={app.id} requestKey={visible.requestKey} effects={visible.effects} editor={working?.learning} backHref={working?.learning?working.listHref:form.mode==='edit'?working?.recordHref??working?.listHref:working?.listHref} trace={published ? undefined : visible.trace} />}
     {!editing && !working && <p className={ui.hint}>В предпросмотре форма проверяется без сохранения в таблицы.</p>}
     </div>
-    {working && visible.success ? <div className={ui.dataControls}>{published?(refreshesCard ? null : <button type="button" className={styles.primary} onClick={()=>{if(form.mode==='edit')published.refresh();else{const home=app.screens.find(screen=>screen.id===app.homeScreenId&&!screen.contextTableId)??app.screens.find(screen=>!screen.contextTableId);if(home)published.navigate(home.id);else published.refresh()}}}>{form.mode==='edit'?'Обновить запись':'Посмотреть список'}<ProtoArrow/></button>):working.learning?<a href={working.listHref} className={styles.primary}>Посмотреть список<ProtoArrow/></a>:<Link href={form.mode === 'edit' ? working.recordHref ?? working.listHref : working.listHref} className={styles.primary}>{form.mode === 'edit' ? 'Открыть запись' : 'Посмотреть список'}<ProtoArrow /></Link>}<button type="button" className={styles.secondary} onClick={() => { attempt.current = null; setRefresh(value => value + 1) }}>{form.mode === 'edit' ? 'Изменить ещё' : 'Добавить ещё'}</button></div> : <div className={flowerForm ? ui.flowerFormActions : undefined}>
-      <button type="submit" className={styles.primary} disabled={unavailable||pendingCount>0}>{visible.checking ? working ? 'Сохраняем…' : 'Проверяем…' : working ? visible.uncertain ? 'Повторить сохранение' : saveLabel : 'Проверить форму'}</button>
-      {flowerForm && !editing ? <button type="button" className={styles.secondary} disabled={unavailable||pendingCount>0} onClick={() => {
-        if (published && app.flower?.skladScreenId) published.navigate(app.flower.skladScreenId)
-        else if (typeof window !== 'undefined') window.history.back()
-      }}>Отмена</button> : null}
-    </div>}
+    {working && visible.success ? <div className={ui.dataControls}>{published?(refreshesCard ? null : <button type="button" className={styles.primary} onClick={()=>{if(form.mode==='edit')published.refresh();else{const home=app.screens.find(screen=>screen.id===app.homeScreenId&&!screen.contextTableId)??app.screens.find(screen=>!screen.contextTableId);if(home)published.navigate(home.id);else published.refresh()}}}>{form.mode==='edit'?'Обновить запись':'Посмотреть список'}<ProtoArrow/></button>):working.learning?<a href={working.listHref} className={styles.primary}>Посмотреть список<ProtoArrow/></a>:<Link href={form.mode === 'edit' ? working.recordHref ?? working.listHref : working.listHref} className={styles.primary}>{form.mode === 'edit' ? 'Открыть запись' : 'Посмотреть список'}<ProtoArrow /></Link>}<button type="button" className={styles.secondary} onClick={() => { attempt.current = null; setRefresh(value => value + 1) }}>{form.mode === 'edit' ? 'Изменить ещё' : 'Добавить ещё'}</button></div> : <>
+      {flowerForm && !editing ? <div className={ui.flowerStickyBar} data-flower-sticky>
+        <div className={ui.flowerStickyTotal}><span>Итого</span><strong>{purchaseMoney(flowerTotal)}</strong></div>
+        <button type="submit" className={styles.primary} disabled={submitBusy}>{submitLabel}</button>
+      </div> : null}
+      <div className={flowerForm ? `${ui.flowerFormActions} ${ui.flowerFormActionsDesktop}` : undefined}>
+        <button type="submit" className={styles.primary} disabled={submitBusy}>{submitLabel}</button>
+        {flowerForm && !editing ? <button type="button" className={styles.secondary} disabled={submitBusy} onClick={cancelFlower}>Отмена</button> : null}
+      </div>
+    </>}
     {visible.confirmation&&<WorkflowConfirmation value={visible.confirmation} pending={visible.checking} uncertain={Boolean(visible.uncertain)} error={visible.error} inventory={app.inventory} onConfirm={()=>void check(visible.confirmation!.fingerprint)} onCancel={()=>{if(!busy.current&&!visible.uncertain){attempt.current=null;setData({...visible,confirmation:undefined,error:''})}}}/>}
   </form></Context.Provider>
 }

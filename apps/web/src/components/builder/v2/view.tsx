@@ -1293,26 +1293,34 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const freshnessLabel = cell(row, flower.itemFreshnessFieldId)
               const packaging = typeId === flower.typePack
               const freshnessBadge = packaging || !freshnessLabel
-                ? <span className={ui.recordStockColDash}>—</span>
+                ? null
                 : <span className={ui.statusBadge} data-tone={builderV2StatusTone(freshnessLabel)}>{freshnessLabel}</span>
+              const freshnessDesktop = freshnessBadge ?? <span className={ui.recordStockColDash}>—</span>
               const metaLine = [typeLabel, stockLabel !== '—' ? `${stockLabel} шт.` : null, costLabel !== '—' ? costLabel : null]
                 .filter(Boolean)
                 .join(' · ')
+              const ageFreshParts = packaging
+                ? []
+                : [ageLabel !== '—' ? ageLabel : null, freshnessLabel || null].filter(Boolean)
+              const ageFreshLine = ageFreshParts.length ? ageFreshParts.join(' · ') : null
               return <>
                 <BuilderV2RecordAvatar id={row.id} icon="box" forceIcon tone />
                 <div className={ui.recordStockCopy}>
                   <strong>{label}</strong>
                   <span className={ui.recordStockMobileMeta}>
                     <span className={ui.recordStockMobileLine}>{metaLine}</span>
-                    <span className={ui.flowerStockMobileAge}>{ageLabel}</span>
-                    <span className={ui.flowerStockMobileFresh}>{freshnessBadge}</span>
+                    {ageFreshLine ? <span className={ui.flowerStockMobileAgeFresh}>
+                      {ageLabel !== '—' ? <span>{ageLabel}</span> : null}
+                      {ageLabel !== '—' && freshnessBadge ? <span aria-hidden>·</span> : null}
+                      {freshnessBadge}
+                    </span> : null}
                   </span>
                 </div>
                 <span className={ui.recordStockCol} data-col="type">{typeLabel}</span>
                 <span className={ui.recordStockCol} data-col="stock"><strong>{stockLabel}</strong></span>
                 <span className={ui.recordStockCol} data-col="cost">{costLabel}</span>
-                <span className={ui.recordStockCol} data-col="age">{ageLabel}</span>
-                <span className={ui.recordStockCol} data-col="fresh">{freshnessBadge}</span>
+                <span className={ui.recordStockCol} data-col="age">{packaging ? '—' : ageLabel}</span>
+                <span className={ui.recordStockCol} data-col="fresh">{freshnessDesktop}</span>
               </>
             }
             if (inventoryStockList && inventory && row) {
@@ -2677,7 +2685,14 @@ export function AppV2Renderer(props: AppV2RendererProps) {
       ? listShellMetaForCount(shellKind, shellDisplayRows.length)
       : shellMetricsInput ? buildListShellMeta(shellMetricsInput) : undefined)
     : undefined
-  const shellBody = shellKind && shellCollectionId ? (
+  const shellBody = shellKind === 'flower-receipt' ? (
+    <ListScreenShell
+      title={listShellTitle(shellKind)}
+      meta={shellMeta ?? 'Партии и закупочные цены'}
+    >
+      {listCanvas}
+    </ListScreenShell>
+  ) : shellKind && shellCollectionId ? (
     <ListScreenShell
       title={listShellTitle(shellKind)}
       meta={shellMeta}
@@ -2692,6 +2707,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         tabs={shellTabsConfig?.tabs}
         activeTab={listShellFiltersToTab(shellKind, shellFilterValues)}
         onTabChange={id => setShellFilters(current => listShellTabToFilters(shellKind, id, { ...shellFilterValues, ...current }))}
+        tabsAlways={shellKind === 'flower-items'}
         countMatches={draft => applyListShellFilters(shellKind, draft, shellPage?.rows ?? [], {
           inventory: inventory ?? undefined,
           flower: flower ?? undefined,

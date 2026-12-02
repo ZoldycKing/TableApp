@@ -278,6 +278,7 @@ export function ListFilterToolbar<V extends ListFilterValues>({
   countMatches,
   emptyHint,
   mobileOnly,
+  tabsAlways,
 }: {
   search: string
   onSearch: (value: string) => void
@@ -295,6 +296,8 @@ export function ListFilterToolbar<V extends ListFilterValues>({
   emptyHint?: ReactNode
   /** Hide on desktop (≥1024) — used by catalog which has a sidebar there. */
   mobileOnly?: boolean
+  /** Keep type/status chips visible on mobile (horizontal scroll). */
+  tabsAlways?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -355,7 +358,7 @@ export function ListFilterToolbar<V extends ListFilterValues>({
     </dialog>, document.body) : null
 
   return <div className={shell.filterBar} data-mobile-only={mobileOnly || undefined}>
-    {tabs?.length ? <div className={shell.filterTabs} data-desktop-tabs role="tablist" aria-label="Быстрые фильтры">
+    {tabs?.length ? <div className={shell.filterTabs} data-desktop-tabs={tabsAlways ? undefined : true} data-mobile-scroll={tabsAlways || undefined} role="tablist" aria-label="Быстрые фильтры">
       {tabs.map(tab => <button
         key={tab.id}
         type="button"

@@ -12,6 +12,7 @@ export type ListShellKind =
   | 'inventory-suppliers'
   | 'inventory-counts'
   | 'flower-items'
+  | 'flower-receipt'
   | 'crm-board'
   | 'crm-clients'
   | 'shop-orders'
@@ -51,6 +52,7 @@ export function listShellScreen(app: AppV2, screenId: string): ListShellKind | n
   }
   const flower = app.flower
   if (flower && screenId === flower.skladScreenId) return 'flower-items'
+  if (flower && screenId === flower.priemkaScreenId) return 'flower-receipt'
   const crm = app.crm
   if (crm) {
     if (screenId === crm.boardScreenId) return 'crm-board'
@@ -69,6 +71,7 @@ export function listShellTitle(kind: ListShellKind): string {
     case 'inventory-suppliers': return 'Поставщики'
     case 'inventory-counts': return 'Инвентаризация'
     case 'flower-items': return 'Склад цветка'
+    case 'flower-receipt': return 'Приёмка'
     case 'crm-board': return 'Сделки'
     case 'crm-clients': return 'Клиенты'
     case 'shop-orders': return 'Заказы'
@@ -313,6 +316,9 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
   const { kind, page, inventory, flower } = input
   const rows = rowsOf(input)
   const total = page?.total ?? rows.length
+  if (kind === 'flower-receipt') {
+    return 'Партии и закупочные цены'
+  }
   if (kind === 'flower-items' && flower) {
     const attention = flowerAttentionCount(rows, flower)
     return `${formatShellCount(total, 'позиция', 'позиции', 'позиций')} · ${formatShellCount(attention, 'требует внимания', 'требуют внимания', 'требуют внимания')}`
@@ -870,6 +876,7 @@ export function listShellMetaForCount(kind: ListShellKind, count: number): strin
   switch (kind) {
     case 'inventory-items': return formatShellCount(count, 'товар', 'товара', 'товаров')
     case 'flower-items': return formatShellCount(count, 'позиция', 'позиции', 'позиций')
+    case 'flower-receipt': return 'Партии и закупочные цены'
     case 'crm-clients': return formatShellCount(count, 'клиент', 'клиента', 'клиентов')
     case 'shop-orders':
     case 'inventory-purchases': return formatShellCount(count, 'заказ', 'заказа', 'заказов')

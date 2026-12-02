@@ -1,6 +1,10 @@
 import type { Field } from '@tableapp/schema'
 import { AttachmentPreview } from '@/components/file-upload'
+import { Avatar } from '@/components/ui'
 import { formatCell } from '@/lib/format'
+import { builderV2IsMoneyFieldLabel } from '@/lib/builder-v2-money'
+import type { WorkspacePerson } from '@/lib/workspace-people'
+import { personLabel } from '@/lib/workspace-people'
 
 const CHOICE_COLORS: Record<string, string> = {
   gray: 'bg-slate-100 text-slate-700',
@@ -27,25 +31,55 @@ function titlesFor(field: Field, relatedTitles: TitleIndex | undefined): { id: s
   return relatedTitles[field.options.tableId] ?? []
 }
 
+function moneyField(field: Field): boolean {
+  return field.type === 'number' && (field.options.format === 'currency' || builderV2IsMoneyFieldLabel(field.name))
+}
+
+function formatMoneyDisplay(value: unknown, precision = 2): string {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return ''
+  return new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: 'RUB',
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
+  }).format(n)
+}
+
+function PersonCell({ person }: { person: WorkspacePerson }) {
+  const label = personLabel(person)
+  return (
+    <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
+      <Avatar id={person.id} size={22} label={label} />
+      <span className="truncate">{label}</span>
+    </span>
+  )
+}
+
+export function ChoiceChip({ name, color }: { name: string; color: string }) {
+  return (
+    <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-xs whitespace-nowrap ${CHOICE_COLORS[color] ?? CHOICE_COLORS.gray}`}>
+      {name}
+    </span>
+  )
+}
+
 export function CellContent({
   field,
   value,
   relatedTitles,
+  people = [],
 }: {
   field: Field
   value: unknown
   relatedTitles?: TitleIndex
+  people?: WorkspacePerson[]
 }) {
   if (field.type === 'relation') {
     const ids = Array.isArray(value) ? value.map(String) : []
     if (ids.length === 0) return null
     const options = titlesFor(field, relatedTitles)
     return (
-      /*
-       * Связи в одну строку и без переноса: раньше чипы переносились,
-       * растягивали строку по высоте и вылезали за узкую колонку —
-       * таблица выглядела сломанной. Целиком список виден в карточке строки.
-       */
       <span className="flex items-center gap-1 overflow-hidden whitespace-nowrap">
         {ids.map((id) => (
           <span
@@ -86,11 +120,25 @@ export function CellContent({
   if (field.type === 'single_select' && value) {
     const choice = field.options.choices.find((c) => c.id === value)
     if (!choice) return null
-    return (
-      <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${CHOICE_COLORS[choice.color] ?? CHOICE_COLORS.gray}`}>
-        {choice.name}
-      </span>
-    )
+    return <ChoiceChip name={choice.name} color={choice.color} />
+  }
+
+  if (field.type === 'member') {
+    const ids = Array.isArray(value) ? value.map(String) : []
+    const person = people.find((item) => ids.includes(item.id))
+    if (!person) return ids.length ? <span className="block truncate text-[var(--color-ink-muted)]">Участник удалён</span> : null
+    return <PersonCell person={person} />
+  }
+
+  if (field.type === 'email' && typeof value === 'string' && value) {
+    const person = people.find((item) => item.email.toLowerCase() === value.toLowerCase())
+    if (person) return <PersonCell person={person} />
+  }
+
+  if (field.type === 'number' && moneyField(field) && value !== null && value !== undefined && value !== '') {
+    const precision = Number.isFinite(field.options.precision) ? Math.max(field.options.precision, 2) : 2
+    const text = formatMoneyDisplay(value, precision)
+    return text ? <span title={text} className="block truncate text-right tabular-nums">{text}</span> : null
   }
 
   const text = formatCell(field, value)
@@ -99,4 +147,3 @@ export function CellContent({
   const numeric = field.type === 'number' || field.type === 'rollup' || field.type === 'count'
   return <span title={text} className={numeric ? 'block truncate text-right tabular-nums' : 'block truncate'}>{text}</span>
 }
-

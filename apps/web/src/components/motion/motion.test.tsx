@@ -175,15 +175,26 @@ describe('automatic demonstrations', () => {
 })
 
 describe('scroll reveals', () => {
-  it('waits for intersection even if the visitor spends a long time at the top', () => {
+  it('shows on intersection and falls back to visible if the observer never fires', () => {
+    vi.useFakeTimers()
+    const page = render(<Reveal delay={100}>Content</Reveal>)
+    const node = page.container.firstElementChild as HTMLElement
+    // jsdom rects are empty → treated as off-screen → pending until intersect/fallback
+    expect(node.dataset.reveal).toBe('pending')
+    act(() => { observers[0]!.notify(true) })
+    expect(node.dataset.reveal).toBe('shown')
+  })
+
+  it('never leaves off-screen content pending forever (safety fallback)', () => {
     vi.useFakeTimers()
     const page = render(<Reveal delay={100}>Content</Reveal>)
     const node = page.container.firstElementChild as HTMLElement
     expect(node.dataset.reveal).toBe('pending')
-    act(() => vi.advanceTimersByTime(10000))
+    act(() => vi.advanceTimersByTime(500))
     expect(node.dataset.reveal).toBe('pending')
-    act(() => { observers[0]!.notify(true); vi.advanceTimersByTime(100) })
+    act(() => vi.advanceTimersByTime(500))
     expect(node.dataset.reveal).toBe('shown')
+    expect(node.dataset.revealInstant).toBe('')
   })
 
   it('cancels the delayed reveal and shows content immediately when motion is reduced', () => {

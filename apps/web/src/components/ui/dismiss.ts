@@ -1,12 +1,23 @@
 'use client'
 
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
-export function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
+/** Close on outside pointer / Escape. Pass every mounted root (anchor + portaled panel). */
+export function useDismiss(
+  open: boolean,
+  roots: RefObject<HTMLElement | null> | Array<RefObject<HTMLElement | null>>,
+  close: () => void,
+) {
+  const rootsRef = useRef(roots)
+  rootsRef.current = roots
+
   useEffect(() => {
     if (!open) return
     const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) close()
+      if (!(event.target instanceof Node)) return
+      const list = Array.isArray(rootsRef.current) ? rootsRef.current : [rootsRef.current]
+      if (list.some(root => root.current?.contains(event.target as Node))) return
+      close()
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -20,5 +31,5 @@ export function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, c
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [open, root, close])
+  }, [open, close])
 }

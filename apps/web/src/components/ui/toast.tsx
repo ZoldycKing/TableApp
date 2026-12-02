@@ -14,10 +14,11 @@ type ToastItem = {
   message: string
   tone: Tone
   action?: ToastAction
+  lifetimeMs: number
 }
 
 type ToastApi = {
-  push: (message: string, tone?: Tone, action?: ToastAction) => void
+  push: (message: string, tone?: Tone, action?: ToastAction, lifetimeMs?: number) => void
   clear: () => void
 }
 
@@ -31,13 +32,14 @@ export function useToast() {
 
 const TOAST_LIFETIME_MS = 4000
 /** Тост с «Отменить» живёт дольше: успеть нажать — главная причина его показать. */
-const TOAST_ACTION_LIFETIME_MS = 8000
+const TOAST_ACTION_LIFETIME_MS = 5000
 
 export function ToastProvider({ children, placement = 'bottom' }: { children: ReactNode; placement?: 'bottom' | 'top' }) {
   const [items, setItems] = useState<ToastItem[]>([])
-  const push = useCallback((message: string, tone: Tone = 'info', action?: ToastAction) => {
+  const push = useCallback((message: string, tone: Tone = 'info', action?: ToastAction, lifetimeMs?: number) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    setItems(current => [...current, { id, message, tone, action }])
+    const lifetime = lifetimeMs ?? (action ? TOAST_ACTION_LIFETIME_MS : TOAST_LIFETIME_MS)
+    setItems(current => [...current, { id, message, tone, action, lifetimeMs: lifetime }])
   }, [])
   const dismiss = useCallback((id: string) => {
     setItems(current => current.filter(item => item.id !== id))
@@ -65,12 +67,9 @@ function ToastHost({ items, onDismiss, placement }: { items: ToastItem[]; onDism
 function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: string) => void }) {
   const labelId = useId()
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => onDismiss(item.id),
-      item.action ? TOAST_ACTION_LIFETIME_MS : TOAST_LIFETIME_MS,
-    )
+    const timer = window.setTimeout(() => onDismiss(item.id), item.lifetimeMs)
     return () => window.clearTimeout(timer)
-  }, [item.id, item.action, onDismiss])
+  }, [item.id, item.lifetimeMs, onDismiss])
   return (
     <div className={css.toast} data-tone={item.tone} role="status" aria-labelledby={labelId}>
       <div className={css.toastBody} id={labelId}>{item.message}</div>

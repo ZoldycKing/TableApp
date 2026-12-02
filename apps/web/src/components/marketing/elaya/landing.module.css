@@ -223,7 +223,8 @@
 .templateCard > img { width: 48px; height: 48px; margin-bottom: 24px; }
 .templateCard h3 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.03em; }
 .templateCard p { font-size: 14px; line-height: 20px; margin-top: 12px; color: #6b7465; }
-.templateCard > span { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 24px; font-size: 12px; line-height: 16px; color: #4b6c3e; }
+/* CTA is the last span; TemplateIcon plate is also a span and must stay centered. */
+.templateCard > span:last-child { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 24px; font-size: 12px; line-height: 16px; color: #4b6c3e; }
 .pricing { max-width: 1200px; margin: 0 auto; padding: 96px 32px; }
 .priceGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .priceCard { padding: 40px; border: 1px solid var(--sc-border); border-radius: 24px; background: #fff; }
@@ -414,7 +415,7 @@
   .roleSecure { font-size: 12px; line-height: 16px; gap: 4px; }
   .templateGrid { grid-template-columns: 1fr; }
   .templateCard { min-height: 0; }
-  .templateCard > span { padding-top: 16px; }
+  .templateCard > span:last-child { padding-top: 16px; }
   .priceCard { padding: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {

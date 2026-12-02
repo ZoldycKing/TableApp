@@ -42,7 +42,7 @@ import { KanbanView } from './views/kanban-view'
 import { ViewBar } from './views/view-bar'
 import { TableRecordsEditor } from './table-records-editor'
 import { TableFieldsDialog } from './table-fields-dialog'
-import { Button, Modal, Segmented } from '@/components/ui'
+import { Button, Modal, Segmented, ToastProvider } from '@/components/ui'
 import workspaceCss from '@/components/apps-workspace.module.css'
 import gridCss from '@/components/grid/spreadsheet-grid.module.css'
 import { loadTablePageAction, saveTableRowsAction } from '@/app/table-editor-actions'
@@ -50,11 +50,12 @@ import { groupEditorCells, parseEditorValue, type EditorCell, type EditorLeaveGu
 import { useUnsaved } from '@/lib/unsaved'
 import type { TableRow } from '@/lib/table-store'
 import { rememberTableEditorMode, rememberedTableEditorMode, tableEditorMode } from '@/lib/table-editor-mode'
+import type { WorkspacePerson } from '@/lib/workspace-people'
 
 const SAVE_DELAY_MS = 600
 const loadedEditorRows = (table: LoadedTable) => table.editorPinnedRow && !table.rows.some(row => row.id === table.editorPinnedRow!.id) ? [...table.rows, table.editorPinnedRow] : table.rows
 
-export function TableScreen({ table: initialTable, member, initialRowId = null, initialMode = 'records', viewOnly = false, recordPanels = NO_RECORD_PANELS,limitedAccess=false }: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean }) {
+export function TableScreen({ table: initialTable, member, initialRowId = null, initialMode = 'records', viewOnly = false, recordPanels = NO_RECORD_PANELS,limitedAccess=false, people = [] }: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[] }) {
   const [table, setTable] = useState(initialTable)
   const [pageOffset, setPageOffset] = useState(initialTable.editorPage?.offset ?? 0)
   const [pageLoading, setPageLoading] = useState(false)
@@ -681,6 +682,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
 
       {mode === 'grid' && activeView.type === 'grid' ? (
         <div data-guide="table-data" className="min-w-0">
+        <ToastProvider>
         <DataGrid
           key={`grid:${resetVersion}`}
           autoEditRowId={newGridRowId}
@@ -706,6 +708,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
           onOpenRow={id => { void canLeaveRecord().then(allowed=>{if(allowed){selectGridRow(id);setOpenRowId(id)}}) }}
           groupField={groupField}
           relatedTitles={table.relatedTitles}
+          people={people}
           onEditField={readOnly||limitedAccess ? undefined : (field) => setEditingField(field)}
           onAddField={readOnly||limitedAccess ? undefined : () => setEditingField('new')}
           onSetCell={setCell}
@@ -714,6 +717,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
           onRenameField={renameField}
           hideHelpLink
         />
+        </ToastProvider>
         </div>
       ) : null}
 

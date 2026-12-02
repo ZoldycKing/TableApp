@@ -1,15 +1,20 @@
 'use client'
 
 import { IconCalendar, IconChevronDown, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useDismiss } from './dismiss'
+import { useFloatingPanel } from './floating-panel'
 import { formatRuDate, formatRuTime, parseIsoDate, toIsoDate } from './format'
 import css from './ui.module.css'
 
 const WEEK = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
 
 function monthTitle(year: number, month: number) {
-  return new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+  const raw = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+  // ru-RU adds «г.» after the year — drop it for the calendar chrome.
+  const cleaned = raw.replace(/\s*г\.?\s*$/u, '')
+  return cleaned ? cleaned.charAt(0).toLocaleUpperCase('ru-RU') + cleaned.slice(1) : cleaned
 }
 
 function inRange(iso: string, min?: string, max?: string) {
@@ -78,7 +83,7 @@ function useCursor(value: string) {
 }
 
 export function DateField({
-  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false,
+  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false, defaultOpen = false, embedded = false,
 }: {
   label: string
   value: string
@@ -92,13 +97,22 @@ export function DateField({
   placeholder?: string
   className?: string
   labelHidden?: boolean
+  /** Open the calendar as soon as the field mounts (inline cell editors). */
+  defaultOpen?: boolean
+  /** Fill a spreadsheet cell without a second border/chrome. */
+  embedded?: boolean
 }) {
+  const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
+  const anchor = useRef<HTMLDivElement>(null)
   const listId = useId()
   const [cursor, setCursor] = useCursor(value)
-  useDismiss(open, root, () => setOpen(false))
+  const { panel, style } = useFloatingPanel(open, anchor)
+  useDismiss(open, [root, panel], () => setOpen(false))
+  useEffect(() => { setMounted(true) }, [])
+  useEffect(() => { if (mounted && defaultOpen) setOpen(true) }, [mounted, defaultOpen])
   const text = formatRuDate(value)
   const shown = draft ?? text
   const commit = (raw: string) => {
@@ -123,10 +137,10 @@ export function DateField({
     return true
   }
   return (
-    <div className={`${css.stack} ${className ?? ''}`} ref={root}>
+    <div className={`${css.stack} ${className ?? ''}`} data-embedded={embedded || undefined} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
-      <div className={css.anchor}>
-        <div className={css.control} data-disabled={disabled || undefined}>
+      <div className={css.anchor} ref={anchor}>
+        <div className={css.control} data-disabled={disabled || undefined} data-embedded={embedded || undefined}>
           <input
             id={id}
             className={`${css.controlInput} ${css.mono}`}
@@ -162,11 +176,21 @@ export function DateField({
           </button>
         </div>
         <input type="hidden" name={name} value={value} />
-        {open ? (
-          <div className={css.panel} role="dialog" aria-label={label}>
-            <Calendar cursor={cursor} onCursor={setCursor} selected={value ? [value] : []} min={min} max={max} onPick={iso => { setDraft(null); onValue(iso); setOpen(false) }} />
-          </div>
-        ) : null}
+        {open && mounted
+          ? createPortal(
+              <div
+                ref={panel as RefObject<HTMLDivElement>}
+                className={css.panelFixed}
+                role="dialog"
+                aria-label={label}
+                data-floating-panel=""
+                style={style}
+              >
+                <Calendar cursor={cursor} onCursor={setCursor} selected={value ? [value] : []} min={min} max={max} onPick={iso => { setDraft(null); onValue(iso); setOpen(false) }} />
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
     </div>
   )
@@ -214,8 +238,12 @@ export function DateRangeField({
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
+  const host = useRef<HTMLDivElement>(null)
   const [cursor, setCursor] = useCursor(from || to)
-  useDismiss(open, root, () => { setOpen(false); setAnchor(null) })
+  const [mounted, setMounted] = useState(false)
+  const { panel, style } = useFloatingPanel(open, host)
+  useDismiss(open, [root, panel], () => { setOpen(false); setAnchor(null) })
+  useEffect(() => { setMounted(true) }, [])
   const text = from && to ? `${formatRuDate(from)} – ${formatRuDate(to)}` : from ? formatRuDate(from) : ''
   const pick = (iso: string) => {
     if (!anchor) {
@@ -231,16 +259,26 @@ export function DateRangeField({
   return (
     <div className={css.stack} ref={root}>
       <span className={css.label}>{label}</span>
-      <div className={css.anchor}>
+      <div className={css.anchor} ref={host}>
         <button type="button" className={`${css.trigger} ${css.mono}`} data-empty={text ? undefined : true} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(current => !current)}>
           <span>{text || 'Даты'}</span>
           <IconChevronDown size={14} aria-hidden />
         </button>
-        {open ? (
-          <div className={css.panel} role="dialog" aria-label={label}>
-            <Calendar cursor={cursor} onCursor={setCursor} selected={[from, to].filter(Boolean)} range={from && to ? { from, to } : undefined} min={min} max={max} onPick={pick} />
-          </div>
-        ) : null}
+        {open && mounted
+          ? createPortal(
+              <div
+                ref={panel as RefObject<HTMLDivElement>}
+                className={css.panelFixed}
+                role="dialog"
+                aria-label={label}
+                data-floating-panel=""
+                style={style}
+              >
+                <Calendar cursor={cursor} onCursor={setCursor} selected={[from, to].filter(Boolean)} range={from && to ? { from, to } : undefined} min={min} max={max} onPick={pick} />
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
     </div>
   )
@@ -261,9 +299,13 @@ export function TimeField({
   className?: string
   labelHidden?: boolean
 }) {
+  const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
-  useDismiss(open, root, () => setOpen(false))
+  const host = useRef<HTMLDivElement>(null)
+  const { panel, style } = useFloatingPanel(open, host)
+  useDismiss(open, [root, panel], () => setOpen(false))
+  useEffect(() => { setMounted(true) }, [])
   const text = formatRuTime(value)
   const [hour, minute] = text ? text.split(':') : ['12', '00']
   const choose = (nextHour: string, nextMinute: string) => onValue(`${nextHour}:${nextMinute}`)
@@ -271,7 +313,7 @@ export function TimeField({
   return (
     <div className={`${css.stack} ${className ?? ''}`} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label}>{label}</span>
-      <div className={css.anchor}>
+      <div className={css.anchor} ref={host}>
         <button
           type="button"
           className={`${css.trigger} ${css.mono}`}
@@ -300,18 +342,28 @@ export function TimeField({
             if (/^\d{2}:\d{2}$/.test(next)) onValue(next)
           }}
         />
-        {open ? (
-          <div className={css.panel} role="dialog" aria-label={label}>
-            <div className={css.times}>
-              <div className={css.timeCol} aria-label="Часы">
-                {hours.map(item => <button key={item} type="button" className={css.timeCell} aria-pressed={item === hour} onClick={() => choose(item, minute || '00')}>{item}</button>)}
-              </div>
-              <div className={css.timeCol} aria-label="Минуты">
-                {MINUTES.map(item => <button key={item} type="button" className={css.timeCell} aria-pressed={item === minute} onClick={() => choose(hour || '12', item)}>{item}</button>)}
-              </div>
-            </div>
-          </div>
-        ) : null}
+        {open && mounted
+          ? createPortal(
+              <div
+                ref={panel as RefObject<HTMLDivElement>}
+                className={css.panelFixed}
+                role="dialog"
+                aria-label={label}
+                data-floating-panel=""
+                style={style}
+              >
+                <div className={css.times}>
+                  <div className={css.timeCol} aria-label="Часы">
+                    {hours.map(item => <button key={item} type="button" className={css.timeCell} aria-pressed={item === hour} onClick={() => choose(item, minute || '00')}>{item}</button>)}
+                  </div>
+                  <div className={css.timeCol} aria-label="Минуты">
+                    {MINUTES.map(item => <button key={item} type="button" className={css.timeCell} aria-pressed={item === minute} onClick={() => choose(hour || '12', item)}>{item}</button>)}
+                  </div>
+                </div>
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
     </div>
   )

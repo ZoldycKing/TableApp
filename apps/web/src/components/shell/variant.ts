@@ -92,10 +92,10 @@ export const LABEL: Record<ShellVariant, string> = {
 /** Как подпись появляется и исчезает. Ставится рядом с `LABEL`. */
 export const LABEL_MOTION = 'truncate transition-[max-width,opacity] duration-200 ease-out'
 
-/** Ряд пункта: в полоске иконка по центру и без боковых отступов. */
+/** Ряд пункта: в полоске иконка по центру, без gap — иначе нулевая подпись всё равно сдвигает глиф. */
 export const ROW: Record<ShellVariant, string> = {
-  rail: 'justify-center px-0',
-  wide: 'justify-start px-3',
+  rail: 'justify-center gap-0 px-0',
+  wide: 'justify-start gap-2.5 px-3',
 }
 
 /** Блоки, которых в полоске нет вовсе: заголовки групп, почта, стрелка. */

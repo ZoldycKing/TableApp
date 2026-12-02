@@ -57,6 +57,7 @@ export function TemplateIcon({ id, className = 'size-14' }: { id: string; classN
   const glyph = Math.max(18, Math.round(box * 0.5))
   return (
     <span
+      data-icon-plate=""
       className={`${styles.plate} ${className}`.trim()}
       style={{ width: box, height: box }}
       aria-hidden="true"

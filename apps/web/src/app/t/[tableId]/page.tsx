@@ -10,6 +10,7 @@ import { NO_RECORD_PANELS } from '@/lib/table-record-panels'
 import { TABLE_EDITOR_MODE_COOKIE, tableEditorMode } from '@/lib/table-editor-mode'
 import { restrictedTables,tablePermission } from '@/lib/table-permissions'
 import { editorPageRequestSchema, TABLE_PAGE_SIZE } from '@/lib/table-page'
+import { listWorkspacePeople } from '@/lib/workspace-people-server'
 
 /*
  * В поиске этой странице делать нечего: за ней рабочее пространство.
@@ -35,6 +36,7 @@ export default async function TablePage({ params, searchParams }: { params: Prom
   const initialRowId = selected && (table.rows.some(row => row.id === selected) || table.editorPinnedRow?.id === selected) ? selected : null
   const recordPanels = !restrictedTables(member) && tablePermission(member, tableId) === 'edit' && query.readonly !== '1'
     ? await loadTableRecordPanels(member.workspaceId, tableId) : NO_RECORD_PANELS
+  const people = await listWorkspacePeople(member.workspaceId)
   return (
     <AppChrome
       wide
@@ -43,7 +45,7 @@ export default async function TablePage({ params, searchParams }: { params: Prom
       memberships={await listMemberships(member.userId)}
       activeWorkspaceId={member.workspaceId}
     >
-      <TableScreen key={`${table.id}:${query.readonly === '1' ? 'readonly' : 'edit'}:${tablePermission(member,tableId)}`} table={table} member={{ role: tablePermission(member,tableId)==='edit'?member.role:'viewer' }} limitedAccess={restrictedTables(member)} initialRowId={initialRowId} initialMode={mode} viewOnly={query.readonly === '1'} recordPanels={recordPanels} />
+      <TableScreen key={`${table.id}:${query.readonly === '1' ? 'readonly' : 'edit'}:${tablePermission(member,tableId)}`} table={table} member={{ role: tablePermission(member,tableId)==='edit'?member.role:'viewer' }} limitedAccess={restrictedTables(member)} initialRowId={initialRowId} initialMode={mode} viewOnly={query.readonly === '1'} recordPanels={recordPanels} people={people} />
     </AppChrome>
   )
 }

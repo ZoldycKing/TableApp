@@ -245,11 +245,15 @@ export function BulkFieldValue({ field, value, people = [], relatedOptions = [],
         value={text}
         placeholder="0,00"
         onChange={event => {
-          const next = builderV2MoneyInputChange(event.target.value)
-          setText(next)
-          if (next.trim() === '') onChange(null)
+          const next = builderV2MoneyInputChange(
+            event.target.value,
+            event.target.selectionStart ?? event.target.value.length,
+          )
+          if (!next) return
+          setText(next.text)
+          if (next.text.trim() === '') onChange(null)
           else {
-            const parsed = builderV2ParseMoneyInput(next)
+            const parsed = builderV2ParseMoneyInput(next.text)
             if (parsed !== null) onChange(parsed)
           }
         }}

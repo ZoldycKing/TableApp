@@ -1,5 +1,5 @@
-.guideLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--sc-accent-pressed); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; border-radius: 4px; }
-.guideLink:hover { color: var(--sc-accent-hover); }
+.guideLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--sc-accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; border-radius: 4px; }
+.guideLink:hover { color: var(--sc-accent); }
 .guideLink:focus-visible { outline: 2px solid var(--sc-accent-hover); outline-offset: 4px; }
 .importModalCta { width: 100%; justify-content: center; white-space: nowrap; }
 .importContent { padding: 0; }
@@ -18,7 +18,7 @@
 .sharedValues strong { display: block; font-size: 16px; line-height: 24px; font-weight: 600; text-wrap: pretty; }
 .sharedValues small { display: block; margin-top: 4px; color: var(--sc-text-3); font-size: 12px; line-height: 16px; }
 .sharedStatus { flex-shrink: 0; max-width: 45%; padding: 8px 12px; border-radius: 8px; color: var(--sc-accent-text); background: var(--sc-accent-soft); font-size: 14px; line-height: 20px; text-align: center; animation: changedValue .7s cubic-bezier(.32,.72,0,1); }
-.sharedRecord > button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; color: var(--sc-accent-pressed); font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; border-radius: 4px; }
+.sharedRecord > button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; color: var(--sc-accent-text); font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; border-radius: 4px; }
 .sharedRecord > button:hover { text-decoration: underline; text-underline-offset: 4px; }
 @keyframes changedValue { from { transform: scale(.94); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .sharedStatus { animation: none; } .sharedRecord { transition: none; } }

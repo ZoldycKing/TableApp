@@ -85,6 +85,9 @@ async function preparePage(page) {
     for (const el of document.querySelectorAll('[data-reveal]')) {
       el.setAttribute('data-reveal', 'shown')
     }
+    for (const el of document.querySelectorAll('#agentation-root, [data-agentation], .agentation')) {
+      if (el instanceof HTMLElement) el.style.display = 'none'
+    }
   })
   await page.waitForTimeout(400)
 }

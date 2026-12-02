@@ -14,8 +14,8 @@
   --color-sand-200: var(--sc-border);
   --color-sand-300: var(--sc-border);
   --color-ink: var(--sc-text);
-  --color-ink-soft: var(--sc-text-3);
-  --color-ink-muted: var(--sc-text-3);
+  --color-ink-soft: var(--sc-text-2);
+  --color-ink-muted: var(--sc-text-2);
   --color-accent-500: var(--sc-accent);
   --color-accent-600: var(--sc-accent-hover);
   --color-accent-700: var(--sc-accent-pressed);

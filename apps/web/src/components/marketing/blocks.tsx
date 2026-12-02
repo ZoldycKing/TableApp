@@ -261,18 +261,18 @@ export function Limits({ items }: { items: string[] }) {
 
 export function FaqList({ items }: { items: { question: string; answer: string }[] }) {
   return (
-    <div className="divide-y divide-sand-200 border-y border-sand-200">
+    <div className={content.faqList}>
       {items.map(item => (
-        <details key={item.question} className="group py-5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 transition-colors hover:text-accent-700">
-            <h3 className="font-display text-base font-bold">{item.question}</h3>
-            <span className="shrink-0 text-ink-muted transition-transform duration-300 group-open:rotate-45">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+        <details key={item.question} className={content.faqItem}>
+          <summary className={content.faqSummary}>
+            <h3>{item.question}</h3>
+            <span aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
                 <path d="M9 3.5v11M3.5 9h11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
               </svg>
             </span>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed text-ink-soft">{item.answer}</p>
+          <p className={content.faqAnswer}>{item.answer}</p>
         </details>
       ))}
     </div>

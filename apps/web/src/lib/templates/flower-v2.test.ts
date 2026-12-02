@@ -4,6 +4,7 @@ import { validateAppV2, type AppV2Catalog } from '@tableapp/schema/app-v2'
 import { validateAppV2Definition } from '@tableapp/schema/app-definition'
 import { buildTemplate } from './build'
 import { findTemplate } from './catalog'
+import { builderV2SaveFormAction } from '../builder-v2-form-action'
 import { buildFlowerV2App, isFlowerTemplate } from './flower-v2'
 import { isInventoryTemplate } from './inventory-v2'
 
@@ -63,14 +64,26 @@ describe('flower template v2 installation', () => {
     expect(sklad!.rootIds).toContain(primary!.id)
 
     const collection = app.nodes.find(node => node.type === 'collection' && node.name === 'Номенклатура')
-    expect(collection).toMatchObject({ type: 'collection', layout: 'list', statusFieldId: expect.any(String) })
+    expect(collection).toMatchObject({
+      type: 'collection',
+      layout: 'list',
+      statusFieldId: expect.any(String),
+      subtitleFieldId: expect.any(String),
+      cardDetailFieldId: expect.any(String),
+      itemIds: [],
+    })
+    const freshness = built.fields.find(field => field.tableId === built.tables.find(t => t.name === 'Номенклатура')!.id && field.name === 'Свежесть')
+    const line = built.fields.find(field => field.tableId === built.tables.find(t => t.name === 'Номенклатура')!.id && field.name === 'Строка списка')
+    expect(collection).toMatchObject({ subtitleFieldId: freshness!.id, cardDetailFieldId: line!.id, statusFieldId: freshness!.id })
 
     const form = app.nodes.find(node => node.type === 'form' && node.name === 'Приёмка партии')
     expect(form).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Сохранить приёмку' })
     expect(priemka!.rootIds).toContain(form!.id)
+    expect(form && form.type === 'form' ? builderV2SaveFormAction(app, form) : null).toBeTruthy()
 
     const save = app.workflows.find(flow => flow.id === (form && form.type === 'form' ? form.events.submit : null))
     expect(save?.steps.some(step => step.type === 'create_row' && step.tableId === built.tables.find(t => t.name === 'Партии')!.id)).toBe(true)
+    expect(save?.steps.some(step => step.type === 'update_row' && step.tableId === built.tables.find(t => t.name === 'Партии')!.id)).toBe(true)
     expect(save?.steps.some(step => step.type === 'create_row' && step.tableId === built.tables.find(t => t.name === 'Движения')!.id)).toBe(true)
 
     expect(built.tables.map(table => table.name)).toEqual(['Номенклатура', 'Партии', 'Движения'])

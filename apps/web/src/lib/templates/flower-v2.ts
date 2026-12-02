@@ -57,6 +57,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const itemAge = fieldByName(itemsTableId, 'Возраст, дн.')
   const itemFreshness = fieldByName(itemsTableId, 'Свежесть')
   const itemOldestAt = fieldByName(itemsTableId, 'Старейшая партия')
+  const itemLine = fieldByName(itemsTableId, 'Строка списка')
   const itemBatches = fieldByName(itemsTableId, 'Партии')
 
   const batchName = fieldByName(batchesTableId, 'Партия')
@@ -93,10 +94,6 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const createBatchStep = newId('action')
   const createMovementStep = newId('action')
 
-  const cardType = fact(itemType, 'Тип')
-  const cardCost = fact(itemCost, 'Себестоимость')
-  const cardAge = fact(itemAge, 'Возраст, дн.')
-  const cardFreshness = fact(itemFreshness, 'Свежесть')
   const detailType = fact(itemType, 'Тип')
   const detailStock = fact(itemStock, 'Остаток')
   const detailCost = fact(itemCost, 'Себестоимость')
@@ -115,8 +112,13 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     input(batchNote, 'Комментарий', false),
   ]
 
-  const batchCreateFields = [batchName, batchItem, batchQty, batchRemaining, batchPrice, batchReceivedAt, batchNote]
+  // create_row для формы обязан 1:1 совпадать с полями формы (kind:form, fieldId===ключ),
+  // иначе builderV2SaveFormAction вернёт null → «Сохранение формы недоступно».
+  const batchFormFields = [batchItem, batchQty, batchPrice, batchReceivedAt, batchNote]
+  const batchCreateFields = [...batchFormFields, batchName, batchRemaining]
+  const batchPatchFields = [batchName, batchRemaining]
   const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason]
+  const patchBatchStep = newId('action')
 
   return {
     formatVersion: 2,
@@ -187,18 +189,14 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         visibleTo: null,
         visibleWhen: null,
         sourceId: itemsSource,
-        layout: 'table',
+        layout: 'list',
         titleFieldId: itemName,
-        subtitleFieldId: itemType,
+        subtitleFieldId: itemFreshness,
         statusFieldId: itemFreshness,
-        cardDetailFieldId: itemStock,
-        itemIds: [cardType.id, cardCost.id, cardAge.id, cardFreshness.id],
+        cardDetailFieldId: itemLine,
+        itemIds: [],
         events: { itemPress: openItem },
       },
-      cardType,
-      cardCost,
-      cardAge,
-      cardFreshness,
       detailType,
       detailStock,
       detailCost,
@@ -288,15 +286,17 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
             id: createBatchStep,
             type: 'create_row',
             tableId: batchesTableId,
+            values: Object.fromEntries(batchFormFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: receiptFormId, fieldId }])),
+          },
+          {
+            id: patchBatchStep,
+            type: 'update_row',
+            tableId: batchesTableId,
+            target: { kind: 'result', stepId: createBatchStep },
             values: {
               [batchName]: { kind: 'literal', value: 'Партия' },
-              [batchItem]: { kind: 'form', formId: receiptFormId, fieldId: batchItem },
-              [batchQty]: { kind: 'form', formId: receiptFormId, fieldId: batchQty },
               // Остаток партии при приходе равен принятому количеству.
               [batchRemaining]: { kind: 'form', formId: receiptFormId, fieldId: batchQty },
-              [batchPrice]: { kind: 'form', formId: receiptFormId, fieldId: batchPrice },
-              [batchReceivedAt]: { kind: 'form', formId: receiptFormId, fieldId: batchReceivedAt },
-              [batchNote]: { kind: 'form', formId: receiptFormId, fieldId: batchNote },
             },
           },
           {
@@ -334,8 +334,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
           grants: [
             grant(team, {
               read: { fieldIds: columns(batchesTableId).map(item => item.id), rows: { kind: 'all' } },
-              create: { fieldIds: batchCreateFields },
-              update: { fieldIds: editable(batchesTableId), rows: { kind: 'all' } },
+              create: { fieldIds: batchFormFields },
+              update: { fieldIds: [...new Set([...editable(batchesTableId), ...batchPatchFields])], rows: { kind: 'all' } },
             }),
           ],
         },

@@ -47,7 +47,7 @@ document.fonts.ready.then(()=>{if(dead)return;ctx.add(()=>{
  
  if(!RM){lenis=new Lenis({duration:1.15,easing:t=>1-Math.pow(1-t,4),smoothWheel:true});window.lenis=lenis;lenis.on('scroll',ScrollTrigger.update);const __raf=t=>{lenis&&lenis.raf(t*1000)};gsap.ticker.add(__raf);listeners.push(()=>gsap.ticker.remove(__raf));gsap.ticker.lagSmoothing(0)}
  const hdr=$('#hdr');let last=0;
- ScrollTrigger.create({start:0,end:'max',onUpdate:s=>{const y=s.scroll();hdr.classList.toggle('solid',y>20);hdr.classList.toggle('hide',y>400&&y>last);last=y}});
+ if(hdr) ScrollTrigger.create({start:0,end:'max',onUpdate:s=>{const y=s.scroll();hdr.classList.toggle('solid',y>20);hdr.classList.toggle('hide',y>400&&y>last);last=y}});
  const quoteWords=[];
  // mobile: each story step gets its own window
  const URLm=['vint.scatta.app/клиенты','glina.scatta.app/расписание','splav.scatta.app/сценарии'];
@@ -104,7 +104,6 @@ document.fonts.ready.then(()=>{if(dead)return;ctx.add(()=>{
    .from('#hst',{opacity:0,x:-8,duration:.6},1.9)
    .to('#hslot .sf',{scale:1,duration:.7,ease:'power3.out'},1.5).to('#hslot em',{color:'#fff',duration:.3},1.55)
    .to('#hbtn .b1',{yPercent:-100,opacity:0,duration:.5,ease:'power3.in'},1.75).fromTo('#hbtn .b2',{yPercent:100,opacity:0},{yPercent:0,opacity:1,duration:.7},1.9)
-   .to('#hbtn',{backgroundColor:'#266DF0',duration:.6,ease:'power2.inOut'},1.9)
    .from('#hn',{y:30,opacity:0,scale:.96,duration:1.2},2.3);
   if(SHOT)tl.progress(1);
   return tl}

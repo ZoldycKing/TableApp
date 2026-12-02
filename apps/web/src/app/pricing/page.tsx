@@ -6,7 +6,6 @@ import {
   Section,
 } from '@/components/marketing/blocks'
 import { Pricing } from '@/components/marketing/pricing'
-import { Reveal } from '@/components/marketing/reveal'
 import { pageMetadata } from '@/lib/seo'
 import { currentMember } from '@/lib/session'
 
@@ -92,13 +91,11 @@ export default async function PricingPage() {
         tone="white"
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          {COUNTED.map((item, index) => (
-            <Reveal key={item.title} delay={(index % 2) * 100}>
-              <div className="h-full rounded-2xl border border-sand-200 bg-sand-50 p-7">
-                <h3 className="font-display text-base font-bold">{item.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-ink-muted">{item.text}</p>
-              </div>
-            </Reveal>
+          {COUNTED.map(item => (
+            <div key={item.title} className="h-full rounded-2xl border border-sand-200 bg-sand-50 p-7">
+              <h3 className="font-display text-base font-bold">{item.title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">{item.text}</p>
+            </div>
           ))}
         </div>
       </Section>

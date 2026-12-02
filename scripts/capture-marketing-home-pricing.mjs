@@ -71,11 +71,18 @@ async function forceScheme(page, theme) {
   }, theme === 'dark' ? 'dark' : 'light')
 }
 
-async function shot(page, name) {
+async function preparePage(page) {
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    for (const el of document.querySelectorAll('[data-reveal]')) {
+      el.setAttribute('data-reveal', 'shown')
+    }
   })
-  await page.waitForTimeout(350)
+  await page.waitForTimeout(400)
+}
+
+async function shot(page, name) {
+  await preparePage(page)
   const file = path.join(OUT, `${name}.png`)
   const fullPage = name.startsWith('pricing-')
   await page.screenshot({ path: file, fullPage })
@@ -267,7 +274,9 @@ async function captureRoute(route, prefix) {
     await withPage(browser, vp, 'light', async (page) => {
       await page.goto(`${BASE}${route}`, { waitUntil: 'networkidle', timeout: 90000 })
       await forceScheme(page, 'light')
-      await page.waitForTimeout(600)
+      // Home hero GSAP finishes the range + mock CTA; wait so shots are stable.
+      await page.waitForTimeout(prefix === 'home' ? 2800 : 800)
+      await preparePage(page)
       const key = `${prefix}-${vp.name}`
       const metrics = await measure(page, route)
       report.checks[key] = metrics
@@ -288,7 +297,8 @@ async function captureRoute(route, prefix) {
   await withPage(browser, darkVp, 'dark', async (page) => {
     await page.goto(`${BASE}${route}`, { waitUntil: 'networkidle', timeout: 90000 })
     await forceScheme(page, 'dark')
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(prefix === 'home' ? 2800 : 800)
+    await preparePage(page)
     const key = `${prefix}-1440-dark`
     const metrics = await measure(page, route)
     report.checks[key] = metrics

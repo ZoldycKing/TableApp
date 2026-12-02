@@ -44,8 +44,8 @@
 }
 .period {
   color: var(--sc-text-2);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   margin-top: 8px;
 }
 .fit {

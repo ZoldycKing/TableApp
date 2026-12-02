@@ -2867,14 +2867,14 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--v2-muted, #687568);
+  color: var(--v2-muted);
   font-size: 12px;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
 .flowerStockMobileFresh .statusBadge { margin: 0; }
 .recordStockColDash {
-  color: var(--v2-muted, #687568);
+  color: var(--v2-muted);
 }
 @container builder-app (min-width: 1024px) {
   .flowerStockListHeader {
@@ -2884,11 +2884,11 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
     align-items: center;
     padding: 10px 16px;
     border-bottom: 1px solid var(--v2-line, var(--sc-border));
-    color: var(--v2-muted, #687568);
+    color: var(--v2-muted);
     font-size: 12px;
     font-weight: 650;
     letter-spacing: 0.01em;
-    background: color-mix(in srgb, var(--v2-bg, #f8faf6) 88%, var(--v2-surface, #fff));
+    background: color-mix(in srgb, var(--v2-bg) 88%, var(--v2-surface));
   }
   .flowerStockListHeader > span:nth-child(4),
   .flowerStockListHeader > span:nth-child(5),
@@ -2943,7 +2943,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   padding-inline-end: 8px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
-  background: var(--v2-surface, #fff);
+  background: var(--v2-surface);
 }
 .flowerPriceField > input {
   border: 0 !important;
@@ -2953,7 +2953,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   padding-inline-end: 0;
 }
 .flowerPriceField > em {
-  color: var(--v2-muted, #687568);
+  color: var(--v2-muted);
   font-style: normal;
   font-size: 13px;
   font-weight: 600;
@@ -2965,7 +2965,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   gap: 12px;
   padding-top: 4px;
   border-top: 1px solid var(--v2-line, var(--sc-border));
-  color: var(--v2-muted, #687568);
+  color: var(--v2-muted);
   font-size: 14px;
 }
 .flowerReceiptTotal > strong {

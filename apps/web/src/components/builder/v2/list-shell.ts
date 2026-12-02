@@ -236,21 +236,21 @@ export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
     ]
   }
 
-  if (kind === 'flower-bouquets' && flower?.bouquetMarginFieldId) {
-    const marginId = flower.bouquetMarginFieldId
-    let marginSum = 0
-    let marginCount = 0
+  if (kind === 'flower-bouquets' && flower?.bouquetMarkupFieldId) {
+    const markupId = flower.bouquetMarkupFieldId
+    let markupSum = 0
+    let markupCount = 0
     for (const row of rows) {
-      const margin = Number(row.values[marginId])
-      if (Number.isFinite(margin)) {
-        marginSum += margin
-        marginCount += 1
+      const markup = Number(row.values[markupId])
+      if (Number.isFinite(markup)) {
+        markupSum += markup
+        markupCount += 1
       }
     }
-    const avg = marginCount ? marginSum / marginCount : 0
+    const avg = markupCount ? Math.round(markupSum / markupCount) : (flower.defaultMarkupPercent ?? 100)
     return [
       { key: 'count', value: formatShellCount(total, 'букет', 'букета', 'букетов'), caption: 'В каталоге' },
-      { key: 'avg_margin', value: formatShellMoney(avg), caption: 'Средняя маржа' },
+      { key: 'avg_margin', value: `${avg} %`, caption: 'Средняя наценка' },
     ]
   }
 

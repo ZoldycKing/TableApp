@@ -2824,3 +2824,185 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .clientPreview { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--sc-bg-blue); }
 .clientPreview small { color: var(--sc-text-3, #6E7076); }
 .clientPreview span { justify-self: start; padding: 6px 12px; border-radius: 999px; color: #fff; }
+
+/* —— Flower stock list (Склад цветка) —— */
+.plainList[data-flower-stock] {
+  --flower-stock-cols: 44px minmax(12rem, 1.5fr) 7rem 6.5rem 8.5rem 7rem 8rem;
+}
+.flowerStockListHeader { display: none; }
+.flowerStockListHeader > span,
+.recordStockColDash {
+  white-space: nowrap;
+}
+.recordButton[data-compact][data-flower-stock] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: center;
+}
+.recordButton[data-compact][data-flower-stock] > .recordAvatar {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+}
+.recordButton[data-compact][data-flower-stock] > .recordStockCopy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.recordButton[data-compact][data-flower-stock] > .recordStockCopy > strong {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+  white-space: normal;
+}
+.recordButton[data-compact][data-flower-stock] > .recordStockCol { display: none; }
+.flowerStockMobileAge,
+.flowerStockMobileFresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--v2-muted, #687568);
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.flowerStockMobileFresh .statusBadge { margin: 0; }
+.recordStockColDash {
+  color: var(--v2-muted, #687568);
+}
+@container builder-app (min-width: 1024px) {
+  .flowerStockListHeader {
+    display: grid;
+    grid-template-columns: var(--flower-stock-cols);
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+    color: var(--v2-muted, #687568);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    background: color-mix(in srgb, var(--v2-bg, #f8faf6) 88%, var(--v2-surface, #fff));
+  }
+  .flowerStockListHeader > span:nth-child(4),
+  .flowerStockListHeader > span:nth-child(5),
+  .flowerStockListHeader > span:nth-child(6) {
+    text-align: end;
+  }
+  .recordButton[data-compact][data-flower-stock] {
+    grid-template-columns: var(--flower-stock-cols);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCopy > .recordStockMobileMeta { display: none; }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol {
+    display: block;
+    align-self: center;
+    padding-top: 0;
+  }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='stock'],
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='cost'],
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='age'] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    color: var(--v2-ink, var(--sc-accent));
+  }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='fresh'] {
+    display: flex;
+    justify-content: flex-start;
+  }
+}
+
+/* Flower receipt lines: stacked on phone, row on desktop; ₽ adornment. */
+.flowerReceiptLine {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-areas:
+    "copy remove"
+    "qty price"
+    "total total";
+}
+.flowerReceiptLine > .purchaseEditorCopy { grid-area: copy; }
+.flowerReceiptLine > .purchaseEditorTotal {
+  justify-self: start;
+  white-space: nowrap;
+  min-width: 0;
+}
+.flowerPriceField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-end: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
+  background: var(--v2-surface, #fff);
+}
+.flowerPriceField > input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 38px;
+  padding-inline-end: 0;
+}
+.flowerPriceField > em {
+  color: var(--v2-muted, #687568);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+}
+.flowerReceiptTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  color: var(--v2-muted, #687568);
+  font-size: 14px;
+}
+.flowerReceiptTotal > strong {
+  color: var(--v2-ink, var(--sc-accent));
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.flowerFormActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+/* Flower form: kill nested DateField border from `.input input` */
+.form[data-flower] .input[data-flower-field='date'] input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 40px;
+  padding: 0;
+}
+.form[data-flower] .purchaseFields > :has([data-flower-field='lines']),
+.form[data-flower] .purchaseFields > :has([data-flower-field='comment']) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 721px) {
+  .flowerReceiptLine {
+    grid-template-columns: minmax(0, 1.2fr) 6.25rem 7.25rem auto auto;
+    grid-template-areas: "copy qty price total remove";
+    align-items: end;
+  }
+  .flowerReceiptLine > .purchaseEditorTotal {
+    justify-self: end;
+    align-self: center;
+    min-width: 5.5rem;
+    text-align: end;
+  }
+}

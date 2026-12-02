@@ -11,6 +11,7 @@ export type ListShellKind =
   | 'inventory-purchases'
   | 'inventory-suppliers'
   | 'inventory-counts'
+  | 'flower-items'
   | 'crm-board'
   | 'crm-clients'
   | 'shop-orders'
@@ -23,6 +24,21 @@ const INVENTORY_KINDS = new Set<ListShellKind>([
   'inventory-counts',
 ])
 
+function flowerTypeChipLabel(name: string): string {
+  return name === 'Цветок' ? 'Цветы' : name
+}
+
+function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
+  let attention = 0
+  for (const row of rows) {
+    const type = String(row.values[flower.itemTypeFieldId] ?? '')
+    if (type === flower.typePack) continue
+    const freshness = String(row.values[flower.itemFreshnessFieldId] ?? '')
+    if (freshness === flower.freshnessSoon || freshness === flower.freshnessSpoil) attention += 1
+  }
+  return attention
+}
+
 /** Maps a published list screen to the shared layout skeleton kind. */
 export function listShellScreen(app: AppV2, screenId: string): ListShellKind | null {
   const inv = app.inventory
@@ -33,6 +49,8 @@ export function listShellScreen(app: AppV2, screenId: string): ListShellKind | n
     if (screenId === inv.suppliersScreenId) return 'inventory-suppliers'
     if (screenId === inv.countsScreenId) return 'inventory-counts'
   }
+  const flower = app.flower
+  if (flower && screenId === flower.skladScreenId) return 'flower-items'
   const crm = app.crm
   if (crm) {
     if (screenId === crm.boardScreenId) return 'crm-board'
@@ -50,6 +68,7 @@ export function listShellTitle(kind: ListShellKind): string {
     case 'inventory-purchases': return 'Закупки'
     case 'inventory-suppliers': return 'Поставщики'
     case 'inventory-counts': return 'Инвентаризация'
+    case 'flower-items': return 'Склад цветка'
     case 'crm-board': return 'Сделки'
     case 'crm-clients': return 'Клиенты'
     case 'shop-orders': return 'Заказы'
@@ -77,6 +96,7 @@ type ShellMetricsInput = {
   page?: BuilderV2DataPage
   rows?: readonly AppV2Record[]
   inventory?: NonNullable<AppV2['inventory']>
+  flower?: NonNullable<AppV2['flower']>
   crm?: NonNullable<AppV2['crm']>
   shop?: NonNullable<AppV2['shop']>
   table?: BuilderV2Table
@@ -290,9 +310,13 @@ export function resolveShopOrderCustomerFieldId(table?: BuilderV2Table): string 
 }
 
 export function buildListShellMeta(input: ShellMetricsInput): string | undefined {
-  const { kind, page, inventory } = input
+  const { kind, page, inventory, flower } = input
   const rows = rowsOf(input)
   const total = page?.total ?? rows.length
+  if (kind === 'flower-items' && flower) {
+    const attention = flowerAttentionCount(rows, flower)
+    return `${formatShellCount(total, 'позиция', 'позиции', 'позиций')} · ${formatShellCount(attention, 'требует внимания', 'требуют внимания', 'требуют внимания')}`
+  }
   if (kind === 'inventory-items' && inventory) {
     const warehouses = new Set<string>()
     for (const row of rows) {
@@ -333,8 +357,29 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
 }
 
 export function buildListShellTabs(input: ShellMetricsInput & { activeTab: string }): { tabs: ShellTab[]; defaultTab: string } | null {
-  const { kind, page, inventory, table, activeTab, lowStockCount } = input
+  const { kind, page, inventory, flower, table, activeTab, lowStockCount } = input
   const rows = rowsOf(input)
+
+  if (kind === 'flower-items' && flower) {
+    const typeField = table?.fields.find(field => field.id === flower.itemTypeFieldId)
+    const types = (typeField?.choices ?? []).filter(choice => choice.name)
+    const byType = new Map<string, number>()
+    for (const row of rows) {
+      const key = String(row.values[flower.itemTypeFieldId] ?? '')
+      if (key) byType.set(key, (byType.get(key) ?? 0) + 1)
+    }
+    return {
+      defaultTab: 'all',
+      tabs: [
+        { id: 'all', label: 'Все', count: page?.total ?? rows.length },
+        ...types.map(choice => ({
+          id: choice.id,
+          label: flowerTypeChipLabel(choice.name),
+          count: byType.get(choice.id) ?? 0,
+        })),
+      ],
+    }
+  }
 
   if (kind === 'inventory-items' && inventory) {
     const low = lowStockCount ?? rows.filter(row => row.values[inventory.itemLowFieldId] === true).length
@@ -426,8 +471,12 @@ export function filterListShellRows(
   tab: string,
   rows: readonly AppV2Record[],
   inventory?: NonNullable<AppV2['inventory']>,
+  flower?: NonNullable<AppV2['flower']>,
 ): readonly AppV2Record[] {
   if (tab === 'all' || !tab) return rows
+  if (kind === 'flower-items' && flower) {
+    return rows.filter(row => String(row.values[flower.itemTypeFieldId] ?? '') === tab)
+  }
   if (kind === 'inventory-items' && inventory) {
     if (tab === 'low') return rows.filter(row => row.values[inventory.itemLowFieldId] === true)
     return rows.filter(row => String(row.values[inventory.itemCategoryFieldId] ?? '') === tab)
@@ -491,10 +540,35 @@ export function buildListShellFilters(input: ShellMetricsInput & {
   supplierOrderCounts?: ReadonlyMap<string, number>
   clientDealCounts?: ReadonlyMap<string, number>
 }): ListFilterDef[] {
-  const { kind, page, inventory, shop, table, lowStockCount, supplierOrderCounts, clientDealCounts } = input
+  const { kind, page, inventory, flower, shop, table, lowStockCount, supplierOrderCounts, clientDealCounts } = input
   const rows = rowsOf(input)
   const total = page?.total ?? rows.length
   const defs: ListFilterDef[] = []
+
+  if (kind === 'flower-items' && flower) {
+    const typeField = table?.fields.find(field => field.id === flower.itemTypeFieldId)
+    const types = (typeField?.choices ?? []).filter(choice => choice.name)
+    if (types.length) {
+      const byType = new Map<string, number>()
+      for (const row of rows) {
+        const key = String(row.values[flower.itemTypeFieldId] ?? '')
+        if (key) byType.set(key, (byType.get(key) ?? 0) + 1)
+      }
+      defs.push({
+        id: 'type',
+        label: 'Тип',
+        options: [
+          { id: ALL, label: 'Все', count: total },
+          ...types.map(choice => ({
+            id: choice.id,
+            label: flowerTypeChipLabel(choice.name),
+            count: byType.get(choice.id) ?? 0,
+          })),
+        ],
+      })
+    }
+    return defs
+  }
 
   if (kind === 'inventory-items' && inventory) {
     const low = lowStockCount ?? rows.filter(row => row.values[inventory.itemLowFieldId] === true).length
@@ -675,13 +749,21 @@ export function applyListShellFilters(
   rows: readonly AppV2Record[],
   options?: {
     inventory?: NonNullable<AppV2['inventory']>
+    flower?: NonNullable<AppV2['flower']>
     shop?: NonNullable<AppV2['shop']>
     supplierOrderCounts?: ReadonlyMap<string, number>
     clientDealCounts?: ReadonlyMap<string, number>
   },
 ): readonly AppV2Record[] {
   const inventory = options?.inventory
+  const flower = options?.flower
   let next = rows
+
+  if (kind === 'flower-items' && flower) {
+    const type = filters.type ?? ALL
+    if (type !== ALL) next = next.filter(row => String(row.values[flower.itemTypeFieldId] ?? '') === type)
+    return next
+  }
 
   if (kind === 'inventory-items' && inventory) {
     const stock = filters.stock ?? ALL
@@ -756,6 +838,7 @@ export function listShellTabToFilters(
   tab: string,
   current: Record<string, string>,
 ): Record<string, string> {
+  if (kind === 'flower-items') return { ...current, type: tab }
   if (kind === 'inventory-items') {
     if (tab === ALL) return { ...current, stock: ALL, category: ALL }
     if (tab === 'low') return { ...current, stock: 'low', category: ALL }
@@ -769,6 +852,7 @@ export function listShellTabToFilters(
 }
 
 export function listShellFiltersToTab(kind: ListShellKind, filters: Record<string, string>): string {
+  if (kind === 'flower-items') return filters.type ?? ALL
   if (kind === 'inventory-items') {
     if ((filters.stock ?? ALL) === 'low') return 'low'
     const category = filters.category ?? ALL
@@ -785,6 +869,7 @@ export function listShellFiltersToTab(kind: ListShellKind, filters: Record<strin
 export function listShellMetaForCount(kind: ListShellKind, count: number): string {
   switch (kind) {
     case 'inventory-items': return formatShellCount(count, 'товар', 'товара', 'товаров')
+    case 'flower-items': return formatShellCount(count, 'позиция', 'позиции', 'позиций')
     case 'crm-clients': return formatShellCount(count, 'клиент', 'клиента', 'клиентов')
     case 'shop-orders':
     case 'inventory-purchases': return formatShellCount(count, 'заказ', 'заказа', 'заказов')
@@ -817,6 +902,23 @@ export function inventoryStockListFooter(rows: readonly AppV2Record[], inventory
   }
   return {
     label: formatShellCount(rows.length, 'товар', 'товара', 'товаров'),
+    units: `${units.toLocaleString('ru-RU')} шт.`,
+    ...(total > 0 ? { total: `Итого ${formatShellMoney(total)}` } : {}),
+  }
+}
+
+export function flowerStockListFooter(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): { label: string; units: string; total?: string } | null {
+  if (!rows.length) return null
+  let units = 0
+  let total = 0
+  for (const row of rows) {
+    const stock = Number(row.values[flower.itemStockFieldId])
+    const cost = Number(row.values[flower.itemCostFieldId])
+    if (Number.isFinite(stock)) units += stock
+    if (Number.isFinite(stock) && Number.isFinite(cost)) total += stock * cost
+  }
+  return {
+    label: formatShellCount(rows.length, 'позиция', 'позиции', 'позиций'),
     units: `${units.toLocaleString('ru-RU')} шт.`,
     ...(total > 0 ? { total: `Итого ${formatShellMoney(total)}` } : {}),
   }

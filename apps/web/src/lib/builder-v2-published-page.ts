@@ -88,6 +88,13 @@ export async function loadPublishedV2Page(slug:string,request:{screen?:string;ro
       const purchasesList = app.nodes.find(node => node.type === 'collection' && node.layout === 'list' && app.sources.some(source => source.id === node.sourceId && source.tableId === inventory.purchaseOrdersTableId && !source.screenTableId))
       if (purchasesList && !nodes.some(node => node.id === purchasesList.id)) await visit([purchasesList.id])
     }
+    // Flower receipt line picker looks up the nomenclature list by node id.
+    const flower = app.flower
+    if (flower && screen.id === flower.priemkaScreenId) {
+      const itemsList = app.nodes.find(node => node.type === 'collection' && node.layout === 'list'
+        && app.sources.some(source => source.id === node.sourceId && source.tableId === flower.itemsTableId && !source.screenTableId))
+      if (itemsList && !nodes.some(node => node.id === itemsList.id)) await visit([itemsList.id])
+    }
     const recordTable = current.tables.find(table => table.id === screen.contextTableId)
     const statusField = recordTable?.fields.find(field => field.type === 'single_select' && builderV2StatusColumn(field))
     const groupedOrder = app.nodes.some(node => node.type === 'collection' && node.recordGroup && collectionCardScreen(app, node) === screen.id)

@@ -35,7 +35,7 @@ function installed() {
 }
 
 describe('flower template v2 installation', () => {
-  it('builds a publishable flower warehouse without inventory bindings', () => {
+  it('builds a publishable flower warehouse with multi-line receipt', () => {
     expect(isFlowerTemplate('cvety')).toBe(true)
     expect(isFlowerTemplate('sklad')).toBe(false)
     expect(isInventoryTemplate('cvety')).toBe(false)
@@ -47,6 +47,8 @@ describe('flower template v2 installation', () => {
 
     expect(app.formatVersion).toBe(2)
     expect(app.inventory).toBeUndefined()
+    expect(app.flower).toBeTruthy()
+    expect(app.flower?.receiptsTableId).toBe(built.tables.find(t => t.name === 'Приёмки')!.id)
     expect(app.appearance?.mark).toBe('flowers')
     expect(app.roles.map(role => role.id)).toEqual(['owner', 'staff'])
     expect(app.authentication).toMatchObject({ mode: 'invite_only', defaultRoleId: null })
@@ -63,35 +65,42 @@ describe('flower template v2 installation', () => {
     expect(primary).toMatchObject({ variant: 'primary' })
     expect(sklad!.rootIds).toContain(primary!.id)
 
+    const itemsTable = built.tables.find(t => t.name === 'Номенклатура')!
+    const freshness = built.fields.find(field => field.tableId === itemsTable.id && field.name === 'Свежесть')!
+    const stock = built.fields.find(field => field.tableId === itemsTable.id && field.name === 'Остаток')!
+    const freshnessChoices = (freshness.options as { choices?: { name: string }[] }).choices?.map(choice => choice.name)
+    expect(freshnessChoices).toEqual(['Свежий', 'Скоро продать', 'Списать'])
+    expect((freshness.options as { defaultChoiceId?: string }).defaultChoiceId).toBeUndefined()
+
     const collection = app.nodes.find(node => node.type === 'collection' && node.name === 'Номенклатура')
     expect(collection).toMatchObject({
       type: 'collection',
       layout: 'list',
-      statusFieldId: expect.any(String),
-      subtitleFieldId: expect.any(String),
-      cardDetailFieldId: expect.any(String),
+      statusFieldId: freshness.id,
+      subtitleFieldId: freshness.id,
+      cardDetailFieldId: stock.id,
       itemIds: [],
     })
-    const freshness = built.fields.find(field => field.tableId === built.tables.find(t => t.name === 'Номенклатура')!.id && field.name === 'Свежесть')
-    const line = built.fields.find(field => field.tableId === built.tables.find(t => t.name === 'Номенклатура')!.id && field.name === 'Строка списка')
-    expect(collection).toMatchObject({ subtitleFieldId: freshness!.id, cardDetailFieldId: line!.id, statusFieldId: freshness!.id })
 
-    const form = app.nodes.find(node => node.type === 'form' && node.name === 'Приёмка партии')
-    expect(form).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Сохранить приёмку' })
-    expect(priemka!.rootIds).toContain(form!.id)
+    const form = app.nodes.find(node => node.type === 'form' && node.name === 'Приёмка')
+    expect(form).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Провести приёмку', tableId: app.flower!.receiptsTableId })
+    expect(priemka!.rootIds).toEqual([form!.id])
     expect(form && form.type === 'form' ? builderV2SaveFormAction(app, form) : null).toBeTruthy()
     const supplierInput = app.nodes.find(node => node.type === 'input' && node.label === 'Поставщик')
     expect(supplierInput).toMatchObject({ type: 'input', required: false })
-    const dateInput = app.nodes.find(node => node.type === 'input' && node.label === 'Дата приёмки')
-    expect(dateInput).toMatchObject({ type: 'input', required: true, initialValue: { kind: 'literal', value: '2026-11-24' } })
+    const dateInput = app.nodes.find(node => node.type === 'input' && node.label === 'Дата')
+    expect(dateInput).toMatchObject({ type: 'input', required: true, initialValue: { kind: 'literal', value: '2026-12-02' } })
+    const payloadInput = app.nodes.find(node => node.type === 'input' && node.label === 'Состав')
+    expect(payloadInput).toMatchObject({ type: 'input', required: true, fieldId: app.flower!.receiptPayloadFieldId })
 
     const save = app.workflows.find(flow => flow.id === (form && form.type === 'form' ? form.events.submit : null))
-    expect(save?.steps.some(step => step.type === 'create_row' && step.tableId === built.tables.find(t => t.name === 'Партии')!.id)).toBe(true)
-    expect(save?.steps.some(step => step.type === 'update_row' && step.tableId === built.tables.find(t => t.name === 'Партии')!.id)).toBe(true)
-    expect(save?.steps.some(step => step.type === 'create_row' && step.tableId === built.tables.find(t => t.name === 'Движения')!.id)).toBe(true)
+    expect(save?.steps.some(step => step.type === 'create_flower_receipt' && step.tableId === app.flower!.receiptsTableId)).toBe(true)
+    expect(save?.steps.some(step => step.type === 'notify')).toBe(true)
+    expect(save?.steps.some(step => step.type === 'open_screen' && step.screenId === sklad!.id)).toBe(true)
 
-    expect(built.tables.map(table => table.name)).toEqual(['Номенклатура', 'Партии', 'Движения'])
-    expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Номенклатура')!.id).length).toBe(6)
+    expect(built.tables.map(table => table.name)).toEqual(['Номенклатура', 'Партии', 'Движения', 'Приёмки'])
+    expect(built.rows.filter(row => row.tableId === itemsTable.id).length).toBe(6)
     expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Партии')!.id).length).toBe(7)
+    expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Приёмки')!.id).length).toBe(0)
   })
 })

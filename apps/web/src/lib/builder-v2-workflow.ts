@@ -15,6 +15,7 @@ import { recordInventoryMovement } from './inventory-movement'
 import { cancelPurchaseOrder, createPurchaseOrder, orderPurchaseOrder, receivePurchaseOrder, updatePurchaseOrder } from './purchase-order'
 import { cancelInventoryCount, createInventoryCount, postInventoryCount, updateInventoryCount } from './inventory-count'
 import { createReorderOrders } from './inventory-reorder'
+import { createFlowerReceipt } from './flower-receipt'
 import { builderV2BookingWriteError } from './builder-v2-booking-policy'
 
 export class BuilderV2WorkflowError extends Error {
@@ -48,6 +49,9 @@ export async function executeBuilderV2Workflow(options: { write: RowTransaction;
     ...all.flatMap(step => 'tableId' in step ? [step.tableId] : []),
     ...(app.inventory && all.some(step => step.type === 'record_inventory_movement' || step.type === 'receive_purchase_order' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'order_purchase_order' || step.type === 'cancel_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'post_inventory_count' || step.type === 'cancel_inventory_count' || step.type === 'create_reorder_orders')
       ? [app.inventory.itemsTableId, app.inventory.movementsTableId, app.inventory.warehousesTableId, ...(app.inventory.suppliersTableId ? [app.inventory.suppliersTableId] : []), ...(app.inventory.purchaseOrdersTableId ? [app.inventory.purchaseOrdersTableId] : []), ...(app.inventory.purchaseLinesTableId ? [app.inventory.purchaseLinesTableId] : []), ...(app.inventory.inventoryCountsTableId ? [app.inventory.inventoryCountsTableId] : []), ...(app.inventory.inventoryCountLinesTableId ? [app.inventory.inventoryCountLinesTableId] : [])]
+      : []),
+    ...(app.flower && all.some(step => step.type === 'create_flower_receipt')
+      ? [app.flower.itemsTableId, app.flower.batchesTableId, app.flower.movementsTableId, app.flower.receiptsTableId]
       : []),
   ])]
   const meta = await loadBuilderV2ReadMetadata(write.tx, app.workspaceId, roots), needed = new Map<string, Set<string>>()
@@ -98,6 +102,13 @@ export async function executeBuilderV2Workflow(options: { write: RowTransaction;
           const saved = step.type === 'create_purchase_order'
             ? await createPurchaseOrder(write, app, actor, values)
             : await updatePurchaseOrder(write, app, actor, values, current?.tableId === step.tableId ? current.id : undefined)
+          const next = await record(await workingBuilderV2Record(write.tx, step.tableId, saved.id))
+          results.set(step.id, next)
+          if (context.row?.id === next.id && context.row.tableId === step.tableId) context.row = next
+          if (context.screenRow?.id === next.id && context.screenRow.tableId === step.tableId) context.screenRow = next
+        } else if (step.type === 'create_flower_receipt') {
+          const values = await builderV2WorkflowValues(meta, step.tableId, Object.fromEntries(Object.entries(step.values).map(([id, value]) => [id, resolve(value)])), options.published ? { app, actor } : undefined)
+          const saved = await createFlowerReceipt(write, app, actor, values)
           const next = await record(await workingBuilderV2Record(write.tx, step.tableId, saved.id))
           results.set(step.id, next)
           if (context.row?.id === next.id && context.row.tableId === step.tableId) context.row = next

@@ -12,22 +12,23 @@ export function isFlowerTemplate(templateId: string) {
 }
 
 /**
- * Склад цветка + приёмка партий на App V2.
+ * Склад цветка + многострочная приёмка на App V2.
  *
- * Без app.inventory: остаток из rollup партий (партии меняются движениями),
- * приёмка — create_row партии + patch remaining + движение «Приход».
- * Состав букета, списание на «Собирается», FIFO, витрина с фото — следующие PR;
- * онлайн-оплата — платный модуль позже (см. limits/help шаблона).
+ * `app.flower` binds tables/fields for create_flower_receipt. Остаток из rollup
+ * партий; приёмка создаёт партии + движения «Приход» и обновляет свежесть.
+ * Состав букета, списание на «Собирается», FIFO, витрина с фото — следующие PR.
  */
 export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; workspaceId: string; name: string; slug: string; email: string }): AppV2 {
   const itemsTable = built.tables.find(table => table.name === 'Номенклатура')
   const batchesTable = built.tables.find(table => table.name === 'Партии')
   const movementsTable = built.tables.find(table => table.name === 'Движения')
-  if (!itemsTable || !batchesTable || !movementsTable) throw new Error('В шаблоне цветов нет таблиц склада')
+  const receiptsTable = built.tables.find(table => table.name === 'Приёмки')
+  if (!itemsTable || !batchesTable || !movementsTable || !receiptsTable) throw new Error('В шаблоне цветов нет таблиц склада')
 
   const itemsTableId = itemsTable.id
   const batchesTableId = batchesTable.id
   const movementsTableId = movementsTable.id
+  const receiptsTableId = receiptsTable.id
 
   const fieldByName = (tableId: string, name: string) => {
     const found = built.fields.find(field => field.tableId === tableId && field.name === name)
@@ -58,7 +59,6 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const itemAge = fieldByName(itemsTableId, 'Возраст, дн.')
   const itemFreshness = fieldByName(itemsTableId, 'Свежесть')
   const itemOldestAt = fieldByName(itemsTableId, 'Старейшая партия')
-  const itemLine = fieldByName(itemsTableId, 'Строка списка')
   const itemBatches = fieldByName(itemsTableId, 'Партии')
 
   const batchName = fieldByName(batchesTableId, 'Партия')
@@ -80,6 +80,20 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const movementReason = fieldByName(movementsTableId, 'Причина')
   const typeReceipt = choice(movementsTableId, movementKind, 'Приход')
 
+  const receiptName = fieldByName(receiptsTableId, 'Приёмка')
+  const receiptDate = fieldByName(receiptsTableId, 'Дата')
+  const receiptSupplier = fieldByName(receiptsTableId, 'Поставщик')
+  const receiptNote = fieldByName(receiptsTableId, 'Комментарий')
+  const receiptPayload = fieldByName(receiptsTableId, 'Состав')
+  const receiptTotal = fieldByName(receiptsTableId, 'Сумма')
+
+  const typeFlower = choice(itemsTableId, itemType, 'Цветок')
+  const typeGreen = choice(itemsTableId, itemType, 'Зелень')
+  const typePack = choice(itemsTableId, itemType, 'Упаковка')
+  const freshnessFresh = choice(itemsTableId, itemFreshness, 'Свежий')
+  const freshnessSoon = choice(itemsTableId, itemFreshness, 'Скоро продать')
+  const freshnessSpoil = choice(itemsTableId, itemFreshness, 'Списать')
+
   const skladScreenId = newId('screen')
   const priemkaScreenId = newId('screen')
   const itemScreenId = newId('screen')
@@ -89,12 +103,10 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const batchesSource = newId('component')
   const receiptFormId = newId('component')
   const receiptButton = newId('component')
-  const totalHintId = newId('component')
   const openPriemka = newId('action')
   const openItem = newId('action')
   const saveReceipt = newId('action')
-  const createBatchStep = newId('action')
-  const createMovementStep = newId('action')
+  const createReceiptStep = newId('action')
 
   const detailType = fact(itemType, 'Тип')
   const detailStock = fact(itemStock, 'Остаток')
@@ -106,22 +118,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const batchPriceFact = fact(batchPrice, 'Закупочная цена')
   const batchDateFact = fact(batchReceivedAt, 'Дата приёмки')
 
+  // Payload stays in the form tree for create_flower_receipt; UI swaps it for FlowerReceiptLinesEditor.
   const receiptInputs = [
-    input(batchItem, 'Позиция', true),
-    input(batchQty, 'Количество', true, { kind: 'literal', value: 1 }),
-    input(batchPrice, 'Закупочная цена', true),
-    // Пример даты в формате дд.мм.гггг (24.11.2026) — как в демо-партиях.
-    input(batchReceivedAt, 'Дата приёмки', true, { kind: 'literal', value: '2026-11-24' }),
-    input(batchSupplier, 'Поставщик', false),
-    input(batchNote, 'Комментарий', false),
+    input(receiptDate, 'Дата', true, { kind: 'literal', value: '2026-12-02' }),
+    input(receiptSupplier, 'Поставщик', false),
+    input(receiptNote, 'Комментарий', false),
+    input(receiptPayload, 'Состав', true, { kind: 'literal', value: '{"lines":[]}' }),
   ]
-
-  // create_row для формы обязан 1:1 совпадать с полями формы (kind:form, fieldId===ключ),
-  // иначе builderV2SaveFormAction вернёт null → «Сохранение формы недоступно».
-  const batchFormFields = [batchItem, batchQty, batchPrice, batchReceivedAt, batchSupplier, batchNote]
-  const batchPatchFields = [batchName, batchRemaining]
+  const receiptFormFields = [receiptDate, receiptSupplier, receiptNote, receiptPayload]
+  const batchCreateFields = [batchName, batchItem, batchQty, batchRemaining, batchPrice, batchReceivedAt, batchSupplier, batchNote]
   const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason]
-  const patchBatchStep = newId('action')
+  const itemUpdateFields = [itemOldestAt, itemFreshness, itemBatches, itemCost]
+  const receiptCreateFields = [...receiptFormFields, receiptName, receiptTotal]
 
   return {
     formatVersion: 2,
@@ -159,7 +167,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         navigation: true,
         audience: team,
         contextTableId: null,
-        rootIds: [totalHintId, receiptFormId],
+        rootIds: [receiptFormId],
         events: { enter: null },
       },
       {
@@ -196,7 +204,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         titleFieldId: itemName,
         subtitleFieldId: itemFreshness,
         statusFieldId: itemFreshness,
-        cardDetailFieldId: itemLine,
+        cardDetailFieldId: itemStock,
         itemIds: [],
         events: { itemPress: openItem },
       },
@@ -225,24 +233,16 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       batchPriceFact,
       batchDateFact,
       {
-        id: totalHintId,
-        name: 'Сумма приёмки',
-        type: 'text',
-        value: { kind: 'literal', value: 'Итого = количество × закупочная цена. Сумма сохранится в партии после записи. Поставщик необязателен.' },
-        visibleTo: null,
-        visibleWhen: null,
-      },
-      {
         id: receiptFormId,
-        name: 'Приёмка партии',
+        name: 'Приёмка',
         type: 'form',
         visibleTo: team,
         visibleWhen: null,
-        tableId: batchesTableId,
+        tableId: receiptsTableId,
         mode: 'create',
         childIds: receiptInputs.map(item => item.id),
         events: { submit: saveReceipt },
-        submitLabel: 'Сохранить приёмку',
+        submitLabel: 'Провести приёмку',
       },
       ...receiptInputs,
     ],
@@ -282,41 +282,16 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       },
       {
         id: saveReceipt,
-        name: 'Сохранить приёмку',
+        name: 'Провести приёмку',
         input: { rowTableId: null, formId: receiptFormId, screenTableId: null },
         steps: [
           {
-            id: createBatchStep,
-            type: 'create_row',
-            tableId: batchesTableId,
-            values: Object.fromEntries(batchFormFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: receiptFormId, fieldId }])),
+            id: createReceiptStep,
+            type: 'create_flower_receipt',
+            tableId: receiptsTableId,
+            values: Object.fromEntries(receiptFormFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: receiptFormId, fieldId }])),
           },
-          {
-            id: patchBatchStep,
-            type: 'update_row',
-            tableId: batchesTableId,
-            target: { kind: 'result', stepId: createBatchStep },
-            values: {
-              [batchName]: { kind: 'literal', value: 'Партия' },
-              // Остаток партии при приходе равен принятому количеству.
-              [batchRemaining]: { kind: 'form', formId: receiptFormId, fieldId: batchQty },
-            },
-          },
-          {
-            id: createMovementStep,
-            type: 'create_row',
-            tableId: movementsTableId,
-            values: {
-              [movementName]: { kind: 'literal', value: 'Приход' },
-              [movementKind]: { kind: 'literal', value: typeReceipt },
-              [movementItem]: { kind: 'form', formId: receiptFormId, fieldId: batchItem },
-              [movementBatch]: { kind: 'record_ids', tableId: batchesTableId, record: { kind: 'result', stepId: createBatchStep } },
-              [movementQty]: { kind: 'form', formId: receiptFormId, fieldId: batchQty },
-              [movementDate]: { kind: 'form', formId: receiptFormId, fieldId: batchReceivedAt },
-              [movementNote]: { kind: 'form', formId: receiptFormId, fieldId: batchNote },
-            },
-          },
-          { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Партия принята, приход записан в журнал.' } },
+          { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Приёмка проведена' } },
           { id: newId('action'), type: 'open_screen', screenId: skladScreenId, record: null },
         ],
       },
@@ -328,7 +303,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
           grants: [
             grant(team, {
               read: { fieldIds: columns(itemsTableId).map(item => item.id), rows: { kind: 'all' } },
-              update: { fieldIds: editable(itemsTableId).filter(id => id !== itemBatches), rows: { kind: 'all' } },
+              update: { fieldIds: [...new Set([...editable(itemsTableId).filter(id => id !== itemBatches), ...itemUpdateFields])], rows: { kind: 'all' } },
             }),
           ],
         },
@@ -337,8 +312,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
           grants: [
             grant(team, {
               read: { fieldIds: columns(batchesTableId).map(item => item.id), rows: { kind: 'all' } },
-              create: { fieldIds: batchFormFields },
-              update: { fieldIds: [...new Set([...editable(batchesTableId), ...batchPatchFields])], rows: { kind: 'all' } },
+              create: { fieldIds: batchCreateFields },
+              update: { fieldIds: editable(batchesTableId), rows: { kind: 'all' } },
             }),
           ],
         },
@@ -351,12 +326,65 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
             }),
           ],
         },
+        {
+          tableId: receiptsTableId,
+          grants: [
+            grant(team, {
+              read: { fieldIds: columns(receiptsTableId).map(item => item.id), rows: { kind: 'all' } },
+              create: { fieldIds: receiptCreateFields },
+            }),
+          ],
+        },
       ],
       workflows: [
         { workflowId: openPriemka, audience: team },
         { workflowId: openItem, audience: team },
         { workflowId: saveReceipt, audience: team },
       ],
+    },
+    flower: {
+      itemsTableId,
+      batchesTableId,
+      movementsTableId,
+      receiptsTableId,
+      skladScreenId,
+      priemkaScreenId,
+      itemScreenId,
+      receiptFormId,
+      itemNameFieldId: itemName,
+      itemTypeFieldId: itemType,
+      itemStockFieldId: itemStock,
+      itemCostFieldId: itemCost,
+      itemAgeFieldId: itemAge,
+      itemFreshnessFieldId: itemFreshness,
+      itemOldestFieldId: itemOldestAt,
+      typeFlower,
+      typeGreen,
+      typePack,
+      freshnessFresh,
+      freshnessSoon,
+      freshnessSpoil,
+      receiptDateFieldId: receiptDate,
+      receiptSupplierFieldId: receiptSupplier,
+      receiptNoteFieldId: receiptNote,
+      receiptPayloadFieldId: receiptPayload,
+      receiptTotalFieldId: receiptTotal,
+      batchItemFieldId: batchItem,
+      batchQtyFieldId: batchQty,
+      batchRemainingFieldId: batchRemaining,
+      batchPriceFieldId: batchPrice,
+      batchReceivedAtFieldId: batchReceivedAt,
+      batchSupplierFieldId: batchSupplier,
+      batchNoteFieldId: batchNote,
+      batchNameFieldId: batchName,
+      movementNameFieldId: movementName,
+      movementKindFieldId: movementKind,
+      movementItemFieldId: movementItem,
+      movementBatchFieldId: movementBatch,
+      movementQtyFieldId: movementQty,
+      movementDateFieldId: movementDate,
+      movementNoteFieldId: movementNote,
+      typeReceipt,
     },
   }
 }

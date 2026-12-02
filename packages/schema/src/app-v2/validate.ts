@@ -294,7 +294,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
           if (!app.inventory || !countsId) issue('missing_inventory', ownPath, 'Инвентаризация доступна только в установленном складе')
           else if (current.rowTableId !== countsId) issue('missing_record_context', ownPath, 'Откройте инвентаризацию')
           else { table(countsId, ownPath); results.set(step.id, countsId) }
-        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders') {
+        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt') {
           const writeTableId = step.type === 'record_inventory_movement' ? app.inventory?.movementsTableId : step.tableId
           if (step.type === 'record_inventory_movement') {
             if (!app.inventory) issue('missing_inventory', ownPath, 'Складское движение доступно только в установленном складе')
@@ -320,6 +320,16 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
               const serverFields = [inv.purchaseNameFieldId, inv.purchaseStatusFieldId, inv.purchaseLinesFieldId, inv.purchaseTotalFieldId, inv.purchaseCountFieldId]
               if (serverFields.some(fieldId => fieldId && step.values[fieldId])) issue('purchase_server_field', ownPath, 'Название, статус, позиции и сумму заполняет сервер')
               if (step.type === 'update_purchase_order' && current.rowTableId !== step.tableId) issue('missing_record_context', ownPath, 'Откройте заказ поставщику')
+            }
+          }
+          if (step.type === 'create_flower_receipt') {
+            const flower = app.flower
+            if (!flower) issue('missing_flower', ownPath, 'Приёмка цветка доступна только в установленном цветочном магазине')
+            else if (step.tableId !== flower.receiptsTableId) issue('flower_receipt_table', ownPath, 'Приёмка цветка записывает таблицу приёмок')
+            else {
+              const required = [flower.receiptDateFieldId, flower.receiptSupplierFieldId, flower.receiptNoteFieldId, flower.receiptPayloadFieldId]
+              if (required.some(fieldId => !fieldId || step.values[fieldId]?.kind !== 'form')) issue('flower_form_binding', ownPath, 'Дата, поставщик, комментарий и состав берутся из формы')
+              if (step.values[flower.receiptTotalFieldId]) issue('flower_server_field', ownPath, 'Сумму приёмки заполняет сервер')
             }
           }
           if (step.type === 'create_inventory_count' || step.type === 'update_inventory_count') {
@@ -746,6 +756,34 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
       const statuses = [inv.statusDraft!, inv.statusOrdered!, inv.statusReceived!, inv.statusCancelled!]
       if (new Set(statuses).size !== statuses.length) issue('purchase_status_ids', path, 'Статусы заказа должны различаться')
     }
+  }
+  if (app.flower) {
+    const flower = app.flower, path = 'flower'
+    table(flower.itemsTableId, path); table(flower.batchesTableId, path); table(flower.movementsTableId, path); table(flower.receiptsTableId, path)
+    for (const screenId of [flower.skladScreenId, flower.priemkaScreenId, flower.itemScreenId]) {
+      if (!screens.has(screenId)) issue('flower_screen', path, 'Экран цветочного склада удалён')
+    }
+    if (nodes.get(flower.receiptFormId)?.type !== 'form') issue('flower_form', path, 'Форма приёмки цветка удалена')
+    const item = (fieldId: string) => field(fieldId, flower.itemsTableId, path)
+    const batch = (fieldId: string) => field(fieldId, flower.batchesTableId, path)
+    const movement = (fieldId: string) => field(fieldId, flower.movementsTableId, path)
+    const receipt = (fieldId: string) => field(fieldId, flower.receiptsTableId, path)
+    for (const fieldId of [flower.itemNameFieldId, flower.itemTypeFieldId, flower.itemStockFieldId, flower.itemCostFieldId, flower.itemAgeFieldId, flower.itemFreshnessFieldId, flower.itemOldestFieldId]) item(fieldId)
+    for (const fieldId of [flower.batchItemFieldId, flower.batchQtyFieldId, flower.batchRemainingFieldId, flower.batchPriceFieldId, flower.batchReceivedAtFieldId, flower.batchSupplierFieldId, flower.batchNoteFieldId, flower.batchNameFieldId]) batch(fieldId)
+    for (const fieldId of [flower.movementNameFieldId, flower.movementKindFieldId, flower.movementItemFieldId, flower.movementBatchFieldId, flower.movementQtyFieldId, flower.movementDateFieldId, flower.movementNoteFieldId]) movement(fieldId)
+    for (const fieldId of [flower.receiptDateFieldId, flower.receiptSupplierFieldId, flower.receiptNoteFieldId, flower.receiptPayloadFieldId, flower.receiptTotalFieldId]) receipt(fieldId)
+    const payload = catalog.fields.get(flower.receiptPayloadFieldId)
+    if (payload && payload.type !== 'long_text') issue('flower_payload_type', path, 'Состав приёмки в форме должен быть длинным текстом')
+    const itemLink = catalog.fields.get(flower.batchItemFieldId)
+    if (itemLink && itemLink.relationTableId !== flower.itemsTableId) issue('flower_batch_item', path, 'Партия должна ссылаться на номенклатуру')
+    const movementItem = catalog.fields.get(flower.movementItemFieldId)
+    if (movementItem && movementItem.relationTableId !== flower.itemsTableId) issue('flower_movement_item', path, 'Движение должно ссылаться на номенклатуру')
+    const movementBatch = catalog.fields.get(flower.movementBatchFieldId)
+    if (movementBatch && movementBatch.relationTableId !== flower.batchesTableId) issue('flower_movement_batch', path, 'Движение должно ссылаться на партию')
+    const types = [flower.typeFlower, flower.typeGreen, flower.typePack]
+    if (new Set(types).size !== types.length) issue('flower_type_ids', path, 'Типы позиций должны различаться')
+    const freshness = [flower.freshnessFresh, flower.freshnessSoon, flower.freshnessSpoil]
+    if (new Set(freshness).size !== freshness.length) issue('flower_freshness_ids', path, 'Метки свежести должны различаться')
   }
   for (const rule of app.policy.tables) {
     const path = `policy.tables.${rule.tableId}`

@@ -9,25 +9,28 @@ import {
   planSystemViewInserts,
   systemViewConfig,
 } from './system-views'
-import { defaultViewConfig } from './views'
+import { defaultViewConfig, type View } from './views'
 
-const field = (partial: Partial<Field> & Pick<Field, 'id' | 'name' | 'type'>): Field => ({
-  tableId: 't',
-  description: null,
-  position: 'a0',
-  options: normalizeFieldOptions(partial.type, {}),
-  ...partial,
-}) as Field
+const field = (partial: Partial<Field> & Pick<Field, 'id' | 'name' | 'type'>): Field =>
+  ({
+    tableId: 't',
+    description: null,
+    position: 'a1',
+    options: normalizeFieldOptions(partial.type, {}),
+    ...partial,
+  }) as unknown as Field
 
 describe('system views', () => {
   const email = field({ id: 'f_email', name: 'Ответственный', type: 'email' })
   const paid = field({ id: 'f_paid', name: 'Оплачено', type: 'checkbox' })
-  const amount = field({
-    id: 'f_sum',
-    name: 'Сумма',
-    type: 'number',
-    options: normalizeFieldOptions('number', { format: 'currency', currency: 'RUB', precision: 2 }),
-  })
+  const amount = {
+    ...field({ id: 'f_sum', name: 'Сумма', type: 'number' }),
+    options: normalizeFieldOptions('number', {
+      format: 'currency',
+      currency: 'RUB',
+      precision: 2,
+    }),
+  } as unknown as Field
 
   it('detects assignee and paid fields', () => {
     expect(assigneeField([email, paid])?.id).toBe('f_email')
@@ -64,9 +67,14 @@ describe('system views', () => {
 
   it('plans inserts without duplicating existing system keys', () => {
     const existing = [{
-      id: 'v1', tableId: 't', name: 'Все заявки', type: 'grid' as const, position: 'a1', systemKey: 'all' as const,
+      id: 'v1',
+      tableId: 't',
+      name: 'Все заявки',
+      type: 'grid' as const,
+      position: 'a1',
+      systemKey: 'all' as const,
       config: defaultViewConfig('grid', 'flt'),
-    }]
+    }] as unknown as View[]
     const plan = planSystemViewInserts('t', [email, paid], existing)
     expect(plan.map(item => item.systemKey)).toEqual(['mine', 'unpaid'])
   })

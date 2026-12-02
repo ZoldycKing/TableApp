@@ -37,25 +37,7 @@
   color-scheme: light; color: var(--v2-ink); font-size: 14px; line-height: 20px; min-width: 0;
 }
 .theme[data-scheme="dark"] {
-  --sc-bg-page: var(--sc-p-night-0); --sc-bg-surface: var(--sc-p-night-1); --sc-bg-elevated: var(--sc-p-night-2); --sc-bg-hover: var(--sc-p-night-3);
-  --sc-text: var(--sc-p-night-8); --sc-text-2: var(--sc-p-night-7); --sc-text-3: var(--sc-p-night-6);
-  --sc-border-subtle: var(--sc-p-night-3); --sc-border: var(--sc-p-night-4); --sc-border-control: var(--sc-p-night-5);
-  --sc-danger: var(--sc-p-red-500); --sc-danger-hover: var(--sc-p-red-700); --sc-danger-soft: var(--sc-p-red-900); --sc-danger-text: var(--sc-p-red-200);
-  --sc-warning: #E8B04C; --sc-warning-soft: #2B2212;
-  --sc-success: #3CC17A; --sc-success-soft: #12261B;
-  --sc-logo-sage: #7FAE97;
-  --sc-logo-terracotta: #E08A5E;
-  --sc-logo-dot: #E08A5E;
-  --sc-st-new: #9AA5B0; --sc-st-new-bg: #1F2327; --sc-st-new-text: #B4BEC8;
-  --sc-st-progress: #7FA8D4; --sc-st-progress-bg: #16212E; --sc-st-progress-text: #9CBFE6;
-  --sc-st-review: #E0AE5C; --sc-st-review-bg: #2A2213; --sc-st-review-text: #EBC27C;
-  --sc-st-done: #4FC083; --sc-st-done-bg: #12261B; --sc-st-done-text: #6FD39D;
-  --sc-st-overdue: #E5605F; --sc-st-overdue-bg: #2C1616; --sc-st-overdue-text: #F28584;
-  --sc-chart-1: var(--sc-p-blue-300); --sc-chart-2: var(--sc-p-steel-400); --sc-chart-3: var(--sc-p-gold-400);
-  --v2-ink: var(--sc-text); --v2-muted: var(--sc-text-2); --v2-line: var(--sc-border);
-  --v2-surface: var(--sc-bg-elevated); --v2-bg: var(--sc-bg-page); --v2-page: var(--sc-bg-surface);
-  --v2-control: var(--sc-bg-surface); --v2-panel-shadow: none;
-  --v2-danger: var(--sc-danger); --v2-danger-bg: var(--sc-danger-soft); --v2-warning: var(--sc-warning); --v2-warning-bg: var(--sc-warning-soft);
+  /* Semantic dark palette comes from [data-brand-scope][data-scheme="dark"] in tokens.css. */
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {

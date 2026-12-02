@@ -3376,14 +3376,32 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   grid-column: 1 / -1 !important;
 }
 .form[data-flower-writeoff] .input[data-flower-field='date'] {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.form[data-flower-writeoff] .input[data-flower-field='date'] :global(*),
+.form[data-flower-writeoff] .input[data-flower-field='date'] :global(*::before),
+.form[data-flower-writeoff] .input[data-flower-field='date'] :global(*::after) {
+  box-shadow: none !important;
+}
+.form[data-flower-writeoff] .input[data-flower-field='date'] :global([class*='field']),
+.form[data-flower-writeoff] .input[data-flower-field='date'] :global([class*='control']),
+.form[data-flower-writeoff] .input[data-flower-field='date'] :global([class*='Date']) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-inline: 0 !important;
 }
 .form[data-flower-writeoff] .input[data-flower-field='date'] input,
 .form[data-flower-writeoff] .input[data-flower-field='date'] :global(input) {
   min-height: 40px;
+  border: 1px solid var(--v2-line, var(--sc-border)) !important;
+  border-radius: 12px !important;
+  background: var(--v2-surface, var(--sc-bg-elevated)) !important;
+  padding: 0 12px !important;
   color: var(--v2-ink, var(--sc-text)) !important;
   -webkit-text-fill-color: var(--v2-ink, var(--sc-text));
   caret-color: var(--v2-ink, var(--sc-text));

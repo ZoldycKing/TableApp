@@ -190,6 +190,19 @@
   background: var(--sc-bg-elevated);
   box-shadow: var(--sc-shadow-float);
 }
+/* Portaled to document.body — top/left/min-width come from floating-panel inline style.
+   Keep max-height loose enough for the month grid (~290px); long select lists still scroll. */
+.panelFixed {
+  position: fixed;
+  z-index: 80;
+  max-height: min(70vh, calc(100vh - 16px));
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--sc-border);
+  border-radius: 12px;
+  background: var(--sc-bg-elevated);
+  box-shadow: var(--sc-shadow-float);
+}
 .option {
   display: flex;
   justify-content: space-between;

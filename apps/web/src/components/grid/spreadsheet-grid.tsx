@@ -193,7 +193,19 @@ export function SpreadsheetGrid(props: Props) {
     if(readOnly||!field||isComputed(field.type)||pasteRef.current||savingDraft||committing.current)return
     if(field.type==='checkbox'){commit(point,!rows.find(row=>row.id===point.rowId)?.data[field.id]);return}
     setTypingValue(typed);setEditing(point);current.current.editing=point;setError(null)
-    requestAnimationFrame(()=>document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'}))
+    // Soft reveal: if the cell already intersects the scrollport, do not yank
+    // horizontally — popovers are portaled, so a partially-visible last column
+    // must stay put when the editor opens.
+    requestAnimationFrame(()=>{
+      const el=document.getElementById(cellId(point))
+      const port=root.current
+      if(!el||!port)return
+      const er=el.getBoundingClientRect(), rr=port.getBoundingClientRect()
+      const outsideX=er.right<rr.left||er.left>rr.right
+      const outsideY=er.bottom<rr.top||er.top>rr.bottom
+      if(outsideX||outsideY) el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})
+      else if(er.top<rr.top-1||er.bottom>rr.bottom+1) el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})
+    })
   }
   const copy=(event:ClipboardEvent)=>{
     if(editing||!selectionValid)return

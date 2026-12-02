@@ -92,13 +92,15 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
 
   useEffect(() => {
     const element = inputRef.current ?? ref.current
-    element?.focus()
+    // preventScroll: popovers are portaled; focusing the trigger must not yank
+    // the spreadsheet sideways when the last column is only partly on screen.
+    element?.focus({ preventScroll: true })
     const focusable =
       inputRef.current
       ?? ref.current?.querySelector<HTMLElement>(
         'input:not([type="hidden"]),textarea,button,[role="checkbox"]',
       )
-    focusable?.focus()
+    focusable?.focus({ preventScroll: true })
     if (focusable instanceof HTMLInputElement || focusable instanceof HTMLTextAreaElement) {
       focusable.select()
     }

@@ -1,8 +1,10 @@
 'use client'
 
 import { IconCheck, IconChevronDown } from '@tabler/icons-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useDismiss } from './dismiss'
+import { useFloatingPanel } from './floating-panel'
 import css from './ui.module.css'
 
 export type SelectOption = { value: string; label: string; icon?: ReactNode }
@@ -30,14 +32,16 @@ export function Select({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const root = useRef<HTMLDivElement>(null)
+  const anchor = useRef<HTMLDivElement>(null)
   const listId = useId()
-  useDismiss(open, root, () => setOpen(false))
+  const { panel, style } = useFloatingPanel(open, anchor)
+  useDismiss(open, [root, panel], () => setOpen(false))
   const current = options.find(option => option.value === value)
   const leadingIcon = leading ?? current?.icon
   return (
     <div className={css.stack} data-compact={compact || embedded || undefined} data-embedded={embedded || undefined} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
-      <div className={css.anchor}>
+      <div className={css.anchor} ref={anchor}>
         <button
           type="button"
           className={css.trigger}
@@ -68,31 +72,42 @@ export function Select({
           <IconChevronDown size={14} aria-hidden />
         </button>
         {name ? <input type="hidden" name={name} value={value} /> : null}
-        {open ? (
-          <ul className={css.panel} id={listId} role="listbox" aria-labelledby={`${listId}-label`}>
-            {options.map(option => (
-              <li key={option.value} role="presentation">
-                <button
-                  type="button"
-                  role="option"
-                  className={css.option}
-                  aria-selected={option.value === value}
-                  onClick={() => { onValue(option.value); setOpen(false) }}
-                >
-                  <span className={css.triggerValue}>
-                    {option.icon ? (
-                      <span className={css.triggerLeading} aria-hidden={option.label ? true : undefined}>
-                        {option.icon}
+        {open && typeof document !== 'undefined'
+          ? createPortal(
+              <ul
+                ref={panel as RefObject<HTMLUListElement>}
+                className={css.panelFixed}
+                id={listId}
+                role="listbox"
+                aria-labelledby={`${listId}-label`}
+                data-floating-panel=""
+                style={style}
+              >
+                {options.map(option => (
+                  <li key={option.value} role="presentation">
+                    <button
+                      type="button"
+                      role="option"
+                      className={css.option}
+                      aria-selected={option.value === value}
+                      onClick={() => { onValue(option.value); setOpen(false) }}
+                    >
+                      <span className={css.triggerValue}>
+                        {option.icon ? (
+                          <span className={css.triggerLeading} aria-hidden={option.label ? true : undefined}>
+                            {option.icon}
+                          </span>
+                        ) : null}
+                        <span>{option.label}</span>
                       </span>
-                    ) : null}
-                    <span>{option.label}</span>
-                  </span>
-                  {option.value === value ? <IconCheck size={14} aria-hidden /> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+                      {option.value === value ? <IconCheck size={14} aria-hidden /> : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>,
+              document.body,
+            )
+          : null}
       </div>
     </div>
   )

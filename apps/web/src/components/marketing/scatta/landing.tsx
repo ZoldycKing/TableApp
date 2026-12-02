@@ -6,6 +6,7 @@ import 'lenis/dist/lenis.css'
 import { startScattaLanding } from './landing-motion'
 import { landingMarkup } from './markup'
 import './landing.css'
+import './landing-theme.css'
 import './landing-accent-text.css'
 
 export function ScattaLanding({ entry, signedIn }: { entry: string; signedIn: boolean }) {

@@ -11,6 +11,8 @@ export type TableRow = {
   id: string
   position: string
   data: Record<string, unknown>
+  /** ISO timestamp from the server when available. */
+  createdAt?: string
 }
 
 export type TableState = {

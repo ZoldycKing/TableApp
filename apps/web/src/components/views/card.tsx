@@ -3,6 +3,7 @@
 import type { Field } from '@tableapp/schema'
 import type { ReactNode } from 'react'
 import { AttachmentPreview } from '@/components/file-upload'
+import { displayChoiceColor } from '@/lib/choice-color'
 import { formatCell } from '@/lib/format'
 import type { TableRow } from '@/lib/table-store'
 
@@ -73,7 +74,7 @@ export function CardValue({
           return (
             <span
               key={choice.id}
-              className={`rounded-full px-2 py-0.5 text-xs ${CHOICE_COLORS[choice.color] ?? CHOICE_COLORS.gray}`}
+              className={`rounded-full px-2 py-0.5 text-xs ${CHOICE_COLORS[displayChoiceColor(choice.name, choice.color)] ?? CHOICE_COLORS.gray}`}
             >
               {choice.name}
             </span>

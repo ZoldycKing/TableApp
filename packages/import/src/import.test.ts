@@ -173,11 +173,12 @@ test('настройки поля заполняются значениями п
   assert.equal(options.showThousandsSeparator, true)
 })
 
-test('варианты выбора получают разные цвета', () => {
+test('варианты выбора получают разные цвета; «Новая» — нейтральный gray', () => {
   const csv = 'Статус\nНовая\nВ работе\nГотово\nНовая\nВ работе\nГотово\nНовая\nВ работе'
   const field = buildFromCsv(csv).fields[0]!
   const choices = (field.options as { choices: { name: string; color: string }[] }).choices
   assert.equal(choices.length, 3)
+  assert.equal(choices.find(c => c.name === 'Новая')?.color, 'gray')
   assert.equal(new Set(choices.map((c) => c.color)).size, 3)
-  assert.ok(choices.every((c) => c.color !== 'gray'))
+  assert.ok(choices.find(c => c.name === 'В работе')?.color !== 'gray')
 })

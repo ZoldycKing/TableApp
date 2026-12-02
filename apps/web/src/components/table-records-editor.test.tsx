@@ -8,7 +8,7 @@ import { hasUnsaved } from '@/lib/unsaved'
 
 vi.mock('@/components/file-upload', () => ({ FileUpload: () => null }))
 const text: Field = { id: 'name', tableId: 't', name: 'Название', type: 'text', description: null, position: 'a1', options: normalizeFieldOptions('text', {}) } as Field
-const number = { ...text, id: 'price', name: 'Цена', type: 'number', position: 'a2', options: normalizeFieldOptions('number', {}) } as Field
+const number = { ...text, id: 'price', name: 'Количество', type: 'number', position: 'a2', options: normalizeFieldOptions('number', {}) } as Field
 const relation = { ...text, id: 'product', name: 'Товар', type: 'relation', position: 'a3', options: normalizeFieldOptions('relation', { tableId: 'products', allowMultiple: false }) } as Field
 const rows = [{ id: 'r1', position: 'a1', version: 3, data: { name: 'Заказ 104', price: 1200, product: ['p1'] } }, { id: 'r2', position: 'a2', version: 2, data: { name: 'Заказ 103', price: 680 } }]
 const props = { rows, fields: [text, number, relation], titleField: text, selectedRowId: 'r1', relatedTitles: { products: [{ id: 'p1', title: 'Ежедневник A5' }, { id: 'p2', title: 'Планер' }] }, readOnly: false, onSelect: vi.fn(), onAdd: vi.fn(), onSave: vi.fn(async () => ({ ok: true as const })), onDirtyChange: vi.fn() }
@@ -52,7 +52,7 @@ describe('record editor shares real row and field identities', () => {
     fireEvent.click(view.getByRole('checkbox',{name:'Планер'}))
     expect(saveRow).not.toHaveBeenCalled()
     fireEvent.click(view.getByRole('button',{name:'Готово'}))
-    fireEvent.click(view.getByRole('button',{name:'Сохранить изменения'}))
+    fireEvent.click(view.getByRole('button',{name:'Сохранить'}))
     await waitFor(()=>expect(saveRow).toHaveBeenCalledWith('r1',{product:['p1','p2']},{product:['p1']}))
   })
   it('saves a record as one patch only after explicit confirmation',async()=>{
@@ -60,16 +60,16 @@ describe('record editor shares real row and field identities', () => {
     const view=render(<TableRecordsEditor {...props} onSaveRow={saveRow}/>)
     fireEvent.change(view.getByRole('textbox',{name:'Название'}),{target:{value:'Новое название'}})
     fireEvent.blur(view.getByRole('textbox',{name:'Название'}))
-    fireEvent.change(view.getByRole('textbox',{name:'Цена'}),{target:{value:'1 250,50'}})
+    fireEvent.change(view.getByRole('textbox',{name:'Количество'}),{target:{value:'1 250,50'}})
     expect(saveRow).not.toHaveBeenCalled();expect(props.onSave).not.toHaveBeenCalled()
-    fireEvent.click(view.getByRole('button',{name:'Сохранить изменения'}))
+    fireEvent.click(view.getByRole('button',{name:'Сохранить'}))
     await waitFor(()=>expect(saveRow).toHaveBeenCalledWith('r1',{name:'Новое название',price:1250.5},{name:'Заказ 104',price:1200}))
   })
   it('validates every changed field before sending an atomic record patch',async()=>{
     const saveRow=vi.fn(),view=render(<TableRecordsEditor {...props} onSaveRow={saveRow}/>)
     fireEvent.change(view.getByRole('textbox',{name:'Название'}),{target:{value:'Не терять'}})
-    fireEvent.change(view.getByRole('textbox',{name:'Цена'}),{target:{value:'ошибка'}})
-    fireEvent.click(view.getByRole('button',{name:'Сохранить изменения'}))
+    fireEvent.change(view.getByRole('textbox',{name:'Количество'}),{target:{value:'ошибка'}})
+    fireEvent.click(view.getByRole('button',{name:'Сохранить'}))
     await waitFor(()=>expect(view.getByRole('alert').textContent).toContain('число'))
     expect(saveRow).not.toHaveBeenCalled();expect((view.getByRole('textbox',{name:'Название'}) as HTMLInputElement).value).toBe('Не терять')
   })
@@ -77,11 +77,11 @@ describe('record editor shares real row and field identities', () => {
     const saveRow=vi.fn(async()=>({ok:false as const,error:'Запись изменил коллега'}))
     const view=render(<TableRecordsEditor {...props} onSaveRow={saveRow}/>)
     fireEvent.change(view.getByRole('textbox',{name:'Название'}),{target:{value:'Моя запись'}})
-    fireEvent.change(view.getByRole('textbox',{name:'Цена'}),{target:{value:'2000'}})
-    fireEvent.click(view.getByRole('button',{name:'Сохранить изменения'}))
+    fireEvent.change(view.getByRole('textbox',{name:'Количество'}),{target:{value:'2000'}})
+    fireEvent.click(view.getByRole('button',{name:'Сохранить'}))
     await waitFor(()=>expect(view.getByRole('alert').textContent).toContain('коллега'))
     expect((view.getByRole('textbox',{name:'Название'}) as HTMLInputElement).value).toBe('Моя запись')
-    expect((view.getByRole('textbox',{name:'Цена'}) as HTMLInputElement).value).toBe('2000')
+    expect((view.getByRole('textbox',{name:'Количество'}) as HTMLInputElement).value).toBe('2000')
   })
   it.each([false, true])('moves focus into the opened record and restores its list button (readonly=%s)', readOnly => {
     function Harness() {
@@ -92,7 +92,7 @@ describe('record editor shares real row and field identities', () => {
     const recordButton = view.getByRole('button', { name: /Заказ 104/ })
     fireEvent.click(recordButton)
     expect(document.activeElement).toBe(view.getByRole('heading', { name: 'Заказ 104' }))
-    fireEvent.click(view.getByRole('button', { name: /Все записи/ }))
+    fireEvent.click(view.getByRole('button', { name: /Назад/ }))
     expect(document.activeElement).toBe(recordButton)
     expect(props.onSave).not.toHaveBeenCalled()
   })
@@ -116,7 +116,7 @@ describe('record editor shares real row and field identities', () => {
     const refreshed = [{ ...rows[0]!, version: 4, data: { ...rows[0]!.data, name: 'Правка коллеги' } }, rows[1]!]
     view.rerender(<TableRecordsEditor {...props} rows={refreshed} onSave={save} />)
     expect((view.getByRole('textbox', { name: 'Название' }) as HTMLInputElement).value).toBe('Моя правка')
-    fireEvent.click(view.getByRole('button', { name: 'Сохранить изменения' }))
+    fireEvent.click(view.getByRole('button', { name: 'Сохранить' }))
     await waitFor(() => expect(save).toHaveBeenLastCalledWith('r1', 'name', 'Моя правка', 'Заказ 104'))
     fireEvent.click(view.getByRole('button', { name: 'Вернуть сохранённое значение' }))
     expect((view.getByRole('textbox', { name: 'Название' }) as HTMLInputElement).value).toBe('Правка коллеги')
@@ -125,8 +125,8 @@ describe('record editor shares real row and field identities', () => {
 
   it('normalizes numbers and sends relationship IDs rather than displayed titles', async () => {
     const view = render(<TableRecordsEditor {...props} />)
-    fireEvent.change(view.getByRole('textbox', { name: 'Цена' }), { target: { value: '1 250,50' } })
-    fireEvent.blur(view.getByRole('textbox', { name: 'Цена' }))
+    fireEvent.change(view.getByRole('textbox', { name: 'Количество' }), { target: { value: '1 250,50' } })
+    fireEvent.blur(view.getByRole('textbox', { name: 'Количество' }))
     await waitFor(() => expect(props.onSave).toHaveBeenCalledWith('r1', 'price', 1250.5, 1200))
     const productTrigger = view.getByRole('button', { name: 'Товар' })
     fireEvent.click(productTrigger)
@@ -137,18 +137,18 @@ describe('record editor shares real row and field identities', () => {
 
   it('retains invalid numbers without sending a destructive null value', async () => {
     const view = render(<TableRecordsEditor {...props} />)
-    fireEvent.change(view.getByRole('textbox', { name: 'Цена' }), { target: { value: 'не число' } })
-    fireEvent.blur(view.getByRole('textbox', { name: 'Цена' }))
+    fireEvent.change(view.getByRole('textbox', { name: 'Количество' }), { target: { value: 'не число' } })
+    fireEvent.blur(view.getByRole('textbox', { name: 'Количество' }))
     expect(view.getByRole('alert').textContent).toContain('Введите число')
     expect(props.onSave).not.toHaveBeenCalled()
-    expect((view.getByRole('textbox', { name: 'Цена' }) as HTMLInputElement).value).toBe('не число')
+    expect((view.getByRole('textbox', { name: 'Количество' }) as HTMLInputElement).value).toBe('не число')
   })
 
   it('shows readonly values with no creation or form mutation controls', () => {
     const view = render(<TableRecordsEditor {...props} readOnly />)
     expect(view.queryAllByRole('textbox')).toHaveLength(0)
     expect(view.queryByRole('button', { name: '+ Запись' })).toBeNull()
-    expect(view.queryByRole('button', { name: 'Сохранить изменения' })).toBeNull()
+    expect(view.queryByRole('button', { name: 'Сохранить' })).toBeNull()
     expect(within(view.container.querySelector('[id="record-form-r1"]')!).getByText('Ежедневник A5')).toBeTruthy()
     expect(props.onSave).not.toHaveBeenCalled()
   })
@@ -169,7 +169,7 @@ describe('record editor shares real row and field identities', () => {
     view.rerender(<TableRecordsEditor {...props} rows={[rows[1]!]} onSave={save} />)
     expect((view.getByRole('textbox', { name: 'Название' }) as HTMLInputElement).value).toBe('Не потерять этот текст')
     expect(view.getByText(/Эта запись удалена или больше недоступна/)).toBeTruthy()
-    expect((view.getByRole('button', { name: 'Сохранить изменения' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((view.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled).toBe(true)
     expect(hasUnsaved()).toBe(true)
   })
 
@@ -180,10 +180,10 @@ describe('record editor shares real row and field identities', () => {
     const view = render(<TableRecordsEditor {...props} onSave={save} />)
     fireEvent.change(view.getByRole('textbox', { name: 'Название' }), { target: { value: 'Обновлённый заказ' } })
     fireEvent.submit(view.container.querySelector('form')!)
-    fireEvent.change(view.getByRole('textbox', { name: 'Цена' }), { target: { value: '1990' } })
+    fireEvent.change(view.getByRole('textbox', { name: 'Количество' }), { target: { value: '1990' } })
     release({ ok: true })
     await waitFor(() => expect(save).toHaveBeenCalledWith('r1', 'price', 1990, 1200))
-    await waitFor(() => expect((view.getByRole('textbox', { name: 'Цена' }) as HTMLInputElement).value).toBe('1990'))
+    await waitFor(() => expect((view.getByRole('textbox', { name: 'Количество' }) as HTMLInputElement).value).toBe('1990'))
     expect(save).not.toHaveBeenCalledWith('r1', 'price', 1200, 1200)
   })
 
@@ -206,15 +206,15 @@ describe('record editor shares real row and field identities', () => {
     const pending = new Promise<{ ok: true }>(resolve => { release = resolve })
     const save = vi.fn().mockReturnValueOnce(pending).mockResolvedValue({ ok: true })
     const view = render(<TableRecordsEditor {...props} onSave={save} />)
-    fireEvent.change(view.getByRole('textbox', { name: 'Цена' }), { target: { value: '1500' } })
+    fireEvent.change(view.getByRole('textbox', { name: 'Количество' }), { target: { value: '1500' } })
     const name = view.getByRole('textbox', { name: 'Название' })
     fireEvent.change(name, { target: { value: 'Новая полка' } })
     fireEvent.blur(name)
-    fireEvent.click(view.getByRole('button', { name: 'Сохранить изменения' }))
+    fireEvent.click(view.getByRole('button', { name: 'Сохранить' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith('r1', 'price', 1500, 1200))
     expect(save.mock.calls.filter(call => call[1] === 'name')).toHaveLength(1)
     release({ ok: true })
-    await waitFor(() => expect(view.getByRole('status').textContent).toBe('Все изменения сохранены'))
+    await waitFor(() => expect(view.getByRole('status').textContent).toBe('Сохранено'))
     await waitFor(() => expect(hasUnsaved()).toBe(false))
   })
 
@@ -224,5 +224,53 @@ describe('record editor shares real row and field identities', () => {
     view.rerender(<TableRecordsEditor {...props} allRows={rows} rows={[rows[1]!]} />)
     expect((view.getByRole('textbox', { name: 'Название' }) as HTMLInputElement).value).toBe('Несохранённая правка')
     expect(view.queryByText(/Эта запись удалена/)).toBeNull()
+  })
+
+  it('opens add-field from the panel and deletes the current record', () => {
+    const onAddField = vi.fn()
+    const onDelete = vi.fn()
+    const view = render(<TableRecordsEditor {...props} onAddField={onAddField} onDelete={onDelete} />)
+    fireEvent.click(view.getByRole('button', { name: '+ Добавить поле' }))
+    expect(onAddField).toHaveBeenCalled()
+    fireEvent.click(view.getByRole('button', { name: 'Удалить' }))
+    expect(onDelete).toHaveBeenCalledWith('r1')
+  })
+
+  it('navigates records with header controls and shows position', () => {
+    const onSelect = vi.fn()
+    const view = render(<TableRecordsEditor {...props} onSelect={onSelect} />)
+    expect(view.getByText('1 из 2')).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: 'Следующая запись' }))
+    expect(onSelect).toHaveBeenCalledWith('r2')
+  })
+
+  it('renders status as chip buttons instead of a select', () => {
+    const status = {
+      ...text,
+      id: 'status',
+      name: 'Статус',
+      type: 'single_select',
+      position: 'a4',
+      options: normalizeFieldOptions('single_select', {
+        choices: [
+          { id: 'new', name: 'Новая', color: 'red' },
+          { id: 'done', name: 'Готово', color: 'green' },
+        ],
+      }),
+    } as Field
+    const saveRow = vi.fn(async () => ({ ok: true as const }))
+    const view = render(
+      <TableRecordsEditor
+        {...props}
+        fields={[text, status]}
+        rows={[{ ...rows[0]!, data: { name: 'Заказ 104', status: 'new' } }, rows[1]!]}
+        onSaveRow={saveRow}
+      />,
+    )
+    expect(view.getByRole('radiogroup', { name: 'Статус' })).toBeTruthy()
+    expect(view.queryByRole('button', { name: 'Статус' })).toBeNull()
+    fireEvent.click(view.getByRole('radio', { name: 'Готово' }))
+    fireEvent.click(view.getByRole('button', { name: 'Сохранить' }))
+    return waitFor(() => expect(saveRow).toHaveBeenCalledWith('r1', { status: 'done' }, { status: 'new' }))
   })
 })

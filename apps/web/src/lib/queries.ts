@@ -35,7 +35,7 @@ export type LoadedTable = {
   sampleCount: number
   fields: Field[]
   views: View[]
-  rows: { id: string; position: string; data: Record<string, unknown>; version: number }[]
+  rows: { id: string; position: string; data: Record<string, unknown>; version: number; createdAt?: string }[]
   workspaceTables: TableSummary[]
   relatedTitles: RelatedTitles
   recordSummary?: RecordSummary
@@ -100,11 +100,12 @@ export async function loadTable(tableId: string, workspaceId: string,member?:Tab
     id: row.id, position: row.position,
     data: projectMemberData(computeDerivedRow(systemRowData(row as typeof row & { data: Record<string, unknown> }, fields), fields, related, formulas),fields),
     version: row.version,
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : undefined,
   }))
   let matched = total
   const selectedRow = page?.rowId ? computedRows.find(row => row.id === page.rowId) : undefined
   if (page && complex) {
-    if (page.mode === 'grid' && active) computedRows = applyView(computedRows, fields, active.config, page.search).rows.map(row => ({ ...row, version: row.version ?? 0 }))
+    if (page.mode === 'grid' && active) computedRows = applyView(computedRows, fields, active.config, page.search).rows.map(row => ({ ...row, version: row.version ?? 0, createdAt: row.createdAt }))
     else {
       const needle = page.search.trim().toLocaleLowerCase('ru-RU')
       if (needle) computedRows = computedRows.filter(row => fields.some(field => cellText(field, row.data[field.id], relatedTitles).toLocaleLowerCase('ru-RU').includes(needle)))

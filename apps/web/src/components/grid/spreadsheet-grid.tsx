@@ -55,6 +55,8 @@ type Props = {
   onColumnFilter?: (field: Field) => void
   onHideField?: (fieldId: string) => void
   onDeleteField?: (fieldId: string) => void
+  /** Row density from View → Плотность (maps grid config.rowHeight). */
+  density?: 'compact' | 'regular'
 }
 
 export function SpreadsheetGrid(props: Props) {
@@ -80,7 +82,9 @@ export function SpreadsheetGrid(props: Props) {
     ...(collapsed.has(group.key) ? [] : group.rows.map(row => ({ key: row.id, group: null, row }))),
   ]), [groups, isGrouped, collapsed])
   const virtualKeys = useMemo(() => display.map(item => item.key), [display])
-  const virtual = useVirtualRows(root, virtualKeys, 44, display.flatMap((item, index) => item.row && (item.row.id === focus?.rowId || item.row.id === editing?.rowId) ? [index] : []))
+  const density = props.density ?? 'compact'
+  const rowPx = density === 'regular' ? 48 : 36
+  const virtual = useVirtualRows(root, virtualKeys, rowPx, display.flatMap((item, index) => item.row && (item.row.id === focus?.rowId || item.row.id === editing?.rowId) ? [index] : []))
   const [writing,setWriting] = useState(false)
   const [savingCell,setSavingCell]=useState(false)
   const [scrolledX,setScrolledX]=useState(false)
@@ -503,7 +507,7 @@ export function SpreadsheetGrid(props: Props) {
     onDelete:()=>props.onDeleteField?.(field.id),
   })
   return <div>
-    <div className={styles.sheet} data-scrolled={scrolledX||undefined} data-selecting={checked.size>0||undefined} data-bulk={checked.size>0||undefined}>
+    <div className={styles.sheet} data-density={density} data-scrolled={scrolledX||undefined} data-selecting={checked.size>0||undefined} data-bulk={checked.size>0||undefined}>
       {notice?<div className={styles.error} id="spreadsheet-error" role="alert"><p>{notice.error}</p>{paste?<div className="flex gap-2"><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>void applyPaste(paste,pasteCreatesRef.current??undefined)}>Повторить вставку</Button><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>{setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}}>Отменить вставку</Button></div>:null}</div>:null}
       <div ref={root} role="grid" aria-label="Данные таблицы" aria-rowcount={rows.length+1} aria-colcount={fields.length+1} aria-activedescendant={focus?cellId(focus):undefined} aria-busy={writing||savingCell||savingDraft} tabIndex={0} onKeyDown={handleKey} onCopy={copy} onPaste={pasteCells} onScroll={event=>{virtual.onScroll();setScrolledX(event.currentTarget.scrollLeft>0);props.onBookmarkChange?.({anchor:current.current.anchor,focus:current.current.focus,scrollLeft:event.currentTarget.scrollLeft,scrollTop:event.currentTarget.scrollTop})}} className={styles.viewport}>
         <table role="presentation" className={styles.table} style={{width:`calc(${otherWidths}px + ${firstWidth})`}}>

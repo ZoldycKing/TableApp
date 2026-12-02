@@ -1,0 +1,168 @@
+.wrap {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+.wrap[data-bulk='true'] {
+  padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-lg, 14px);
+  background: var(--sc-bg-elevated);
+  color: var(--sc-text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.card[data-selected='true'] {
+  border-color: var(--sc-accent);
+  background: color-mix(in srgb, var(--sc-accent-soft) 70%, var(--sc-bg-elevated));
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
+
+.check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 1.5px solid var(--sc-border-control);
+  border-radius: 4px;
+  background: var(--sc-bg-elevated);
+  color: var(--sc-on-accent);
+  cursor: pointer;
+}
+
+.check[aria-checked='true'] {
+  border-color: var(--sc-accent);
+  background: var(--sc-accent);
+}
+
+.check:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
+
+.body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.titleMuted {
+  color: var(--sc-text-3);
+  font-weight: 500;
+}
+
+.rows {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 6.5rem) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 24px;
+}
+
+.label {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--sc-text-3);
+}
+
+.value {
+  min-width: 0;
+  min-height: 24px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+  text-align: right;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--sc-text);
+}
+
+.value > :global(*) {
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+
+.value :global(.flex) {
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* Person chip: never shrink the circle; let the name truncate instead. */
+.value :global([class*='avatar']:not([class*='avatarInitials'])) {
+  flex: none;
+  flex-shrink: 0;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px;
+  min-height: 22px;
+}
+
+.value :global(.flex) {
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.value :global(.flex > span:last-child) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 12px;
+  border: 1px dashed var(--sc-border);
+  border-radius: var(--sc-radius-lg, 14px);
+  color: var(--sc-text-3);
+  font-size: 14px;
+  text-align: center;
+}

@@ -22,14 +22,24 @@ export function avatarInitials(label?: string, id = '') {
  * Круг с инициалами на спокойном тоне kit.
  * Один и тот же seed даёт один тон; фото пока нет — только инициалы.
  */
-export function Avatar({ id, size = 32, fill = false, label }: { id: string; size?: number; fill?: boolean; label?: string }) {
+export function Avatar({
+  id, size = 32, fill = false, label, className,
+}: {
+  id: string
+  size?: number
+  fill?: boolean
+  label?: string
+  className?: string
+}) {
   const initials = avatarInitials(label, id)
-  const fontSize = Math.max(10, Math.round((fill ? 32 : size) * 0.38))
+  const box = fill ? 32 : size
+  // Keep two Cyrillic glyphs inside small circles (22px table chips).
+  const fontSize = Math.max(9, Math.min(14, Math.round(box * (box <= 24 ? 0.34 : 0.38))))
   return (
     <span
-      className={css.avatar}
+      className={[css.avatar, className].filter(Boolean).join(' ')}
       data-tone={toneOf(id)}
-      style={fill ? { width: '100%', height: '100%', fontSize } : { width: size, height: size, fontSize }}
+      style={fill ? { width: '100%', height: '100%', fontSize } : { width: size, height: size, fontSize, flexShrink: 0 }}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

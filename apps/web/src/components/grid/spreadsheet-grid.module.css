@@ -5,6 +5,8 @@
 .table{table-layout:fixed;border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px;line-height:20px;color:var(--sc-text)}
 .table th{height:44px;background:var(--sc-bg-surface);color:var(--sc-text);font-weight:500;text-align:left;position:sticky;top:0;z-index:20;border-right:1px solid var(--sc-border);border-bottom:1px solid var(--sc-border);padding:8px 12px}
 .table td{height:40px;padding:8px 12px;border-right:1px solid var(--sc-border-subtle);border-bottom:1px solid var(--sc-border-subtle);background:var(--sc-bg-elevated);color:var(--sc-text);position:relative;vertical-align:middle}
+.sheet[data-density='compact'] .table td{height:36px;padding:4px 10px}
+.sheet[data-density='regular'] .table td{height:48px;padding:10px 12px}
 .table td[data-computed=true]{background:var(--sc-bg-surface);color:var(--sc-text-3)}
 .table td[data-draft=true]{background:var(--sc-accent-soft)}
 .table td[data-selected=true]{background:var(--sc-accent-soft)}
@@ -69,7 +71,7 @@
 .feedback{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;margin-top:8px;font-size:12px;line-height:16px;color:var(--sc-text-3)}
 .helpList{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;margin:0;font-size:14px;line-height:20px}
 .helpList dd{margin:0;color:var(--sc-text-2)}
-.sheet[data-bulk='true'] .viewport{padding-bottom:8px}
+.sheet[data-bulk='true'] .viewport{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 @media(pointer:coarse){.choice>svg{opacity:1}.rowTools button{min-height:40px}.table td{height:48px}.viewport{max-height:65dvh}.chevron,.rowCheck{opacity:1;display:flex}}
 @media(max-width:600px){.viewport{--grid-first-width:140px;touch-action:manipulation}}
 @media(prefers-reduced-motion:reduce){.sheet *{scroll-behavior:auto!important}}

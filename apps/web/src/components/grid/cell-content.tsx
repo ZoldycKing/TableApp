@@ -50,8 +50,8 @@ function PersonCell({ person }: { person: WorkspacePerson }) {
   const label = personLabel(person)
   return (
     <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
-      <Avatar id={person.id} size={22} label={label} />
-      <span className="truncate">{label}</span>
+      <Avatar id={person.id} size={22} label={label} className="shrink-0" />
+      <span className="min-w-0 truncate">{label}</span>
     </span>
   )
 }

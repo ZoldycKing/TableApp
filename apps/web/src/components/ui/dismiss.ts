@@ -7,6 +7,8 @@ export function useDismiss(
   open: boolean,
   roots: RefObject<HTMLElement | null> | Array<RefObject<HTMLElement | null>>,
   close: () => void,
+  /** Nested portaled overlays (Select listbox, menus) that live outside `roots`. */
+  ignoreSelector = '[role="listbox"], [role="menu"]',
 ) {
   const rootsRef = useRef(roots)
   rootsRef.current = roots
@@ -17,6 +19,7 @@ export function useDismiss(
       if (!(event.target instanceof Node)) return
       const list = Array.isArray(rootsRef.current) ? rootsRef.current : [rootsRef.current]
       if (list.some(root => root.current?.contains(event.target as Node))) return
+      if (event.target instanceof Element && ignoreSelector && event.target.closest(ignoreSelector)) return
       close()
     }
     const escape = (event: KeyboardEvent) => {

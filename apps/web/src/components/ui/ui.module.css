@@ -304,18 +304,28 @@
   position: relative;
   display: inline-grid;
   place-items: center;
+  place-content: center;
   width: 32px;
   height: 32px;
   overflow: hidden;
   border-radius: 50%;
   flex: none;
+  flex-shrink: 0;
   box-sizing: border-box;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
+  text-align: center;
   user-select: none;
 }
-.avatarInitials { display: block; }
+.avatarInitials {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
 /* Calm kit soft tones + matching text (≥4.5 contrast). */
 .avatar[data-tone='0'] { background: var(--sc-accent-soft); color: var(--sc-accent-text); }
 .avatar[data-tone='1'] { background: var(--sc-success-soft); color: var(--sc-success-text); }

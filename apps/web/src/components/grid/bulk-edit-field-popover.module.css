@@ -1,0 +1,102 @@
+.panel {
+  z-index: 90;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.head {
+  display: grid;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sc-text);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sc-text-3);
+}
+
+.rows {
+  display: grid;
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--sc-border-subtle);
+  border-radius: 12px;
+  background: var(--sc-bg-surface);
+  position: relative;
+}
+
+.value {
+  display: grid;
+  gap: 6px;
+}
+
+.valueLabel {
+  font-size: 12px;
+  color: var(--sc-text-3);
+}
+
+.remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-text-3);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--sc-danger-soft);
+  color: var(--sc-danger-text);
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sc-accent-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.add:hover {
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}

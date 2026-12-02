@@ -51,6 +51,52 @@
   text-overflow: ellipsis;
 }
 
+.edit,
+.more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-md, 10px);
+  background: var(--sc-bg-elevated);
+  color: var(--sc-text);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.edit:hover,
+.more:hover {
+  background: var(--sc-bg-hover);
+}
+
+.edit:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
+
+.moreWrap {
+  position: relative;
+  flex: none;
+}
+
+.morePanel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 90;
+  display: grid;
+  gap: 8px;
+  min-width: 11rem;
+  padding: 10px;
+}
+
 .danger {
   position: relative;
   flex: none;
@@ -116,6 +162,13 @@
     gap: 4px;
   }
 
+  .edit,
+  .more {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
   .danger {
     width: 32px;
     min-width: 32px;
@@ -139,5 +192,10 @@
   .clear {
     width: 32px;
     height: 32px;
+  }
+
+  .morePanel .control {
+    width: 100%;
+    min-width: 0;
   }
 }

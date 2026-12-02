@@ -141,6 +141,77 @@ const session = SESSION
   await ctx.close()
 }
 
+async function openBulkEdit(page) {
+  const edit = page.locator('[aria-label="Массовые действия"]').getByRole('button', { name: /Изменить поле|^Поле$/ })
+  await edit.click()
+  await page.getByRole('dialog', { name: 'Изменить поле' }).waitFor({ timeout: 5000 })
+  await page.waitForTimeout(200)
+}
+
+// bulk-edit-field-open
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  await selectTwo(page)
+  await openBulkEdit(page)
+  await shot(page, 'bulk-edit-field-open')
+  await ctx.close()
+}
+
+// bulk-edit-field-open dark
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
+  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  await selectTwo(page)
+  await enableDark(page)
+  await openBulkEdit(page)
+  await shot(page, 'bulk-edit-field-open-dark')
+  await ctx.close()
+}
+
+// bulk-edit-confirm (>threshold via capture hook)
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  await selectTwo(page)
+  await page.evaluate(() => { window.__tableappBulkConfirmAt = 1 })
+  await openBulkEdit(page)
+  await page.getByRole('dialog', { name: 'Изменить поле' }).getByRole('button', { name: /Применить к/ }).click()
+  await page.getByRole('heading', { name: /Изменить \d+ запис/ }).waitFor({ timeout: 5000 })
+  await page.waitForTimeout(150)
+  await shot(page, 'bulk-edit-confirm')
+  await page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: /Изменить \d+ запис/ }) }).getByRole('button', { name: 'Отмена' }).click()
+  await ctx.close()
+}
+
+// bulk-edit-undo-toast
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  await selectTwo(page)
+  await openBulkEdit(page)
+  // Keep default first field; set a text value if the value control is a textbox.
+  const valueBox = page.getByRole('dialog', { name: 'Изменить поле' }).locator('input, textarea').first()
+  if (await valueBox.count()) {
+    await valueBox.fill('Массовая правка')
+  }
+  await page.getByRole('button', { name: /Применить к/ }).click()
+  await page.getByRole('button', { name: 'Отменить' }).waitFor({ timeout: 8000 })
+  await page.waitForTimeout(200)
+  await shot(page, 'bulk-edit-undo-toast')
+  await page.getByRole('button', { name: 'Отменить' }).click()
+  await page.waitForTimeout(400)
+  await ctx.close()
+}
+
 // bulkbar-390
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })

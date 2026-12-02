@@ -21,6 +21,14 @@ import {
   updateViewConfigAction,
 } from '@/app/view-actions'
 import { applyView, countFilters, visibleFields } from '@/lib/apply-view'
+import {
+  buildBulkEditCells,
+  bulkConfirmTitle,
+  bulkEditToastMessage,
+  invertBulkEditCells,
+  needsBulkConfirm,
+  type BulkFieldPatch,
+} from '@/lib/bulk-field-edit'
 
 import { HistoryPanel } from '@/components/history-panel'
 import { BulkActionBar } from '@/components/grid/bulk-action-bar'
@@ -109,8 +117,10 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const draftSavingRef=useRef(false)
   const [creatingRecord,setCreatingRecord]=useState(false)
   const [checkedRowIds,setCheckedRowIds]=useState<Set<string>>(()=>new Set())
+  const [bulkConfirm,setBulkConfirm]=useState<null | { title: string; run: () => void }>(null)
   const [savingRecord,setSavingRecord]=useState(false)
   const deleteUndoRef=useRef<(() => void | Promise<void>) | null>(null)
+  const bulkUndoRef=useRef<(() => void | Promise<void>) | null>(null)
   const [fieldsOpen,setFieldsOpen]=useState(false)
   const [helpOpen,setHelpOpen]=useState(false)
   const [desktopModeSwitch, setDesktopModeSwitch] = useState(false)
@@ -525,17 +535,43 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   }
   const deleteRow = (rowId: string, options?: { silent?: boolean }) => deleteRows([rowId], options)
 
-  const bulkSetField = (field: Field, value: unknown) => {
-    if (readOnly || !checkedRowIds.size) return
+  const runBulkChange = (run: () => void) => {
+    const count = checkedRowIds.size
+    if (needsBulkConfirm(count)) {
+      setBulkConfirm({ title: bulkConfirmTitle(count), run })
+      return
+    }
+    run()
+  }
+
+  const bulkApplyPatches = (patches: BulkFieldPatch[]) => {
+    if (readOnly || !checkedRowIds.size || !patches.length) return
     const ids = [...checkedRowIds]
-    const cells: EditorCell[] = ids.map(rowId => {
-      const row = store.table.rows.find(item => item.id === rowId)
-      return { rowId, fieldId: field.id, value, base: row?.data[field.id] ?? null }
+    const fieldsById = new Map(store.table.fields.map(field => [field.id, field]))
+    const built = buildBulkEditCells(
+      store.table.rows.map(row => ({ id: row.id, data: row.data })),
+      ids,
+      fieldsById,
+      patches,
+    )
+    if (built.error) { setError(built.error); return }
+    if (!built.cells.length) return
+    const snapshot = built.cells
+    void setRange(snapshot).then(result => {
+      if (!result.ok) { setError(result.error); return }
+      const undo = async () => {
+        const restored = await setRange(invertBulkEditCells(snapshot))
+        if (!restored.ok) { setError(restored.error); return }
+        bulkUndoRef.current = null
+        toast.push('Изменения отменены', 'ok')
+      }
+      bulkUndoRef.current = undo
+      toast.push(bulkEditToastMessage(ids.length), 'ok', { label: 'Отменить', run: () => { void undo() } }, 5000)
     })
-    void setRange(cells).then(result => {
-      if (!result.ok) setError(result.error)
-      else toast.push('Изменено', 'ok')
-    })
+  }
+
+  const bulkSetField = (field: Field, value: unknown) => {
+    runBulkChange(() => bulkApplyPatches([{ fieldId: field.id, value }]))
   }
 
   const saveNewRecord=async(data:Record<string,unknown>):Promise<boolean>=>{
@@ -908,9 +944,16 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         {!readOnly && checkedRowIds.size > 0 ? (
           <BulkActionBar
             count={checkedRowIds.size}
+            matchedCount={
+              activeView && (countFilters(activeView.config) > 0 || !!search.trim())
+                ? (table.editorPage?.matched ?? applied.rows.length)
+                : null
+            }
+            fields={shownFields}
             statusField={shownFields.find(field => field.type === 'single_select') ?? null}
             memberField={shownFields.find(field => field.type === 'member' || (field.type === 'email' && people.length > 0)) ?? null}
             people={people}
+            relatedTitles={table.relatedTitles}
             onStatus={value => {
               const field = shownFields.find(item => item.type === 'single_select')
               if (field) bulkSetField(field, value)
@@ -924,10 +967,36 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
                 bulkSetField(field, person ? person.email : null)
               }
             }}
+            onApplyFields={patches => runBulkChange(() => bulkApplyPatches(patches))}
             onDelete={() => deleteRows([...checkedRowIds])}
             onClear={() => setCheckedRowIds(new Set())}
           />
         ) : null}
+        <Modal
+          title={bulkConfirm?.title ?? 'Изменить записи?'}
+          description="Одно действие обновит все выбранные строки. Можно будет отменить из тоста."
+          open={!!bulkConfirm}
+          onClose={() => setBulkConfirm(null)}
+          footer={(
+            <>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setBulkConfirm(null)}>Отмена</Button>
+              <Button
+                type="button"
+                size="sm"
+                data-autofocus
+                onClick={() => {
+                  const run = bulkConfirm?.run
+                  setBulkConfirm(null)
+                  run?.()
+                }}
+              >
+                Изменить
+              </Button>
+            </>
+          )}
+        >
+          <p className="m-0 text-sm text-[var(--color-ink-muted)]">Проверьте выбор перед применением.</p>
+        </Modal>
         </div>
       ) : null}
 

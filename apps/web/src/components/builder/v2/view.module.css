@@ -923,6 +923,11 @@
   .queueAmount { grid-area: auto / 2; }
 }
 .screenBlocks { gap: clamp(16px, 2.4cqw, 28px); }
+/* Sidebar app chrome zeroes content padding; keep plain screens clear of the body clip. */
+.screenBlocks:not([data-layout]) {
+  padding-block: clamp(16px, 2.4cqw, 24px);
+  padding-inline: clamp(16px, 2.4cqw, 24px);
+}
 .screenBlocks > [data-kind="form"] { width: min(100%, 46rem); }
 .cardCollection { container: builder-cards / inline-size; }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--spacing-element-g); }

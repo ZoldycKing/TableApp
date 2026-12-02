@@ -61,6 +61,7 @@ it('shows weekday names rather than internal choice IDs and stores display and a
  fireEvent.change(screen.getByLabelText('Один сотрудник'),{target:{value:'Исполнитель'}})
  expect(JSON.parse(screen.getByTestId('settings').textContent!).resourceLabel).toBe('Исполнитель')
  fireEvent.click(screen.getByRole('button',{name:'Действия'}))
- fireEvent.change(screen.getByLabelText('Добавить запись'),{target:{value:''}})
+ fireEvent.click(screen.getByRole('button',{name:'Добавить запись'}))
+ fireEvent.click(screen.getByRole('option',{name:'Без действия'}))
  await waitFor(()=>expect(JSON.parse(screen.getByTestId('settings').textContent!).actions.createScreenId).toBeNull())
 })

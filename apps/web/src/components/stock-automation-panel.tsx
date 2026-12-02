@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { APP_TIME_ZONE } from '@tableapp/schema'
 import { queueStockCheckAction, saveStockScheduleAction, setStockScheduleActiveAction } from '@/app/stock-automation-actions'
 import { STOCK_AUTOMATION_ZONES } from '@/lib/stock-automation-time'
-import { ownerInput, ownerPrimary, ownerSecondary, OwnerField } from './owner-ui'
+import { Button, Select, TimeField } from '@/components/ui'
 
 type Run = {
   id: string; trigger: 'schedule' | 'manual'; status: 'queued' | 'succeeded' | 'failed' | 'cancelled';
@@ -30,12 +30,24 @@ export function StockAutomationPanel({ appId, itemTableId, columns, settings, ta
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [feedback, setFeedback] = useState<{ error: boolean; text: string }>()
+  const defaultMinimum = settings?.minimumFieldId ?? columns.find(column => column.name === 'Минимальный остаток')?.id ?? ''
+  const [minimum, setMinimum] = useState(columns.some(column => column.id === defaultMinimum) ? defaultMinimum : '')
+  const [time, setTime] = useState(settings?.localTime ?? '09:00')
+  const [zone, setZone] = useState(settings?.timeZone ?? APP_TIME_ZONE)
   const waiting = runs.some(run => run.status === 'queued')
+
   useEffect(() => {
     if (!waiting) return
     const timer = setInterval(() => router.refresh(), 4000)
     return () => clearInterval(timer)
   }, [waiting, router])
+
+  useEffect(() => {
+    const nextMinimum = settings?.minimumFieldId ?? columns.find(column => column.name === 'Минимальный остаток')?.id ?? ''
+    setMinimum(columns.some(column => column.id === nextMinimum) ? nextMinimum : '')
+    setTime(settings?.localTime ?? '09:00')
+    setZone(settings?.timeZone ?? APP_TIME_ZONE)
+  }, [settings?.minimumFieldId, settings?.localTime, settings?.timeZone, columns])
 
   const send = (action: () => ReturnType<typeof queueStockCheckAction>, message: string) => {
     if (pending) return
@@ -51,65 +63,117 @@ export function StockAutomationPanel({ appId, itemTableId, columns, settings, ta
     })
   }
 
-  const minimum = settings?.minimumFieldId ?? columns.find(column => column.name === 'Минимальный остаток')?.id ?? ''
   const validMinimum = columns.some(column => column.id === minimum)
   const canRun = Boolean(itemTableId && taskTable && validMinimum)
-  return <div className="space-y-6">
-    <section aria-labelledby="stock-check-title" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="stock-check-title" className="text-lg font-semibold">Ежедневная проверка остатков</h2>
-        {settings && <span className="rounded-full bg-sand-100 px-3 py-1 text-xs text-ink-soft">{settings.nextRunAt ? 'По расписанию' : 'На паузе'}</span>}
-      </div>
-      <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">Если остаток равен минимуму или ниже, Scatta создаёт задачу на закупку. Пока задача по товару открыта, новая не появится.</p>
-      {!itemTableId && <p className="mt-4 text-sm text-ink-soft">Чтобы настроить или запустить проверку, опубликуйте приложение со складом.</p>}
-      {itemTableId && !columns.length && <p className="mt-4 text-sm text-ink-soft">Добавьте числовое поле с минимальным остатком в таблицу товаров. <Link href={`/t/${encodeURIComponent(itemTableId)}`} className="underline underline-offset-4">Открыть таблицу товаров</Link></p>}
-      {itemTableId && columns.length > 0 && <form className="mt-5 space-y-4" onSubmit={event => {
-        event.preventDefault()
-        const data = new FormData(event.currentTarget)
-        send(() => saveStockScheduleAction(appId, data), settings ? 'Расписание сохранено.' : 'Ежедневная проверка включена.')
-      }}>
-        <fieldset key={`${settings?.minimumFieldId}/${settings?.localTime}/${settings?.timeZone}`} disabled={pending} className="grid gap-3 sm:grid-cols-3">
-          <OwnerField label="Поле с минимумом"><select className={`${ownerInput} mt-1 w-full`} name="minimum" defaultValue={validMinimum ? minimum : ''} required>
-            <option value="" disabled>Выберите поле</option>
-            {columns.map(column => <option key={column.id} value={column.id}>{column.name}</option>)}
-          </select></OwnerField>
-          <OwnerField label="Время проверки"><input className={`${ownerInput} mt-1 w-full`} name="time" type="time" defaultValue={settings?.localTime ?? '09:00'} required /></OwnerField>
-          <OwnerField label="Часовой пояс"><select className={`${ownerInput} mt-1 w-full`} name="zone" defaultValue={settings?.timeZone ?? APP_TIME_ZONE}>
-            {STOCK_AUTOMATION_ZONES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select></OwnerField>
-        </fieldset>
-        {!settings && <p className="text-sm text-ink-soft">Для результатов появится таблица «Задачи на закупку».</p>}
-        <button type="submit" className={ownerPrimary} disabled={pending}>{settings ? 'Сохранить расписание' : 'Включить проверку'}</button>
-      </form>}
-      {settings && <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-sand-200 pt-4">
-        {settings.nextRunAt && <p className="w-full text-sm text-ink-soft">Следующая проверка — {settings.nextRunAt}</p>}
-        <button type="button" className={ownerSecondary} disabled={pending || (!settings.nextRunAt && !canRun)} onClick={() => {
-          const enable = !settings.nextRunAt
-          send(() => setStockScheduleActiveAction(appId, enable), enable ? 'Расписание включено.' : 'Расписание на паузе.')
-        }}>{settings.nextRunAt ? 'Поставить на паузу' : 'Возобновить расписание'}</button>
-        <button type="button" className={ownerSecondary} disabled={pending || !canRun} onClick={() => send(() => queueStockCheckAction(appId), 'Проверка поставлена в очередь.')}>Проверить сейчас</button>
-        {taskTable && <Link href={`/t/${encodeURIComponent(taskTable.id)}`} className="text-sm font-medium text-accent-700 underline underline-offset-4">Открыть задачи</Link>}
-      </div>}
-      {feedback && <p className={`mt-4 text-sm ${feedback.error ? 'text-red-700' : 'text-accent-700'}`} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
-    </section>
-    {settings && <section aria-labelledby="stock-history-title" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="stock-history-title" className="text-lg font-semibold">История проверок</h2>
-        {runs.length > 0 && <button className={ownerSecondary} type="button" disabled={pending} onClick={() => router.refresh()}>Обновить</button>}
-      </div>
-      {runs.length === 0 ? <p className="mt-2 text-sm text-ink-soft">Здесь появится результат первой проверки.</p> : <ol className="mt-4 divide-y divide-sand-200">
-        {runs.map(run => <li key={run.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-          <div className="min-w-0">
-            <p className="font-medium">{run.time} <span className="font-normal text-ink-soft">· {run.trigger === 'manual' ? 'Вручную' : 'По расписанию'}</span></p>
-            {run.status === 'succeeded' && <p className="mt-1 text-ink-soft">Товаров проверено — {run.checked}. Новых задач — {run.createdTasks}.</p>}
-            {run.error && <p className="mt-1 text-red-700">{run.error}</p>}
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby="stock-check-title" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="stock-check-title" className="text-lg font-semibold">Ежедневная проверка остатков</h2>
+          {settings ? <span className="rounded-full bg-sand-100 px-3 py-1 text-xs text-ink-soft">{settings.nextRunAt ? 'По расписанию' : 'На паузе'}</span> : null}
+        </div>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">Если остаток равен минимуму или ниже, Scatta создаёт задачу на закупку. Пока задача по товару открыта, новая не появится.</p>
+        {!itemTableId ? <p className="mt-4 text-sm text-ink-soft">Чтобы настроить или запустить проверку, опубликуйте приложение со складом.</p> : null}
+        {itemTableId && !columns.length ? (
+          <p className="mt-4 text-sm text-ink-soft">
+            Добавьте числовое поле с минимальным остатком в таблицу товаров.{' '}
+            <Link href={`/t/${encodeURIComponent(itemTableId)}`} className="underline underline-offset-4">Открыть таблицу товаров</Link>
+          </p>
+        ) : null}
+        {itemTableId && columns.length > 0 ? (
+          <form
+            className="mt-5 space-y-4"
+            onSubmit={event => {
+              event.preventDefault()
+              const data = new FormData()
+              data.set('minimum', minimum)
+              data.set('time', time)
+              data.set('zone', zone)
+              send(() => saveStockScheduleAction(appId, data), settings ? 'Расписание сохранено.' : 'Ежедневная проверка включена.')
+            }}
+          >
+            <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-3">
+              <Select
+                label="Поле с минимумом"
+                value={minimum}
+                onValue={setMinimum}
+                placeholder="Выберите поле"
+                options={columns.map(column => ({ value: column.id, label: column.name }))}
+              />
+              <TimeField label="Время проверки" value={time} onValue={setTime} />
+              <Select
+                label="Часовой пояс"
+                value={zone}
+                onValue={setZone}
+                options={STOCK_AUTOMATION_ZONES.map(([id, name]) => ({ value: id, label: name }))}
+              />
+            </fieldset>
+            {!settings ? <p className="text-sm text-ink-soft">Для результатов появится таблица «Задачи на закупку».</p> : null}
+            <Button type="submit" disabled={pending || !validMinimum} loading={pending}>
+              {settings ? 'Сохранить расписание' : 'Включить проверку'}
+            </Button>
+          </form>
+        ) : null}
+        {settings ? (
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-sand-200 pt-4">
+            {settings.nextRunAt ? <p className="w-full text-sm text-ink-soft">Следующая проверка — {settings.nextRunAt}</p> : null}
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending || (!settings.nextRunAt && !canRun)}
+              onClick={() => {
+                const enable = !settings.nextRunAt
+                send(() => setStockScheduleActiveAction(appId, enable), enable ? 'Расписание включено.' : 'Расписание на паузе.')
+              }}
+            >
+              {settings.nextRunAt ? 'Поставить на паузу' : 'Возобновить расписание'}
+            </Button>
+            <Button type="button" variant="secondary" disabled={pending || !canRun} onClick={() => send(() => queueStockCheckAction(appId), 'Проверка поставлена в очередь.')}>
+              Проверить сейчас
+            </Button>
+            {taskTable ? (
+              <Link href={`/t/${encodeURIComponent(taskTable.id)}`} className="text-sm font-medium text-accent-700 underline underline-offset-4">
+                Открыть задачи
+              </Link>
+            ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-sand-100 px-3 py-1 text-xs text-ink-soft">{runStatus(run)}</span>
-            {run.status === 'failed' && <button className={ownerSecondary} type="button" disabled={pending || !canRun} onClick={() => send(() => queueStockCheckAction(appId, run.id), 'Повтор поставлен в очередь.')}>Повторить</button>}
+        ) : null}
+        {feedback ? <p className={`mt-4 text-sm ${feedback.error ? 'text-red-700' : 'text-accent-700'}`} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p> : null}
+      </section>
+      {settings ? (
+        <section aria-labelledby="stock-history-title" className="rounded-2xl border border-sand-200 bg-surface p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="stock-history-title" className="text-lg font-semibold">История проверок</h2>
+            {runs.length > 0 ? <Button type="button" variant="secondary" disabled={pending} onClick={() => router.refresh()}>Обновить</Button> : null}
           </div>
-        </li>)}
-      </ol>}
-    </section>}
-  </div>
+          {runs.length === 0 ? (
+            <p className="mt-2 text-sm text-ink-soft">Здесь появится результат первой проверки.</p>
+          ) : (
+            <ol className="mt-4 divide-y divide-sand-200">
+              {runs.map(run => (
+                <li key={run.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {run.time}{' '}
+                      <span className="font-normal text-ink-soft">· {run.trigger === 'manual' ? 'Вручную' : 'По расписанию'}</span>
+                    </p>
+                    {run.status === 'succeeded' ? <p className="mt-1 text-ink-soft">Товаров проверено — {run.checked}. Новых задач — {run.createdTasks}.</p> : null}
+                    {run.error ? <p className="mt-1 text-red-700">{run.error}</p> : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-sand-100 px-3 py-1 text-xs text-ink-soft">{runStatus(run)}</span>
+                    {run.status === 'failed' ? (
+                      <Button type="button" variant="secondary" size="sm" disabled={pending || !canRun} onClick={() => send(() => queueStockCheckAction(appId, run.id), 'Повтор поставлен в очередь.')}>
+                        Повторить
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      ) : null}
+    </div>
+  )
 }

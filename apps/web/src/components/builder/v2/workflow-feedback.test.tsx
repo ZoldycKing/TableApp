@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BuilderV2WorkflowFeedback, BuilderV2WorkflowNotice } from './workflow-feedback'
 import { BuilderV2WorkflowHistory } from './workflow-history'
-import { PrototypeDialog } from '../prototype/dialog'
+import { Modal } from '@/components/ui'
 import { readBuilderV2WorkflowRunsAction } from '@/app/builder-v2-workflow-actions'
 const navigation = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('./browser-navigation',()=>({openBuilderV2Url:vi.fn()}))
@@ -16,12 +16,12 @@ beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); HTMLDialogElement
 afterEach(cleanup)
 it('keeps the dialog outside a panel that can be hidden at a responsive breakpoint', () => {
   const onClose = vi.fn()
-  const view = render(<section hidden><PrototypeDialog title="Настройка" onClose={onClose}><input aria-label="Название" /></PrototypeDialog></section>)
+  const view = render(<section hidden><Modal title="Настройка" open onClose={onClose}><input aria-label="Название" /></Modal></section>)
   const dialog = screen.getByRole('dialog', { name: 'Настройка' })
-  expect(dialog.parentElement).toBe(document.body)
+  expect(dialog.closest('body')).toBe(document.body)
   expect(view.container.contains(dialog)).toBe(false)
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Название' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Закрыть окно' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
   expect(onClose).toHaveBeenCalledTimes(1)
 })
 it('applies a committed destination once and carries its message to the new screen without URL data', () => {

@@ -89,6 +89,7 @@ it('offers only workflows with the same list-row and screen context',()=>{
  app.workflows.find(flow=>flow.id==='complete')!.input.screenTableId='requests'
  node.events.press=null;app.screens.find(screen=>screen.id==='detail')!.rootIds=app.screens.find(screen=>screen.id==='detail')!.rootIds.filter(id=>id!==node.id);list.itemIds=[node.id]
  render(<BuilderV2DeleteActionSettings app={app} node={node} screenId="home" onConfigure={vi.fn()} onConfigureChain={vi.fn()} onWorkflow={vi.fn()} onOpen={vi.fn()}/>)
+ fireEvent.click(screen.getByRole('button',{name:'Действие'}))
  expect(screen.queryByRole('option',{name:app.workflows.find(flow=>flow.id==='complete')!.name})).toBeNull()
  expect(screen.getByRole('option',{name:app.workflows.find(flow=>flow.id==='open_request')!.name})).toBeTruthy()
 })

@@ -235,3 +235,41 @@ export function groupEditorCells(cells: EditorCell[], creates: PasteCreate[] = [
   }
   return [...rows.values()]
 }
+
+/** True when a draft has no user-entered values (only blank / unchecked checkbox defaults). */
+export function draftIsEmpty(row: TableRow, fields: readonly Field[]): boolean {
+  for (const field of fields) {
+    if (isComputed(field.type)) continue
+    const value = row.data[field.id]
+    if (field.type === 'checkbox') {
+      if (value === true) return false
+      continue
+    }
+    if (value == null || value === '' || value === false) continue
+    if (Array.isArray(value) && value.length === 0) continue
+    return false
+  }
+  return true
+}
+
+export type DeletedRowSnapshot = {
+  id: string
+  data: Record<string, unknown>
+  position: string
+  version?: number
+  afterRowId?: string
+}
+
+/** Capture a row and its insert position so delete can be undone. */
+export function snapshotDeletedRow(rows: readonly TableRow[], rowId: string): DeletedRowSnapshot | null {
+  const index = rows.findIndex(row => row.id === rowId)
+  if (index < 0) return null
+  const row = rows[index]!
+  return {
+    id: row.id,
+    data: { ...row.data },
+    position: row.position,
+    version: row.version,
+    afterRowId: index > 0 ? rows[index - 1]!.id : undefined,
+  }
+}

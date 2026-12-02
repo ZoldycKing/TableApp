@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import {
   deleteRowAction,
   renameFieldAction,
+  restoreRowAction,
   setCellAction,
   type ActionResult,
 } from '@/app/actions'
@@ -21,6 +22,7 @@ import {
 import { applyView, visibleFields } from '@/lib/apply-view'
 
 import { HistoryPanel } from '@/components/history-panel'
+import { NewRecordPanel } from '@/components/grid/new-record-panel'
 import { RowCard } from '@/components/grid/row-card'
 import { OrderDeliveryPanel } from '@/components/runtime/order-delivery-panel'
 import { InventoryBalancePanel, OrderStockPanel } from '@/components/runtime/order-stock-panel'
@@ -42,11 +44,11 @@ import { KanbanView } from './views/kanban-view'
 import { ViewBar } from './views/view-bar'
 import { TableRecordsEditor } from './table-records-editor'
 import { TableFieldsDialog } from './table-fields-dialog'
-import { Button, Modal, Segmented, ToastProvider } from '@/components/ui'
+import { Button, Modal, Segmented, ToastProvider, useToast } from '@/components/ui'
 import workspaceCss from '@/components/apps-workspace.module.css'
 import gridCss from '@/components/grid/spreadsheet-grid.module.css'
 import { loadTablePageAction, saveTableRowsAction } from '@/app/table-editor-actions'
-import { groupEditorCells, parseEditorValue, type EditorCell, type EditorLeaveGuard, type EditorResult, type EditorRowWrite, type GridBookmark } from '@/lib/table-editor-values'
+import { draftIsEmpty, groupEditorCells, parseEditorValue, snapshotDeletedRow, type EditorCell, type EditorLeaveGuard, type EditorResult, type EditorRowWrite, type GridBookmark } from '@/lib/table-editor-values'
 import { useUnsaved } from '@/lib/unsaved'
 import type { TableRow } from '@/lib/table-store'
 import { rememberTableEditorMode, rememberedTableEditorMode, tableEditorMode } from '@/lib/table-editor-mode'
@@ -55,7 +57,12 @@ import type { WorkspacePerson } from '@/lib/workspace-people'
 const SAVE_DELAY_MS = 600
 const loadedEditorRows = (table: LoadedTable) => table.editorPinnedRow && !table.rows.some(row => row.id === table.editorPinnedRow!.id) ? [...table.rows, table.editorPinnedRow] : table.rows
 
-export function TableScreen({ table: initialTable, member, initialRowId = null, initialMode = 'records', viewOnly = false, recordPanels = NO_RECORD_PANELS,limitedAccess=false, people = [] }: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[] }) {
+export function TableScreen(props: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[] }) {
+  return <ToastProvider><TableScreenBody {...props} /></ToastProvider>
+}
+
+function TableScreenBody({ table: initialTable, member, initialRowId = null, initialMode = 'records', viewOnly = false, recordPanels = NO_RECORD_PANELS,limitedAccess=false, people = [] }: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[] }) {
+  const toast = useToast()
   const [table, setTable] = useState(initialTable)
   const [pageOffset, setPageOffset] = useState(initialTable.editorPage?.offset ?? 0)
   const [pageLoading, setPageLoading] = useState(false)
@@ -99,6 +106,9 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
   const draftFailure=useRef<string|null>(null)
   const [savingDraft,setSavingDraft]=useState(false)
   const draftSavingRef=useRef(false)
+  const [creatingRecord,setCreatingRecord]=useState(false)
+  const [savingRecord,setSavingRecord]=useState(false)
+  const deleteUndoRef=useRef<(() => void | Promise<void>) | null>(null)
   const [fieldsOpen,setFieldsOpen]=useState(false)
   const [helpOpen,setHelpOpen]=useState(false)
   const [desktopModeSwitch, setDesktopModeSwitch] = useState(false)
@@ -123,9 +133,10 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
   const [leaveSaving,setLeaveSaving]=useState(false)
   const leaveRequest=useRef<{promise:Promise<boolean>;resolve:(allowed:boolean)=>void}|null>(null)
   const hasDraft=!!draftRow
-  useUnsaved(`new-table-row:${table.id}`,hasDraft||savingDraft)
+  const draftHasContent=!!draftRow&&!draftIsEmpty(draftRow,store.table.fields)
+  useUnsaved(`new-table-row:${table.id}`,draftHasContent||savingDraft)
   useEffect(() => {
-    if (!recordDirty && !gridDirty && !hasDraft) return
+    if (!recordDirty && !gridDirty && !draftHasContent) return
     const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
     const leave = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]')
@@ -136,10 +147,11 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
     window.addEventListener('beforeunload', unload)
     document.addEventListener('click', leave, true)
     return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', leave, true) }
-  }, [recordDirty,gridDirty,hasDraft])
+  }, [recordDirty,gridDirty,draftHasContent])
 
   const canLeaveRecord = async () => {
     if(editorSavingRef.current||draftSavingRef.current){setError('Дождитесь окончания сохранения.');return false}
+    if(draftRowRef.current&&draftIsEmpty(draftRowRef.current,store.table.fields)){discardDraft()}
     if (!recordDirtyRef.current && !gridDirtyRef.current && !draftRowRef.current) return true
     if(leaveRequest.current)return leaveRequest.current.promise
     let resolve!:(allowed:boolean)=>void
@@ -367,10 +379,12 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
     const writes=groupEditorCells(cells,createWrites.map(write=>({id:write.id,afterRowId:write.afterRowId,data:write.data})))
     const result=await saveTableRowsAction(table.id,writes)
     if(result.ok){
+      const createdIds:string[]=[]
       for(const write of writes){
-        if(write.create)store.addRow(write.afterRowId,write.id)
+        if(write.create){store.addRow(write.afterRowId,write.id);createdIds.push(write.id)}
         for(const [fieldId,value] of Object.entries(write.data))store.setCell(write.id,fieldId,value)
       }
+      if(createdIds.length)setKeepVisible(current=>[...current,...createdIds])
       setError(null);router.refresh()
     }
     return result
@@ -446,16 +460,72 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
     try{
       if(mode==='grid'&&gridGuard.current&&!await gridGuard.current.save()){finishLeave(false);return}
       if(mode==='records'&&recordLeaveGuard.current&&!await recordLeaveGuard.current()){finishLeave(false);return}
-      if(draftRowRef.current&&!await saveDraft()){finishLeave(false);return}
+      if(draftRowRef.current){
+        if(draftIsEmpty(draftRowRef.current,store.table.fields))discardDraft()
+        else if(!await saveDraft()){finishLeave(false);return}
+      }
       finishLeave(true)
     }finally{setLeaveSaving(false)}
   }
 
-  const deleteRow = (rowId: string) => {
+  const undoDelete=useRef<() => void | Promise<void>>(async()=>{})
+  undoDelete.current=async()=>{await deleteUndoRef.current?.()}
+
+  const deleteRow = (rowId: string, options?: { silent?: boolean }) => {
     if (readOnly) return
-    const version = store.table.rows.find((row) => row.id === rowId)?.version
+    const snap=snapshotDeletedRow(store.table.rows,rowId)
+    if(!snap)return
     store.deleteRow(rowId)
-    run(() => deleteRowAction(table.id, rowId, version))
+    startTransition(async()=>{
+      const result=await deleteRowAction(table.id,rowId,snap.version)
+      if(!result.ok){
+        store.addRow(snap.afterRowId,snap.id)
+        for(const [fieldId,value] of Object.entries(snap.data))store.setCell(snap.id,fieldId,value)
+        setError(result.error)
+        return
+      }
+      setError(null)
+      if(options?.silent)return
+      const undo=async()=>{
+        const restored=await restoreRowAction(table.id,snap.id,snap.data,snap.position)
+        if(!restored.ok){setError(restored.error);return}
+        store.addRow(snap.afterRowId,snap.id)
+        for(const [fieldId,value] of Object.entries(snap.data))store.setCell(snap.id,fieldId,value)
+        deleteUndoRef.current=null
+        toast.push('Строка восстановлена','ok')
+        router.refresh()
+      }
+      deleteUndoRef.current=undo
+      toast.push('Строка удалена','ok',{label:'Отменить',run:()=>{void undo()}},5000)
+    })
+  }
+
+  const saveNewRecord=async(data:Record<string,unknown>):Promise<boolean>=>{
+    if(readOnly)return false
+    setSavingRecord(true)
+    try{
+      const rowId=newId('row')
+      const writable:Record<string,unknown>={}
+      for(const field of store.table.fields){
+        if(isComputed(field.type))continue
+        if(!(field.id in data))continue
+        try{writable[field.id]=parseEditorValue(field,data[field.id])}
+        catch(cause){setError(cause instanceof Error?cause.message:'Проверьте значение.');return false}
+      }
+      const result=await saveTableRowsAction(table.id,[{id:rowId,create:true,data:writable}])
+      if(!result.ok){setError(result.error);return false}
+      store.addRow(undefined,rowId)
+      for(const [id,value] of Object.entries(writable))store.setCell(rowId,id,value)
+      setKeepVisible(current=>[...current,rowId])
+      setCreatingRecord(false);setError(null);setSelectedRowId(rowId);writeEditorQuery(mode,rowId);router.refresh()
+      return true
+    }catch{setError('Не удалось сохранить запись.');return false}
+    finally{setSavingRecord(false)}
+  }
+
+  const openCreatePanel=()=>{
+    if(draftRowRef.current&&draftIsEmpty(draftRowRef.current,store.table.fields))discardDraft()
+    setCreatingRecord(true)
   }
 
   const renameField = (fieldId: string, name: string) => {
@@ -528,7 +598,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
     return edits.length?{...row,data:{...row.data,...Object.fromEntries(edits.map(cell=>[cell.fieldId,cell.value]))}}:row
   })})),[shown.groups,draftEdits])
   const selectGridRow=(id:string)=>{setSelectedRowId(id);writeEditorQuery('grid',id)}
-  const addTools=!readOnly?(draftRow?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:<Button size="sm" disabled={pending||pageLoading||pageFailure} onClick={()=>void addRow()}>{mode==='records'?'Добавить запись':'Добавить строку'}</Button>):null
+  const addTools=!readOnly?(draftHasContent?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:mode==='records'?<Button size="sm" disabled={pending||pageLoading||pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button>:<Button size="sm" disabled={pending||pageLoading||pageFailure||creatingRecord} onClick={openCreatePanel}>Новая запись</Button>):null
 
   const groupField = activeView?.config.groupBy[0]
     ? store.fieldIndex.get(activeView.config.groupBy[0].fieldId)
@@ -552,7 +622,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
   const actionsMenu = (
     <TableActionsMenu iconOnly>
       <Button href={`/tables/${table.id}`} variant="ghost" size="sm">Сведения и связи</Button>
-      <TableSwitcher tables={table.workspaceTables} activeTableId={table.id} onError={setError} compact canCreate={!readOnly&&!recordDirty&&!gridDirty&&!hasDraft}/>
+      <TableSwitcher tables={table.workspaceTables} activeTableId={table.id} onError={setError} compact canCreate={!readOnly&&!recordDirty&&!gridDirty&&!draftHasContent}/>
       {!readOnly&&!limitedAccess ? <Button
         type="button"
         variant="ghost"
@@ -690,7 +760,6 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
 
       {mode === 'grid' && activeView.type === 'grid' ? (
         <div data-guide="table-data" className="min-w-0">
-        <ToastProvider>
         <DataGrid
           key={`grid:${resetVersion}`}
           autoEditRowId={newGridRowId}
@@ -723,9 +792,9 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
           onAddRow={addRow}
           onDeleteRow={deleteRow}
           onRenameField={renameField}
+          onUndo={() => undoDelete.current()}
           hideHelpLink
         />
-        </ToastProvider>
         </div>
       ) : null}
 
@@ -809,6 +878,16 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
           />
         )
       })() : null}
+
+      <NewRecordPanel
+        open={creatingRecord}
+        fields={store.table.fields}
+        people={people}
+        relatedTitles={table.relatedTitles}
+        saving={savingRecord}
+        onSave={saveNewRecord}
+        onCancel={() => setCreatingRecord(false)}
+      />
 
       {historyOpen ? (
         <HistoryPanel

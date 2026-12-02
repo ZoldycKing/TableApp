@@ -3,11 +3,13 @@ import { normalizeFieldOptions, type Field } from '@tableapp/schema'
 import {
   clipboardText,
   clipboardValue,
+  draftIsEmpty,
   groupEditorCells,
   parseEditorValue,
   parseTsv,
   pasteRowsToast,
   planGridPaste,
+  snapshotDeletedRow,
   toTsv,
 } from './table-editor-values'
 
@@ -117,5 +119,28 @@ describe('spreadsheet clipboard values', () => {
     expect(pasteRowsToast(5)).toBe('Вставлено 5 строк')
     expect(pasteRowsToast(21)).toBe('Вставлено 21 строка')
     expect(pasteRowsToast(112)).toBe('Вставлено 112 строк')
+  })
+
+  it('treats blank drafts and unchecked checkboxes as empty', () => {
+    const fields = [field('text', 'name'), field('checkbox', 'paid'), field('relation', 'items', { tableId: 't', allowMultiple: true })]
+    expect(draftIsEmpty({ id: 'n', position: 'a0', data: { paid: false, items: [] } }, fields)).toBe(true)
+    expect(draftIsEmpty({ id: 'n', position: 'a0', data: { name: 'Есть', paid: false } }, fields)).toBe(false)
+    expect(draftIsEmpty({ id: 'n', position: 'a0', data: { paid: true } }, fields)).toBe(false)
+  })
+
+  it('snapshots a deleted row with the previous neighbour for restore', () => {
+    const rows = [
+      { id: 'r1', position: 'a0', version: 3, data: { name: 'Первый' } },
+      { id: 'r2', position: 'a1', version: 4, data: { name: 'Второй' } },
+    ]
+    expect(snapshotDeletedRow(rows, 'r2')).toEqual({
+      id: 'r2',
+      data: { name: 'Второй' },
+      position: 'a1',
+      version: 4,
+      afterRowId: 'r1',
+    })
+    expect(snapshotDeletedRow(rows, 'r1')?.afterRowId).toBeUndefined()
+    expect(snapshotDeletedRow(rows, 'missing')).toBeNull()
   })
 })

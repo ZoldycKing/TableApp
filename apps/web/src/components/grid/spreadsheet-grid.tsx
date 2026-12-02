@@ -2,11 +2,11 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { isComputed, type Field, type RowGroup } from '@tableapp/schema'
-import { ArrowSquareOutIcon, CaretDownIcon, LinkSimpleIcon, LockKeyIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
+import { IconCaretDown, IconExternalLink, IconLink, IconLock, IconPlus, IconTrash } from '@tabler/icons-react'
 import { groupLabel } from '@/lib/apply-view'
 import type { TableRow } from '@/lib/table-store'
 import type { TitleIndex } from '@/lib/table-export'
-import { clipboardText, groupEditorCells, parseTsv, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
+import { clipboardText, draftIsEmpty, groupEditorCells, parseTsv, pasteRowsToast, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
 import { useUnsaved } from '@/lib/unsaved'
 import { FIELD_LABELS } from '@/lib/field-labels'
 import { Button, useToast } from '@/components/ui'
@@ -17,6 +17,8 @@ import styles from './spreadsheet-grid.module.css'
 import { useVirtualRows } from '@/lib/use-virtual-rows'
 
 type UndoEntry = { rowId: string; fieldId: string; previous: unknown; next: unknown }
+type PasteUndo = { cells: EditorCell[]; createdIds: string[] }
+type PasteSoftError = { rowId: string; fieldId: string; message: string }
 
 type Props = {
   autoEditRowId?: string | null; readOnly?: boolean; selectedRowId?: string | null
@@ -25,7 +27,7 @@ type Props = {
   relatedTitles?: TitleIndex; onEditField?: (field: Field) => void; onAddField?: () => void
   onSetCell: (rowId: string, fieldId: string, value: unknown, base?: unknown) => void | Promise<EditorResult | void>
   onBatchChange?: (cells: EditorCell[], creates?: EditorRowWrite[]) => Promise<EditorResult>
-  onAddRow: (afterRowId?: string) => void; onDeleteRow: (id: string) => void; onRenameField: (id: string, name: string) => void; onOpenRow?: (id: string) => void
+  onAddRow: (afterRowId?: string) => void; onDeleteRow: (id: string, options?: { silent?: boolean }) => void; onRenameField: (id: string, name: string) => void; onOpenRow?: (id: string) => void
   draftRow?: TableRow | null; draftError?: Exclude<EditorResult,{ok:true}> | null; savingDraft?: boolean
   stagedCellCount?:number
   onSaveDraft?: () => Promise<boolean>; onCancelDraft?: () => void
@@ -35,6 +37,9 @@ type Props = {
   /** Help lives in the page header; keep status strip without the bottom link. */
   hideHelpLink?: boolean
   people?: WorkspacePerson[]
+  /** Shared undo for table-screen actions (delete restore). Grid Ctrl+Z prefers local undo first. */
+  onUndo?: () => void | Promise<void>
+  registerUndo?: (run: (() => void | Promise<void>) | null) => void
 }
 
 export function SpreadsheetGrid(props: Props) {
@@ -48,9 +53,11 @@ export function SpreadsheetGrid(props: Props) {
   const [editing,setEditing] = useState<GridPoint|null>(null)
   const [typingValue,setTypingValue]=useState<string|undefined>(undefined)
   const [error,setError] = useState<Exclude<EditorResult,{ok:true}>|null>(null)
+  const [pasteErrors,setPasteErrors] = useState<PasteSoftError[]>([])
   const [paste,setPaste] = useState<EditorCell[]|null>(null)
   const [flash,setFlash] = useState<GridPoint|null>(null)
   const undoRef = useRef<UndoEntry|null>(null)
+  const pasteUndoRef = useRef<PasteUndo|null>(null)
   const flashTimer = useRef<number|null>(null)
   const undoAction = useRef<() => void>(() => {})
   const display = useMemo(() => groups.flatMap(group => [
@@ -97,10 +104,19 @@ export function SpreadsheetGrid(props: Props) {
   const bounds={top:Math.min(a.row,f.row),bottom:Math.max(a.row,f.row),left:Math.min(a.column,f.column),right:Math.max(a.column,f.column)}
   const selectionValid=bounds.top>=0&&bounds.left>=0
   const selectedCount=selectionValid?(bounds.bottom-bounds.top+1)*(bounds.right-bounds.left+1):0
+
   const choose=(point:GridPoint,extend=false)=>{
     if(committing.current||pasteRef.current||savingDraft)return
-    if(!extend||!current.current.anchor){setAnchor(point);current.current.anchor=point}
-    setFocus(point);current.current.focus=point;props.onSelectRow?.(point.rowId)
+    const apply=()=>{
+      if(!extend||!current.current.anchor){setAnchor(point);current.current.anchor=point}
+      setFocus(point);current.current.focus=point;props.onSelectRow?.(point.rowId)
+    }
+    if(draftRow&&point.rowId!==draftRow.id){
+      if(draftIsEmpty(draftRow,fields)){props.onCancelDraft?.();apply();return}
+      void (async()=>{if(!await props.onSaveDraft?.())return;apply()})()
+      return
+    }
+    apply()
   }
   const move=(dr:number,dc:number,extend=false)=>{
     const at=index(current.current.focus);if(at.row<0||at.column<0)return
@@ -110,14 +126,51 @@ export function SpreadsheetGrid(props: Props) {
     const point={rowId:rows[row]!.id,fieldId:fields[column]!.id};choose(point,extend)
     requestAnimationFrame(() => document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'}))
   }
-  const applyPaste=async(cells:EditorCell[],creates?:EditorRowWrite[]):Promise<boolean>=>{
+  const undoPaste=async()=>{
+    const snap=pasteUndoRef.current
+    if(!snap||readOnly||committing.current||pasteRef.current||savingDraft)return
+    pasteUndoRef.current=null
+    const restore=snap.cells
+      .filter(cell=>!snap.createdIds.includes(cell.rowId))
+      .map(cell=>({rowId:cell.rowId,fieldId:cell.fieldId,value:cell.base,base:cell.value}))
+    if(restore.length&&props.onBatchChange){
+      setWriting(true)
+      try{
+        const result=await props.onBatchChange(restore)
+        if(!result.ok){setError(result);pasteUndoRef.current=snap;return}
+      }catch{setError({ok:false,error:'Не удалось отменить вставку.'});pasteUndoRef.current=snap;return}
+      finally{setWriting(false)}
+    }
+    for(const id of snap.createdIds)props.onDeleteRow(id,{silent:true})
+    setPasteErrors([]);toast.push('Вставка отменена','ok')
+  }
+  const applyPaste=async(cells:EditorCell[],creates?:EditorRowWrite[],options?:{softErrors?:PasteSoftError[];rowCount?:number}):Promise<boolean>=>{
     if(readOnly||pasteLock.current||!props.onBatchChange)return false
+    if(!cells.length&&!(creates?.length)){
+      if(options?.softErrors?.length){
+        const issue=options.softErrors[0]!
+        setPasteErrors(options.softErrors)
+        setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+      }
+      return false
+    }
     pasteLock.current=true;setWriting(true);setError(null)
     try{
       const request=props.onBatchChange(cells,creates??pasteCreatesRef.current??undefined);pasteRequest.current=request
       const result=await request
       if(!result.ok){setError(result);return false}
-      setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;return true
+      setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null
+      const createdIds=(creates??[]).filter(write=>write.create).map(write=>write.id)
+      pasteUndoRef.current={cells,createdIds}
+      undoRef.current=null
+      const count=options?.rowCount??new Set(cells.map(cell=>cell.rowId).concat(createdIds)).size
+      toast.push(pasteRowsToast(count),'ok',{label:'Отменить',run:()=>{void undoPaste()}},5000)
+      if(options?.softErrors?.length){
+        const issue=options.softErrors[0]!
+        setPasteErrors(options.softErrors)
+        setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+      }else setPasteErrors([])
+      return true
     }catch{setError({ok:false,error:'Не удалось сохранить вставку. Данные остались на экране — повторите попытку.'});return false}
     finally{pasteLock.current=false;pasteRequest.current=null;setWriting(false)}
   }
@@ -128,10 +181,15 @@ export function SpreadsheetGrid(props: Props) {
     if(commitPromise.current&&!await commitPromise.current)return false
     if(pasteLock.current&&pasteRequest.current)await pasteRequest.current.catch(()=>{})
     if(pasteRef.current)return applyPaste(pasteRef.current,pasteCreatesRef.current??undefined)
-    return !current.current.editing&&!committing.current
+    if(current.current.editing||committing.current)return false
+    if(draftRow){
+      if(draftIsEmpty(draftRow,fields)){props.onCancelDraft?.();return true}
+      return (await props.onSaveDraft?.())??true
+    }
+    return true
   }
   useEffect(()=>{
-    props.registerLeaveGuard?.({save:()=>flush.current(),discard:()=>{setEditing(null);current.current.editing=null;setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}})
+    props.registerLeaveGuard?.({save:()=>flush.current(),discard:()=>{setEditing(null);current.current.editing=null;setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setPasteErrors([]);setError(null)}})
     return()=>props.registerLeaveGuard?.(null)
   },[props.registerLeaveGuard])
 
@@ -141,8 +199,13 @@ export function SpreadsheetGrid(props: Props) {
     flashTimer.current=window.setTimeout(()=>{setFlash(currentFlash=>currentFlash?.rowId===point.rowId&&currentFlash.fieldId===point.fieldId?null:currentFlash);flashTimer.current=null},700)
   }
   const undoLast=async()=>{
+    if(pasteUndoRef.current){await undoPaste();return}
     const entry=undoRef.current
-    if(!entry||readOnly||committing.current||pasteRef.current||savingDraft)return
+    if(!entry){
+      await props.onUndo?.()
+      return
+    }
+    if(readOnly||committing.current||pasteRef.current||savingDraft)return
     undoRef.current=null
     const point={rowId:entry.rowId,fieldId:entry.fieldId}
     committing.current=true;setSavingCell(true);setError(null)
@@ -154,9 +217,27 @@ export function SpreadsheetGrid(props: Props) {
     finally{committing.current=false;setSavingCell(false)}
   }
   undoAction.current=()=>{void undoLast()}
+  useEffect(()=>{
+    props.registerUndo?.(()=>undoAction.current())
+    return()=>props.registerUndo?.(null)
+  },[props.registerUndo])
+
+  const addRowAfterLast=async(from:GridPoint)=>{
+    const last=rows.at(-1)
+    if(!last)return
+    // After a successful commit the draft ref on the parent is current; local
+    // `rows` may still show the pre-commit snapshot, so always save then add.
+    if(draftRow?.id===from.rowId){
+      if(!await props.onSaveDraft?.())return
+      props.onAddRow(from.rowId)
+      return
+    }
+    props.onAddRow(last.id)
+  }
+
   const commit=(point:GridPoint,value:unknown,navigate?:'next'|'previous'|'below'|'above'|'save')=>{
     if(committing.current)return
-    committing.current=true;setSavingCell(true);setError(null)
+    committing.current=true;setSavingCell(true);setError(null);setPasteErrors([])
     const row=rows.find(row=>row.id===point.rowId)
     const previous=row?.data[point.fieldId]??null
     const work=(async()=>{
@@ -173,11 +254,17 @@ export function SpreadsheetGrid(props: Props) {
         committing.current=false
         if(previous!==value){
           undoRef.current={rowId:point.rowId,fieldId:point.fieldId,previous,next:value}
+          pasteUndoRef.current=null
           markSaved(point)
           toast.push('Изменено','ok',{label:'Отменить',run:()=>undoAction.current()},5000)
         }
         if(navigate==='save')await props.onSaveDraft?.()
-        else if(navigate)move(navigate==='below'?1:navigate==='above'?-1:0,navigate==='next'?1:navigate==='previous'?-1:0)
+        else if(navigate==='below'){
+          const at=index(point)
+          if(at.row>=0&&at.row===rows.length-1)await addRowAfterLast(point)
+          else move(1,0)
+        }
+        else if(navigate)move(navigate==='above'?-1:0,navigate==='next'?1:navigate==='previous'?-1:0)
         return true
       }catch{
         setEditing(null);current.current.editing=null
@@ -193,7 +280,7 @@ export function SpreadsheetGrid(props: Props) {
     const field=fields.find(field=>field.id===point.fieldId)
     if(readOnly||!field||isComputed(field.type)||pasteRef.current||savingDraft||committing.current)return
     if(field.type==='checkbox'){commit(point,!rows.find(row=>row.id===point.rowId)?.data[field.id]);return}
-    setTypingValue(typed);setEditing(point);current.current.editing=point;setError(null)
+    setTypingValue(typed);setEditing(point);current.current.editing=point;setError(null);setPasteErrors([])
     // Soft reveal: if the cell already intersects the scrollport, do not yank
     // horizontally — popovers are portaled, so a partially-visible last column
     // must stay put when the editor opens.
@@ -208,6 +295,11 @@ export function SpreadsheetGrid(props: Props) {
       else if(er.top<rr.top-1||er.bottom>rr.bottom+1) el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})
     })
   }
+  const cancelEdit=()=>{
+    const point=current.current.editing
+    setEditing(null);current.current.editing=null;root.current?.focus({preventScroll:true})
+    if(point&&draftRow?.id===point.rowId&&draftIsEmpty(draftRow,fields))props.onCancelDraft?.()
+  }
   const copy=(event:ClipboardEvent)=>{
     if(editing||!selectionValid)return
     const values=rows.slice(bounds.top,bounds.bottom+1).map(row=>fields.slice(bounds.left,bounds.right+1).map(field=>clipboardText(field,row.data[field.id],relatedTitles)))
@@ -219,14 +311,17 @@ export function SpreadsheetGrid(props: Props) {
     try{
       const matrix=parseTsv(event.clipboardData.getData('text/plain'))
       const plan=planGridPaste(matrix,rows,fields,bounds.top,bounds.left,relatedTitles,{rows:bounds.bottom-bounds.top+1,columns:bounds.right-bounds.left+1},people)
-      if(plan.errors.length){
-        const issue=plan.errors[0]!
-        setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+      const creates=groupEditorCells(plan.cells,plan.creates).filter(write=>write.create)
+      if(!plan.cells.length&&!creates.length){
+        if(plan.errors.length){
+          const issue=plan.errors[0]!
+          setPasteErrors(plan.errors)
+          setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+        }
         return
       }
-      const creates=groupEditorCells(plan.cells,plan.creates).filter(write=>write.create)
       setPaste(plan.cells);pasteRef.current=plan.cells;pasteCreatesRef.current=creates.length?creates:null
-      void applyPaste(plan.cells,creates.length?creates:undefined)
+      void applyPaste(plan.cells,creates.length?creates:undefined,{softErrors:plan.errors,rowCount:plan.rowCount})
     }catch(cause){setError({ok:false,error:cause instanceof Error?cause.message:'Проверьте вставляемые значения.',...(cause instanceof EditorInputError?{rowId:cause.rowId,fieldId:cause.fieldId}:{})})}
   }
   const handleKey=(event:KeyboardEvent)=>{
@@ -240,6 +335,10 @@ export function SpreadsheetGrid(props: Props) {
     if(event.key==='Escape'){if(paste){setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}else{setAnchor(focus);current.current.anchor=focus}return}
     if(!readOnly&&!paste&&(event.key==='Delete'||event.key==='Backspace')){
       event.preventDefault()
+      if(selectionValid&&bounds.left===0&&bounds.right===fields.length-1&&bounds.top===bounds.bottom){
+        const row=rows[bounds.top]
+        if(row&&row.id!==draftRow?.id){props.onDeleteRow(row.id);return}
+      }
       const cells:EditorCell[]=[]
       try{
         for(let r=bounds.top;r<=bounds.bottom;r++)for(let c=bounds.left;c<=bounds.right;c++){
@@ -258,11 +357,12 @@ export function SpreadsheetGrid(props: Props) {
     const rowIndex=rows.findIndex(candidate=>candidate.id===row.id),isDraft=row.id===draftRow?.id
     const rowNumber=rowIndex+1+(props.rowOffset??0)
     return <tr key={row.id} role="row" aria-rowindex={rowIndex + 2} data-virtual-key={row.id} ref={virtual.measure}>
-      <td role="rowheader" className={styles.number}><span className={styles.rowTools}><span className={styles.rowIndex}>{isDraft?'+':rowNumber}</span>{!isDraft&&props.onOpenRow?<button type="button" title="Открыть запись" aria-label={`Открыть запись ${rowNumber}`} onClick={()=>props.onOpenRow?.(row.id)}><ArrowSquareOutIcon size={14}/></button>:null}{!readOnly&&!isDraft?<button type="button" className={styles.delete} title="Удалить строку" onClick={()=>props.onDeleteRow(row.id)}><TrashIcon size={14}/></button>:null}</span></td>
+      <td role="rowheader" className={styles.number}><span className={styles.rowTools}><span className={styles.rowIndex}>{isDraft?'+':rowNumber}</span>{!isDraft&&props.onOpenRow?<button type="button" title="Открыть запись" aria-label={`Открыть запись ${rowNumber}`} onClick={()=>props.onOpenRow?.(row.id)}><IconExternalLink size={14}/></button>:null}{!readOnly&&!isDraft?<button type="button" className={styles.delete} title="Удалить строку" onClick={()=>props.onDeleteRow(row.id)}><IconTrash size={14}/></button>:null}</span></td>
       {fields.map((field,columnIndex)=>{
         const point={rowId:row.id,fieldId:field.id},selected=selectionValid&&rowIndex>=bounds.top&&rowIndex<=bounds.bottom&&columnIndex>=bounds.left&&columnIndex<=bounds.right
         const active=focus?.rowId===row.id&&focus.fieldId===field.id,isEditing=editing?.rowId===row.id&&editing.fieldId===field.id
-        const issue=(error?.rowId===row.id&&error.fieldId===field.id)||(draftError?.rowId===row.id&&draftError.fieldId===field.id)
+        const soft=pasteErrors.find(issue=>issue.rowId===row.id&&issue.fieldId===field.id)
+        const issue=(error?.rowId===row.id&&error.fieldId===field.id)||(draftError?.rowId===row.id&&draftError.fieldId===field.id)||!!soft
         const queued=paste?.find(cell=>cell.rowId===row.id&&cell.fieldId===field.id)
         const saved=flash?.rowId===row.id&&flash.fieldId===field.id
         const computed=isComputed(field.type),choice=['relation','single_select','multi_select','member','email'].includes(field.type)&&!(field.type==='email'&&people.length===0)
@@ -271,8 +371,8 @@ export function SpreadsheetGrid(props: Props) {
           onPointerEnter={()=>{if(dragging.current)choose(point,true)}}
           onClick={event=>{if(suppressClick.current){suppressClick.current=false;return}if(!isEditing){root.current?.focus({preventScroll:true});choose(point,event.shiftKey)}}}
           onDoubleClick={()=>begin(point)}>
-          {isEditing&&!readOnly?<fieldset disabled={savingCell} className="contents"><CellEditor field={field} value={typingValue??row.data[field.id]} relatedOptions={field.type==='relation'?relatedTitles[field.options.tableId]:undefined} people={people} onCommit={(value,navigate)=>commit(point,value,navigate)} onCancel={()=>{setEditing(null);current.current.editing=null;root.current?.focus({preventScroll:true})}}/></fieldset>:
-            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span><CellContent field={field} value={queued?queued.value:row.data[field.id]} relatedTitles={relatedTitles} people={people}/></span>{choice&&!readOnly?<CaretDownIcon size={12} aria-hidden/>:null}</span>}
+          {isEditing&&!readOnly?<fieldset disabled={savingCell} className="contents"><CellEditor field={field} value={typingValue??row.data[field.id]} relatedOptions={field.type==='relation'?relatedTitles[field.options.tableId]:undefined} people={people} onCommit={(value,navigate)=>commit(point,value,navigate)} onCancel={cancelEdit}/></fieldset>:
+            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span><CellContent field={field} value={queued?queued.value:row.data[field.id]} relatedTitles={relatedTitles} people={people}/></span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
         </td>
       })}
       {!readOnly&&props.onAddField?<td role="gridcell"/>:null}
@@ -289,12 +389,12 @@ export function SpreadsheetGrid(props: Props) {
         <table role="presentation" className={styles.table} style={{width:`calc(${otherWidths}px + ${firstWidth})`}}>
           <colgroup><col style={{width:48}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:columnWidth(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:addFieldWidth}}/>:null}</colgroup>
           <thead role="rowgroup"><tr role="row"><th role="columnheader" className={styles.number}>#</th>{fields.map((field,i)=><th key={field.id} role="columnheader" className={i===0?styles.first:''} title={`${field.name} · ${FIELD_LABELS[field.type]}${isComputed(field.type)?' · Только просмотр':''}`}>
-            {!readOnly&&props.onEditField?<button type="button" className={styles.heading} onClick={()=>props.onEditField?.(field)} aria-label={`Настройки поля «${field.name}»`}><span>{field.name}</span>{isComputed(field.type)?<LockKeyIcon size={14} aria-hidden/>:field.type==='relation'?<LinkSimpleIcon size={14} aria-hidden/>:null}</button>:<span className={styles.heading}><span>{field.name}</span>{isComputed(field.type)?<LockKeyIcon size={14} aria-hidden/>:null}</span>}
-          </th>)}{!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.heading} type="button" onClick={props.onAddField}><PlusIcon size={14} aria-hidden/>Поле</button></th>:null}</tr></thead>
+            {!readOnly&&props.onEditField?<button type="button" className={styles.heading} onClick={()=>props.onEditField?.(field)} aria-label={`Настройки поля «${field.name}»`}><span>{field.name}</span>{isComputed(field.type)?<IconLock size={14} aria-hidden/>:field.type==='relation'?<IconLink size={14} aria-hidden/>:null}</button>:<span className={styles.heading}><span>{field.name}</span>{isComputed(field.type)?<IconLock size={14} aria-hidden/>:null}</span>}
+          </th>)}{!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.heading} type="button" onClick={props.onAddField}><IconPlus size={14} aria-hidden/>Поле</button></th>:null}</tr></thead>
           <tbody role="rowgroup">{virtual.items.map((item, i) => {
             const entry = display[item.index]!, previous = virtual.items[i - 1]
             const gap = item.start - (previous ? previous.start + previous.size : 0)
-            return <Fragment key={entry.key}>{gap > 0 ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:gap}} /></tr> : null}{entry.row ? renderRow(entry.row) : <tr role="row" data-virtual-key={entry.key} ref={virtual.measure}><td role="gridcell" colSpan={fields.length+(!readOnly&&props.onAddField?2:1)}><button type="button" aria-expanded={!collapsed.has(entry.group!.key)} className="flex min-h-8 items-center gap-2 text-sm" onClick={()=>setCollapsed(current=>{const next=new Set(current);next.has(entry.group!.key)?next.delete(entry.group!.key):next.add(entry.group!.key);return next})}><CaretDownIcon size={14} className={collapsed.has(entry.group!.key)?'-rotate-90':''}/>{groupLabel(groupField,entry.group!.value)} <span className="text-ink-muted">{entry.group!.rows.length}</span></button></td></tr>}</Fragment>
+            return <Fragment key={entry.key}>{gap > 0 ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:gap}} /></tr> : null}{entry.row ? renderRow(entry.row) : <tr role="row" data-virtual-key={entry.key} ref={virtual.measure}><td role="gridcell" colSpan={fields.length+(!readOnly&&props.onAddField?2:1)}><button type="button" aria-expanded={!collapsed.has(entry.group!.key)} className="flex min-h-8 items-center gap-2 text-sm" onClick={()=>setCollapsed(current=>{const next=new Set(current);next.has(entry.group!.key)?next.delete(entry.group!.key):next.add(entry.group!.key);return next})}><IconCaretDown size={14} className={collapsed.has(entry.group!.key)?'-rotate-90':''}/>{groupLabel(groupField,entry.group!.value)} <span className="text-ink-muted">{entry.group!.rows.length}</span></button></td></tr>}</Fragment>
           })}
           {virtual.items.length && virtual.total > virtual.items.at(-1)!.start + virtual.items.at(-1)!.size ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:virtual.total-virtual.items.at(-1)!.start-virtual.items.at(-1)!.size}} /></tr> : null}
             {draftRow?renderRow(draftRow):null}
@@ -303,8 +403,7 @@ export function SpreadsheetGrid(props: Props) {
         </table>
       </div>
       {/* Outside the scrollport so horizontal pan never clips «Добавить строку». */}
-      {!readOnly&&!draftRow?<button type="button" disabled={writing} onClick={()=>props.onAddRow()} className={styles.addRow}><PlusIcon size={16} aria-hidden/>Добавить строку</button>:null}
-      {draftRow?<div className={styles.bottom}><div><p className="text-sm font-medium text-accent-700">Новая строка не сохранена</p><p className="mt-1 text-xs text-ink-muted">{props.stagedCellCount?'Изменения в остальных строках сохранятся вместе с ней.':'Заполните ячейки и сохраните строку.'}</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" size="sm" disabled={savingDraft||writing} onClick={()=>void flush.current().then(ready=>{if(ready)void props.onSaveDraft?.()})}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button type="button" variant="secondary" size="sm" disabled={savingDraft||writing} onClick={props.onCancelDraft}>Отменить</Button></div></div>:null}
+      {!readOnly&&!draftRow?<button type="button" disabled={writing} onClick={()=>props.onAddRow()} className={styles.addRow}><IconPlus size={16} aria-hidden/>Добавить строку</button>:null}
     </div>
     {writing || paste || selectedCount > 1 ? (
       <div className={styles.feedback}>

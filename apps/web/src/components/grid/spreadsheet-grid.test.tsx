@@ -41,10 +41,29 @@ describe('spreadsheet interactions',()=>{
     expect(batch.mock.calls[0]![0]).toEqual([{rowId:'r1',fieldId:'name',value:'Новый',base:'Первый'},{rowId:'r1',fieldId:'price',value:10,base:5},{rowId:'r2',fieldId:'name',value:'Другой',base:'Второй'},{rowId:'r2',fieldId:'price',value:20,base:7}])
     expect(props.onSetCell).not.toHaveBeenCalled()
   })
-  it('validates the whole paste before sending any cell',()=>{
-    const batch=vi.fn(),view=mount(<SpreadsheetGrid {...props} onBatchChange={batch}/>)
+  it('applies valid paste cells and keeps soft errors painted',async()=>{
+    const batch=vi.fn(async(_cells:unknown)=>({ok:true as const})),view=mount(<SpreadsheetGrid {...props} onBatchChange={batch}/>)
     paste(view.getByRole('grid'),'Новый\tне число')
-    expect(view.getByRole('alert').textContent).toContain('число');expect(batch).not.toHaveBeenCalled();expect(props.onSetCell).not.toHaveBeenCalled()
+    await waitFor(()=>expect(batch).toHaveBeenCalledTimes(1))
+    expect(batch.mock.calls[0]![0]).toEqual([{rowId:'r1',fieldId:'name',value:'Новый',base:'Первый'}])
+    expect(view.getByRole('alert').textContent).toContain('число')
+    expect(view.container.querySelector('#gridcell-r1-price')?.getAttribute('aria-invalid')).toBe('true')
+    expect(props.onSetCell).not.toHaveBeenCalled()
+  })
+  it('deletes a fully selected row with Delete instead of clearing cells',()=>{
+    const view=mount(<SpreadsheetGrid {...props} fields={[name,price]}/>)
+    const grid=view.getByRole('grid')
+    fireEvent.keyDown(grid,{key:'ArrowRight',shiftKey:true})
+    fireEvent.keyDown(grid,{key:'Delete'})
+    expect(props.onDeleteRow).toHaveBeenCalledWith('r1')
+    expect(props.onSetCell).not.toHaveBeenCalled()
+  })
+  it('discards an empty draft on cancel without saving',()=>{
+    const cancel=vi.fn(),draft={id:'new',position:'a2',data:{}}
+    const view=mount(<SpreadsheetGrid {...props} draftRow={draft} selectedRowId="new" onCancelDraft={cancel}/>)
+    fireEvent.keyDown(view.getByRole('grid'),{key:'Enter'})
+    fireEvent.keyDown(view.getByRole('textbox',{name:'Название'}),{key:'Escape'})
+    expect(cancel).toHaveBeenCalled()
   })
   it('retains a rejected paste on screen and retries exactly the same IDs and bases',async()=>{
     const batch=vi.fn<(cells:unknown)=>Promise<EditorResult>>().mockResolvedValueOnce({ok:false,error:'Конфликт правки'}).mockResolvedValue({ok:true})

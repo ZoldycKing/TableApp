@@ -37,6 +37,20 @@ async function noIssue(page) {
   })
 }
 
+async function dismissChrome(page) {
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(120)
+  }
+  // Close any leftover side panel / modal.
+  await page.evaluate(() => {
+    document.querySelectorAll('.fixed.inset-0.z-50 button[aria-label="Закрыть"]').forEach(btn => {
+      if (btn instanceof HTMLElement) btn.click()
+    })
+  }).catch(() => {})
+  await page.waitForTimeout(150)
+}
+
 async function shot(page, name) {
   const ok = await noIssue(page)
   if (!ok) throw new Error(`Next overlay before ${name}`)
@@ -49,19 +63,33 @@ async function shot(page, name) {
 async function openGrid(page) {
   await page.goto(`${BASE}/t/${TABLE}?mode=grid`, { waitUntil: 'networkidle', timeout: 90000 })
   await page.getByRole('grid').waitFor({ timeout: 30000 })
-  await page.waitForTimeout(600)
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(200)
-  await page.locator('[data-grid-cell]').first().click()
+  await page.waitForTimeout(500)
+  await dismissChrome(page)
+  // Click the cell chrome (not the title button) so the record panel stays closed.
+  await page.locator('[data-grid-cell]').first().click({ position: { x: 4, y: 4 } })
+  await page.getByRole('grid').focus()
   await page.waitForTimeout(120)
+  const clients = await page.locator('[data-grid-cell]').evaluateAll(els =>
+    els.filter(el => /ООО|ИП|ЗАО|АО/.test(el.textContent || '')).slice(0, 3).map(el => el.textContent?.trim()),
+  )
+  if (!clients.length) throw new Error('demo client names missing — restore seed data before capture')
 }
 
-async function ctrlD(page) {
-  await page.evaluate(() => {
-    const grid = document.querySelector('[role=grid]')
-    if (grid instanceof HTMLElement) grid.focus()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', ctrlKey: true, bubbles: true, cancelable: true }))
-  })
+async function focusField(page, fieldHint) {
+  // Walk with arrows from the first data cell until aria-activedescendant matches field id/name hint.
+  await page.locator('[data-grid-cell]').first().click({ position: { x: 8, y: 8 } })
+  await page.getByRole('grid').focus()
+  for (let i = 0; i < 12; i++) {
+    const id = await page.getByRole('grid').getAttribute('aria-activedescendant')
+    if (id && new RegExp(fieldHint, 'i').test(id)) return id
+    await page.keyboard.press('ArrowRight')
+  }
+  throw new Error(`field not found: ${fieldHint}`)
+}
+
+async function goToRow(page, rowIndex) {
+  await page.keyboard.press('Control+ArrowUp')
+  for (let i = 0; i < rowIndex; i++) await page.keyboard.press('ArrowDown')
 }
 
 const browser = await chromium.launch({ headless: true })
@@ -80,11 +108,16 @@ async function withPage(theme, run) {
   }
 }
 
+// Field id fragments from demo «Заявки» table.
+const F_PHONE = 'fld_52nnfzv2cfmkp5m1'
+const F_AMOUNT = 'fld_xsebzkq4yubt75r3'
+const F_STATUS = 'fld_enmd4kt7hlctcomq'
+const F_CLIENT = 'fld_fnv82aa8zriwokz0'
+
 // active-cell
 await withPage('light', async (page) => {
   await openGrid(page)
-  await page.getByRole('grid').focus()
-  await page.keyboard.press('ArrowRight')
+  await focusField(page, F_PHONE)
   await page.waitForTimeout(150)
   await shot(page, 'active-cell')
 })
@@ -92,38 +125,23 @@ await withPage('light', async (page) => {
 // editing-cell
 await withPage('light', async (page) => {
   await openGrid(page)
-  await page.getByRole('grid').focus()
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(200)
+  await focusField(page, F_CLIENT)
+  await page.keyboard.press('F2')
+  await page.locator('td[data-editing="true"] input, td[data-editing="true"] textarea').first().waitFor({ timeout: 4000 })
+  await page.waitForTimeout(120)
   await shot(page, 'editing-cell')
+  await page.keyboard.press('Escape')
 })
 
 // range-selected-sum
 await withPage('light', async (page) => {
   await openGrid(page)
-  const grid = page.getByRole('grid')
-  await grid.focus()
-  // Move to currency column (Сумма) — typically 3rd data col after Клиент, Телефон
-  for (let i = 0; i < 8; i++) {
-    const label = await grid.getAttribute('aria-activedescendant')
-    if (label && /amount|sum|сумм/i.test(label)) break
-    // Prefer locating by header then click first data cell in that column
-    await page.keyboard.press('ArrowRight')
-  }
-  // Find Сумма column via header and click first body cell under it
-  const amountHeader = page.getByRole('columnheader', { name: /Сумма/ })
-  if (await amountHeader.count()) {
-    const box = await amountHeader.boundingBox()
-    if (box) {
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height + 24)
-      await page.waitForTimeout(100)
-      await grid.focus()
-    }
-  }
+  await focusField(page, F_AMOUNT)
   await page.keyboard.press('Shift+ArrowDown')
   await page.keyboard.press('Shift+ArrowDown')
   await page.waitForTimeout(200)
-  await page.getByText(/Выделено/).waitFor({ timeout: 3000 }).catch(() => {})
+  await page.getByText(/Сумма:/).waitFor({ timeout: 3000 })
+  await page.getByText(/Среднее:/).waitFor({ timeout: 2000 })
   await shot(page, 'range-selected-sum')
 })
 
@@ -131,89 +149,107 @@ await withPage('light', async (page) => {
 await withPage('dark', async (page) => {
   await openGrid(page)
   await enableDark(page)
-  const amountHeader = page.getByRole('columnheader', { name: /Сумма/ })
-  if (await amountHeader.count()) {
-    const box = await amountHeader.boundingBox()
-    if (box) {
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height + 24)
-      await page.waitForTimeout(100)
-      await page.getByRole('grid').focus()
-    }
-  }
+  await focusField(page, F_AMOUNT)
   await page.keyboard.press('Shift+ArrowDown')
   await page.keyboard.press('Shift+ArrowDown')
   await page.waitForTimeout(200)
+  await page.getByText(/Сумма:/).waitFor({ timeout: 3000 })
   await shot(page, 'range-selected-sum-dark')
 })
 
-// fill-handle-drag
+// fill-handle-drag — pull status «В работе» down 3 rows with dashed preview
 await withPage('light', async (page) => {
   await openGrid(page)
-  const grid = page.getByRole('grid')
-  await grid.focus()
+  await dismissChrome(page)
+  await focusField(page, F_STATUS)
+  await goToRow(page, 1) // second row — «В работе»
+  await page.waitForTimeout(150)
   const handle = page.locator('[class*="fillHandle"]').first()
   await handle.waitFor({ timeout: 5000 })
   const box = await handle.boundingBox()
   if (!box) throw new Error('no fill handle')
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2, box.y + 120, { steps: 12 })
-  await page.waitForTimeout(200)
+  await page.mouse.move(box.x + box.width / 2, box.y + 36 * 3 + 10, { steps: 18 })
+  await page.waitForTimeout(280)
+  // Must show fill preview cells (dashed), no side panel.
+  if (await page.locator('.fixed.inset-0.z-50').count()) throw new Error('record panel open during fill drag')
   await shot(page, 'fill-handle-drag')
   await page.mouse.up()
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(500)
+  const undo = page.getByRole('button', { name: 'Отменить' })
+  if (await undo.count()) await undo.click()
+  await page.waitForTimeout(300)
 })
 
-// fill-toast-undo
+// fill-toast-undo — fill status down (phones are identical → Ctrl+D no-ops)
 await withPage('light', async (page) => {
   await openGrid(page)
-  const grid = page.getByRole('grid')
-  await grid.focus()
-  // Prefer a column with differing values (phone), so fill is not a no-op.
-  await page.keyboard.press('Home')
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('Shift+ArrowDown')
-  await page.waitForTimeout(150)
-  await page.keyboard.press('Control+d')
-  try {
-    await page.getByText(/Заполнено/).waitFor({ timeout: 6000 })
-  } catch {
-    const handle = page.locator('[class*="fillHandle"]').first()
-    const box = await handle.boundingBox()
-    if (box) {
-      await page.mouse.move(box.x + 2, box.y + 2)
-      await page.mouse.down()
-      await page.mouse.move(box.x + 2, box.y + 110, { steps: 10 })
-      await page.mouse.up()
-      await page.getByText(/Заполнено/).waitFor({ timeout: 6000 })
-    }
-  }
+  await dismissChrome(page)
+  await focusField(page, F_STATUS)
+  await goToRow(page, 1) // «В работе»
+  const handle = page.locator('[class*="fillHandle"]').first()
+  await handle.waitFor({ timeout: 5000 })
+  const box = await handle.boundingBox()
+  if (!box) throw new Error('no fill handle for toast')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + 36 * 3 + 10, { steps: 12 })
+  await page.mouse.up()
+  await page.getByText(/Заполнено/).waitFor({ timeout: 8000 })
   await page.waitForTimeout(200)
   await shot(page, 'fill-toast-undo')
+  const undo = page.getByRole('button', { name: 'Отменить' })
+  if (await undo.count()) await undo.click()
+  await page.waitForTimeout(250)
 })
 
-// paste-range
+// paste-range — paste into phone column then undo to keep clients clean
 await withPage('light', async (page) => {
   await openGrid(page)
-  const grid = page.getByRole('grid')
-  await grid.focus()
+  await focusField(page, F_PHONE)
   await page.keyboard.press('ArrowDown')
-  await page.waitForTimeout(100)
-  await grid.evaluate((el) => {
+  await page.getByRole('grid').evaluate((el) => {
     const dt = new DataTransfer()
-    dt.setData('text/plain', 'Вставка PR4')
+    dt.setData('text/plain', '+7 900 111-22-33')
     el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
   })
   await page.waitForTimeout(700)
   await shot(page, 'paste-range')
+  const undo = page.getByRole('button', { name: 'Отменить' })
+  if (await undo.count()) await undo.click()
 })
+
+async function openShortcuts(page) {
+  await dismissChrome(page)
+  // Ensure no record panel / dialog is open before «?».
+  if (await page.locator('.fixed.inset-0.z-50, [role="dialog"][aria-modal="true"]').count()) {
+    await dismissChrome(page)
+  }
+  await page.getByRole('grid').focus()
+  await page.keyboard.press('Shift+/')
+  await page.getByRole('heading', { name: 'Горячие клавиши' }).waitFor({ timeout: 5000 })
+  // Last shortcut must be fully visible (no modal-body scroll clip).
+  const last = page.getByText('Диапазон строк по чекбоксам')
+  await last.waitFor({ state: 'visible', timeout: 3000 })
+  const clipped = await last.evaluate((el) => {
+    const body = el.closest('[class*="modalBody"], [class*="modal"]') || el.parentElement
+    if (!body) return true
+    const er = el.getBoundingClientRect()
+    const br = body.getBoundingClientRect()
+    return er.bottom > br.bottom + 1 || er.top < br.top - 1
+  })
+  if (clipped) throw new Error('shortcuts modal clips last row')
+  if (await page.locator('.fixed.inset-0.z-50').count()) {
+    throw new Error('record panel open under shortcuts modal')
+  }
+}
 
 // shortcuts-modal
 await withPage('light', async (page) => {
   await openGrid(page)
-  await page.keyboard.press('Shift+/')
-  await page.getByRole('heading', { name: 'Горячие клавиши' }).waitFor({ timeout: 5000 })
-  await page.waitForTimeout(150)
+  await openShortcuts(page)
+  await page.waitForTimeout(120)
   await shot(page, 'shortcuts-modal')
 })
 
@@ -221,17 +257,8 @@ await withPage('light', async (page) => {
 await withPage('dark', async (page) => {
   await openGrid(page)
   await enableDark(page)
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(200)
-  // Close any side panel that may have opened from prior edits.
-  const dialog = page.locator('.fixed.inset-0.z-50')
-  if (await dialog.count()) {
-    await page.keyboard.press('Escape')
-    await page.waitForTimeout(200)
-  }
-  await page.keyboard.press('Shift+/')
-  await page.getByRole('heading', { name: 'Горячие клавиши' }).waitFor({ timeout: 5000 })
-  await page.waitForTimeout(150)
+  await openShortcuts(page)
+  await page.waitForTimeout(120)
   await shot(page, 'shortcuts-modal-dark')
 })
 

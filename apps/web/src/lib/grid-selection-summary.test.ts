@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeFieldOptions, type Field } from '@tableapp/schema'
-import { selectedCellsLabel, selectionCurrencySum, selectionStatusText } from './grid-selection-summary'
+import {
+  selectedCellsLabel,
+  selectionCurrencyStats,
+  selectionStatusCopyText,
+  selectionStatusText,
+} from './grid-selection-summary'
 
 const amount = {
   id: 'amount',
@@ -28,17 +33,19 @@ const rows = [
 ]
 
 describe('grid selection summary', () => {
-  it('labels a multi-cell range and sums currency', () => {
+  it('labels a multi-cell range and sums currency with average', () => {
     expect(selectedCellsLabel(6)).toBe('Выделено 6 ячеек')
-    const sum = selectionCurrencySum(rows, [amount, name], { top: 0, bottom: 1, left: 0, right: 0 })
-    expect(sum?.total).toBe(1_339_000.5)
-    expect(selectionStatusText(2, sum)).toContain('Выделено 2 ячейки')
-    expect(selectionStatusText(2, sum)).toContain('Сумма:')
-    expect(selectionStatusText(2, sum)).toContain('₽')
+    const stats = selectionCurrencyStats(rows, [amount, name], { top: 0, bottom: 1, left: 0, right: 0 })
+    expect(stats?.total).toBe(1_339_000.5)
+    expect(stats?.average).toBe(669_500.25)
+    expect(selectionStatusText(2, stats)).toContain('Выделено 2 ячейки')
+    expect(selectionStatusText(2, stats)).toContain('Сумма:')
+    expect(selectionStatusText(2, stats)).toContain('Среднее:')
+    expect(selectionStatusCopyText(2, stats)).toMatch(/₽/)
   })
 
   it('skips non-currency selections', () => {
-    expect(selectionCurrencySum(rows, [amount, name], { top: 0, bottom: 1, left: 1, right: 1 })).toBeNull()
+    expect(selectionCurrencyStats(rows, [amount, name], { top: 0, bottom: 1, left: 1, right: 1 })).toBeNull()
     expect(selectionStatusText(1, null)).toBe('')
   })
 })

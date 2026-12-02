@@ -8,7 +8,7 @@ import type { TableRow } from '@/lib/table-store'
 import type { TitleIndex } from '@/lib/table-export'
 import { clipboardText, draftIsEmpty, groupEditorCells, parseTsv, pasteCellErrorBanner, pasteRowsToast, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
 import { filledCellsToast, planFillDown } from '@/lib/grid-fill'
-import { selectionCurrencySum, selectionStatusText } from '@/lib/grid-selection-summary'
+import { selectedCellsLabel, selectionCurrencyStats, selectionStatusCopyText, selectionStatusText } from '@/lib/grid-selection-summary'
 import { nextRowSelection, selectAllRows, selectionState } from '@/lib/grid-row-selection'
 import { useUnsaved } from '@/lib/unsaved'
 import { Button, useToast } from '@/components/ui'
@@ -619,8 +619,14 @@ export function SpreadsheetGrid(props: Props) {
     </tr>
   }
   const notice=error??draftError
-  const rangeSum=selectionValid&&selectedCount>1?selectionCurrencySum(rows,fields,bounds):null
-  const rangeStatus=selectionStatusText(selectedCount,rangeSum)
+  const rangeStats=selectionValid&&selectedCount>1?selectionCurrencyStats(rows,fields,bounds):null
+  const rangeStatus=selectionStatusText(selectedCount,rangeStats)
+  const copyRangeStatus=()=>{
+    if(!rangeStatus||typeof navigator==='undefined'||!navigator.clipboard?.writeText)return
+    void navigator.clipboard.writeText(selectionStatusCopyText(selectedCount,rangeStats)).then(()=>{
+      toast.push('Скопировано','ok')
+    }).catch(()=>{})
+  }
   const firstWidth=`var(--grid-first-width,${fields[0]?widthOf(fields[0]):168}px)`
   const addFieldWidth=96
   const otherWidths=48+fields.slice(1).reduce((sum,field)=>sum+widthOf(field),0)+(!readOnly&&props.onAddField?addFieldWidth:0)
@@ -686,10 +692,34 @@ export function SpreadsheetGrid(props: Props) {
     </div>
     {writing || paste || rangeStatus ? (
       <div className={styles.feedback} data-bulk={checked.size>0||undefined}>
-        <span role="status">{writing ? 'Сохраняем диапазон…' : paste ? 'Вставка ещё не сохранена' : rangeStatus}</span>
+        {writing || paste ? (
+          <span role="status">{writing ? 'Сохраняем диапазон…' : 'Вставка ещё не сохранена'}</span>
+        ) : (
+          <button
+            type="button"
+            className={styles.feedbackBtn}
+            role="status"
+            title="Скопировать"
+            onClick={copyRangeStatus}
+          >
+            <span>{selectedCellsLabelPart(selectedCount)}</span>
+            {rangeStats ? (
+              <>
+                <span className={styles.feedbackSep}>·</span>
+                <span>Сумма: <strong>{rangeStats.sumLabel}</strong></span>
+                <span className={styles.feedbackSep}>·</span>
+                <span>Среднее: <strong>{rangeStats.averageLabel}</strong></span>
+              </>
+            ) : null}
+          </button>
+        )}
       </div>
     ) : null}
   </div>
+}
+
+function selectedCellsLabelPart(count: number) {
+  return selectedCellsLabel(count)
 }
 
 function cellId(point:GridPoint){return `gridcell-${point.rowId}-${point.fieldId}`}

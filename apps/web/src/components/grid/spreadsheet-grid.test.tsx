@@ -168,6 +168,7 @@ describe('spreadsheet interactions',()=>{
     const status=view.getAllByRole('status').find(node=>node.textContent?.includes('Выделено'))
     expect(status?.textContent).toContain('Выделено 2 ячейки')
     expect(status?.textContent).toContain('Сумма:')
+    expect(status?.textContent).toContain('Среднее:')
     expect(status?.textContent).toMatch(/₽/)
   })
   it('renders a fill handle on the active selection corner',()=>{

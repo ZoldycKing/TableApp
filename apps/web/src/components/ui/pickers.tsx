@@ -78,7 +78,7 @@ function useCursor(value: string) {
 }
 
 export function DateField({
-  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false,
+  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false, defaultOpen = false,
 }: {
   label: string
   value: string
@@ -92,8 +92,10 @@ export function DateField({
   placeholder?: string
   className?: string
   labelHidden?: boolean
+  /** Open the calendar as soon as the field mounts (inline cell editors). */
+  defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [draft, setDraft] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const listId = useId()

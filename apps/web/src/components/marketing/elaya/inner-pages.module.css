@@ -122,8 +122,9 @@
 .templateNav > a > :first-child { flex-shrink: 0; }
 .templateBody { min-width: 0; padding: 32px; }
 .templatePresentation { display: grid; gap: 24px; }
-.templatePresentation .templateCopy { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; gap: 10px 14px; }
-.templatePresentation .templateCopy > img { display: block; width: 44px; height: 44px; margin: 0; }
+.templatePresentation .templateCopy { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; column-gap: 16px; row-gap: 10px; }
+.templatePresentation .templateCopy > :first-child { display: block; width: 44px; height: 44px; margin: 0; grid-column: 1; grid-row: 1; align-self: center; }
+.templatePresentation .templateCopy > h2 { grid-column: 2; grid-row: 1; margin: 0; align-self: center; }
 .templatePresentation .templateCopy > p { grid-column: 2; margin: 0; }
 .templatePresentation .templateCopy :is(.primary,.textLink) { grid-column: 2; justify-self: start; margin: 0; }
 .templatePresentation .templateCopy .primary { margin-top: 6px; }
@@ -132,9 +133,10 @@
   .templatePresentation .templateCopy > .primary { grid-column: 3; grid-row: 1; margin: 0; }
   .templatePresentation .templateCopy > .textLink { grid-column: 3; grid-row: 2; justify-self: center; }
 }
-.templateCopy > img { width: 48px; height: 48px; margin-bottom: 24px; }
+.templateCopy > :first-child { width: 48px; height: 48px; }
 .templateCopy h2 { font-size: 30px; line-height: 36px; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .templateCopy > p { margin-top: 16px; font-size: 16px; line-height: 24px; color: var(--sc-text-2); }
+.templatePresentation .templateCopy > p { margin-top: 0; }
 .templateCopy .primary { margin-top: 32px; }
 .templateCopy > .textLink { display: flex; margin-top: 16px; }
 .templateNote { padding-top: 24px; color: var(--sc-text-3); font-size: 12px; line-height: 16px; }

@@ -1,17 +1,22 @@
 'use client'
 
 import { dateInstant, fieldTimeZone, instantToWallClock, type Attachment, type Field } from '@tableapp/schema'
-import type { KeyboardEvent, Ref } from 'react'
+import type { KeyboardEvent, ReactNode, Ref } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { FileUpload } from '@/components/file-upload'
-import { Button, Checkbox, DateField, Select, TimeField } from '@/components/ui'
+import { Avatar, Button, Checkbox, DateField, Select, TimeField } from '@/components/ui'
+import { builderV2FormatMoneyGrouped, builderV2IsMoneyFieldLabel, builderV2MoneyInputChange, builderV2ParseMoneyInput } from '@/lib/builder-v2-money'
 import { useUnsaved } from '@/lib/unsaved'
+import type { WorkspacePerson } from '@/lib/workspace-people'
+import { personLabel } from '@/lib/workspace-people'
+import { ChoiceChip } from './cell-content'
 
 type EditorProps = {
   field: Field
   value: unknown
   /** Заголовки строк связанной таблицы: id -> как показать человеку. */
   relatedOptions?: { id: string; title: string }[]
+  people?: WorkspacePerson[]
   onCommit: (value: unknown, navigate?: 'next' | 'previous' | 'below' | 'above' | 'save') => void
   onCancel: () => void
 }
@@ -40,6 +45,10 @@ function splitDateTimeDraft(draft: string): { date: string; time: string } {
   return { date: match?.[1] ?? '', time: match?.[2] ?? '12:00' }
 }
 
+function moneyField(field: Field): boolean {
+  return field.type === 'number' && (field.options.format === 'currency' || builderV2IsMoneyFieldLabel(field.name))
+}
+
 const SHARED =
   'absolute inset-0 z-10 w-full border-2 border-accent-400 bg-surface px-2 py-1 text-sm outline-none'
 
@@ -53,12 +62,20 @@ function blurCommit(
   if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit()
 }
 
-export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }: EditorProps) {
+function PersonOption({ person }: { person: WorkspacePerson }) {
+  return <Avatar id={person.id} size={20} label={personLabel(person)} />
+}
+
+export function CellEditor({ field, value, relatedOptions, people = [], onCommit, onCancel }: EditorProps) {
   const [error, setError] = useState('')
   const [selectedValues, setSelectedValues] = useState<string[]>(Array.isArray(value) ? value.map(String) : [])
   const [draft, setDraft] = useState(() => {
     if (field.type === 'date') return toDateInput(value, false, fieldTimeZone(field))
     if (field.type === 'datetime') return toDateInput(value, true, fieldTimeZone(field))
+    if (moneyField(field)) {
+      const n = typeof value === 'number' ? value : value == null || value === '' ? null : Number(value)
+      return n == null || !Number.isFinite(n) ? '' : builderV2FormatMoneyGrouped(n)
+    }
     return value === null || value === undefined ? '' : String(value)
   })
 
@@ -87,11 +104,19 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
   }, [])
 
   const commit = (navigate?: 'next' | 'previous' | 'below' | 'above' | 'save') => {
-    if (field.type === 'multi_select' || (field.type === 'relation' && field.options.allowMultiple)) {
+    if (field.type === 'multi_select' || (field.type === 'relation' && field.options.allowMultiple) || field.type === 'member') {
       return onCommit(selectedValues, navigate)
     }
     if (field.type === 'number') {
-      // Ввод «1 234,50» должен приниматься так же, как «1234.50».
+      if (moneyField(field)) {
+        if (draft.trim() === '') return onCommit(null, navigate)
+        const parsed = builderV2ParseMoneyInput(draft)
+        if (parsed === null || Number.isNaN(parsed)) {
+          setError('Введите сумму.')
+          return
+        }
+        return onCommit(parsed, navigate)
+      }
       const normalized = draft.trim().replace(/\s/g, '').replace(',', '.')
       if (normalized === '') return onCommit(null, navigate)
       const parsed = Number(normalized)
@@ -131,7 +156,6 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
 
   if (field.type === 'attachment' || field.type === 'image') {
     const current = Array.isArray(value) ? (value as Attachment[]) : []
-    // Загрузчику нужно место, поэтому он всплывает над ячейкой, а не втискивается в неё.
     return (
       <div className="absolute left-0 top-0 z-20 min-w-64 rounded-lg border-2 border-accent-400 bg-surface p-2 shadow-lg">
         <FileUpload
@@ -143,6 +167,50 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
         <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="mt-1 w-full">
           Готово
         </Button>
+      </div>
+    )
+  }
+
+  if (field.type === 'member' || (field.type === 'email' && people.length > 0)) {
+    const asMember = field.type === 'member'
+    const currentId = asMember
+      ? (selectedValues[0] ?? '')
+      : (people.find((person) => person.email.toLowerCase() === String(value ?? '').toLowerCase())?.id ?? '')
+    const options = [
+      { value: '', label: '—', icon: undefined as ReactNode },
+      ...people.map((person) => ({
+        value: person.id,
+        label: personLabel(person),
+        icon: <PersonOption person={person} />,
+      })),
+    ]
+    return (
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className={SHARED}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onCancel()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onCancel()
+        }}
+      >
+        <Select
+          label={field.name}
+          labelHidden
+          value={currentId}
+          options={options}
+          placeholder="—"
+          defaultOpen
+          onValue={(next) => {
+            if (asMember) onCommit(next ? [next] : [])
+            else {
+              const person = people.find((item) => item.id === next)
+              onCommit(person ? person.email : null)
+            }
+          }}
+        />
       </div>
     )
   }
@@ -173,6 +241,7 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
             value={selectedValues[0] ?? ''}
             options={selectOptions}
             placeholder="—"
+            defaultOpen
             onValue={(next) => onCommit(next ? [next] : [])}
           />
         </div>
@@ -233,25 +302,45 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
   }
 
   if (field.type === 'single_select') {
+    const current = field.options.choices.find((choice) => choice.id === draft)
     const selectOptions = [
       { value: '', label: '—' },
-      ...field.options.choices.map((choice) => ({ value: choice.id, label: choice.name })),
+      ...field.options.choices.map((choice) => ({
+        value: choice.id,
+        label: choice.name,
+        icon: <ChoiceChip name={choice.name} color={choice.color} />,
+      })),
     ]
     return (
       <div
         ref={ref}
         tabIndex={-1}
         className={SHARED}
-        onBlur={(event) => blurCommit(event, () => commit())}
-        onKeyDown={handleKey}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onCancel()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onCancel()
+          if (event.key === 'Tab') {
+            event.preventDefault()
+            event.stopPropagation()
+            onCommit(draft === '' ? null : draft, event.shiftKey ? 'previous' : 'next')
+          }
+        }}
       >
         <Select
           label={field.name}
           labelHidden
           value={draft}
-          options={selectOptions}
+          options={selectOptions.map((option) =>
+            option.value
+              ? { value: option.value, label: '', icon: option.icon }
+              : { value: '', label: '—' },
+          )}
           placeholder="—"
-          onValue={(next) => setDraft(next)}
+          defaultOpen
+          leading={current ? <ChoiceChip name={current.name} color={current.color} /> : undefined}
+          onValue={(next) => onCommit(next === '' ? null : next)}
         />
       </div>
     )
@@ -284,9 +373,15 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
           label={field.name}
           labelHidden
           value={draft}
+          defaultOpen
           onValue={(next) => {
             setDraft(next)
             setError('')
+            if (next) {
+              const parsed = fromDateInput(next, fieldTimeZone(field))
+              if (parsed !== null) onCommit(parsed)
+              else setError('Проверьте дату.')
+            } else onCommit(null)
           }}
         />
         {error ? (
@@ -312,6 +407,7 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
           label={field.name}
           labelHidden
           value={datePart}
+          defaultOpen
           onValue={(next) => {
             setDraft(next ? `${next}T${timePart || '12:00'}` : '')
             setError('')
@@ -333,6 +429,42 @@ export function CellEditor({ field, value, relatedOptions, onCommit, onCancel }:
           </span>
         ) : null}
       </div>
+    )
+  }
+
+  if (moneyField(field)) {
+    return (
+      <>
+        <input
+          ref={inputRef as Ref<HTMLInputElement>}
+          type="text"
+          inputMode="decimal"
+          value={draft}
+          onChange={(event) => {
+            const next = builderV2MoneyInputChange(event.target.value, event.target.selectionStart ?? event.target.value.length)
+            if (!next) return
+            setDraft(next.text)
+            setError('')
+            requestAnimationFrame(() => {
+              const el = inputRef.current
+              if (el instanceof HTMLInputElement) el.setSelectionRange(next.caret, next.caret)
+            })
+          }}
+          aria-label={field.name}
+          aria-invalid={!!error}
+          onBlur={() => commit()}
+          onKeyDown={handleKey}
+          className={`${SHARED} text-right tabular-nums`}
+        />
+        {error ? (
+          <span
+            role="alert"
+            className="absolute left-0 top-full z-30 w-max max-w-64 rounded-lg border border-red-200 bg-surface p-2 text-xs text-red-700 shadow-soft"
+          >
+            {error}
+          </span>
+        ) : null}
+      </>
     )
   }
 

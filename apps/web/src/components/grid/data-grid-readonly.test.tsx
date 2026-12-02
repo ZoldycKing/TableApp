@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import type { ReactElement } from 'react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { normalizeFieldOptions, type Field } from '@tableapp/schema'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ToastProvider } from '@/components/ui'
 import { DataGrid } from './data-grid'
 
 vi.mock('@/components/file-upload', () => ({ AttachmentPreview: () => null, FileUpload: () => null }))
@@ -11,10 +13,11 @@ const row1 = { id: 'r1', position: 'a1', data: { name: 'Первая', done: fal
 const row2 = { id: 'r2', position: 'a2', data: { name: 'Вторая', done: true } }
 const mutation = vi.fn()
 const props = { fields: [field, checkbox], groups: [{ key: '', value: null, rows: [row1, row2] }], isGrouped: false, onSetCell: mutation, onAddRow: mutation, onDeleteRow: mutation, onRenameField: mutation, onEditField: mutation, onAddField: mutation }
+const mount = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>)
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 describe('readonly grid and stable selection', () => {
   it('blocks keyboard, double click, checkbox and schema mutations in readonly mode', () => {
-    const view = render(<DataGrid {...props} readOnly />)
+    const view = mount(<DataGrid {...props} readOnly />)
     const cells = view.getAllByRole('gridcell')
     const grid = view.getByRole('grid')
     fireEvent.click(cells[1]!)
@@ -32,9 +35,9 @@ describe('readonly grid and stable selection', () => {
 
   it('restores the selected row by ID after reorder and reports keyboard changes', () => {
     const select = vi.fn()
-    const view = render(<DataGrid {...props} selectedRowId="r2" onSelectRow={select} />)
+    const view = mount(<DataGrid {...props} selectedRowId="r2" onSelectRow={select} />)
     expect(view.getByText('Вторая').closest('td')!.className).toContain('ring-accent-400')
-    view.rerender(<DataGrid {...props} selectedRowId="r2" onSelectRow={select} groups={[{ key: '', value: null, rows: [row2, row1] }]} />)
+    view.rerender(<ToastProvider><DataGrid {...props} selectedRowId="r2" onSelectRow={select} groups={[{ key: '', value: null, rows: [row2, row1] }]} /></ToastProvider>)
     expect(view.getByText('Вторая').closest('td')!.className).toContain('ring-accent-400')
     fireEvent.keyDown(view.getByRole('grid'), { key: 'ArrowDown' })
     expect(select).toHaveBeenCalledWith('r1')

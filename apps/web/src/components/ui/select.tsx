@@ -8,7 +8,7 @@ import css from './ui.module.css'
 export type SelectOption = { value: string; label: string; icon?: ReactNode }
 
 export function Select({
-  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false, compact = false, leading,
+  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false, compact = false, leading, defaultOpen = false,
 }: {
   label: string
   value: string
@@ -23,8 +23,10 @@ export function Select({
   compact?: boolean
   /** Icon drawn left of the selected label (e.g. field type). */
   leading?: ReactNode
+  /** Open the list as soon as the control mounts (inline cell editors). */
+  defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const root = useRef<HTMLDivElement>(null)
   const listId = useId()
   useDismiss(open, root, () => setOpen(false))
@@ -53,8 +55,12 @@ export function Select({
           }}
         >
           <span className={css.triggerValue}>
-            {leadingIcon ? <span className={css.triggerLeading} aria-hidden>{leadingIcon}</span> : null}
-            <span>{current?.label ?? placeholder}</span>
+            {leadingIcon ? (
+              <span className={css.triggerLeading} aria-hidden={current?.label ? true : undefined}>
+                {leadingIcon}
+              </span>
+            ) : null}
+            <span>{current?.label || (leadingIcon ? '' : placeholder)}</span>
           </span>
           <IconChevronDown size={14} aria-hidden />
         </button>
@@ -71,7 +77,11 @@ export function Select({
                   onClick={() => { onValue(option.value); setOpen(false) }}
                 >
                   <span className={css.triggerValue}>
-                    {option.icon ? <span className={css.triggerLeading} aria-hidden>{option.icon}</span> : null}
+                    {option.icon ? (
+                      <span className={css.triggerLeading} aria-hidden={option.label ? true : undefined}>
+                        {option.icon}
+                      </span>
+                    ) : null}
                     <span>{option.label}</span>
                   </span>
                   {option.value === value ? <IconCheck size={14} aria-hidden /> : null}

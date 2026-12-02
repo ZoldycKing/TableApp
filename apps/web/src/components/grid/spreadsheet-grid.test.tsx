@@ -1,20 +1,25 @@
 // @vitest-environment jsdom
+import type { ReactElement } from 'react'
 import { act,cleanup,fireEvent,render,waitFor } from '@testing-library/react'
 import { afterEach,describe,expect,it,vi } from 'vitest'
 import { normalizeFieldOptions,type Field } from '@tableapp/schema'
+import { ToastProvider } from '@/components/ui'
 import { SpreadsheetGrid } from './spreadsheet-grid'
 import type { EditorLeaveGuard,EditorResult } from '@/lib/table-editor-values'
 vi.mock('@/components/file-upload',()=>({AttachmentPreview:()=>null,FileUpload:()=>null}))
 const name={id:'name',tableId:'t',name:'Название',type:'text',options:normalizeFieldOptions('text',{}),description:null,position:'a0'} as Field
-const price={...name,id:'price',name:'Цена',type:'number',options:normalizeFieldOptions('number',{})} as Field
-const rows=[{id:'r1',position:'a0',data:{name:'Первый',price:5}},{id:'r2',position:'a1',data:{name:'Второй',price:7}}]
+const price={...name,id:'price',name:'Количество',type:'number',options:normalizeFieldOptions('number',{})} as Field
+const status={...name,id:'status',name:'Статус',type:'single_select',options:normalizeFieldOptions('single_select',{choices:[{id:'new',name:'Новая',color:'red'},{id:'done',name:'Готово',color:'green'}]})} as Field
+const paid={...name,id:'paid',name:'Оплачено',type:'checkbox',options:normalizeFieldOptions('checkbox',{})} as Field
+const rows=[{id:'r1',position:'a0',data:{name:'Первый',price:5,status:'new',paid:false}},{id:'r2',position:'a1',data:{name:'Второй',price:7,status:'done',paid:true}}]
 const props={fields:[name,price],groups:[{key:'',value:null,rows}],isGrouped:false,onSetCell:vi.fn(async()=>({ok:true as const})),onAddRow:vi.fn(),onDeleteRow:vi.fn(),onRenameField:vi.fn()}
 const paste=(grid:HTMLElement,text:string)=>fireEvent.paste(grid,{clipboardData:{getData:()=>text}})
+const mount=(ui:ReactElement)=>render(<ToastProvider>{ui}</ToastProvider>)
 afterEach(()=>{cleanup();vi.clearAllMocks()})
 describe('spreadsheet interactions',()=>{
   it('virtualizes long lists while keeping keyboard selection and copy across unmounted rows', () => {
     const many = Array.from({length:200}, (_,index) => ({id:`row-${index}`,position:String(index),data:{name:`Строка ${index+1}`,price:index}}))
-    const ui = render(<SpreadsheetGrid {...props} groups={[{key:'',value:null,rows:many}]}/>), grid=ui.getByRole('grid')
+    const ui = mount(<SpreadsheetGrid {...props} groups={[{key:'',value:null,rows:many}]}/>), grid=ui.getByRole('grid')
     expect(ui.getAllByRole('row').length).toBeLessThan(40)
     for(let i=0;i<199;i++)fireEvent.keyDown(grid,{key:'ArrowDown',shiftKey:true})
     expect(grid.getAttribute('aria-activedescendant')).toBe('gridcell-row-199-name')
@@ -27,7 +32,7 @@ describe('spreadsheet interactions',()=>{
   })
   it('copies a rectangular keyboard selection and submits one atomic range',async()=>{
     const batch=vi.fn(async(_cells:unknown)=>({ok:true as const})),write=vi.fn()
-    const view=render(<SpreadsheetGrid {...props} onBatchChange={batch}/>),grid=view.getByRole('grid')
+    const view=mount(<SpreadsheetGrid {...props} onBatchChange={batch}/>),grid=view.getByRole('grid')
     fireEvent.keyDown(grid,{key:'ArrowRight',shiftKey:true});fireEvent.keyDown(grid,{key:'ArrowDown',shiftKey:true})
     fireEvent.copy(grid,{clipboardData:{setData:write}})
     expect(write).toHaveBeenCalledWith('text/plain','Первый\t5\nВторой\t7')
@@ -37,13 +42,13 @@ describe('spreadsheet interactions',()=>{
     expect(props.onSetCell).not.toHaveBeenCalled()
   })
   it('validates the whole paste before sending any cell',()=>{
-    const batch=vi.fn(),view=render(<SpreadsheetGrid {...props} onBatchChange={batch}/>)
+    const batch=vi.fn(),view=mount(<SpreadsheetGrid {...props} onBatchChange={batch}/>)
     paste(view.getByRole('grid'),'Новый\tне число')
     expect(view.getByRole('alert').textContent).toContain('число');expect(batch).not.toHaveBeenCalled();expect(props.onSetCell).not.toHaveBeenCalled()
   })
   it('retains a rejected paste on screen and retries exactly the same IDs and bases',async()=>{
     const batch=vi.fn<(cells:unknown)=>Promise<EditorResult>>().mockResolvedValueOnce({ok:false,error:'Конфликт правки'}).mockResolvedValue({ok:true})
-    const view=render(<SpreadsheetGrid {...props} onBatchChange={batch}/>);paste(view.getByRole('grid'),'Мой ввод\t10')
+    const view=mount(<SpreadsheetGrid {...props} onBatchChange={batch}/>);paste(view.getByRole('grid'),'Мой ввод\t10')
     await waitFor(()=>expect(view.getByRole('alert').textContent).toContain('Конфликт'))
     expect(view.getByText('Мой ввод')).toBeTruthy()
     fireEvent.click(view.getByRole('button',{name:'Повторить вставку'}))
@@ -52,14 +57,14 @@ describe('spreadsheet interactions',()=>{
   it('leaves invalid numeric input visible and refuses draft saving',async()=>{
     let guard:EditorLeaveGuard|null=null
     const saveDraft=vi.fn(async()=>true),draft={id:'new',position:'a2',data:{price:5}}
-    const view=render(<SpreadsheetGrid {...props} draftRow={draft} selectedRowId="new" onSaveDraft={saveDraft} registerLeaveGuard={value=>{guard=value}}/>)
+    const view=mount(<SpreadsheetGrid {...props} draftRow={draft} selectedRowId="new" onSaveDraft={saveDraft} registerLeaveGuard={value=>{guard=value}}/>)
     fireEvent.keyDown(view.getByRole('grid'),{key:'ArrowRight'});fireEvent.keyDown(view.getByRole('grid'),{key:'Enter'})
-    const input=view.getByRole('textbox',{name:'Цена'});fireEvent.change(input,{target:{value:'не число'}})
+    const input=view.getByRole('textbox',{name:'Количество'});fireEvent.change(input,{target:{value:'не число'}})
     await act(async()=>{input.focus();expect(await guard!.save()).toBe(false)})
     expect((input as HTMLInputElement).value).toBe('не число');expect(saveDraft).not.toHaveBeenCalled();expect(props.onSetCell).not.toHaveBeenCalled()
   })
   it('starts typing in the selected cell and commits with its original base',async()=>{
-    const view=render(<SpreadsheetGrid {...props}/>),grid=view.getByRole('grid')
+    const view=mount(<SpreadsheetGrid {...props}/>),grid=view.getByRole('grid')
     fireEvent.keyDown(grid,{key:'Н'})
     const input=view.getByRole('textbox',{name:'Название'});expect((input as HTMLInputElement).value).toBe('Н')
     fireEvent.change(input,{target:{value:'Новое название'}});fireEvent.keyDown(input,{key:'Tab'})
@@ -68,10 +73,45 @@ describe('spreadsheet interactions',()=>{
   })
   it('restores a range by IDs and reports its scroll bookmark',()=>{
     const bookmark={anchor:{rowId:'r1',fieldId:'name'},focus:{rowId:'r2',fieldId:'price'},scrollLeft:77,scrollTop:25}
-    const remember=vi.fn(),view=render(<SpreadsheetGrid {...props} bookmark={bookmark} onBookmarkChange={remember}/>)
+    const remember=vi.fn(),view=mount(<SpreadsheetGrid {...props} bookmark={bookmark} onBookmarkChange={remember}/>)
     expect(view.container.querySelectorAll('td[aria-selected="true"]')).toHaveLength(4)
     expect(view.getByRole('grid').scrollLeft).toBe(77)
     fireEvent.scroll(view.getByRole('grid'),{target:{scrollLeft:120,scrollTop:50}})
     expect(remember).toHaveBeenLastCalledWith({...bookmark,scrollLeft:120,scrollTop:50})
+  })
+  it('moves selection with arrows and edits status via Enter then commits choice',async()=>{
+    const write=vi.fn(async()=>({ok:true as const}))
+    const view=mount(<SpreadsheetGrid {...props} fields={[name,status,paid]} onSetCell={write}/>)
+    const grid=view.getByRole('grid')
+    fireEvent.keyDown(grid,{key:'ArrowRight'})
+    expect(grid.getAttribute('aria-activedescendant')).toBe('gridcell-r1-status')
+    fireEvent.keyDown(grid,{key:'Enter'})
+    const option=await waitFor(()=>view.getByRole('option',{name:/Готово/}))
+    fireEvent.click(option)
+    await waitFor(()=>expect(write).toHaveBeenCalledWith('r1','status','done','new'))
+    expect(view.getByRole('status').textContent).toContain('Изменено')
+  })
+  it('toggles checkbox with Space and undoes the last edit with Ctrl+Z',async()=>{
+    const write=vi.fn(async()=>({ok:true as const}))
+    const view=mount(<SpreadsheetGrid {...props} fields={[name,paid]} onSetCell={write}/>)
+    const grid=view.getByRole('grid')
+    fireEvent.keyDown(grid,{key:'ArrowRight'})
+    fireEvent.keyDown(grid,{key:' '})
+    await waitFor(()=>expect(write).toHaveBeenCalledWith('r1','paid',true,false))
+    fireEvent.keyDown(grid,{key:'z',ctrlKey:true})
+    await waitFor(()=>expect(write).toHaveBeenLastCalledWith('r1','paid',false,true))
+  })
+  it('keeps the previous value and paints a danger frame when save fails',async()=>{
+    const write=vi.fn(async()=>({ok:false as const,error:'Сервер недоступен'}))
+    const view=mount(<SpreadsheetGrid {...props} onSetCell={write}/>)
+    const grid=view.getByRole('grid')
+    fireEvent.keyDown(grid,{key:'Enter'})
+    const input=view.getByRole('textbox',{name:'Название'})
+    fireEvent.change(input,{target:{value:'Сбой'}})
+    fireEvent.keyDown(input,{key:'Enter'})
+    await waitFor(()=>expect(view.getByRole('alert').textContent).toContain('Сервер недоступен'))
+    expect(view.getByText('Первый')).toBeTruthy()
+    expect(view.container.querySelector('#gridcell-r1-name')?.getAttribute('aria-invalid')).toBe('true')
+    expect(write).toHaveBeenCalled()
   })
 })

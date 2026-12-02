@@ -8,37 +8,59 @@
 .table td[data-computed=true]{background:var(--sc-bg-surface);color:var(--sc-text-3)}
 .table td[data-draft=true]{background:var(--sc-accent-soft)}
 .table td[data-selected=true]{background:var(--sc-accent-soft)}
+.table td[data-row-checked=true]{background:color-mix(in srgb, var(--sc-accent-soft) 70%, var(--sc-bg-elevated))}
 .table td[data-focus=true]:not([data-editing=true]){box-shadow:inset 0 0 0 2px var(--sc-accent);z-index:12}
 .table td[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--sc-danger);background:var(--sc-danger-soft)}
 .table td[data-saved=true]{animation:cellSaved .7s ease}
 @keyframes cellSaved{0%{background:var(--sc-accent-soft)}100%{background:var(--sc-bg-elevated)}}
 .table td[data-editing=true]{overflow:visible;z-index:35;box-shadow:none}
 .table td.spacer{padding:0;border:0;background:transparent}
-.table .number{position:sticky;left:0;z-index:15;padding:2px;background:var(--sc-bg-page);text-align:center;color:var(--sc-text-3);font-size:12px;width:36px}
-.pasteRaw{color:var(--sc-danger-text);word-break:break-word}
+.table .number{position:sticky;left:0;z-index:15;padding:2px;background:var(--sc-bg-elevated);text-align:center;color:var(--sc-text-3);font-size:12px;width:36px;box-shadow:none}
 .table th.number{z-index:30;background:var(--sc-bg-surface)}
-.table .first{position:sticky;left:36px;z-index:10}
+.table .first{position:sticky;left:36px;z-index:10;background:var(--sc-bg-elevated);box-shadow:none}
 .table th.first{z-index:25;background:var(--sc-bg-surface)}
 .table .first[data-focus=true]{z-index:16}
 .table .first[data-editing=true]{z-index:35}
+.sheet[data-scrolled='true'] .number,.sheet[data-scrolled='true'] .first{
+  box-shadow:4px 0 10px -6px color-mix(in srgb, var(--sc-text) 35%, transparent);
+}
+.pasteRaw{color:var(--sc-danger-text);word-break:break-word}
 .heading{display:flex;gap:8px;align-items:center;min-width:0;width:100%;padding:0;border:0;background:transparent;text-align:left;color:inherit}
 .heading span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .heading svg{flex-shrink:0;color:var(--sc-text-3)}
+.headerCell{position:relative;min-width:0}
+.resizeHandle{
+  position:absolute;top:0;right:-3px;z-index:4;width:8px;height:100%;cursor:col-resize;
+}
+.resizeHandle:hover,.resizeHandle[data-active='true']{background:color-mix(in srgb, var(--sc-accent) 35%, transparent)}
 .choice{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
 .choice>span{min-width:0;flex:1}
 .choice>svg{flex-shrink:0;opacity:0;color:var(--sc-text-3)}
 .table td:hover .choice>svg,.table td[data-focus=true] .choice>svg{opacity:1}
+.openTitle{
+  display:inline;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border:0;padding:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
+}
+.openTitle:hover,.openTitle:focus-visible{text-decoration:underline;color:var(--sc-accent-pressed)}
 .rowTools{display:flex;align-items:center;justify-content:center;gap:0;width:100%;min-height:28px;position:relative}
 .rowTools button{display:flex;align-items:center;justify-content:center;border:0;border-radius:4px;background:transparent;color:var(--sc-text-3);width:28px;height:28px}
 .rowTools button:hover{background:var(--sc-accent-soft)}
-.delete{display:none!important;position:absolute;inset:0;margin:auto}
-.table tr[data-delete-armed] .delete{display:flex!important}
-.table tr[data-delete-armed] .rowIndex{visibility:hidden}
 .rowIndex{min-width:16px;font:inherit;color:var(--sc-text-3)!important;cursor:default}
-button.rowIndex{cursor:pointer;color:var(--sc-text-3)!important}
-button.rowIndex:hover,button.rowIndex:focus-visible{background:var(--sc-accent-soft);color:var(--sc-accent-pressed)!important}
-.table .number[data-openable=true]{cursor:pointer}
-.rowTools button.delete:hover{color:var(--sc-accent-pressed)}
+.rowCheck{
+  position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;
+  border:0;border-radius:4px;background:transparent;color:var(--sc-text-3);cursor:pointer;opacity:0;
+}
+.rowCheck[aria-checked='true'],.rowCheck[aria-checked='mixed']{opacity:1;color:var(--sc-accent-pressed)}
+.table tr:hover .rowCheck,.table tr[data-checked='true'] .rowCheck,.sheet[data-selecting='true'] .rowCheck{opacity:1}
+.table tr:hover .rowIndex,.table tr[data-checked='true'] .rowIndex,.sheet[data-selecting='true'] .rowIndex{visibility:hidden}
+.table th .rowCheck{position:static;opacity:1}
+.checkMark{
+  display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;
+  border:1.5px solid var(--sc-border);border-radius:4px;background:var(--sc-bg-elevated);
+}
+.rowCheck[aria-checked='true'] .checkMark,.rowCheck[aria-checked='mixed'] .checkMark{
+  border-color:var(--sc-accent);background:var(--sc-accent);color:#fff;
+}
 .addRow{display:flex;min-height:32px;width:100%;align-items:center;gap:8px;border:0;border-top:1px solid var(--sc-border-subtle);background:var(--sc-bg-elevated);padding:8px 12px;text-align:left;font-size:14px;color:var(--sc-accent-text);cursor:pointer;position:sticky;left:0}
 .addRow:hover{background:var(--sc-accent-soft)}
 .addRow:disabled{opacity:0.45;cursor:not-allowed}
@@ -49,6 +71,7 @@ button.rowIndex:hover,button.rowIndex:focus-visible{background:var(--sc-accent-s
 .feedback{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;margin-top:8px;font-size:12px;line-height:16px;color:var(--sc-text-3)}
 .helpList{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;margin:0;font-size:14px;line-height:20px}
 .helpList dd{margin:0;color:var(--sc-text-2)}
-@media(pointer:coarse){.choice>svg{opacity:1}.rowTools button{min-height:40px}.table td{height:48px}.viewport{max-height:65dvh}}
+.sheet[data-bulk='true'] .viewport{padding-bottom:8px}
+@media(pointer:coarse){.choice>svg{opacity:1}.rowTools button{min-height:40px}.table td{height:48px}.viewport{max-height:65dvh}.chevron,.rowCheck{opacity:1;display:flex}}
 @media(max-width:600px){.viewport{--grid-first-width:140px;touch-action:manipulation}}
 @media(prefers-reduced-motion:reduce){.sheet *{scroll-behavior:auto!important}}

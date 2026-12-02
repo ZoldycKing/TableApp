@@ -1,7 +1,8 @@
 'use client'
 
-import type { Field, View, ViewType } from '@tableapp/schema'
-import { defaultViewConfig, isComputed, newId, positionBetween } from '@tableapp/schema'
+import type { Field, Sort, View, ViewType } from '@tableapp/schema'
+import { defaultViewConfig, isComputed, newId, operatorsFor, positionBetween } from '@tableapp/schema'
+import { deleteFieldAction } from '@/app/field-actions'
 import Link from 'next/link'
 import { TableActionsMenu } from './table-actions-menu'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -19,9 +20,10 @@ import {
   renameViewAction,
   updateViewConfigAction,
 } from '@/app/view-actions'
-import { applyView, visibleFields } from '@/lib/apply-view'
+import { applyView, countFilters, visibleFields } from '@/lib/apply-view'
 
 import { HistoryPanel } from '@/components/history-panel'
+import { BulkActionBar } from '@/components/grid/bulk-action-bar'
 import { NewRecordPanel } from '@/components/grid/new-record-panel'
 import { OrderDeliveryPanel } from '@/components/runtime/order-delivery-panel'
 import { InventoryBalancePanel, OrderStockPanel } from '@/components/runtime/order-stock-panel'
@@ -43,7 +45,7 @@ import { KanbanView } from './views/kanban-view'
 import { ViewBar } from './views/view-bar'
 import { TableRecordsEditor } from './table-records-editor'
 import { TableFieldsDialog } from './table-fields-dialog'
-import { Button, Modal, Segmented, ToastProvider, useToast } from '@/components/ui'
+import { Button, Modal, Segmented, ToastProvider, ruPlural, useToast } from '@/components/ui'
 import workspaceCss from '@/components/apps-workspace.module.css'
 import gridCss from '@/components/grid/spreadsheet-grid.module.css'
 import { loadTablePageAction, saveTableRowsAction } from '@/app/table-editor-actions'
@@ -106,6 +108,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const [savingDraft,setSavingDraft]=useState(false)
   const draftSavingRef=useRef(false)
   const [creatingRecord,setCreatingRecord]=useState(false)
+  const [checkedRowIds,setCheckedRowIds]=useState<Set<string>>(()=>new Set())
   const [savingRecord,setSavingRecord]=useState(false)
   const deleteUndoRef=useRef<(() => void | Promise<void>) | null>(null)
   const [fieldsOpen,setFieldsOpen]=useState(false)
@@ -476,32 +479,62 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const undoDelete=useRef<() => void | Promise<void>>(async()=>{})
   undoDelete.current=async()=>{await deleteUndoRef.current?.()}
 
-  const deleteRow = (rowId: string, options?: { silent?: boolean }) => {
-    if (readOnly) return
-    const snap=snapshotDeletedRow(store.table.rows,rowId)
-    if(!snap)return
-    store.deleteRow(rowId)
-    startTransition(async()=>{
-      const result=await deleteRowAction(table.id,rowId,snap.version)
-      if(!result.ok){
-        store.addRow(snap.afterRowId,snap.id)
-        for(const [fieldId,value] of Object.entries(snap.data))store.setCell(snap.id,fieldId,value)
-        setError(result.error)
-        return
+  const deleteRows = (rowIds: string[], options?: { silent?: boolean }) => {
+    if (readOnly || !rowIds.length) return
+    const snaps = rowIds
+      .map(id => snapshotDeletedRow(store.table.rows, id))
+      .filter((snap): snap is NonNullable<typeof snap> => !!snap)
+    if (!snaps.length) return
+    for (const snap of snaps) store.deleteRow(snap.id)
+    setCheckedRowIds(current => {
+      const next = new Set(current)
+      for (const snap of snaps) next.delete(snap.id)
+      return next
+    })
+    startTransition(async () => {
+      for (const snap of snaps) {
+        const result = await deleteRowAction(table.id, snap.id, snap.version)
+        if (!result.ok) {
+          for (const item of snaps) {
+            store.addRow(item.afterRowId, item.id)
+            for (const [fieldId, value] of Object.entries(item.data)) store.setCell(item.id, fieldId, value)
+          }
+          setError(result.error)
+          return
+        }
       }
       setError(null)
-      if(options?.silent)return
-      const undo=async()=>{
-        const restored=await restoreRowAction(table.id,snap.id,snap.data,snap.position)
-        if(!restored.ok){setError(restored.error);return}
-        store.addRow(snap.afterRowId,snap.id)
-        for(const [fieldId,value] of Object.entries(snap.data))store.setCell(snap.id,fieldId,value)
-        deleteUndoRef.current=null
-        toast.push('Строка восстановлена','ok')
+      if (options?.silent) return
+      const undo = async () => {
+        for (const snap of [...snaps].reverse()) {
+          const restored = await restoreRowAction(table.id, snap.id, snap.data, snap.position)
+          if (!restored.ok) { setError(restored.error); return }
+          store.addRow(snap.afterRowId, snap.id)
+          for (const [fieldId, value] of Object.entries(snap.data)) store.setCell(snap.id, fieldId, value)
+        }
+        deleteUndoRef.current = null
+        toast.push(snaps.length === 1 ? 'Строка восстановлена' : 'Строки восстановлены', 'ok')
         router.refresh()
       }
-      deleteUndoRef.current=undo
-      toast.push('Строка удалена','ok',{label:'Отменить',run:()=>{void undo()}},5000)
+      deleteUndoRef.current = undo
+      const message = snaps.length === 1
+        ? 'Строка удалена'
+        : `Удалено ${snaps.length} ${ruPlural(snaps.length, 'строка', 'строки', 'строк')}`
+      toast.push(message, 'ok', { label: 'Отменить', run: () => { void undo() } }, 5000)
+    })
+  }
+  const deleteRow = (rowId: string, options?: { silent?: boolean }) => deleteRows([rowId], options)
+
+  const bulkSetField = (field: Field, value: unknown) => {
+    if (readOnly || !checkedRowIds.size) return
+    const ids = [...checkedRowIds]
+    const cells: EditorCell[] = ids.map(rowId => {
+      const row = store.table.rows.find(item => item.id === rowId)
+      return { rowId, fieldId: field.id, value, base: row?.data[field.id] ?? null }
+    })
+    void setRange(cells).then(result => {
+      if (!result.ok) setError(result.error)
+      else toast.push('Изменено', 'ok')
     })
   }
 
@@ -697,7 +730,13 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">{store.table.name}</h1>
             <p className="text-sm text-[var(--color-ink-muted)]">
-              {table.editorPage ? `${table.editorPage.matched} из ${table.editorPage.total} строк` : `${mode === 'records' ? recordRows.length : shown.rows.length} из ${store.table.rows.length} строк`}
+              {(() => {
+                const total = table.editorPage?.total ?? store.table.rows.length
+                const shownCount = table.editorPage?.matched ?? (mode === 'records' ? recordRows.length : shown.rows.length)
+                const filtered = activeView ? countFilters(activeView.config) > 0 || !!search.trim() : !!search.trim()
+                if (filtered) return `Показано ${shownCount} из ${total}`
+                return `${shownCount} ${ruPlural(shownCount, 'запись', 'записи', 'записей')}`
+              })()}
               {pending ? ' · сохранение…' : ''}
             </p>
           </div>
@@ -830,7 +869,65 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
           onRenameField={renameField}
           onUndo={() => undoDelete.current()}
           hideHelpLink
+          checkedRowIds={checkedRowIds}
+          onCheckedRowsChange={setCheckedRowIds}
+          fieldWidths={activeView.type === 'grid' ? activeView.config.fieldWidths : {}}
+          onFieldWidthsChange={widths => {
+            if (activeView.type !== 'grid') return
+            changeConfig({ ...activeView.config, fieldWidths: widths })
+          }}
+          sorts={activeView.config.sorts}
+          onColumnSort={(fieldId, direction) => {
+            const sorts: Sort[] = [{ fieldId, direction }, ...activeView.config.sorts.filter(sort => sort.fieldId !== fieldId)]
+            changeConfig({ ...activeView.config, sorts })
+          }}
+          onColumnFilter={field => {
+            const op = operatorsFor(field.type)[0] ?? 'is_not_empty'
+            const condition = { id: newId('filter'), fieldId: field.id, op, value: null }
+            changeConfig({
+              ...activeView.config,
+              filter: {
+                ...activeView.config.filter,
+                conditions: [...activeView.config.filter.conditions, condition],
+              },
+            })
+          }}
+          onHideField={fieldId => {
+            if (activeView.config.hiddenFieldIds.includes(fieldId)) return
+            changeConfig({ ...activeView.config, hiddenFieldIds: [...activeView.config.hiddenFieldIds, fieldId] })
+          }}
+          onDeleteField={fieldId => {
+            startTransition(async () => {
+              const result = await deleteFieldAction(table.id, fieldId)
+              if (!result.ok) { setError(result.error); return }
+              setError(null)
+              router.refresh()
+            })
+          }}
         />
+        {!readOnly && checkedRowIds.size > 0 ? (
+          <BulkActionBar
+            count={checkedRowIds.size}
+            statusField={shownFields.find(field => field.type === 'single_select') ?? null}
+            memberField={shownFields.find(field => field.type === 'member' || (field.type === 'email' && people.length > 0)) ?? null}
+            people={people}
+            onStatus={value => {
+              const field = shownFields.find(item => item.type === 'single_select')
+              if (field) bulkSetField(field, value)
+            }}
+            onAssign={value => {
+              const field = shownFields.find(item => item.type === 'member' || (item.type === 'email' && people.length > 0))
+              if (!field) return
+              if (field.type === 'member') bulkSetField(field, value ? [value] : [])
+              else {
+                const person = people.find(item => item.id === value)
+                bulkSetField(field, person ? person.email : null)
+              }
+            }}
+            onDelete={() => deleteRows([...checkedRowIds])}
+            onClear={() => setCheckedRowIds(new Set())}
+          />
+        ) : null}
         </div>
       ) : null}
 
@@ -957,9 +1054,12 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       >
         <dl className={gridCss.helpList}>
           <dt>Enter или F2</dt><dd>Изменить выбранную ячейку</dd>
+          <dt>Клик по первой ячейке</dt><dd>Открыть запись (подчёркивание при наведении)</dd>
           <dt>Shift + Space / Enter</dt><dd>Открыть запись выделенной строки</dd>
+          <dt>Чекбокс в «#»</dt><dd>Выбрать строки; Shift+клик — диапазон</dd>
+          <dt>Esc</dt><dd>Снять выделение строк</dd>
           <dt>Tab / Shift + Tab</dt><dd>Перейти к соседней ячейке</dd>
-          <dt>Shift + стрелки</dt><dd>Выделить диапазон</dd>
+          <dt>Shift + стрелки</dt><dd>Выделить диапазон ячеек</dd>
           <dt>Ctrl / ⌘ + C, V</dt><dd>Скопировать или вставить диапазон</dd>
           <dt>Ctrl / ⌘ + Enter</dt><dd>Сохранить новую строку</dd>
         </dl>

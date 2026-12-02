@@ -55,7 +55,7 @@ describe('table screen editor journey',()=>{
     expect(mocks.loadPage).toHaveBeenLastCalledWith('t',expect.objectContaining({offset:100,mode:'records'}))
     expect(window.location.search).toContain('p=2')
     fireEvent.change(ui.getByRole('textbox',{name:'Поиск записей'}),{target:{value:'За пределами'}})
-    await waitFor(()=>expect(ui.getByText('1 из 205 строк')).toBeTruthy())
+    await waitFor(()=>expect(ui.getByText('Показано 1 из 205')).toBeTruthy())
     expect(mocks.loadPage).toHaveBeenLastCalledWith('t',expect.objectContaining({offset:0,search:'За пределами'}))
     expect(ui.getByRole('button',{name:'Далее'}).hasAttribute('disabled')).toBe(true)
     expect(mocks.save).not.toHaveBeenCalled()
@@ -154,7 +154,8 @@ describe('table screen editor journey',()=>{
   })
   it('preserves the selected record between table and record modes',async()=>{
     const view=render(<TableScreen table={table} member={{role:'owner'}} initialMode="grid"/>)
-    fireEvent.click(view.getByText('Второй'))
+    const grid=view.getByRole('grid')
+    fireEvent.keyDown(grid,{key:'ArrowDown'})
     fireEvent.click(view.getByRole('radio',{name:'По записям'}))
     await waitFor(()=>expect((view.getByRole('textbox',{name:'Название'}) as HTMLInputElement).value).toBe('Второй'))
     fireEvent.click(view.getByRole('radio',{name:'Таблицей'}))

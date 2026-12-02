@@ -1,0 +1,60 @@
+.wrap { min-width: 0; width: 100%; }
+.heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.heading:hover, .heading:focus-visible { color: var(--sc-accent-pressed); }
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+}
+.chevron {
+  flex-shrink: 0;
+  opacity: 0;
+  color: var(--sc-text-3);
+}
+.heading:hover .chevron, .heading:focus-visible .chevron, .heading[aria-expanded='true'] .chevron {
+  opacity: 1;
+}
+.menu {
+  z-index: 80;
+  min-width: 220px;
+  padding: 6px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  white-space: nowrap;
+}
+.item[data-danger='true'] { color: var(--sc-danger-text); }
+.icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  color: var(--sc-text-3);
+}
+.item[data-danger='true'] .icon { color: var(--sc-danger-text); }
+.label { min-width: 0; }
+.sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--sc-border-subtle);
+}
+.rename { display: grid; gap: 8px; padding: 6px; }
+.renameActions { display: flex; justify-content: flex-end; gap: 8px; }

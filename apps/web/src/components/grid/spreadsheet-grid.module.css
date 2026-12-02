@@ -59,7 +59,7 @@
   border:1.5px solid var(--sc-border);border-radius:4px;background:var(--sc-bg-elevated);
 }
 .rowCheck[aria-checked='true'] .checkMark,.rowCheck[aria-checked='mixed'] .checkMark{
-  border-color:var(--sc-accent);background:var(--sc-accent);color:#fff;
+  border-color:var(--sc-accent);background:var(--sc-accent);color:var(--sc-on-accent);
 }
 .addRow{display:flex;min-height:32px;width:100%;align-items:center;gap:8px;border:0;border-top:1px solid var(--sc-border-subtle);background:var(--sc-bg-elevated);padding:8px 12px;text-align:left;font-size:14px;color:var(--sc-accent-text);cursor:pointer;position:sticky;left:0}
 .addRow:hover{background:var(--sc-accent-soft)}

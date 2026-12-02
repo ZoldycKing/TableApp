@@ -13,7 +13,7 @@
   border: 1px solid var(--sc-border);
   border-radius: 14px;
   background: var(--sc-bg-elevated);
-  box-shadow: var(--sc-shadow-float, 0 12px 32px rgba(15, 23, 42, 0.14));
+  box-shadow: var(--sc-shadow-float);
   color: var(--sc-text);
 }
 

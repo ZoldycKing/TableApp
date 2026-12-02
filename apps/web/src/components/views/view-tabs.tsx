@@ -21,6 +21,8 @@ type Props = {
   onDelete: (id: string) => void
 }
 
+const LONG_PRESS_MS = 480
+
 export function ViewTabs({
   views,
   activeView,
@@ -38,6 +40,8 @@ export function ViewTabs({
   const [name, setName] = useState('')
   const [menu, setMenu] = useState<{ id: string; left: number; top: number } | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const longPress = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const longPressFired = useRef(false)
   const labelId = useId()
   useDismiss(!!menu, menuRef, () => setMenu(null))
 
@@ -47,6 +51,10 @@ export function ViewTabs({
     window.addEventListener('scroll', onScroll, true)
     return () => window.removeEventListener('scroll', onScroll, true)
   }, [menu])
+
+  useEffect(() => () => {
+    if (longPress.current) clearTimeout(longPress.current)
+  }, [])
 
   const openSaveAs = () => {
     setName('')
@@ -59,34 +67,88 @@ export function ViewTabs({
     setMenu(null)
   }
 
+  const openMenuAt = (id: string, left: number, top: number) => {
+    setMenu({ id, left, top })
+  }
+
+  const openMenuFromEl = (id: string, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    openMenuAt(id, rect.left, rect.bottom + 4)
+  }
+
+  const clearLongPress = () => {
+    if (longPress.current) {
+      clearTimeout(longPress.current)
+      longPress.current = null
+    }
+  }
+
   return (
     <div className={css.wrap} aria-labelledby={labelId}>
       <span className="sr-only" id={labelId}>Виды таблицы</span>
       <div className={css.scroller} role="tablist" aria-label="Виды">
         {views.map(view => {
           const active = view.id === activeView.id
+          const custom = !view.systemKey
+          const canMenu = !readOnly && custom
           return (
-            <div key={view.id} className="inline-flex items-center">
+            <div
+              key={view.id}
+              className={css.item}
+              data-active={active || undefined}
+              data-menu={canMenu || undefined}
+            >
               <button
                 type="button"
                 role="tab"
                 aria-selected={active}
                 className={css.tab}
                 data-active={active || undefined}
-                onClick={() => onSelectView(view.id)}
+                onClick={() => {
+                  if (longPressFired.current) {
+                    longPressFired.current = false
+                    return
+                  }
+                  if (active && canMenu) {
+                    const el = document.getElementById(`view-tab-${view.id}`)
+                    if (el) openMenuFromEl(view.id, el)
+                    return
+                  }
+                  onSelectView(view.id)
+                }}
+                onPointerDown={event => {
+                  if (!canMenu || event.button !== 0) return
+                  longPressFired.current = false
+                  clearLongPress()
+                  const target = event.currentTarget
+                  longPress.current = setTimeout(() => {
+                    longPressFired.current = true
+                    openMenuFromEl(view.id, target)
+                  }, LONG_PRESS_MS)
+                }}
+                onPointerUp={clearLongPress}
+                onPointerLeave={clearLongPress}
+                onPointerCancel={clearLongPress}
+                onContextMenu={event => {
+                  if (!canMenu) return
+                  event.preventDefault()
+                  openMenuAt(view.id, event.clientX, event.clientY)
+                }}
+                id={`view-tab-${view.id}`}
               >
                 <span>{view.name}</span>
                 {active && dirty ? <span className={css.dot} aria-label="Есть несохранённые изменения" /> : null}
               </button>
-              {!readOnly ? (
+              {canMenu ? (
                 <button
                   type="button"
                   className={css.menuBtn}
                   aria-label={`Меню вида «${view.name}»`}
                   aria-haspopup="menu"
+                  tabIndex={active ? 0 : -1}
                   onClick={event => {
-                    const rect = event.currentTarget.getBoundingClientRect()
-                    setMenu({ id: view.id, left: rect.left, top: rect.bottom + 4 })
+                    event.stopPropagation()
+                    openMenuFromEl(view.id, event.currentTarget)
                   }}
                 >
                   <IconDots size={14} aria-hidden />
@@ -100,14 +162,14 @@ export function ViewTabs({
             <IconPlus size={16} aria-hidden />
           </button>
         ) : null}
+        {dirty && !readOnly ? (
+          <div className={css.dirty} role="status">
+            <button type="button" className="link" onClick={onSaveCurrent}>Сохранить</button>
+            <span aria-hidden>·</span>
+            <button type="button" className="link" onClick={onReset}>Сбросить</button>
+          </div>
+        ) : null}
       </div>
-      {dirty && !readOnly ? (
-        <div className={css.dirty} role="status">
-          <button type="button" className="link" onClick={onSaveCurrent}>Сохранить</button>
-          <span aria-hidden>·</span>
-          <button type="button" className="link" onClick={onReset}>Сбросить</button>
-        </div>
-      ) : null}
 
       {menu && typeof document !== 'undefined'
         ? createPortal(
@@ -118,17 +180,14 @@ export function ViewTabs({
               style={{ position: 'fixed', left: menu.left, top: menu.top, zIndex: 80 }}
             >
               <button type="button" role="menuitem" onClick={() => openRename(menu.id)}>Переименовать</button>
-              {!views.find(view => view.id === menu.id)?.systemKey ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={css.danger ? undefined : 'danger'}
-                  style={{ color: 'var(--sc-danger-text)' }}
-                  onClick={() => { onDelete(menu.id); setMenu(null) }}
-                >
-                  Удалить
-                </button>
-              ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                className={css.danger}
+                onClick={() => { onDelete(menu.id); setMenu(null) }}
+              >
+                Удалить
+              </button>
             </div>,
             document.body,
           )

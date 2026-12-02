@@ -16,7 +16,7 @@ const view = (partial: Partial<View> & Pick<View, 'id' | 'name'>): View => ({
 }) as View
 
 describe('ViewTabs', () => {
-  it('shows dirty save/reset and opens save-as modal', () => {
+  it('shows dirty save/reset next to tabs and opens save-as modal', () => {
     const onSave = vi.fn()
     const onReset = vi.fn()
     const onSaveAs = vi.fn()
@@ -38,6 +38,9 @@ describe('ViewTabs', () => {
       />,
     )
     expect(screen.getByRole('tab', { name: /Все/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Меню вида «Все»/ })).toBeNull()
+    const scroller = screen.getByRole('tablist')
+    expect(scroller.textContent).toMatch(/Сохранить.*Сбросить/)
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
     expect(onSave).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
@@ -46,10 +49,14 @@ describe('ViewTabs', () => {
     expect(screen.getByRole('heading', { name: 'Сохранить текущий вид' })).toBeTruthy()
   })
 
-  it('hides delete for system views', () => {
+  it('hides menu for system views and shows it for custom active tabs', () => {
     const onDelete = vi.fn()
-    const views = [view({ id: 'v1', name: 'Все', systemKey: 'all' })]
-    render(
+    const onRename = vi.fn()
+    const views = [
+      view({ id: 'v1', name: 'Все', systemKey: 'all' }),
+      view({ id: 'v2', name: 'Срочные', systemKey: null }),
+    ]
+    const { rerender } = render(
       <ViewTabs
         views={views}
         activeView={views[0]!}
@@ -58,11 +65,28 @@ describe('ViewTabs', () => {
         onSaveCurrent={vi.fn()}
         onReset={vi.fn()}
         onSaveAs={vi.fn()}
-        onRename={vi.fn()}
+        onRename={onRename}
         onDelete={onDelete}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Меню вида/ }))
-    expect(screen.queryByRole('menuitem', { name: 'Удалить' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Меню вида «Все»/ })).toBeNull()
+
+    rerender(
+      <ViewTabs
+        views={views}
+        activeView={views[1]!}
+        dirty={false}
+        onSelectView={vi.fn()}
+        onSaveCurrent={vi.fn()}
+        onReset={vi.fn()}
+        onSaveAs={vi.fn()}
+        onRename={onRename}
+        onDelete={onDelete}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Меню вида «Срочные»/ }))
+    expect(screen.getByRole('menuitem', { name: 'Удалить' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Удалить' }))
+    expect(onDelete).toHaveBeenCalledWith('v2')
   })
 })

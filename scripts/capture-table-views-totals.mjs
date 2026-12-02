@@ -41,6 +41,14 @@ async function shot(page, name) {
   console.log('shot', name, 'ok')
 }
 
+async function expectGone(page, pattern) {
+  const hit = page.getByText(pattern)
+  if (await hit.count()) {
+    const visible = await hit.first().isVisible().catch(() => false)
+    if (visible) throw new Error(`Unexpected visible text matching ${pattern}`)
+  }
+}
+
 async function openGrid(page, width = 1440, height = 900) {
   await page.setViewportSize({ width, height })
   await page.goto(`${BASE}/t/${TABLE}?mode=grid`, { waitUntil: 'networkidle', timeout: 90000 })
@@ -79,7 +87,7 @@ await withPage(async page => {
 
 await withPage(async page => {
   await openGrid(page)
-  // Dirty the active view via density toggle in Вид popover.
+  // Dirty the active view via density toggle in Вид popover, then close it.
   await page.getByRole('button', { name: /Вид/ }).click()
   await page.getByRole('dialog').waitFor({ timeout: 3000 })
   const compact = page.getByRole('radio', { name: 'Компактно' })
@@ -87,10 +95,12 @@ await withPage(async page => {
   if (await compact.isChecked()) await regular.click()
   else await compact.click()
   await page.waitForTimeout(150)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(200)
   await page.locator('[class*="dirty"]').getByRole('button', { name: 'Сохранить' }).waitFor({ timeout: 5000 })
-  // Keep popover open so the shot shows the density change that dirtied the view.
+  // No page chrome / loader; popover closed — only dirty dot + Save/Reset.
+  await expectGone(page, /Загружаем строки|Назад|Далее/)
   await shot(page, 'view-unsaved-dot')
-  // Fresh withPage for later shots — no need to reset here.
 })
 
 await withPage(async page => {

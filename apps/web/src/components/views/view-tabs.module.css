@@ -6,12 +6,16 @@
   overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;
   -webkit-overflow-scrolling:touch;
 }
+.item{
+  position:relative;display:inline-flex;align-items:center;flex:0 0 auto;
+}
 .tab{
   position:relative;display:inline-flex;align-items:center;gap:6px;
   flex:0 0 auto;min-height:32px;padding:0 12px;border:0;border-radius:8px;
   background:transparent;color:var(--sc-text-2);font:inherit;font-size:13.5px;font-weight:500;
   line-height:1;white-space:nowrap;cursor:pointer;
 }
+.item[data-menu] .tab{padding-right:28px}
 .tab:hover{background:var(--sc-bg-surface);color:var(--sc-text)}
 .tab[data-active='true']{
   background:var(--sc-bg-surface);
@@ -24,8 +28,20 @@
   background:var(--sc-accent);flex:0 0 auto;
 }
 .menuBtn{
-  display:inline-grid;place-items:center;width:22px;height:22px;margin:0 -4px 0 0;
+  position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  display:inline-grid;place-items:center;width:20px;height:20px;
   border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;padding:0;
+  opacity:0;pointer-events:none;
+}
+.item[data-active][data-menu] .menuBtn,
+.item[data-menu]:hover .menuBtn,
+.item[data-menu]:focus-within .menuBtn{
+  opacity:1;pointer-events:auto;
+}
+@media (hover:none){
+  .item[data-menu]:not([data-active]) .menuBtn{
+    opacity:0;pointer-events:none;
+  }
 }
 .menuBtn:hover{background:color-mix(in srgb, var(--sc-text) 8%, transparent)}
 .add{
@@ -37,6 +53,8 @@
 .add:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
 .dirty{
   display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
+  margin-left:6px;padding-left:8px;
+  border-left:1px solid var(--sc-border);
   font-size:13px;line-height:1;color:var(--sc-text-2);white-space:nowrap;
 }
 .dirty a, .dirty button.link{

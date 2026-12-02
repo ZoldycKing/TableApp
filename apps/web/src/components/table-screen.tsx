@@ -264,21 +264,24 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [mode, activeView?.type, helpOpen, historyOpen, fieldsOpen, leaveOpen, openRowId, creatingRecord, bulkConfirm])
-  const dataKey = JSON.stringify([mode, activeView?.id, activeView?.config, search, pageOffset])
-  const loadedKey = useRef(dataKey)
+  // Server page load only when filter/search/view/mode/offset change — not for
+  // sorts, groupBy, columns, density (those apply instantly on the client).
+  const pageQueryKey = JSON.stringify([mode, activeView?.id, activeView?.config.filter, search, pageOffset])
+  const loadedKey = useRef(pageQueryKey)
   const lastRetry = useRef(0)
   const requestGeneration = useRef(0)
+  const pagedTable = !!table.editorPage && table.editorPage.total > table.editorPage.limit
   useEffect(() => {
     setTable(initialTable)
     if (initialTable.editorPage) {
       const page = initialTable.editorPage
       setPageOffset(page.offset); setSearch(page.search); setActiveViewId(page.viewId)
       const view = initialTable.views.find(view => view.id === page.viewId)
-      loadedKey.current = JSON.stringify([page.mode, view?.id, view?.config, page.search, page.offset])
+      loadedKey.current = JSON.stringify([page.mode, view?.id, view?.config.filter, page.search, page.offset])
     }
   }, [initialTable])
   useEffect(() => {
-    if (!table.editorPage || loadedKey.current === dataKey && lastRetry.current === pageRetry) { setPageLoading(false); return }
+    if (!table.editorPage || loadedKey.current === pageQueryKey && lastRetry.current === pageRetry) { setPageLoading(false); return }
     lastRetry.current = pageRetry
     const generation = ++requestGeneration.current
     setPageLoading(true); setPageFailure(false)
@@ -288,7 +291,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         if (generation !== requestGeneration.current) return
         if (!result.ok) { setError(result.error); setPageFailure(true); return }
         const page = result.table.editorPage!
-        loadedKey.current = JSON.stringify([mode, activeView?.id, activeView?.config, search, page.offset])
+        loadedKey.current = JSON.stringify([mode, activeView?.id, activeView?.config.filter, search, page.offset])
         setTable(result.table); setPageOffset(page.offset); setKeepVisible([]); bookmark.current = undefined
         setResetVersion(version => version + 1)
         setSelectedRowId(current => loadedEditorRows(result.table).some(row => row.id === current) ? current : null)
@@ -304,7 +307,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
     return () => { clearTimeout(timer); requestGeneration.current++ }
     // Selection does not load a page; it is only retained when switching modes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataKey, pageRetry])
+  }, [pageQueryKey, pageRetry])
   const changeSearch = (value: string) => { void canLeaveRecord().then(allowed => { if (allowed) { setSearch(value.slice(0, 500)); setPageOffset(0) } }) }
   const changePage = (offset: number) => { void canLeaveRecord().then(allowed => { if (allowed) { setPageOffset(offset); setSelectedRowId(null) } }) }
 
@@ -763,7 +766,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
     return edits.length?{...row,data:{...row.data,...Object.fromEntries(edits.map(cell=>[cell.fieldId,cell.value]))}}:row
   })})),[shown.groups,draftEdits])
   const selectGridRow=(id:string)=>{setSelectedRowId(id);writeEditorQuery('grid',id)}
-  const addTools=!readOnly?(draftHasContent?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:mode==='records'?<Button size="sm" disabled={pending||pageLoading||pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button>:<Button size="sm" disabled={pending||pageLoading||pageFailure||creatingRecord} onClick={openCreatePanel}>Новая запись</Button>):null
+  const addTools=!readOnly?(draftHasContent?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:mode==='records'?<Button size="sm" disabled={pending||pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button>:<Button size="sm" disabled={pending||pageFailure||creatingRecord} onClick={openCreatePanel}>Новая запись</Button>):null
 
   const groupField = activeView?.config.groupBy[0]
     ? store.fieldIndex.get(activeView.config.groupBy[0].fieldId)
@@ -878,10 +881,15 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
 
       {readOnly ? <p className="mb-4 text-sm text-ink-muted">Только просмотр{viewOnly && member.role !== 'viewer' ? <> · <Link href={`/t/${table.id}?mode=${mode}${selectedRowId ? `&r=${encodeURIComponent(selectedRowId)}` : ''}`} className="underline">Перейти к редактированию</Link></> : null}</p> : null}
 
-      {table.editorPage && (table.editorPage.total > table.editorPage.limit || pageLoading || pageFailure) ? <nav aria-label="Страницы таблицы" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand-200 bg-surface px-4 py-3">
-        <p role="status" className="text-sm text-ink-soft">{pageLoading ? 'Загружаем строки…' : pageFailure ? 'Строки не загружены' : table.editorPage.matched ? `${table.editorPage.offset + 1}–${Math.min(table.editorPage.offset + table.rows.length, table.editorPage.matched)} из ${table.editorPage.matched}` : 'Ничего не найдено'}{mode === 'grid' && applied.isGrouped ? <span className="mt-1 block text-xs">Группы в пределах этой страницы.</span> : null}</p>
-        <div className="flex items-center gap-2">{pageFailure ? <Button type="button" variant="secondary" size="sm" onClick={() => setPageRetry(value => value + 1)}>Повторить загрузку</Button> : <><Button type="button" variant="secondary" size="sm" disabled={pageLoading || table.editorPage.offset === 0} onClick={() => changePage(Math.max(0, table.editorPage!.offset - table.editorPage!.limit))}>Назад</Button><Button type="button" variant="secondary" size="sm" disabled={pageLoading || table.editorPage.offset + table.editorPage.limit >= table.editorPage.matched} onClick={() => changePage(table.editorPage!.offset + table.editorPage!.limit)}>Далее</Button></>}</div>
-      </nav> : null}
+      {pagedTable ? <nav aria-label="Страницы таблицы" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand-200 bg-surface px-4 py-3">
+        <p role="status" className="text-sm text-ink-soft">{pageLoading ? 'Загружаем строки…' : pageFailure ? 'Строки не загружены' : table.editorPage!.matched ? `${table.editorPage!.offset + 1}–${Math.min(table.editorPage!.offset + table.rows.length, table.editorPage!.matched)} из ${table.editorPage!.matched}` : 'Ничего не найдено'}{mode === 'grid' && applied.isGrouped ? <span className="mt-1 block text-xs">Группы в пределах этой страницы.</span> : null}</p>
+        <div className="flex items-center gap-2">{pageFailure ? <Button type="button" variant="secondary" size="sm" onClick={() => setPageRetry(value => value + 1)}>Повторить загрузку</Button> : <><Button type="button" variant="secondary" size="sm" disabled={pageLoading || table.editorPage!.offset === 0} onClick={() => changePage(Math.max(0, table.editorPage!.offset - table.editorPage!.limit))}>Назад</Button><Button type="button" variant="secondary" size="sm" disabled={pageLoading || table.editorPage!.offset + table.editorPage!.limit >= table.editorPage!.matched} onClick={() => changePage(table.editorPage!.offset + table.editorPage!.limit)}>Далее</Button></>}</div>
+      </nav> : pageFailure ? <div className="mb-3 flex flex-wrap items-center gap-3" role="status">
+        <p className="text-sm text-ink-soft">Строки не загружены</p>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setPageRetry(value => value + 1)}>Повторить загрузку</Button>
+      </div> : pageLoading ? <div className="mb-2 h-0.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--sc-border)_80%,transparent)]" role="status" aria-label="Загружаем строки">
+        <div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--sc-accent)]" />
+      </div> : null}
 
       {mode === 'grid' ? <ViewBar
         trailing={addTools}
@@ -909,7 +917,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
           <Button variant="secondary" size="sm" onClick={()=>setFieldsOpen(true)}>Поля</Button>
           <label className="min-w-0 flex-1 basis-40"><span className="sr-only">Поиск записей</span><input aria-label="Поиск записей" value={search} onChange={event => changeSearch(event.target.value)} placeholder="Поиск по всей таблице" className="min-h-9 w-full min-w-0 rounded-[var(--sc-radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none focus:border-accent-400" /></label>
         </div>
-        {!readOnly&&!draftRow?<div className="w-full sm:ml-auto sm:w-auto [&_button]:w-full sm:[&_button]:w-auto"><Button size="sm" disabled={pageLoading||pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button></div>:null}
+        {!readOnly&&!draftRow?<div className="w-full sm:ml-auto sm:w-auto [&_button]:w-full sm:[&_button]:w-auto"><Button size="sm" disabled={pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button></div>:null}
       </div>}
 
       {error ? (
@@ -934,7 +942,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         </p>
       ) : null}
 
-      <div inert={pageLoading || pageFailure} aria-busy={pageLoading} className={pageLoading || pageFailure ? 'pointer-events-none opacity-60' : undefined}>
+      <div inert={pageFailure || undefined} aria-busy={pageLoading || undefined} className={pageFailure ? 'pointer-events-none opacity-60' : undefined}>
       {mode === 'records' ? <TableRecordsEditor recordSummary={table.recordSummary} key={`records:${resetVersion}`} rows={recordRows} allRows={[...store.table.rows,...(draftRow?[draftRow]:[])]} fields={store.table.fields} titleField={titleField} selectedRowId={selectedRowId} relatedTitles={table.relatedTitles} readOnly={readOnly} adding={savingDraft} hideAdd newRowId={draftRow?.id} onCancelNew={discardDraft} onSelect={selectRecord} onAdd={() => { void addRecord() }} onSave={saveRecordCell} onSaveRow={saveRecordRow} onDirtyChange={setRecordDirty} onSavingChange={setEditorSaving} registerLeaveGuard={registerRecordGuard} actions={rowActions} /> : null}
 
       {mode === 'grid' && activeView.type === 'grid' ? (

@@ -80,4 +80,28 @@ describe('NewRecordPanel', () => {
     expect(view.getByRole('checkbox', { name: 'Оплачено' })).toBeTruthy()
     expect(view.queryByText('Нет')).toBeNull()
   })
+
+  it('shows currency amounts grouped with a ₽ suffix', () => {
+    const amount = {
+      id: 'amount',
+      tableId: 't',
+      name: 'Сумма',
+      type: 'number',
+      options: normalizeFieldOptions('number', { format: 'currency' }),
+      description: null,
+      position: 'a0',
+    } as Field
+    const view = render(
+      <NewRecordPanel
+        open
+        mode="edit"
+        initialData={{ amount: 1250000.5 }}
+        fields={[amount]}
+        onSave={async () => true}
+        onCancel={() => {}}
+      />,
+    )
+    expect((view.getByLabelText('Сумма') as HTMLInputElement).value).toBe('1 250 000,50')
+    expect(view.getByText('₽')).toBeTruthy()
+  })
 })

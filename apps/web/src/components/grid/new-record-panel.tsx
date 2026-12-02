@@ -2,11 +2,17 @@
 
 import { dateInstant, fieldTimeZone, instantToWallClock, isComputed, type Attachment, type Field } from '@tableapp/schema'
 import { IconTrash, IconX } from '@tabler/icons-react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { FileUpload } from '@/components/file-upload'
 import { Avatar, Button, Checkbox, DateField, Select, TextField, TimeField } from '@/components/ui'
 import ui from '@/components/ui/ui.module.css'
 import { formatPhone } from '@tableapp/import'
+import {
+  builderV2FormatMoneyGrouped,
+  builderV2IsMoneyFieldLabel,
+  builderV2MoneyInputChange,
+  builderV2ParseMoneyInput,
+} from '@/lib/builder-v2-money'
 import type { TitleIndex } from '@/lib/table-export'
 import type { WorkspacePerson } from '@/lib/workspace-people'
 import { personLabel } from '@/lib/workspace-people'
@@ -350,6 +356,9 @@ function RecordFieldControl({
       />
     )
   }
+  if (field.type === 'number' && moneyField(field)) {
+    return <MoneyPanelField id={id} label={field.name} value={value} onChange={onChange} />
+  }
   return (
     <TextField
       label={field.name}
@@ -361,4 +370,79 @@ function RecordFieldControl({
       onChange={event => onChange(event.target.value === '' ? null : event.target.value)}
     />
   )
+}
+
+function moneyField(field: Field): boolean {
+  return field.type === 'number' && (field.options.format === 'currency' || builderV2IsMoneyFieldLabel(field.name))
+}
+
+/** Same grouped typing as the grid cell money editor (#92), with a ₽ suffix for the side panel. */
+function MoneyPanelField({
+  id, label, value, onChange,
+}: {
+  id: string
+  label: string
+  value: unknown
+  onChange: (value: unknown) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState(() => moneyDraftOf(value))
+
+  useEffect(() => {
+    if (document.activeElement === inputRef.current) return
+    setText(moneyDraftOf(value))
+  }, [value])
+
+  return (
+    <div className="flex min-h-[42px] items-center gap-2 rounded-[var(--sc-radius-md,10px)] border border-[var(--color-border-subtle)] bg-[var(--sc-bg-elevated,var(--color-surface))] px-3 tabular-nums focus-within:outline focus-within:outline-2 focus-within:outline-[var(--sc-accent)] focus-within:outline-offset-2">
+      <input
+        ref={inputRef as Ref<HTMLInputElement>}
+        id={id}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        aria-label={label}
+        className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[15px] text-[var(--sc-text)] outline-none"
+        value={text}
+        onChange={event => {
+          const next = builderV2MoneyInputChange(event.target.value, event.target.selectionStart ?? event.target.value.length)
+          if (!next) return
+          setText(next.text)
+          if (!next.text) {
+            onChange(null)
+            return
+          }
+          const parsed = builderV2ParseMoneyInput(next.text)
+          if (parsed !== null && !Number.isNaN(parsed)) onChange(parsed)
+          requestAnimationFrame(() => {
+            const el = inputRef.current
+            if (el) el.setSelectionRange(next.caret, next.caret)
+          })
+        }}
+        onBlur={() => {
+          if (typeof value === 'number' && Number.isFinite(value)) setText(moneyDraftOf(value))
+          else if (!text.trim()) {
+            setText('')
+            onChange(null)
+          } else {
+            const parsed = builderV2ParseMoneyInput(text)
+            if (parsed !== null && !Number.isNaN(parsed)) {
+              onChange(parsed)
+              setText(moneyDraftOf(parsed))
+            }
+          }
+        }}
+      />
+      <span aria-hidden className="shrink-0 text-sm text-[var(--color-ink-muted)]">₽</span>
+    </div>
+  )
+}
+
+function moneyDraftOf(value: unknown): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return ''
+  // Keep two fraction digits so 1250000.5 reads as «1 250 000,50», matching grid display.
+  const negative = value < 0
+  const [whole = '0', fraction = '00'] = Math.abs(value).toFixed(2).split('.')
+  const grouped = builderV2FormatMoneyGrouped(Number(whole)).replace(/^-/, '')
+  return `${negative ? '-' : ''}${grouped},${fraction}`
 }

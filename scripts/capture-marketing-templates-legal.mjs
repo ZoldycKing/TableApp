@@ -276,33 +276,44 @@ async function captureRoute(route) {
 
 /**
  * Mount `error.tsx` markup in Playwright — no prod route.
- * Borrow token CSS from `/`, then setContent with scripts blocked so Next HMR cannot remount the landing.
+ * Standalone HTML with kit token values (no Next page / HMR).
  */
 async function mountErrorPage(page, theme) {
-  await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 90000 })
-  const assets = await page.evaluate(() => {
-    const links = [...document.querySelectorAll('link[rel="stylesheet"]')].map(el => el.href).filter(Boolean)
-    const htmlClass = document.documentElement.className
-    return { links, htmlClass }
-  })
-  await page.route('**/*', async (route) => {
-    const type = route.request().resourceType()
-    if (type === 'script' || type === 'websocket') return route.abort()
-    return route.continue()
-  })
   const scheme = theme === 'dark' ? 'dark' : 'light'
-  const linkTags = assets.links.map(href => `<link rel="stylesheet" href="${href}">`).join('\n')
+  const tokens = scheme === 'dark'
+    ? {
+        page: '#16171A', text: '#ECECEE', text2: '#A1A1AA', border: '#2C2D33',
+        accent: '#266DF0', onAccent: '#FFFFFF', radius: '10px',
+      }
+    : {
+        page: '#F6F4EF', text: '#141516', text2: '#2B2D30', border: '#E3E3DF',
+        accent: '#266DF0', onAccent: '#FFFFFF', radius: '10px',
+      }
   await page.setContent(`<!DOCTYPE html>
-<html lang="ru" class="${assets.htmlClass}" data-theme="${scheme}" style="color-scheme:${scheme}">
+<html lang="ru" data-theme="${scheme}" style="color-scheme:${scheme}">
 <head>
 <meta charset="utf-8"/>
-${linkTags}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
-  body { margin: 0; background: var(--sc-bg-page); color: var(--sc-text); font-family: var(--font-scatta-sans), var(--sc-font); }
+  :root {
+    --sc-bg-page: ${tokens.page};
+    --sc-text: ${tokens.text};
+    --sc-text-2: ${tokens.text2};
+    --sc-border: ${tokens.border};
+    --sc-accent: ${tokens.accent};
+    --sc-on-accent: ${tokens.onAccent};
+    --sc-radius-md: ${tokens.radius};
+  }
+  body {
+    margin: 0;
+    background: var(--sc-bg-page);
+    color: var(--sc-text);
+    font-family: "IBM Plex Sans", "Plex Sans", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
   .errorPage {
     margin: 0 auto; display: flex; min-height: 70vh; width: 100%; max-width: 560px;
     flex-direction: column; justify-content: center; padding: 64px 24px; text-align: center;
-    color: var(--sc-text); background: var(--sc-bg-page);
   }
   .errorPage h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; }
   .errorPage p { margin: 20px 0 0; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
@@ -330,12 +341,6 @@ ${linkTags}
   </main>
 </body>
 </html>`, { waitUntil: 'domcontentloaded' })
-  await forceScheme(page, scheme)
-  await page.waitForTimeout(200)
-  const title = await page.locator('main h1').textContent()
-  if (!/не открылась/i.test(title || '')) {
-    throw new Error(`error mount failed: got "${title}"`)
-  }
 }
 
 async function captureErrorShots() {

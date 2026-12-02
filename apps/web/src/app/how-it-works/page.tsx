@@ -1,5 +1,5 @@
 import { ImportGuideLink } from '@/components/marketing/import-guide'
-import { FileXlsIcon, GridFourIcon, LinkIcon } from '@phosphor-icons/react/ssr'
+import { IconFileSpreadsheet, IconLayoutGrid, IconLink } from '@tabler/icons-react'
 import { CtaSection, FaqList, MarketingShell, PageHero, PrimaryLink, SecondaryLink, Section } from '@/components/marketing/blocks'
 import { ProductDemo } from '@/components/marketing/elaya/product-demo'
 import { pageMetadata } from '@/lib/seo'
@@ -40,9 +40,9 @@ export default async function HowItWorksPage() {
     <Section><ProductDemo /></Section>
     <Section>
       <div className={styles.journey}>
-        <article><span>01 / Данные</span><FileXlsIcon size={32} aria-hidden /><h2>Загрузите копию таблицы</h2><p>Подойдёт Excel или CSV. Из Google или Яндекс Таблиц сначала скачайте файл. Перед загрузкой проверьте листы и колонки.</p></article>
-        <article><span>02 / Экраны</span><GridFourIcon size={32} aria-hidden /><h2>Подготовьте приложение</h2><p>Выберите разделы и поля, с которыми хотите работать. Если приложением будут пользоваться другие люди, настройте им доступ.</p></article>
-        <article><span>03 / Работа</span><LinkIcon size={32} aria-hidden /><h2>Начните пользоваться</h2><p>Откройте приложение с компьютера или телефона. Сохранённые изменения видны в таблицах Scatta. Если нужен доступ другим людям, отправьте им ссылку.</p></article>
+        <article><span>01 / Данные</span><IconFileSpreadsheet size={32} stroke={1.5} aria-hidden /><h2>Загрузите копию таблицы</h2><p>Подойдёт Excel или CSV. Из Google или Яндекс Таблиц сначала скачайте файл. Перед загрузкой проверьте листы и колонки.</p></article>
+        <article><span>02 / Экраны</span><IconLayoutGrid size={32} stroke={1.5} aria-hidden /><h2>Подготовьте приложение</h2><p>Выберите разделы и поля, с которыми хотите работать. Если приложением будут пользоваться другие люди, настройте им доступ.</p></article>
+        <article><span>03 / Работа</span><IconLink size={32} stroke={1.5} aria-hidden /><h2>Начните пользоваться</h2><p>Откройте приложение с компьютера или телефона. Сохранённые изменения видны в таблицах Scatta. Если нужен доступ другим людям, отправьте им ссылку.</p></article>
       </div>
     </Section>
     <Section width="narrow"><div className={styles.note}><p>Исходный файл не меняется. Автоматической синхронизации с ним нет. Формулы и связи между листами нужно настроить в Scatta.</p><ImportGuideLink /></div></Section>

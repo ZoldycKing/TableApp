@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { IconArrowRight } from '@tabler/icons-react'
+import { Button } from '@/components/ui'
 import { Reveal } from './reveal'
 import { SiteFooter } from './site-footer'
 import { SiteHeader } from './site-header'
 import elaya from './elaya/site.module.css'
 import content from './elaya/content-pages.module.css'
-import controls from './elaya/inner-pages.module.css'
 
 /**
  * Общие блоки публичных страниц.
@@ -128,26 +129,19 @@ export function PageHero({
 /** Главная кнопка страницы: одно действие, названное действием. */
 export function PrimaryLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link
-      href={href}
-      className={controls.primary}
-    >
+    <Button href={href} className={content.actionBtn}>
       {children}
-    </Link>
+    </Button>
   )
 }
 
 /** Второе действие: посмотреть, прежде чем начинать. */
 export function SecondaryLink({ href, children }: { href: string; children: ReactNode }) {
-  const Element = href.startsWith('#') ? 'a' : Link
   return (
-    <Element
-      href={href}
-      className={controls.secondary}
-    >
+    <Button href={href} variant="secondary" className={content.actionBtn}>
       {children}
-      <span className="ml-1.5 inline-block transition-transform group-hover:translate-x-1">→</span>
-    </Element>
+      <IconArrowRight size={16} stroke={1.75} aria-hidden />
+    </Button>
   )
 }
 

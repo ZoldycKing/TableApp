@@ -6,3 +6,59 @@
 .scatta-land .skip{position:absolute;left:16px;top:16px;z-index:80;transform:translateY(-160%);background:#141516;color:#fff;padding:8px 12px;border-radius:999px}
 .scatta-land .skip:focus{transform:none}
 html:has(.scatta-land),body:has(.scatta-land){background:#F6F4EF;overflow-x:clip}
+
+/* Theme: follow document scheme for audit contrast (light/dark). */
+html[data-theme="dark"] .scatta-land {
+  color-scheme: dark;
+  --paper: var(--sc-bg-page);
+  --ink: var(--sc-text);
+  --ink2: var(--sc-text-2);
+  --g: var(--sc-text-3);
+  --g2: var(--sc-text-4);
+  --ln: var(--sc-border);
+  --ln2: var(--sc-border-subtle);
+  --soft: var(--sc-bg-surface);
+  --acc: var(--sc-accent);
+  --acc2: var(--sc-accent-soft);
+  --ok: var(--sc-success);
+  --wait: var(--sc-warning);
+  --bad: var(--sc-danger);
+  --beige: var(--sc-bg-beige);
+  --blue: var(--sc-bg-blue);
+}
+html[data-theme="dark"] .scatta-land .hdr.solid {
+  background: color-mix(in srgb, var(--sc-bg-elevated) 86%, transparent);
+}
+html[data-theme="dark"] .scatta-land .btn,
+html[data-theme="dark"] .scatta-land .det .acts .b2.dk,
+html[data-theme="dark"] .scatta-land .bp .go,
+html[data-theme="dark"] .scatta-land .days .on,
+html[data-theme="dark"] .scatta-land .pdays .on,
+html[data-theme="dark"] .scatta-land .pbtn,
+html[data-theme="dark"] .scatta-land .hbtn,
+html[data-theme="dark"] .scatta-land .pvb,
+html[data-theme="dark"] .scatta-land .pvm .on {
+  color: var(--sc-on-accent);
+}
+html[data-theme="dark"] .scatta-land .frame,
+html[data-theme="dark"] .scatta-land .lyr,
+html[data-theme="dark"] .scatta-land .pscr,
+html[data-theme="dark"] .scatta-land .nd,
+html[data-theme="dark"] .scatta-land .fly,
+html[data-theme="dark"] .scatta-land .hb,
+html[data-theme="dark"] .scatta-land .hc,
+html[data-theme="dark"] .scatta-land .hk,
+html[data-theme="dark"] .scatta-land .tc,
+html[data-theme="dark"] .scatta-land .pvh,
+html[data-theme="dark"] .scatta-land .pvm span,
+html[data-theme="dark"] .scatta-land .pvsl span,
+html[data-theme="dark"] .scatta-land .cal,
+html[data-theme="dark"] .scatta-land .pvf,
+html[data-theme="dark"] .scatta-land .stp,
+html[data-theme="dark"] .scatta-land .seats,
+html[data-theme="dark"] .scatta-land .blk span,
+html[data-theme="dark"] .scatta-land .pok {
+  background: var(--sc-bg-elevated);
+}
+html[data-theme="dark"] .scatta-land .wtop { background: var(--sc-bg-surface); }
+html[data-theme="dark"] .scatta-land .r.sel { background: color-mix(in srgb, var(--sc-accent) 12%, var(--sc-bg-elevated)); }

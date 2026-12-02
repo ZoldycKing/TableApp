@@ -1,29 +1,30 @@
 'use client'
 
-import { useId, type CSSProperties } from 'react'
-import { CheckIcon, ListChecksIcon, PackageIcon, TableIcon, UsersIcon } from '@phosphor-icons/react/ssr'
+import { useId, type CSSProperties, type ComponentType } from 'react'
+import { IconCheck, IconClipboardList, IconPackage, IconTable, IconUsers } from '@tabler/icons-react'
 import { useTableTransfer } from './use-table-transfer'
 import { transferPaths } from './table-transfer-path'
 import styles from './table-app-transfer.module.css'
 
+type IconComp = ComponentType<{ size?: number; stroke?: number; 'aria-hidden'?: boolean }>
 type Row = { name: string; detail: string; value: string; initials?: string; phoneDetail?: string; phoneValue?: string }
 const SCREENS = [
-  { id: 'orders', title: 'Заказы', icon: ListChecksIcon, columns: ['Заказ', 'Статус', 'Сумма'], rows: [
+  { id: 'orders', title: 'Заказы', icon: IconClipboardList, columns: ['Заказ', 'Статус', 'Сумма'], rows: [
     { name: 'Стеллаж для офиса', detail: 'В работе', value: '28 700 ₽' },
     { name: 'Тумба под раковину', detail: 'Принят', value: '18 500 ₽' },
     { name: 'Полка в прихожую', detail: 'Новый', value: '6 900 ₽' },
   ] },
-  { id: 'clients', title: 'Клиенты', icon: UsersIcon, columns: ['Клиент', 'Заказы', 'Сумма'], rows: [
+  { id: 'clients', title: 'Клиенты', icon: IconUsers, columns: ['Клиент', 'Заказы', 'Сумма'], rows: [
     { name: 'Анна Морозова', detail: '3 заказа', value: '28 700 ₽', initials: 'АМ' },
     { name: 'Павел Орлов', detail: '1 заказ', value: '18 500 ₽', initials: 'ПО' },
     { name: 'Ирина Белова', detail: '2 заказа', value: '6 900 ₽', initials: 'ИБ' },
   ] },
-  { id: 'stock', title: 'Склад', icon: PackageIcon, columns: ['Материал', 'Остаток', 'Место'], rows: [
+  { id: 'stock', title: 'Склад', icon: IconPackage, columns: ['Материал', 'Остаток', 'Место'], rows: [
     { name: 'Мебельный щит', detail: '12 шт', value: 'А1', phoneDetail: 'Ячейка А1', phoneValue: '12 шт' },
     { name: 'Комплект петель', detail: '38 шт', value: 'Б2', phoneDetail: 'Ячейка Б2', phoneValue: '38 шт' },
     { name: 'Крепёж', detail: '164 шт', value: 'Б3', phoneDetail: 'Ячейка Б3', phoneValue: '164 шт' },
   ] },
-] as const satisfies readonly { id: string; title: string; icon: typeof TableIcon; columns: readonly string[]; rows: readonly Row[] }[]
+] as const satisfies readonly { id: string; title: string; icon: IconComp; columns: readonly string[]; rows: readonly Row[] }[]
 const DESKTOP_PATH = transferPaths({ x: 288, y: 308 }, { x: 512, y: 308 }, { x: 760, y: 308 })
 const MOBILE_PATH = transferPaths({ x: 160, y: 144 }, { x: 56, y: 232 }, { x: 132, y: 400 }, true)
 
@@ -41,7 +42,7 @@ export function TableAppTransfer() {
           const consumed = !clock.reduced && rank === 0 && ['transfer', 'reveal', 'hold', 'exit'].includes(clock.phase)
           return <div key={screen.id} className={styles.sheetLayer} data-rank={rank} data-sheet={screen.id} data-consumed={consumed} aria-hidden={rank !== 0 || consumed}>
             <div className={styles.sheet}>
-              <div className={styles.sheetHeader}><TableIcon size={20} aria-hidden /><strong>{screen.title}</strong><span>Таблица</span></div>
+              <div className={styles.sheetHeader}><IconTable size={20} stroke={1.75} aria-hidden /><strong>{screen.title}</strong><span>Таблица</span></div>
               <table aria-label={`Таблица «${screen.title}»`}><thead><tr>{screen.columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
                 <tbody>{screen.rows.map((row, i) => <tr key={row.name} data-first={i === 0}><td>{row.name}</td><td>{row.detail}</td><td>{row.value}</td></tr>)}</tbody></table>
               <div className={styles.sheetFooter}><span>3 строки</span><span>Данные в Scatta</span></div>
@@ -64,11 +65,11 @@ export function TableAppTransfer() {
       </svg>
       <div ref={clock.traveler} className={styles.traveler} data-transfer-token aria-hidden>
         <svg width="44" height="52" viewBox="0 0 44 52" fill="none">
-          <path d="M8 2H28L38 12V46A4 4 0 0 1 34 50H8A4 4 0 0 1 4 46V6A4 4 0 0 1 8 2Z" fill="#e8f0e0" stroke="#527348" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M28 2V9A3 3 0 0 0 31 12H38" fill="#b9cfaa" stroke="#527348" strokeWidth="1.5" strokeLinejoin="round" />
-          <rect x="10" y="17" width="22" height="6" rx="1.5" fill="#355e39" />
-          <rect x="10" y="26" width="22" height="17" rx="2" fill="#fafcf7" stroke="#6d8b5b" strokeWidth="1.25" />
-          <path d="M17.5 26.5V42.5M24.5 26.5V42.5M10.5 31.5H31.5M10.5 37.5H31.5" stroke="#8fae7e" strokeWidth="1.25" />
+          <path d="M8 2H28L38 12V46A4 4 0 0 1 34 50H8A4 4 0 0 1 4 46V6A4 4 0 0 1 8 2Z" fill="var(--sc-accent-soft)" stroke="var(--sc-accent)" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M28 2V9A3 3 0 0 0 31 12H38" fill="var(--sc-bg-blue)" stroke="var(--sc-accent)" strokeWidth="1.5" strokeLinejoin="round" />
+          <rect x="10" y="17" width="22" height="6" rx="1.5" fill="var(--sc-accent)" />
+          <rect x="10" y="26" width="22" height="17" rx="2" fill="var(--sc-bg-elevated)" stroke="var(--sc-border)" strokeWidth="1.25" />
+          <path d="M17.5 26.5V42.5M24.5 26.5V42.5M10.5 31.5H31.5M10.5 37.5H31.5" stroke="var(--sc-border)" strokeWidth="1.25" />
         </svg>
       </div>
 
@@ -77,6 +78,7 @@ export function TableAppTransfer() {
         {SCREENS.map((screen, index) => {
           const rank = (index - clock.active + 3) % 3
           const ready = rank !== 0 || delivered
+          const Icon = screen.icon
           return <div key={screen.id} className={styles.phoneLayer} data-rank={rank} data-phone={screen.id} aria-hidden={rank !== 0}>
             <div className={styles.device} role="group" aria-label={`Экран «${screen.title}»`} data-filled={ready}>
               <div className={styles.statusBar} aria-hidden><span>9:41</span><span className={styles.camera} /><span>•••</span></div>
@@ -84,12 +86,15 @@ export function TableAppTransfer() {
               <div className={styles.phoneBody}>
                 <div className={styles.emptyRows} aria-hidden>{[0, 1, 2].map(i => <div key={i}><span /><div><span /><span /></div></div>)}</div>
                 <ul className={styles.phoneRows} aria-label={screen.title} aria-hidden={!ready}>{screen.rows.map((row: Row, i) => <li key={row.name} style={{ '--row': i } as CSSProperties}>
-                  <span className={styles.rowIcon} data-tone={i}>{row.initials ?? <screen.icon size={20} weight="duotone" aria-hidden />}</span>
+                  <span className={styles.rowIcon} data-tone={i}>{row.initials ?? <Icon size={20} stroke={1.75} aria-hidden />}</span>
                   <div><strong>{row.name}</strong><span>{row.phoneDetail ?? row.detail}</span><b>{row.phoneValue ?? row.value}</b></div>
                 </li>)}</ul>
               </div>
-              <div className={styles.appTabs} aria-hidden>{SCREENS.map(item => <span key={item.id} data-selected={item.id === screen.id}><item.icon size={20} /><span>{item.title}</span></span>)}</div>
-              <span className={styles.arrival} aria-hidden><CheckIcon size={20} /></span>
+              <div className={styles.appTabs} aria-hidden>{SCREENS.map(item => {
+                const TabIcon = item.icon
+                return <span key={item.id} data-selected={item.id === screen.id}><TabIcon size={20} stroke={1.75} /><span>{item.title}</span></span>
+              })}</div>
+              <span className={styles.arrival} aria-hidden><IconCheck size={20} stroke={1.75} /></span>
             </div>
           </div>
         })}

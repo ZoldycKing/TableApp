@@ -1,9 +1,12 @@
 'use client'
 
 import { dateInstant, fieldTimeZone, instantToWallClock, isComputed, type Attachment, type Field } from '@tableapp/schema'
+import { IconTrash, IconX } from '@tabler/icons-react'
 import { useEffect, useId, useState } from 'react'
 import { FileUpload } from '@/components/file-upload'
 import { Avatar, Button, Checkbox, DateField, Select, TextField, TimeField } from '@/components/ui'
+import ui from '@/components/ui/ui.module.css'
+import { formatPhone } from '@tableapp/import'
 import type { TitleIndex } from '@/lib/table-export'
 import type { WorkspacePerson } from '@/lib/workspace-people'
 import { personLabel } from '@/lib/workspace-people'
@@ -21,6 +24,8 @@ type Props = {
   initialData?: Record<string, unknown>
   onSave: (data: Record<string, unknown>) => Promise<boolean>
   onCancel: () => void
+  /** Edit mode only: delete the open row (same undo toast as the grid). */
+  onDelete?: () => void
 }
 
 /** Side panel (desktop) / full-viewport sheet (mobile) for creating or editing a table row. */
@@ -34,6 +39,7 @@ export function NewRecordPanel({
   initialData,
   onSave,
   onCancel,
+  onDelete,
 }: Props) {
   const titleId = useId()
   const writable = fields.filter(field => !isComputed(field.type))
@@ -75,6 +81,12 @@ export function NewRecordPanel({
     if (!ok) setError('Не удалось сохранить запись. Проверьте поля и повторите попытку.')
   }
 
+  const titleField = fields[0]
+  const titleValue = titleField
+    ? String(data[titleField.id] ?? '').trim()
+    : ''
+  const heading = editing ? (titleValue || 'Без названия') : 'Новая запись'
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-ink/20" onClick={onCancel}>
       <aside
@@ -86,37 +98,61 @@ export function NewRecordPanel({
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <header className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
-          <div>
-            <h2 id={titleId} className="text-base font-semibold">{editing ? 'Запись' : 'Новая запись'}</h2>
-            <p className="text-xs text-[var(--color-ink-muted)]">
-              {editing ? 'Измените поля и сохраните' : 'Заполните поля и сохраните'}
-            </p>
-          </div>
-          <Button type="button" variant="secondary" size="sm" onClick={onCancel}>Отмена</Button>
+          <h2 id={titleId} className="min-w-0 truncate text-base font-semibold">{heading}</h2>
+          <button type="button" className={ui.iconButton} aria-label="Закрыть" onClick={onCancel}>
+            <IconX size={18} />
+          </button>
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {writable.map(field => (
-            <div key={field.id} className="space-y-1.5">
-              <label className="block text-sm font-medium" htmlFor={`new-record-${field.id}`}>{field.name}</label>
-              <RecordFieldControl
-                id={`new-record-${field.id}`}
-                field={field}
-                value={data[field.id]}
-                people={people}
-                relatedTitles={relatedTitles}
-                onChange={value => setField(field.id, value)}
-              />
-            </div>
+            field.type === 'checkbox' ? (
+              <div key={field.id}>
+                <RecordFieldControl
+                  id={`new-record-${field.id}`}
+                  field={field}
+                  value={data[field.id]}
+                  people={people}
+                  relatedTitles={relatedTitles}
+                  onChange={value => setField(field.id, value)}
+                />
+              </div>
+            ) : (
+              <div key={field.id} className="space-y-1.5">
+                <label className="block text-sm font-medium" htmlFor={`new-record-${field.id}`}>{field.name}</label>
+                <RecordFieldControl
+                  id={`new-record-${field.id}`}
+                  field={field}
+                  value={data[field.id]}
+                  people={people}
+                  relatedTitles={relatedTitles}
+                  onChange={value => setField(field.id, value)}
+                />
+              </div>
+            )
           ))}
           {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
         </div>
 
-        <footer className="flex flex-wrap gap-2 border-t border-[var(--color-border-subtle)] px-5 py-4">
-          <Button type="button" size="sm" disabled={saving} onClick={() => void submit()}>
-            {saving ? 'Сохраняем…' : 'Сохранить'}
-          </Button>
-          <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={onCancel}>Отмена</Button>
+        <footer className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border-subtle)] px-5 py-4">
+          {editing && onDelete ? (
+            <button
+              type="button"
+              className={ui.iconButton}
+              aria-label="Удалить"
+              title="Удалить"
+              disabled={saving}
+              onClick={onDelete}
+            >
+              <IconTrash size={18} />
+            </button>
+          ) : null}
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button type="button" size="sm" disabled={saving} onClick={() => void submit()}>
+              {saving ? 'Сохраняем…' : 'Сохранить'}
+            </Button>
+            <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={onCancel}>Отмена</Button>
+          </div>
         </footer>
       </aside>
     </div>
@@ -160,7 +196,7 @@ function RecordFieldControl({
     )
   }
   if (field.type === 'checkbox') {
-    return <Checkbox label={value === true ? 'Да' : 'Нет'} checked={value === true} onChecked={onChange} />
+    return <Checkbox label={field.name} checked={value === true} onChecked={onChange} />
   }
   if (field.type === 'member' || (field.type === 'email' && people.length > 0)) {
     const asMember = field.type === 'member'
@@ -298,12 +334,28 @@ function RecordFieldControl({
       />
     )
   }
+  if (field.type === 'phone') {
+    return (
+      <TextField
+        label={field.name}
+        labelHidden
+        id={id}
+        type="tel"
+        value={value == null ? '' : String(value)}
+        onChange={event => onChange(event.target.value === '' ? null : event.target.value)}
+        onBlur={event => {
+          const next = event.target.value.trim()
+          onChange(next ? formatPhone(next) : null)
+        }}
+      />
+    )
+  }
   return (
     <TextField
       label={field.name}
       labelHidden
       id={id}
-      type={field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : field.type === 'url' ? 'url' : 'text'}
+      type={field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text'}
       inputMode={field.type === 'number' ? 'decimal' : undefined}
       value={value == null ? '' : String(value)}
       onChange={event => onChange(event.target.value === '' ? null : event.target.value)}

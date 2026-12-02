@@ -6,7 +6,7 @@ import { IconCaretDown, IconLink, IconLock, IconPlus, IconTrash } from '@tabler/
 import { groupLabel } from '@/lib/apply-view'
 import type { TableRow } from '@/lib/table-store'
 import type { TitleIndex } from '@/lib/table-export'
-import { clipboardText, draftIsEmpty, groupEditorCells, parseTsv, pasteRowsToast, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
+import { clipboardText, draftIsEmpty, groupEditorCells, parseTsv, pasteCellErrorBanner, pasteRowsToast, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
 import { useUnsaved } from '@/lib/unsaved'
 import { FIELD_LABELS } from '@/lib/field-labels'
 import { Button, useToast } from '@/components/ui'
@@ -18,7 +18,7 @@ import { useVirtualRows } from '@/lib/use-virtual-rows'
 
 type UndoEntry = { rowId: string; fieldId: string; previous: unknown; next: unknown }
 type PasteUndo = { cells: EditorCell[]; createdIds: string[] }
-type PasteSoftError = { rowId: string; fieldId: string; message: string }
+type PasteSoftError = { rowId: string; fieldId: string; message: string; raw: string }
 
 type Props = {
   autoEditRowId?: string | null; readOnly?: boolean; selectedRowId?: string | null
@@ -156,13 +156,18 @@ export function SpreadsheetGrid(props: Props) {
     for(const id of snap.createdIds)props.onDeleteRow(id,{silent:true})
     setPasteErrors([]);toast.push('Вставка отменена','ok')
   }
+  const softPasteBanner=(issue:PasteSoftError)=>{
+    const index=rows.findIndex(row=>row.id===issue.rowId)
+    const rowNumber=(index>=0?index:0)+1+(props.rowOffset??0)
+    return pasteCellErrorBanner(rowNumber,issue.message)
+  }
   const applyPaste=async(cells:EditorCell[],creates?:EditorRowWrite[],options?:{softErrors?:PasteSoftError[];rowCount?:number}):Promise<boolean>=>{
     if(readOnly||pasteLock.current||!props.onBatchChange)return false
     if(!cells.length&&!(creates?.length)){
       if(options?.softErrors?.length){
         const issue=options.softErrors[0]!
         setPasteErrors(options.softErrors)
-        setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+        setError({ok:false,error:softPasteBanner(issue),rowId:issue.rowId,fieldId:issue.fieldId})
       }
       return false
     }
@@ -180,7 +185,7 @@ export function SpreadsheetGrid(props: Props) {
       if(options?.softErrors?.length){
         const issue=options.softErrors[0]!
         setPasteErrors(options.softErrors)
-        setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+        setError({ok:false,error:softPasteBanner(issue),rowId:issue.rowId,fieldId:issue.fieldId})
       }else setPasteErrors([])
       return true
     }catch{setError({ok:false,error:'Не удалось сохранить вставку. Данные остались на экране — повторите попытку.'});return false}
@@ -328,7 +333,7 @@ export function SpreadsheetGrid(props: Props) {
         if(plan.errors.length){
           const issue=plan.errors[0]!
           setPasteErrors(plan.errors)
-          setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+          setError({ok:false,error:softPasteBanner(issue),rowId:issue.rowId,fieldId:issue.fieldId})
         }
         return
       }
@@ -387,7 +392,7 @@ export function SpreadsheetGrid(props: Props) {
           onClick={event=>{if(suppressClick.current){suppressClick.current=false;return}if(!isEditing){root.current?.focus({preventScroll:true});choose(point,event.shiftKey)}}}
           onDoubleClick={()=>begin(point)}>
           {isEditing&&!readOnly?<fieldset disabled={savingCell} className="contents"><CellEditor field={field} value={typingValue??row.data[field.id]} relatedOptions={field.type==='relation'?relatedTitles[field.options.tableId]:undefined} people={people} onCommit={(value,navigate)=>commit(point,value,navigate)} onCancel={cancelEdit}/></fieldset>:
-            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span><CellContent field={field} value={queued?queued.value:row.data[field.id]} relatedTitles={relatedTitles} people={people}/></span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
+            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span>{soft?<span className={styles.pasteRaw}>{soft.raw || '—'}</span>:<CellContent field={field} value={queued?queued.value:row.data[field.id]} relatedTitles={relatedTitles} people={people}/>}</span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
         </td>
       })}
       {!readOnly&&props.onAddField?<td role="gridcell"/>:null}

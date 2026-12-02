@@ -40,21 +40,44 @@ describe('NewRecordPanel', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  it('opens in edit mode with seeded values', async () => {
+  it('opens in edit mode with the first-field title and a close icon', async () => {
     const onSave = vi.fn(async () => true)
+    const onDelete = vi.fn()
     const view = render(
       <NewRecordPanel
         open
         mode="edit"
-        initialData={{ name: 'Существующая' }}
+        initialData={{ name: 'ООО «Ромашка»' }}
         fields={[name]}
         onSave={onSave}
         onCancel={() => {}}
+        onDelete={onDelete}
       />,
     )
-    expect(view.getByRole('dialog', { name: 'Запись' })).toBeTruthy()
-    expect((view.getByLabelText('Название') as HTMLInputElement).value).toBe('Существующая')
+    expect(view.getByRole('dialog', { name: 'ООО «Ромашка»' })).toBeTruthy()
+    expect(view.getByRole('button', { name: 'Закрыть' })).toBeTruthy()
+    expect(view.queryByText('Заполните поля и сохраните')).toBeNull()
+    expect((view.getByLabelText('Название') as HTMLInputElement).value).toBe('ООО «Ромашка»')
+    fireEvent.click(view.getByRole('button', { name: 'Удалить' }))
+    expect(onDelete).toHaveBeenCalled()
     fireEvent.click(view.getByRole('button', { name: 'Сохранить' }))
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Существующая' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'ООО «Ромашка»' }))
+  })
+
+  it('uses the field name as the checkbox label without a separate heading', () => {
+    const paid = {
+      id: 'paid',
+      tableId: 't',
+      name: 'Оплачено',
+      type: 'checkbox',
+      options: normalizeFieldOptions('checkbox', {}),
+      description: null,
+      position: 'a0',
+    } as Field
+    const view = render(
+      <NewRecordPanel open fields={[paid]} onSave={async () => true} onCancel={() => {}} />,
+    )
+    expect(view.getByRole('checkbox', { name: 'Оплачено' })).toBeTruthy()
+    expect(view.queryByText('Нет')).toBeNull()
   })
 })

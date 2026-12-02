@@ -907,6 +907,11 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
             saving={savingRecord}
             onSave={editingRow ? saveEditedRecord : saveNewRecord}
             onCancel={() => { setCreatingRecord(false); setOpenRowId(null) }}
+            onDelete={editingRow && !readOnly ? () => {
+              const id = editingRow.id
+              setOpenRowId(null)
+              deleteRow(id)
+            } : undefined}
           />
         )
       })()}

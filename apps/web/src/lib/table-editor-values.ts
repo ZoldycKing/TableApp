@@ -1,3 +1,4 @@
+import { formatPhone } from '@tableapp/import'
 import { dateInstant, fieldTimeZone, isComputed, newId, parseCellValue, type Field } from '@tableapp/schema'
 import { cellText, type TitleIndex } from './table-export'
 import type { TableRow } from './table-store'
@@ -14,8 +15,14 @@ export type PasteCreate = { id: string; afterRowId?: string; data: Record<string
 export type PastePlan = {
   cells: EditorCell[]
   creates: PasteCreate[]
-  errors: { rowId: string; fieldId: string; message: string }[]
+  errors: { rowId: string; fieldId: string; message: string; raw: string }[]
   rowCount: number
+}
+
+/** Banner copy for a soft paste error, e.g. «Строка 2: в поле „Сумма“ нужно число». */
+export function pasteCellErrorBanner(rowNumber: number, fieldMessage: string): string {
+  const body = fieldMessage.replace(/^В /, 'в ').replace(/\.$/, '')
+  return `Строка ${rowNumber}: ${body}`
 }
 
 export class EditorInputError extends Error {
@@ -75,6 +82,10 @@ export function parseEditorValue(field: Field, raw: unknown): unknown {
       value = Number(normalized)
       if (!Number.isFinite(value)) throw new EditorInputError(`В поле «${field.name}» нужно число.`)
     }
+  }
+  if (field.type === 'phone' && typeof raw === 'string') {
+    const trimmed = raw.trim()
+    value = trimmed ? formatPhone(trimmed) : null
   }
   try { return parseCellValue(field, value === '' ? null : value) }
   catch { throw new EditorInputError(`Проверьте значение поля «${field.name}».`) }
@@ -212,6 +223,7 @@ export function planGridPaste(
       errors.push({
         rowId: row.id,
         fieldId: field.id,
+        raw: text,
         message: error instanceof Error ? error.message : 'Проверьте значение.',
       })
     }

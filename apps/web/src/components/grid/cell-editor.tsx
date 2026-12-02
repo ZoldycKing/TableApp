@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPhone } from '@tableapp/import'
 import { dateInstant, fieldTimeZone, instantToWallClock, type Attachment, type Field } from '@tableapp/schema'
 import type { KeyboardEvent, ReactNode, Ref } from 'react'
 import { useEffect, useRef, useState } from 'react'
@@ -135,6 +136,10 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
       if (parsed !== null) onCommit(parsed, navigate)
       else setError('Проверьте дату.')
       return
+    }
+    if (field.type === 'phone') {
+      const trimmed = draft.trim()
+      return onCommit(trimmed ? formatPhone(trimmed) : null, navigate)
     }
     return onCommit(draft === '' ? null : draft, navigate)
   }

@@ -88,7 +88,7 @@ const browser = await chromium.launch({ headless: true })
   await ctx.close()
 }
 
-// --- 1440 light: side-panel-open ---
+// --- 1440 light: side-panel-open (new) ---
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   await ctx.addCookies([{ name: 'tableapp_session', value: SESSION, url: BASE, httpOnly: true }])
@@ -97,7 +97,41 @@ const browser = await chromium.launch({ headless: true })
   await page.getByRole('button', { name: 'Новая запись' }).first().click()
   await page.getByRole('dialog', { name: 'Новая запись' }).waitFor()
   await page.waitForTimeout(300)
+  // self-check: close icon, no subtitle, single Отмена in footer
+  const panelCheck = await page.evaluate(() => {
+    const dialog = document.querySelector('[role=dialog]')
+    const closes = [...(dialog?.querySelectorAll('button[aria-label="Закрыть"]') ?? [])].length
+    const cancels = [...(dialog?.querySelectorAll('button') ?? [])].filter(b => b.textContent?.trim() === 'Отмена').length
+    const sub = /Заполните поля и сохраните|Измените поля и сохраните/.test(dialog?.textContent || '')
+    const paid = [...(dialog?.querySelectorAll('[role=checkbox]') ?? [])].some(el => /Оплачено/.test(el.textContent || ''))
+    return { closes, cancels, sub, paid }
+  })
+  console.log('panel new check', panelCheck)
+  if (panelCheck.closes !== 1 || panelCheck.cancels !== 1 || panelCheck.sub) throw new Error('panel chrome mismatch')
   await shot(page, 'side-panel-open')
+  await ctx.close()
+}
+
+// --- 1440 light: side-panel-open-edit (existing row) ---
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: SESSION, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  await page.locator('button[title="Открыть запись"]').first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await page.waitForTimeout(300)
+  const editCheck = await page.evaluate(() => {
+    const dialog = document.querySelector('[role=dialog]')
+    const title = dialog?.querySelector('h2')?.textContent?.trim() || ''
+    const del = !!dialog?.querySelector('button[aria-label="Удалить"]')
+    const close = !!dialog?.querySelector('button[aria-label="Закрыть"]')
+    return { title, del, close, isNew: title === 'Новая запись' }
+  })
+  console.log('panel edit check', editCheck)
+  if (editCheck.isNew || !editCheck.del || !editCheck.close) throw new Error('edit panel mismatch')
+  await shot(page, 'side-panel-open-edit')
   await ctx.close()
 }
 
@@ -203,6 +237,16 @@ const browser = await chromium.launch({ headless: true })
     grid.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
   })
   await page.waitForTimeout(1200)
+  const errCheck = await page.evaluate(() => {
+    const banner = document.getElementById('spreadsheet-error')?.textContent || ''
+    const invalid = document.querySelector('td[aria-invalid="true"]')
+    const raw = invalid?.textContent?.trim() || ''
+    const nums = [...document.querySelectorAll('button[title="Открыть запись"]')].slice(0, 6).map(b => getComputedStyle(b).color)
+    return { banner, raw, nums }
+  })
+  console.log('paste-error check', errCheck)
+  if (!/Строка \d+: в поле «Сумма» нужно число/.test(errCheck.banner)) throw new Error(`bad banner: ${errCheck.banner}`)
+  if (!/плохое|не число/.test(errCheck.raw)) throw new Error(`expected invalid raw in cell, got: ${errCheck.raw}`)
   await shot(page, 'paste-error-cell')
   await ctx.close()
 }

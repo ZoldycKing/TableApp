@@ -15,6 +15,7 @@
 .table td[data-editing=true]{overflow:visible;z-index:35;box-shadow:none}
 .table td.spacer{padding:0;border:0;background:transparent}
 .table .number{position:sticky;left:0;z-index:15;padding:2px;background:var(--sc-bg-page);text-align:center;color:var(--sc-text-3);font-size:12px;width:36px}
+.pasteRaw{color:var(--sc-danger-text);word-break:break-word}
 .table th.number{z-index:30;background:var(--sc-bg-surface)}
 .table .first{position:sticky;left:36px;z-index:10}
 .table th.first{z-index:25;background:var(--sc-bg-surface)}
@@ -29,14 +30,15 @@
 .table td:hover .choice>svg,.table td[data-focus=true] .choice>svg{opacity:1}
 .rowTools{display:flex;align-items:center;justify-content:center;gap:0;width:100%;min-height:28px;position:relative}
 .rowTools button{display:flex;align-items:center;justify-content:center;border:0;border-radius:4px;background:transparent;color:var(--sc-text-3);width:28px;height:28px}
-.rowTools button:hover{background:var(--sc-accent-soft);color:var(--sc-accent-pressed)}
+.rowTools button:hover{background:var(--sc-accent-soft)}
 .delete{display:none!important;position:absolute;inset:0;margin:auto}
 .table tr[data-delete-armed] .delete{display:flex!important}
 .table tr[data-delete-armed] .rowIndex{visibility:hidden}
-.rowIndex{min-width:16px;font:inherit;color:inherit;cursor:default}
-button.rowIndex{cursor:pointer}
-button.rowIndex:hover{background:var(--sc-accent-soft);color:var(--sc-accent-pressed)}
+.rowIndex{min-width:16px;font:inherit;color:var(--sc-text-3)!important;cursor:default}
+button.rowIndex{cursor:pointer;color:var(--sc-text-3)!important}
+button.rowIndex:hover,button.rowIndex:focus-visible{background:var(--sc-accent-soft);color:var(--sc-accent-pressed)!important}
 .table .number[data-openable=true]{cursor:pointer}
+.rowTools button.delete:hover{color:var(--sc-accent-pressed)}
 .addRow{display:flex;min-height:32px;width:100%;align-items:center;gap:8px;border:0;border-top:1px solid var(--sc-border-subtle);background:var(--sc-bg-elevated);padding:8px 12px;text-align:left;font-size:14px;color:var(--sc-accent-text);cursor:pointer;position:sticky;left:0}
 .addRow:hover{background:var(--sc-accent-soft)}
 .addRow:disabled{opacity:0.45;cursor:not-allowed}

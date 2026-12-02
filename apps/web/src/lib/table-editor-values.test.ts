@@ -7,6 +7,7 @@ import {
   groupEditorCells,
   parseEditorValue,
   parseTsv,
+  pasteCellErrorBanner,
   pasteRowsToast,
   planGridPaste,
   snapshotDeletedRow,
@@ -26,6 +27,12 @@ describe('spreadsheet clipboard values', () => {
   it('accepts Russian numbers and refuses malformed numbers instead of clearing them', () => {
     expect(parseEditorValue(field('number'), '1 234,50')).toBe(1234.5)
     expect(() => parseEditorValue(field('number'), 'не число')).toThrow('число')
+  })
+
+  it('normalizes Russian phone numbers on paste and leaves plain text alone', () => {
+    expect(parseEditorValue(field('phone'), '8 (900) 111-22-33')).toBe('+7 900 111-22-33')
+    expect(clipboardValue(field('phone'), '+70001112233', {})).toBe('+7 000 111-22-33')
+    expect(parseEditorValue(field('text'), '+70001112233')).toBe('+70001112233')
   })
 
   it('accepts Russian DD.MM.YYYY dates and datetimes for paste', () => {
@@ -90,7 +97,8 @@ describe('spreadsheet clipboard values', () => {
 
     const soft = planGridPaste([['Новый', '12'], ['Другой', 'ошибка']], rows, fields, 0, 0, {})
     expect(soft.errors).toHaveLength(1)
-    expect(soft.errors[0]).toMatchObject({ rowId: 'r2', fieldId: 'price', message: expect.stringContaining('число') })
+    expect(soft.errors[0]).toMatchObject({ rowId: 'r2', fieldId: 'price', raw: 'ошибка', message: expect.stringContaining('число') })
+    expect(pasteCellErrorBanner(2, soft.errors[0]!.message)).toBe('Строка 2: в поле «price» нужно число')
     expect(soft.cells).toEqual([
       { rowId: 'r1', fieldId: 'name', value: 'Новый', base: 'Первый' },
       { rowId: 'r1', fieldId: 'price', value: 12, base: 5 },

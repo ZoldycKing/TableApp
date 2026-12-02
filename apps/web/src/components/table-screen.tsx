@@ -246,6 +246,23 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   }, [query])
 
   const activeView = views.find((view) => view.id === activeViewId) ?? views[0]
+  useEffect(() => {
+    if (mode !== 'grid' || activeView?.type !== 'grid') return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '?' && !(event.shiftKey && event.key === '/')) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"]')) return
+      // Never open over record/create panels or other modals.
+      if (helpOpen || historyOpen || fieldsOpen || leaveOpen || openRowId || creatingRecord || bulkConfirm) return
+      if (document.querySelector('.fixed.inset-0.z-50, [role="dialog"][aria-modal="true"]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      setHelpOpen(true)
+    }
+    // Capture before the grid treats «?» / Shift+/ as type-to-edit.
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [mode, activeView?.type, helpOpen, historyOpen, fieldsOpen, leaveOpen, openRowId, creatingRecord, bulkConfirm])
   const dataKey = JSON.stringify([mode, activeView?.id, activeView?.config, search, pageOffset])
   const loadedKey = useRef(dataKey)
   const lastRetry = useRef(0)
@@ -772,6 +789,9 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       {!limitedAccess ? <Button href="/apps" variant="ghost" size="sm">Приложения</Button> : null}
       {!readOnly&&!limitedAccess ? <Button href={`/import?table=${encodeURIComponent(table.id)}`} variant="ghost" size="sm">Импорт</Button> : null}
       <Button type="button" variant="ghost" size="sm" onClick={() => setHistoryOpen(true)}>История</Button>
+      {mode === 'grid' && activeView.type === 'grid' ? (
+        <Button type="button" variant="ghost" size="sm" className="whitespace-nowrap" onClick={() => setHelpOpen(true)}>Горячие клавиши</Button>
+      ) : null}
       <span className="flex items-center gap-1.5 px-2 py-1">
         <span className="text-xs text-[var(--color-ink-muted)]">Выгрузить</span>
         <a href={exportHref('xlsx')} download title="Книга Excel: с шапкой, шириной колонок и фильтром" className="rounded px-1.5 py-1 text-sm font-medium hover:bg-[var(--color-surface-muted)]">Excel</a>
@@ -1160,22 +1180,67 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       </Modal>
 
       <Modal
-        title="Работа с таблицей"
+        title="Горячие клавиши"
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
-        footer={<Button type="button" size="sm" onClick={() => setHelpOpen(false)}>Понятно</Button>}
+        size="lg"
+        footer={<Button type="button" size="sm" className="whitespace-nowrap" onClick={() => setHelpOpen(false)}>Понятно</Button>}
       >
-        <dl className={gridCss.helpList}>
-          <dt>Enter или F2</dt><dd>Изменить выбранную ячейку</dd>
-          <dt>Клик по первой ячейке</dt><dd>Открыть запись (подчёркивание при наведении)</dd>
-          <dt>Shift + Space / Enter</dt><dd>Открыть запись выделенной строки</dd>
-          <dt>Чекбокс в «#»</dt><dd>Выбрать строки; Shift+клик — диапазон</dd>
-          <dt>Esc</dt><dd>Снять выделение строк</dd>
-          <dt>Tab / Shift + Tab</dt><dd>Перейти к соседней ячейке</dd>
-          <dt>Shift + стрелки</dt><dd>Выделить диапазон ячеек</dd>
-          <dt>Ctrl / ⌘ + C, V</dt><dd>Скопировать или вставить диапазон</dd>
-          <dt>Ctrl / ⌘ + Enter</dt><dd>Сохранить новую строку</dd>
-        </dl>
+        <div className={gridCss.helpGroups}>
+          <section className={gridCss.helpGroup}>
+            <h3 className={gridCss.helpGroupTitle}>Навигация</h3>
+            <dl className={gridCss.helpList}>
+              <dt><kbd className={gridCss.kbd}>↑</kbd><kbd className={gridCss.kbd}>↓</kbd><kbd className={gridCss.kbd}>←</kbd><kbd className={gridCss.kbd}>→</kbd></dt>
+              <dd>Переместить активную ячейку</dd>
+              <dt><kbd className={gridCss.kbd}>Tab</kbd><kbd className={gridCss.kbd}>Shift</kbd><kbd className={gridCss.kbd}>Tab</kbd></dt>
+              <dd>Вправо / влево с переносом строки</dd>
+              <dt><kbd className={gridCss.kbd}>Home</kbd><kbd className={gridCss.kbd}>End</kbd></dt>
+              <dd>К первому / последнему полю строки</dd>
+              <dt><kbd className={gridCss.kbd}>Ctrl</kbd><kbd className={gridCss.kbd}>стрелки</kbd></dt>
+              <dd>К краю таблицы</dd>
+              <dt><kbd className={gridCss.kbd}>Shift</kbd><kbd className={gridCss.kbd}>Enter</kbd></dt>
+              <dd>Открыть запись выделенной строки</dd>
+              <dt><kbd className={gridCss.kbd}>?</kbd></dt>
+              <dd>Открыть этот список</dd>
+            </dl>
+          </section>
+          <section className={gridCss.helpGroup}>
+            <h3 className={gridCss.helpGroupTitle}>Правка</h3>
+            <dl className={gridCss.helpList}>
+              <dt><kbd className={gridCss.kbd}>Enter</kbd><kbd className={gridCss.kbd}>F2</kbd></dt>
+              <dd>Начать правку ячейки</dd>
+              <dt><kbd className={gridCss.kbd}>а…я</kbd></dt>
+              <dd>Заменить значение и начать ввод</dd>
+              <dt><kbd className={gridCss.kbd}>Enter</kbd></dt>
+              <dd>В редакторе: сохранить и на строку ниже</dd>
+              <dt><kbd className={gridCss.kbd}>Esc</kbd></dt>
+              <dd>Отменить правку или сузить выделение</dd>
+              <dt><kbd className={gridCss.kbd}>Delete</kbd><kbd className={gridCss.kbd}>⌫</kbd></dt>
+              <dd>Очистить ячейки (с отменой)</dd>
+              <dt><kbd className={gridCss.kbd}>Ctrl</kbd><kbd className={gridCss.kbd}>Z</kbd></dt>
+              <dd>Отменить последнюю правку</dd>
+              <dt><kbd className={gridCss.kbd}>Space</kbd></dt>
+              <dd>Переключить чекбокс</dd>
+              <dt><kbd className={gridCss.kbd}>Ctrl</kbd><kbd className={gridCss.kbd}>Enter</kbd></dt>
+              <dd>Сохранить новую строку</dd>
+            </dl>
+          </section>
+          <section className={gridCss.helpGroup}>
+            <h3 className={gridCss.helpGroupTitle}>Выделение и буфер</h3>
+            <dl className={gridCss.helpList}>
+              <dt><kbd className={gridCss.kbd}>Shift</kbd><kbd className={gridCss.kbd}>стрелки</kbd></dt>
+              <dd>Выделить диапазон ячеек</dd>
+              <dt><kbd className={gridCss.kbd}>Ctrl</kbd><kbd className={gridCss.kbd}>C</kbd><kbd className={gridCss.kbd}>V</kbd></dt>
+              <dd>Скопировать или вставить диапазон (TSV)</dd>
+              <dt><kbd className={gridCss.kbd}>Ctrl</kbd><kbd className={gridCss.kbd}>D</kbd></dt>
+              <dd>Заполнить вниз из верхней ячейки</dd>
+              <dt><span className={gridCss.kbd}>угол</span></dt>
+              <dd>Тянуть за угол ячейки — копировать вниз</dd>
+              <dt><kbd className={gridCss.kbd}>Shift</kbd><kbd className={gridCss.kbd}>клик</kbd></dt>
+              <dd>Диапазон строк по чекбоксам в «#»</dd>
+            </dl>
+          </section>
+        </div>
       </Modal>
     </main>
   )

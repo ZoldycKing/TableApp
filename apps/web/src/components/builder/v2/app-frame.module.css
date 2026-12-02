@@ -749,6 +749,8 @@
   height: 100% !important;
   border-radius: 9px;
   font-size: 10px;
+  background: transparent !important;
+  color: var(--v2-ink, var(--sc-text));
 }
 @container builder-app (max-width: 759px) {
   .account summary {
@@ -768,6 +770,8 @@
     height: 100% !important;
     border-radius: 9px;
     font-size: 10px;
+    background: transparent !important;
+    color: var(--v2-ink, var(--sc-text));
   }
 }
 @media (max-width: 720px) {
@@ -788,5 +792,7 @@
     height: 100% !important;
     border-radius: 9px;
     font-size: 10px;
+    background: transparent !important;
+    color: var(--v2-ink, var(--sc-text));
   }
 }

@@ -1,4 +1,5 @@
 import { pageMetadata } from '@/lib/seo'
+import styles from '@/components/marketing/elaya/content-pages.module.css'
 
 export const metadata = {
   ...pageMetadata({
@@ -22,78 +23,78 @@ export const metadata = {
  */
 export default function TermsPage() {
   return (
-    <article className="space-y-5">
-      <h1 className="font-display text-3xl font-extrabold leading-tight">Условия использования</h1>
+    <article className={styles.legalArticle}>
+      <h1>Условия использования</h1>
 
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+      <p className={styles.legalDraft}>
         Окончательная редакция будет опубликована до приёма первой оплаты. Ниже —
         то, как всё устроено сейчас: это описание фактическое, а не намерение.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">Что такое Scatta</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>Что такое Scatta</h2>
+      <p>
         Сервис, в котором вы ведёте свои таблицы и собираете поверх них приложения
         для сотрудников и клиентов. Доступ выдаётся по ссылке в браузере; ничего
         устанавливать не нужно.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">Чьи данные</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>Чьи данные</h2>
+      <p>
         Ваши. Мы храним их, чтобы сервис работал, и не передаём третьим лицам.
         Выгрузить таблицы в CSV или книгу Excel можно в любой момент и без просьб
         к нам. Удалить — тоже.
       </p>
-      <p className="leading-relaxed text-ink-soft">
+      <p>
         Сведения, которые вы вносите о своих клиентах и сотрудниках, мы
         обрабатываем по вашему поручению: оператором этих данных остаётесь вы.
         Что это значит — в{' '}
-        <a href="/legal/privacy" className="underline">политике обработки данных</a>.
+        <a href="/legal/privacy">политике обработки данных</a>.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">Что мы не обещаем</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>Что мы не обещаем</h2>
+      <p>
         Сервис работает «как есть». Мы не обещаем непрерывной доступности,
         не даём гарантий пригодности для конкретной задачи и не отвечаем за
         решения, принятые по данным в ваших таблицах. О плановых работах
         предупреждаем заранее.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">Оплата и подписка</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>Оплата и подписка</h2>
+      <p>
         Приём оплаты пока не подключён: все пространства работают на бесплатном
         тарифе, и карта для этого не нужна. Вопросы о платных тарифах можно обсудить
         по почте hello@tableapp.ru. Цены на странице тарифов ориентировочные
         и до первых платящих клиентов могут измениться.
       </p>
-      <p className="leading-relaxed text-ink-soft">
+      <p>
         Когда оплата появится, работать это будет так: подписка оплачивается
         вперёд на 30 суток за месяц, автоматического продления нет, оплаченные
         заранее дни не сгорают, а складываются. Кончился срок — пространство
         возвращается на бесплатный тариф, и ничего при этом не удаляется
         и не выключается. Полностью — в{' '}
-        <a href="/legal/offer" className="underline">публичной оферте</a>.
+        <a href="/legal/offer">публичной оферте</a>.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">Ограничения тарифа</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>Ограничения тарифа</h2>
+      <p>
         Лимиты считаются по объёму данных: строки, опубликованные приложения,
         таблицы и файлы. Люди не тарифицируются. При достижении потолка
         существующие данные и приложения продолжают работать — ограничивается
         только добавление нового.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">Прекращение</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>Прекращение</h2>
+      <p>
         Уйти можно в любой момент, забрав данные выгрузкой. Мы можем закрыть
         доступ, если сервис используется для рассылки спама, нарушения закона
         или создаёт нагрузку, мешающую другим, — и сообщим об этом заранее,
         кроме случаев, когда промедление вредит остальным.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">Связь</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>Связь</h2>
+      <p>
         Вопросы и претензии —{' '}
-        <a href="mailto:hello@tableapp.ru" className="underline">
+        <a href="mailto:hello@tableapp.ru">
           hello@tableapp.ru
         </a>
         . Отвечаем письмом, с него же начинается любой спор.

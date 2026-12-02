@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowsOutIcon, ArrowCounterClockwiseIcon, DesktopIcon, DeviceMobileIcon, XIcon } from '@phosphor-icons/react/ssr'
+import { IconArrowsMaximize, IconRefresh, IconDeviceDesktop, IconDeviceMobile, IconX } from '@tabler/icons-react'
 import type { Device } from '@/lib/demo-view'
 import { PhoneMockup, PHONE_MOCKUP } from '@/components/phone-mockup'
 import styles from './elaya/inner-pages.module.css'
@@ -73,16 +73,16 @@ export function DemoStage({ roles, activeRole, initialDevice, deviceChosen, desc
         event.preventDefault(); onRolePick(role.id)
       }}>{role.id === 'anonymous' ? 'Гость' : role.name}</Link>)}</nav>
       <div className={styles.demoTools}>
-        <div className={styles.segment} role="group" aria-label="Размер экрана"><button type="button" aria-pressed={device === 'desktop'} onClick={() => pick('desktop')}><DesktopIcon size={18} aria-hidden /><span>Компьютер</span></button><button type="button" aria-pressed={device === 'mobile'} onClick={() => pick('mobile')}><DeviceMobileIcon size={18} aria-hidden /><span>Телефон</span></button></div>
-        <button type="button" className={styles.iconButton} onClick={() => { setReset(value => value + 1); onReset?.() }} aria-label="Сбросить демо" title="Сбросить демо"><ArrowCounterClockwiseIcon size={20} aria-hidden /></button>
-        <button type="button" ref={opener} className={styles.iconButton} onClick={() => setExpanded(true)} aria-label="Открыть демо крупнее" title="Открыть крупнее"><ArrowsOutIcon size={20} aria-hidden /></button>
+        <div className={styles.segment} role="group" aria-label="Размер экрана"><button type="button" aria-pressed={device === 'desktop'} onClick={() => pick('desktop')}><IconDeviceDesktop size={18} stroke={1.75} aria-hidden /><span>Компьютер</span></button><button type="button" aria-pressed={device === 'mobile'} onClick={() => pick('mobile')}><IconDeviceMobile size={18} stroke={1.75} aria-hidden /><span>Телефон</span></button></div>
+        <button type="button" className={styles.iconButton} onClick={() => { setReset(value => value + 1); onReset?.() }} aria-label="Сбросить демо" title="Сбросить демо"><IconRefresh size={20} stroke={1.75} aria-hidden /></button>
+        <button type="button" ref={opener} className={styles.iconButton} onClick={() => setExpanded(true)} aria-label="Открыть демо крупнее" title="Открыть крупнее"><IconArrowsMaximize size={20} stroke={1.75} aria-hidden /></button>
       </div>
     </div>
     <div className={styles.demoDescription} data-demo-background>{description}<span>{note}</span></div>
     {summary && <div data-demo-background>{summary}</div>}
     <div className={styles.stageMeasure}>
       <div ref={dialog} className={expanded ? styles.expanded : styles.demoCanvas} role={expanded ? 'dialog' : undefined} aria-modal={expanded || undefined} aria-label={expanded ? 'Демо приложения' : undefined}>
-        {expanded && <div className={styles.expandedHeader}><strong>Демо приложения</strong><button type="button" ref={closer} onClick={() => setExpanded(false)}><XIcon size={20} aria-hidden />Закрыть</button></div>}
+        {expanded && <div className={styles.expandedHeader}><strong>Демо приложения</strong><button type="button" ref={closer} onClick={() => setExpanded(false)}><IconX size={20} stroke={1.75} aria-hidden />Закрыть</button></div>}
         <div key="frame" ref={stage} className={styles.frameScroll}><div className={styles.frameSizer} style={{ width: outerWidth * scale, height: outerHeight * scale }}><div className={styles.scaledFrame} style={{ width: outerWidth, height: outerHeight, transform: `scale(${scale})` }}><DeviceFrame device={device} height={frame.height} bezel={bezel}><div className={styles.runtimeTheme} key={reset}>{children}</div></DeviceFrame></div></div></div>
       </div>
     </div>

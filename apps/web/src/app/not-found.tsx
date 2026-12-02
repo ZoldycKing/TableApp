@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { MarketingShell } from '@/components/marketing/blocks'
+import { MarketingShell, PrimaryLink, SecondaryLink } from '@/components/marketing/blocks'
 import { SOLUTIONS } from '@/lib/solutions'
 import { TemplateIcon } from '@/components/template-icon'
-import { PrimaryLink, SecondaryLink } from '@/components/marketing/blocks'
+import styles from '@/components/marketing/elaya/content-pages.module.css'
 
 export const metadata = {
   title: 'Страница не найдена',
@@ -22,31 +22,29 @@ export const metadata = {
 export default function NotFound() {
   return (
     <MarketingShell signedIn={false}>
-      <section className="mx-auto w-full max-w-3xl px-5 py-24 text-center sm:px-8">
-        <p className="font-display text-6xl font-extrabold text-accent-300">404</p>
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">
-          Такой страницы нет
-        </h1>
-        <p className="mx-auto mt-5 max-w-lg text-ink-soft">
+      <section className={styles.notFound}>
+        <p className={styles.notFoundCode}>404</p>
+        <h1>Такой страницы нет</h1>
+        <p className={styles.notFoundLead}>
           Проверьте адрес или вернитесь на главную.
         </p>
 
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+        <div className={styles.notFoundActions}>
           <PrimaryLink href="/">На главную</PrimaryLink>
           <SecondaryLink href="/templates">Шаблоны</SecondaryLink>
         </div>
 
-        <div className="mt-14 text-left">
-          <h2 className="font-display text-base font-bold">Куда обычно шли</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className={styles.notFoundMore}>
+          <h2>Куда обычно шли</h2>
+          <div className={styles.notFoundGrid}>
             {SOLUTIONS.map((solution) => (
               <Link
                 key={solution.slug}
                 href={`/solutions/${solution.slug}`}
-                className="group flex items-center gap-3 rounded-2xl border border-sand-200 bg-surface px-5 py-4 transition-all hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-lift"
+                className={styles.notFoundCard}
               >
-                <TemplateIcon id={solution.templateId ?? 'portal'} className="size-10" />
-                <span className="text-sm font-medium">{solution.name}</span>
+                <TemplateIcon id={solution.templateId ?? 'portal'} />
+                <span>{solution.name}</span>
               </Link>
             ))}
           </div>

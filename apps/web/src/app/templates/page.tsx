@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
+import { IconArrowUpRight } from '@tabler/icons-react'
 import { AppChrome } from '@/components/app-chrome'
 import { MarketingShell } from '@/components/marketing/blocks'
 import { TemplateGallery } from '@/components/template-gallery'
@@ -35,7 +35,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
     <span id="client-apps" /><span id="internal-tools" />
     <TemplateShowcase templates={STARTER_TEMPLATES.map(item => ({ id:item.id, name:item.name, ...templateCardCopy(item), features:[...templateCardCopy(item).features] }))} selectedId={selected.id} canInstall={Boolean(member)} startHref={templateStart(selected.id, Boolean(member))}
       preview={selected.id === 'zakazy' ? <ShopTemplateDemo example={example} path="/templates" view={view} device={device} /> : selected.id === 'salon' ? <BookingTemplateDemo example={example} phone={device === 'phone'} view={view} /> : selected.id === 'podderzhka' ? <SupportDemo view={view} phone={device === 'phone'} /> : <StarterPreviewStage key={selected.id} initialPhone={device === 'phone'}><StarterPreview example={example} /></StarterPreviewStage>} />
-    <div className={styles.templateAfter}><p>Внутри учебные примеры. Свои данные добавите во время настройки.</p><Link href={member ? '/import' : '/login?next=%2Fimport'} className={styles.textLink}>Начать со своей таблицы<ArrowUpRightIcon size={18} aria-hidden /></Link></div>
+    <div className={styles.templateAfter}><p>Внутри учебные примеры. Свои данные добавите во время настройки.</p><Link href={member ? '/import' : '/login?next=%2Fimport'} className={styles.textLink}>Начать со своей таблицы<IconArrowUpRight size={18} stroke={1.75} aria-hidden /></Link></div>
   </div></MarketingShell>
 }
 

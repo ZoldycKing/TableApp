@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition, type MouseEvent, type ReactNode } from 'react'
-import { ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
+import { IconArrowUpRight } from '@tabler/icons-react'
 import { TemplateIcon } from '@/components/template-icon'
 import { installedTemplateHref, STARTER_GROUPS } from '@/lib/templates/starter-groups'
 import { applyTemplateAction } from '@/app/template-actions'
@@ -45,7 +45,7 @@ export function TemplateShowcase({ templates, selectedId, startHref, preview, ca
       <nav className={styles.templateNav} aria-label="Выбор шаблона">{visible.map(item => <Link key={item.id} href={`/templates?preview=${item.id}`} aria-current={selectedId === item.id ? 'page' : undefined} aria-controls="selected-template" onClick={event => choose(event,item.id)}><TemplateIcon id={item.id} /><span>{item.name}</span></Link>)}</nav>
       <article id="selected-template" aria-labelledby="selected-template-title" className={`${styles.templateBody} ${pending ? styles.templateLoading : ''}`}>
         <div className={styles.templatePresentation}>
-          <div className={styles.templateCopy}><TemplateIcon id={selectedId} /><h2 id="selected-template-title">{selected.name}</h2><p>{selected.description}</p>{canInstall ? <button type="button" disabled={pending || installing} onClick={install} className={styles.primary}>{installing ? 'Подготавливаем шаблон…' : 'Начать с этого шаблона'}{!installing && <ArrowUpRightIcon size={18} aria-hidden />}</button> : <Link href={startHref} className={styles.primary}>Начать с этого шаблона<ArrowUpRightIcon size={18} aria-hidden /></Link>}<Link href={`/templates/${selectedId}`} className={styles.textLink}>Подробнее о шаблоне<ArrowUpRightIcon size={16} aria-hidden /></Link>{error && <p role="alert" className={styles.error}>{error}</p>}</div>
+          <div className={styles.templateCopy}><TemplateIcon id={selectedId} /><h2 id="selected-template-title">{selected.name}</h2><p>{selected.description}</p>{canInstall ? <button type="button" disabled={pending || installing} onClick={install} className={styles.primary}>{installing ? 'Подготавливаем шаблон…' : 'Начать с этого шаблона'}{!installing && <IconArrowUpRight size={18} stroke={1.75} aria-hidden />}</button> : <Link href={startHref} className={styles.primary}>Начать с этого шаблона<IconArrowUpRight size={18} stroke={1.75} aria-hidden /></Link>}<Link href={`/templates/${selectedId}`} className={styles.textLink}>Подробнее о шаблоне<IconArrowUpRight size={16} stroke={1.75} aria-hidden /></Link>{error && <p role="alert" className={styles.error}>{error}</p>}</div>
           {preview}
         </div>
         {selected.note && <p className={styles.templateNote}>{selected.note}</p>}

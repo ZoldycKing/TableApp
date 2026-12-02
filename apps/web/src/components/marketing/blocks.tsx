@@ -167,8 +167,8 @@ export function Section({
   children: ReactNode
 }) {
   return (
-    <section id={id} className={content.section} data-width={width} data-tone={tone}>
-      <div>
+    <section id={id} className={content.sectionBand} data-tone={tone}>
+      <div className={content.section} data-width={width}>
         {title ? (
           <>
             <h2 className={content.sectionHeading}>{title}</h2>

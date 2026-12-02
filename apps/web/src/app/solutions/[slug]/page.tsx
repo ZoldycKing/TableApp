@@ -5,7 +5,7 @@ import { CtaSection, FaqList, Limits, MarketingShell, PageHero, PrimaryLink, Sec
 import { SolutionDemo } from '@/components/marketing/solution-demo'
 import { WorkSteps } from '@/components/marketing/work-story'
 import { TemplateIcon } from '@/components/template-icon'
-import { ArrowRightIcon } from '@phosphor-icons/react/ssr'
+import { IconArrowRight } from '@tabler/icons-react'
 import styles from '@/components/marketing/elaya/content-pages.module.css'
 import { pageMetadata } from '@/lib/seo'
 import { currentMember } from '@/lib/session'
@@ -38,19 +38,19 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
       note={solution.who}
       actions={<><PrimaryLink href={entry.href}>{entry.label}</PrimaryLink><SecondaryLink href="#primer">Посмотреть пример</SecondaryLink></>}
     />
-    <Section title="Как идёт работа">
+    <Section title="Как идёт работа" tone="white">
       <WorkSteps steps={solution.workflow} />
       <div className={styles.storyOutcome}><h3>{solution.outcome.title}</h3><p>{solution.outcome.text}</p></div>
     </Section>
-    <Section id="primer" title={solution.example.title} lead={solution.slug === 'employee-app' || solution.slug === 'order-management' ? solution.example.instruction : undefined}>
+    <Section id="primer" title={solution.example.title} lead={solution.slug === 'employee-app' || solution.slug === 'order-management' ? solution.example.instruction : undefined} tone="sand">
       <SolutionDemo slug={solution.slug} />
     </Section>
-    <Section width="narrow"><Limits items={solution.limits} /></Section>
-    <Section title="Частые вопросы" width="narrow"><FaqList items={solution.faq} /></Section>
-    <Section title="Другие рабочие задачи">
+    <Section width="narrow" tone="white"><Limits items={solution.limits} /></Section>
+    <Section title="Частые вопросы" width="narrow" tone="sand"><FaqList items={solution.faq} /></Section>
+    <Section title="Другие рабочие задачи" tone="white">
       <div className={styles.solutionGrid}>{related.map(item => <Link key={item.slug} href={`/solutions/${item.slug}`} className={styles.solutionCard}>
         <TemplateIcon id={item.templateId ?? 'portal'} />
-        <div><h2>{item.task}</h2><p>{item.short}</p><span>Посмотреть пример <ArrowRightIcon size={16} aria-hidden /></span></div>
+        <div><h2>{item.task}</h2><p>{item.short}</p><span>Посмотреть пример <IconArrowRight size={16} stroke={1.75} aria-hidden /></span></div>
       </Link>)}</div>
     </Section>
     <CtaSection

@@ -7,7 +7,7 @@ import {
   SecondaryLink,
   Section,
 } from '@/components/marketing/blocks'
-import { ArrowRightIcon } from '@phosphor-icons/react/ssr'
+import { IconArrowRight } from '@tabler/icons-react'
 import styles from '@/components/marketing/elaya/content-pages.module.css'
 import { TemplateIcon } from '@/components/template-icon'
 import { pageMetadata } from '@/lib/seo'
@@ -48,7 +48,7 @@ export default async function SolutionsPage() {
         }
       />
 
-      <Section><div className={styles.solutionGrid}>{SOLUTIONS.map(item => <Link key={item.slug} href={`/solutions/${item.slug}`} className={styles.solutionCard}><TemplateIcon id={item.templateId ?? 'portal'} /><div><h2>{item.task}</h2><p>{item.short}</p><span>Как идёт работа <ArrowRightIcon size={16} aria-hidden /></span></div></Link>)}</div></Section>
+      <Section tone="white"><div className={styles.solutionGrid}>{SOLUTIONS.map(item => <Link key={item.slug} href={`/solutions/${item.slug}`} className={styles.solutionCard}><TemplateIcon id={item.templateId ?? 'portal'} /><div><h2>{item.task}</h2><p>{item.short}</p><span>Как идёт работа <IconArrowRight size={16} stroke={1.75} aria-hidden /></span></div></Link>)}</div></Section>
 
       <CtaSection
         title="Начните с"

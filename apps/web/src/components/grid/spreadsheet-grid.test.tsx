@@ -146,7 +146,7 @@ describe('spreadsheet interactions',()=>{
     expect(grid.getAttribute('aria-activedescendant')).toBe('gridcell-r2-status')
   })
   it('fills the selected range down with Ctrl+D and undoes the batch',async()=>{
-    const batch=vi.fn(async()=>({ok:true as const}))
+    const batch=vi.fn(async(_cells:unknown)=>({ok:true as const}))
     const view=mount(<SpreadsheetGrid {...props} onBatchChange={batch}/>)
     const grid=view.getByRole('grid')
     fireEvent.keyDown(grid,{key:'ArrowDown',shiftKey:true})

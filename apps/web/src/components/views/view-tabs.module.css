@@ -14,8 +14,9 @@
 }
 .tab:hover{background:var(--sc-bg-surface);color:var(--sc-text)}
 .tab[data-active='true']{
-  background:color-mix(in srgb, var(--sc-accent) 12%, var(--sc-bg-elevated));
-  color:var(--sc-accent-text);
+  background:var(--sc-bg-surface);
+  color:var(--sc-text);
+  box-shadow:inset 0 -2px 0 var(--sc-accent);
 }
 .tab:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
 .dot{

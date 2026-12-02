@@ -276,15 +276,19 @@ async function captureRoute(route) {
 
 /**
  * Mount `error.tsx` markup in Playwright — no prod route.
- * Load `/` for fonts + token CSS, then setContent so Next cannot rehydrate.
+ * Borrow token CSS from `/`, then setContent with scripts blocked so Next HMR cannot remount the landing.
  */
 async function mountErrorPage(page, theme) {
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 90000 })
   const assets = await page.evaluate(() => {
     const links = [...document.querySelectorAll('link[rel="stylesheet"]')].map(el => el.href).filter(Boolean)
-    const styles = [...document.querySelectorAll('style')].map(el => el.textContent || '').join('\n')
     const htmlClass = document.documentElement.className
-    return { links, styles, htmlClass }
+    return { links, htmlClass }
+  })
+  await page.route('**/*', async (route) => {
+    const type = route.request().resourceType()
+    if (type === 'script' || type === 'websocket') return route.abort()
+    return route.continue()
   })
   const scheme = theme === 'dark' ? 'dark' : 'light'
   const linkTags = assets.links.map(href => `<link rel="stylesheet" href="${href}">`).join('\n')
@@ -293,7 +297,6 @@ async function mountErrorPage(page, theme) {
 <head>
 <meta charset="utf-8"/>
 ${linkTags}
-<style>${assets.styles}</style>
 <style>
   body { margin: 0; background: var(--sc-bg-page); color: var(--sc-text); font-family: var(--font-scatta-sans), var(--sc-font); }
   .errorPage {
@@ -326,8 +329,13 @@ ${linkTags}
     </div>
   </main>
 </body>
-</html>`, { waitUntil: 'load' })
+</html>`, { waitUntil: 'domcontentloaded' })
   await forceScheme(page, scheme)
+  await page.waitForTimeout(200)
+  const title = await page.locator('main h1').textContent()
+  if (!/не открылась/i.test(title || '')) {
+    throw new Error(`error mount failed: got "${title}"`)
+  }
 }
 
 async function captureErrorShots() {

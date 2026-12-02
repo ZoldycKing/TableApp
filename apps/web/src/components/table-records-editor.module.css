@@ -138,14 +138,15 @@
 .addField:hover{background:var(--sc-accent-soft);border-color:color-mix(in srgb, var(--sc-accent) 40%, var(--sc-border))}
 .addField:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
 .chips{
-  display:flex;flex-wrap:wrap;gap:8px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
 }
 .chipBtn{
-  border:1px solid transparent;border-radius:999px;padding:2px;background:transparent;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  margin:0;padding:0;border:0;border-radius:999px;
+  background:transparent;cursor:pointer;line-height:0;vertical-align:middle;
 }
 .chipBtn[aria-checked='true']{
-  border-color:var(--sc-accent);
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--sc-accent) 35%, transparent);
+  box-shadow:0 0 0 2px var(--sc-accent);
 }
 .chipBtn:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
 .money{

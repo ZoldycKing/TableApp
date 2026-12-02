@@ -8,6 +8,7 @@
 .actionBtn { flex: 1 1 180px; max-width: 100%; justify-content: center; white-space: nowrap; }
 .actions > .actionBtn { min-width: min(100%, 180px); }
 .section[data-width=narrow] { max-width: 960px; }
+.section[data-width=plans] { max-width: 1280px; }
 .sectionHeading { font-size: 36px; line-height: 40px; letter-spacing: -.04em; }
 .sectionLead { max-width: 680px; margin-top: 16px; color: var(--sc-text-3); font-size: 16px; line-height: 24px; }
 .sectionBody { margin-top: 32px; }

@@ -7,6 +7,8 @@ import { groupLabel } from '@/lib/apply-view'
 import type { TableRow } from '@/lib/table-store'
 import type { TitleIndex } from '@/lib/table-export'
 import { clipboardText, draftIsEmpty, groupEditorCells, parseTsv, pasteCellErrorBanner, pasteRowsToast, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
+import { filledCellsToast, planFillDown } from '@/lib/grid-fill'
+import { selectionCurrencySum, selectionStatusText } from '@/lib/grid-selection-summary'
 import { nextRowSelection, selectAllRows, selectionState } from '@/lib/grid-row-selection'
 import { useUnsaved } from '@/lib/unsaved'
 import { Button, useToast } from '@/components/ui'
@@ -93,6 +95,8 @@ export function SpreadsheetGrid(props: Props) {
   const selectableIds = useMemo(() => rows.filter(row => row.id !== draftRow?.id).map(row => row.id), [rows, draftRow])
   const checkAnchor = useRef<string | null>(null)
   const dragging = useRef(false), suppressClick = useRef(false)
+  const filling = useRef<{ sourceBottom: number; targetBottom: number } | null>(null)
+  const [fillPreview, setFillPreview] = useState<number | null>(null)
   const resizeRef = useRef<{ fieldId: string; startX: number; startWidth: number } | null>(null)
   const current = useRef({anchor,focus,editing,paste}); current.current={anchor,focus,editing,paste}
   const commitPromise = useRef<Promise<boolean>|null>(null), committing = useRef(false)
@@ -193,13 +197,67 @@ export function SpreadsheetGrid(props: Props) {
     }
     apply()
   }
+  const scrollToPoint=(point:GridPoint)=>{
+    requestAnimationFrame(()=>{
+      const el=document.getElementById(cellId(point))
+      const port=root.current
+      if(!el||!port)return
+      const er=el.getBoundingClientRect(), rr=port.getBoundingClientRect()
+      const col=fields.findIndex(field=>field.id===point.fieldId)
+      // Keep sticky # (+ first column when leaving it) visible while scrolling.
+      const stickyLeft=36+(col>0&&fields[0]?widthOf(fields[0]!):0)
+      const leftEdge=rr.left+stickyLeft
+      if(er.left<leftEdge)port.scrollLeft-= leftEdge-er.left
+      else if(er.right>rr.right)port.scrollLeft += er.right-rr.right
+      if(er.top<rr.top+44)port.scrollTop -= rr.top+44-er.top
+      else if(er.bottom>rr.bottom)port.scrollTop += er.bottom-rr.bottom
+    })
+  }
   const move=(dr:number,dc:number,extend=false)=>{
     const at=index(current.current.focus);if(at.row<0||at.column<0)return
     let row=at.row+dr,column=at.column+dc
     if(column>=fields.length){column=0;row++}else if(column<0){column=fields.length-1;row--}
     row=Math.max(0,Math.min(rows.length-1,row));column=Math.max(0,Math.min(fields.length-1,column))
     const point={rowId:rows[row]!.id,fieldId:fields[column]!.id};choose(point,extend)
-    requestAnimationFrame(() => document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'}))
+    scrollToPoint(point)
+  }
+  const jump=(row:number,column:number,extend=false)=>{
+    if(!rows.length||!fields.length)return
+    const point={rowId:rows[Math.max(0,Math.min(rows.length-1,row))]!.id,fieldId:fields[Math.max(0,Math.min(fields.length-1,column))]!.id}
+    choose(point,extend)
+    scrollToPoint(point)
+  }
+  const startFill=(event:ReactPointerEvent)=>{
+    if(readOnly||!selectionValid||event.button!==0)return
+    event.preventDefault();event.stopPropagation()
+    const source={...bounds}
+    filling.current={sourceBottom:source.bottom,targetBottom:source.bottom}
+    setFillPreview(source.bottom)
+    const onMove=(ev:PointerEvent)=>{
+      let rowIndex=-1
+      const under=document.elementFromPoint(ev.clientX,ev.clientY)?.closest?.('[data-grid-cell],[role="row"]') as HTMLElement|null
+      if(under?.id?.startsWith('gridcell-')){
+        const rest=under.id.slice('gridcell-'.length)
+        rowIndex=rows.findIndex(row=>rest.startsWith(`${row.id}-`))
+      }else if(under){
+        const rowEl=under.closest('tr')
+        const key=rowEl?.getAttribute('data-virtual-key')
+        if(key)rowIndex=rows.findIndex(row=>row.id===key)
+      }
+      if(rowIndex<source.top)return
+      filling.current={sourceBottom:source.bottom,targetBottom:rowIndex}
+      setFillPreview(rowIndex)
+    }
+    const onUp=()=>{
+      window.removeEventListener('pointermove',onMove)
+      window.removeEventListener('pointerup',onUp)
+      const target=filling.current?.targetBottom??source.bottom
+      filling.current=null
+      setFillPreview(null)
+      if(target>source.bottom)void fillDown(target,source)
+    }
+    window.addEventListener('pointermove',onMove)
+    window.addEventListener('pointerup',onUp)
   }
   const undoPaste=async()=>{
     const snap=pasteUndoRef.current
@@ -224,7 +282,7 @@ export function SpreadsheetGrid(props: Props) {
     const rowNumber=(index>=0?index:0)+1+(props.rowOffset??0)
     return pasteCellErrorBanner(rowNumber,issue.message)
   }
-  const applyPaste=async(cells:EditorCell[],creates?:EditorRowWrite[],options?:{softErrors?:PasteSoftError[];rowCount?:number}):Promise<boolean>=>{
+  const applyPaste=async(cells:EditorCell[],creates?:EditorRowWrite[],options?:{softErrors?:PasteSoftError[];rowCount?:number;fillToast?:boolean}):Promise<boolean>=>{
     if(readOnly||pasteLock.current||!props.onBatchChange)return false
     if(!cells.length&&!(creates?.length)){
       if(options?.softErrors?.length){
@@ -243,8 +301,8 @@ export function SpreadsheetGrid(props: Props) {
       const createdIds=(creates??[]).filter(write=>write.create).map(write=>write.id)
       pasteUndoRef.current={cells,createdIds}
       undoRef.current=null
-      const count=options?.rowCount??new Set(cells.map(cell=>cell.rowId).concat(createdIds)).size
-      toast.push(pasteRowsToast(count),'ok',{label:'Отменить',run:()=>{void undoPaste()}},5000)
+      const count=options?.fillToast?cells.length:options?.rowCount??new Set(cells.map(cell=>cell.rowId).concat(createdIds)).size
+      toast.push(options?.fillToast?filledCellsToast(count):pasteRowsToast(count),'ok',{label:'Отменить',run:()=>{void undoPaste()}},5000)
       if(options?.softErrors?.length){
         const issue=options.softErrors[0]!
         setPasteErrors(options.softErrors)
@@ -254,6 +312,36 @@ export function SpreadsheetGrid(props: Props) {
     }catch{setError({ok:false,error:'Не удалось сохранить вставку. Данные остались на экране — повторите попытку.'});return false}
     finally{pasteLock.current=false;pasteRequest.current=null;setWriting(false)}
   }
+  const fillDown=async(targetBottom:number,source=bounds)=>{
+    if(readOnly||!props.onBatchChange)return
+    if(source.top<0||source.left<0)return
+    const cells=planFillDown(rows,fields,source,targetBottom)
+    if(!cells.length)return
+    const ok=await applyPaste(cells,undefined,{fillToast:true})
+    if(ok){
+      const focusPoint={rowId:rows[Math.min(targetBottom,rows.length-1)]!.id,fieldId:fields[source.right]!.id}
+      const anchorPoint={rowId:rows[source.top]!.id,fieldId:fields[source.left]!.id}
+      setAnchor(anchorPoint);setFocus(focusPoint)
+      current.current.anchor=anchorPoint;current.current.focus=focusPoint
+    }
+  }
+  const fillDownRef=useRef(fillDown);fillDownRef.current=fillDown
+  // Ctrl/⌘+D is a browser bookmark chord — catch it in capture while the grid is focused.
+  useEffect(()=>{
+    const onKey=(event:globalThis.KeyboardEvent)=>{
+      if(!(event.ctrlKey||event.metaKey)||(event.key!=='d'&&event.key!=='D')||event.shiftKey)return
+      if(document.activeElement!==root.current||current.current.editing||readOnly)return
+      event.preventDefault();event.stopPropagation()
+      const focusPoint=current.current.focus, anchorPoint=current.current.anchor
+      const at={row:rows.findIndex(row=>row.id===focusPoint?.rowId),column:fields.findIndex(field=>field.id===focusPoint?.fieldId)}
+      const an={row:rows.findIndex(row=>row.id===anchorPoint?.rowId),column:fields.findIndex(field=>field.id===anchorPoint?.fieldId)}
+      if(at.row<0||at.column<0||an.row<0||an.column<0)return
+      const source={top:Math.min(an.row,at.row),bottom:Math.max(an.row,at.row),left:Math.min(an.column,at.column),right:Math.max(an.column,at.column)}
+      void fillDownRef.current(source.bottom,source)
+    }
+    window.addEventListener('keydown',onKey,true)
+    return()=>window.removeEventListener('keydown',onKey,true)
+  },[readOnly,fields,rows])
   const flush=useRef<()=>Promise<boolean>>(async()=>true)
   flush.current=async()=>{
     const active=document.activeElement
@@ -407,8 +495,39 @@ export function SpreadsheetGrid(props: Props) {
   const handleKey=(event:KeyboardEvent)=>{
     if(event.target!==root.current||editing||!focus)return
     if((event.ctrlKey||event.metaKey)&&(event.key==='z'||event.key==='Z')&&!event.shiftKey){event.preventDefault();void undoLast();return}
+    if((event.ctrlKey||event.metaKey)&&(event.key==='d'||event.key==='D')&&!event.shiftKey){
+      event.preventDefault()
+      if(selectionValid)void fillDown(bounds.bottom,bounds)
+      return
+    }
     if((event.ctrlKey||event.metaKey)&&event.key==='Enter'&&draftRow){event.preventDefault();void props.onSaveDraft?.();return}
-    if(event.key.startsWith('Arrow')){event.preventDefault();move(event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0,event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0,event.shiftKey);return}
+    if(event.key==='Home'){
+      event.preventDefault()
+      const at=index(focus)
+      if(event.ctrlKey||event.metaKey)jump(0,0,event.shiftKey)
+      else jump(at.row,0,event.shiftKey)
+      return
+    }
+    if(event.key==='End'){
+      event.preventDefault()
+      const at=index(focus)
+      if(event.ctrlKey||event.metaKey)jump(rows.length-1,fields.length-1,event.shiftKey)
+      else jump(at.row,fields.length-1,event.shiftKey)
+      return
+    }
+    if(event.key.startsWith('Arrow')){
+      event.preventDefault()
+      const at=index(focus)
+      if(event.ctrlKey||event.metaKey){
+        if(event.key==='ArrowDown')jump(rows.length-1,at.column,event.shiftKey)
+        else if(event.key==='ArrowUp')jump(0,at.column,event.shiftKey)
+        else if(event.key==='ArrowRight')jump(at.row,fields.length-1,event.shiftKey)
+        else jump(at.row,0,event.shiftKey)
+        return
+      }
+      move(event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0,event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0,event.shiftKey)
+      return
+    }
     if(event.key==='Tab'){event.preventDefault();move(0,event.shiftKey?-1:1);return}
     if(event.shiftKey&&(event.key==='Enter'||event.key===' ')&&props.onOpenRow&&focus.rowId!==draftRow?.id){
       event.preventDefault();props.onOpenRow(focus.rowId);return
@@ -438,6 +557,7 @@ export function SpreadsheetGrid(props: Props) {
       }catch(cause){setError({ok:false,error:cause instanceof Error?cause.message:'Не удалось очистить диапазон.'})}
       return
     }
+    if(event.key==='?'||(event.shiftKey&&event.key==='/'))return
     if(!event.ctrlKey&&!event.metaKey&&!event.altKey&&event.key.length===1){event.preventDefault();begin(focus,event.key)}
   }
 
@@ -464,7 +584,10 @@ export function SpreadsheetGrid(props: Props) {
         </span>
       </td>
       {fields.map((field,columnIndex)=>{
-        const point={rowId:row.id,fieldId:field.id},selected=selectionValid&&rowIndex>=bounds.top&&rowIndex<=bounds.bottom&&columnIndex>=bounds.left&&columnIndex<=bounds.right
+        const point={rowId:row.id,fieldId:field.id}
+        const inSelection=selectionValid&&rowIndex>=bounds.top&&rowIndex<=bounds.bottom&&columnIndex>=bounds.left&&columnIndex<=bounds.right
+        const inFill=fillPreview!==null&&selectionValid&&rowIndex>bounds.bottom&&rowIndex<=fillPreview&&columnIndex>=bounds.left&&columnIndex<=bounds.right
+        const selected=inSelection||inFill
         const active=focus?.rowId===row.id&&focus.fieldId===field.id,isEditing=editing?.rowId===row.id&&editing.fieldId===field.id
         const soft=pasteErrors.find(issue=>issue.rowId===row.id&&issue.fieldId===field.id)
         const issue=(error?.rowId===row.id&&error.fieldId===field.id)||(draftError?.rowId===row.id&&draftError.fieldId===field.id)||!!soft
@@ -473,7 +596,8 @@ export function SpreadsheetGrid(props: Props) {
         const computed=isComputed(field.type),choice=['relation','single_select','multi_select','member','email'].includes(field.type)&&!(field.type==='email'&&people.length===0)
         const value=queued?queued.value:row.data[field.id]
         const openable=columnIndex===0&&!isDraft&&!!props.onOpenRow&&!soft
-        return <td key={field.id} id={cellId(point)} role="gridcell" data-grid-cell data-selected={selected} data-row-checked={rowChecked||undefined} data-focus={active} data-computed={computed} data-draft={isDraft} data-editing={isEditing} data-saved={saved||undefined} aria-selected={selected} aria-readonly={readOnly||computed} aria-invalid={!!issue} aria-describedby={issue?'spreadsheet-error':undefined} className={columnIndex===0?styles.first:undefined}
+        const showFillHandle=!readOnly&&!isDraft&&!isEditing&&selectionValid&&rowIndex===bounds.bottom&&columnIndex===bounds.right
+        return <td key={field.id} id={cellId(point)} role="gridcell" data-grid-cell data-selected={selected||undefined} data-fill={inFill||undefined} data-row-checked={rowChecked||undefined} data-focus={active||undefined} data-computed={computed} data-draft={isDraft} data-editing={isEditing||undefined} data-saved={saved||undefined} aria-selected={selected} aria-readonly={readOnly||computed} aria-invalid={!!issue} aria-describedby={issue?'spreadsheet-error':undefined} className={columnIndex===0?styles.first:undefined}
           onPointerDown={event=>{if(event.button!==0||isEditing||savingDraft)return;suppressClick.current=true;dragging.current=event.pointerType!=='touch';choose(point,event.shiftKey);if(event.pointerType!=='touch'){event.preventDefault();root.current?.focus({preventScroll:true})}}}
           onPointerEnter={()=>{if(dragging.current)choose(point,true)}}
           onClick={event=>{if(suppressClick.current){suppressClick.current=false;return}if(!isEditing){root.current?.focus({preventScroll:true});choose(point,event.shiftKey)}}}
@@ -488,12 +612,15 @@ export function SpreadsheetGrid(props: Props) {
               onClick={openable?(event)=>{event.stopPropagation();props.onOpenRow?.(row.id)}:undefined}
               onKeyDown={openable?(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();props.onOpenRow?.(row.id)}}:undefined}
             >{soft?<span className={styles.pasteRaw}>{soft.raw || '—'}</span>:<CellContent field={field} value={value} relatedTitles={relatedTitles} people={people}/>}</span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
+          {showFillHandle?<span className={styles.fillHandle} role="presentation" aria-hidden onPointerDown={startFill}/>:null}
         </td>
       })}
       {!readOnly&&props.onAddField?<td role="gridcell"/>:null}
     </tr>
   }
   const notice=error??draftError
+  const rangeSum=selectionValid&&selectedCount>1?selectionCurrencySum(rows,fields,bounds):null
+  const rangeStatus=selectionStatusText(selectedCount,rangeSum)
   const firstWidth=`var(--grid-first-width,${fields[0]?widthOf(fields[0]):168}px)`
   const addFieldWidth=96
   const otherWidths=48+fields.slice(1).reduce((sum,field)=>sum+widthOf(field),0)+(!readOnly&&props.onAddField?addFieldWidth:0)
@@ -557,9 +684,9 @@ export function SpreadsheetGrid(props: Props) {
       {/* Outside the scrollport so horizontal pan never clips «Добавить строку». */}
       {!readOnly&&!draftRow?<button type="button" disabled={writing} onClick={()=>props.onAddRow()} className={styles.addRow}><IconPlus size={16} aria-hidden/>Добавить строку</button>:null}
     </div>
-    {writing || paste || selectedCount > 1 ? (
-      <div className={styles.feedback}>
-        <span role="status">{writing ? 'Сохраняем диапазон…' : paste ? 'Вставка ещё не сохранена' : `Выделено ячеек: ${selectedCount}`}</span>
+    {writing || paste || rangeStatus ? (
+      <div className={styles.feedback} data-bulk={checked.size>0||undefined}>
+        <span role="status">{writing ? 'Сохраняем диапазон…' : paste ? 'Вставка ещё не сохранена' : rangeStatus}</span>
       </div>
     ) : null}
   </div>

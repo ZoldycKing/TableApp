@@ -1,6 +1,7 @@
 import type { Field } from '@tableapp/schema'
 import { AttachmentPreview } from '@/components/file-upload'
 import { Avatar } from '@/components/ui'
+import { displayChoiceColor } from '@/lib/choice-color'
 import { formatCell } from '@/lib/format'
 import { builderV2IsMoneyFieldLabel } from '@/lib/builder-v2-money'
 import type { WorkspacePerson } from '@/lib/workspace-people'
@@ -57,8 +58,9 @@ function PersonCell({ person }: { person: WorkspacePerson }) {
 }
 
 export function ChoiceChip({ name, color }: { name: string; color: string }) {
+  const tone = displayChoiceColor(name, color)
   return (
-    <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-xs whitespace-nowrap ${CHOICE_COLORS[color] ?? CHOICE_COLORS.gray}`}>
+    <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-xs whitespace-nowrap ${CHOICE_COLORS[tone] ?? CHOICE_COLORS.gray}`}>
       {name}
     </span>
   )

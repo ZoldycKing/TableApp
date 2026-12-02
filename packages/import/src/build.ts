@@ -105,13 +105,18 @@ export function buildFromRows(grid: readonly (readonly string[])[], options: Bui
       const choiceNames = inferred.type === 'single_select' && inferred.choices
         ? inferred.choices
         : [...new Set(values.filter((v) => !isBlankCell(v)).map((v) => v.trim()))]
-      // Варианты получают разные цвета по кругу: одноцветный канбан
-      // не читается, а вручную перекрашивать десяток статусов никто не станет.
+      // «Новая» / new — нейтральный gray; красный только для отмены/просрочки.
+      // Остальные статусы — по кругу без gray (канбан должен читаться).
       const palette = COLORS.filter((color) => color !== 'gray')
       const choices = choiceNames.map((name, choiceIndex) => {
         const id = newId('choice')
         choiceIds.set(name, id)
-        return { id, name, color: palette[choiceIndex % palette.length]! }
+        const lower = name.trim().toLocaleLowerCase('ru-RU')
+        const color =
+          /^(нов|new)\b|новая|новый|новое|new$/.test(lower) ? 'gray'
+          : /(отмен|cancel|просроч|overdue|reject|отклон)/.test(lower) ? 'red'
+          : palette[choiceIndex % palette.length]!
+        return { id, name, color }
       })
       fieldOptions = { choices }
     }

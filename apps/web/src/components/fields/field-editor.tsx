@@ -62,9 +62,11 @@ type Props = {
   workspaceTables: TableSummary[]
   onClose: () => void
   onSaved: () => void
+  /** Shown under the title when creating a field (e.g. from a record panel). */
+  createHint?: string
 }
 
-export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, onSaved }: Props) {
+export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, onSaved, createHint }: Props) {
   const [name, setName] = useState(field?.name ?? '')
   const [type, setType] = useState<FieldType>(field?.type ?? 'text')
   const [options, setOptions] = useState<Record<string, unknown>>(
@@ -136,6 +138,7 @@ export function FieldEditor({ tableId, field, fields, workspaceTables, onClose, 
       )}
     >
       <div className="space-y-4">
+        {!field && createHint ? <p className="text-sm text-ink-soft">{createHint}</p> : null}
         <TextField
           label="Название"
           value={name}

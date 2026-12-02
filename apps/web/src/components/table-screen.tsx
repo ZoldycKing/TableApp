@@ -111,6 +111,10 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const registerRecordGuard = useCallback((guard: (() => Promise<boolean>) | null) => { recordLeaveGuard.current = guard }, [])
   const [error, setError] = useState<string | null>(null)
   const [editingField, setEditingField] = useState<Field | null | 'new'>(null)
+  const [fieldCreateHint, setFieldCreateHint] = useState<string | null>(null)
+  const [focusFieldId, setFocusFieldId] = useState<string | null>(null)
+  const fieldIdsBeforeCreate = useRef<string[]>([])
+  const pendingFocusNewField = useRef(false)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
   const query = useSearchParams().toString()
@@ -324,7 +328,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       id: table.id,
       name: table.name,
       fields: table.fields,
-      rows: loadedEditorRows(table).map((row) => ({ id: row.id, position: row.position, data: row.data, version: row.version })),
+      rows: loadedEditorRows(table).map((row) => ({ id: row.id, position: row.position, data: row.data, version: row.version, createdAt: row.createdAt })),
     })
     setViews(table.views)
     setCommittedViews(table.views)
@@ -373,8 +377,10 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   }
   const saveViewAs = (name: string) => {
     if (readOnly || !activeView) return
+    const snapshot = activeView.config
+    const previousId = activeView.id
     startTransition(async () => {
-      const result = await createViewAction(table.id, activeView.type, name, activeView.config)
+      const result = await createViewAction(table.id, activeView.type, name, snapshot)
       if (!result.ok) return setError(result.error)
       const created = {
         id: result.viewId,
@@ -382,10 +388,18 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         name,
         type: activeView.type,
         systemKey: null,
-        config: activeView.config,
+        config: snapshot,
         position: positionBetween(views[views.length - 1]?.position ?? null, null),
       } as View
-      setViews(current => [...current, created])
+      // Leave the implicit «Все» on its committed config; the new tab keeps the dirty one.
+      setViews(current => [
+        ...current.map(view => {
+          if (view.id !== previousId) return view
+          const committed = committedViews.find(item => item.id === previousId)
+          return committed ? ({ ...view, config: committed.config } as View) : view
+        }),
+        created,
+      ])
       setCommittedViews(current => [...current, created])
       setActiveViewId(created.id)
     })
@@ -404,7 +418,8 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const removeView = (id: string) => {
     if (readOnly) return
     const target = views.find(view => view.id === id)
-    if (!target || target.systemKey) return
+    // Keep the first (implicit «Все») view — tabs only exist once a custom view is saved.
+    if (!target || views[0]?.id === id) return
     startTransition(async () => {
       const result = await deleteViewAction(table.id, id)
       if (!result.ok) return setError(result.error)
@@ -591,8 +606,8 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       }
       deleteUndoRef.current = undo
       const message = snaps.length === 1
-        ? 'Строка удалена'
-        : `Удалено ${snaps.length} ${ruPlural(snaps.length, 'строка', 'строки', 'строк')}`
+        ? 'Запись удалена'
+        : `Удалено ${snaps.length} ${ruPlural(snaps.length, 'запись', 'записи', 'записей')}`
       toast.push(message, 'ok', { label: 'Отменить', run: () => { void undo() } }, 5000)
     })
   }
@@ -754,19 +769,33 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const hiddenByFilter = shown.rows.length - applied.rows.length
 
   const recordRows = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('ru-RU')
-    const all=[...store.table.rows,...(draftRow?[draftRow]:[])]
-    if (!query) return all
-    return all.filter(row => row.id===draftRow?.id || store.table.fields.some(field =>
-      cellText(field, row.data[field.id], table.relatedTitles).toLocaleLowerCase('ru-RU').includes(query),
-    ))
-  }, [search, store.table.rows, store.table.fields, table.relatedTitles,draftRow])
+    // Same view filters/search as the grid so tabs «Мои» / «Неоплаченные» stay in sync.
+    const rows = applied.rows
+    if (draftRow && !rows.some(row => row.id === draftRow.id)) return [...rows, draftRow]
+    return rows
+  }, [applied.rows, draftRow])
+
+  useEffect(() => {
+    if (mode !== 'records' || selectedRowId || !recordRows.length) return
+    if (typeof window.matchMedia !== 'function') return
+    if (!window.matchMedia('(min-width: 1024px)').matches) return
+    void selectRecord(recordRows[0]!.id)
+  }, [mode, selectedRowId, recordRows, selectRecord])
+
+  useEffect(() => {
+    if (!pendingFocusNewField.current) return
+    const previous = new Set(fieldIdsBeforeCreate.current)
+    const created = store.table.fields.find(field => !previous.has(field.id))
+    if (!created) return
+    pendingFocusNewField.current = false
+    setFocusFieldId(created.id)
+  }, [store.table.fields])
   const gridGroups=useMemo(()=>shown.groups.map(group=>({...group,rows:group.rows.map(row=>{
     const edits=draftEdits.filter(cell=>cell.rowId===row.id)
     return edits.length?{...row,data:{...row.data,...Object.fromEntries(edits.map(cell=>[cell.fieldId,cell.value]))}}:row
   })})),[shown.groups,draftEdits])
   const selectGridRow=(id:string)=>{setSelectedRowId(id);writeEditorQuery('grid',id)}
-  const addTools=!readOnly?(draftHasContent?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:mode==='records'?<Button size="sm" disabled={pending||pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button>:<Button size="sm" disabled={pending||pageFailure||creatingRecord} onClick={openCreatePanel}>Новая запись</Button>):null
+  const addTools=!readOnly?(draftHasContent?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:<Button size="sm" disabled={pending||pageFailure||(mode==='grid'&&creatingRecord)} onClick={()=>{if(mode==='records')void addRecord();else openCreatePanel()}}>Новая запись</Button>):null
 
   const groupField = activeView?.config.groupBy[0]
     ? store.fieldIndex.get(activeView.config.groupBy[0].fieldId)
@@ -855,7 +884,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
                 />
               </div>
             ) : null}
-            {mode === 'grid' && activeView.type === 'grid' ? (
+            {activeView.type === 'grid' ? (
               <button type="button" className={`${workspaceCss.textLinkButton} whitespace-nowrap`} onClick={() => setHelpOpen(true)}>
                 Как работать с таблицей
               </button>
@@ -891,7 +920,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         <div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--sc-accent)]" />
       </div> : null}
 
-      {mode === 'grid' ? <ViewBar
+      <ViewBar
         trailing={addTools}
         readOnly={readOnly}
         views={views}
@@ -900,7 +929,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         search={search}
         hiddenCount={applied.hiddenCount}
         viewDirty={viewDirty}
-        showMobileLayout={narrowViewport}
+        showMobileLayout={mode === 'grid' && narrowViewport}
         mobileLayout={mobileLayout}
         onMobileLayout={changeMobileLayout}
         onSelectView={id=>{void canLeaveRecord().then(allowed=>{if(allowed){if(viewDirty)resetActiveView();setActiveViewId(id);setPageOffset(0)}})}}
@@ -912,13 +941,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         onConfigChange={changeConfig}
         onSearch={changeSearch}
         onOpenFields={() => setFieldsOpen(true)}
-      /> : <div className="mb-4 flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={()=>setFieldsOpen(true)}>Поля</Button>
-          <label className="min-w-0 flex-1 basis-40"><span className="sr-only">Поиск записей</span><input aria-label="Поиск записей" value={search} onChange={event => changeSearch(event.target.value)} placeholder="Поиск по всей таблице" className="min-h-9 w-full min-w-0 rounded-[var(--sc-radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none focus:border-accent-400" /></label>
-        </div>
-        {!readOnly&&!draftRow?<div className="w-full sm:ml-auto sm:w-auto [&_button]:w-full sm:[&_button]:w-auto"><Button size="sm" disabled={pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button></div>:null}
-      </div>}
+      />
 
       {error ? (
         <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
@@ -943,7 +966,46 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       ) : null}
 
       <div inert={pageFailure || undefined} aria-busy={pageLoading || undefined} className={pageFailure ? 'pointer-events-none opacity-60' : undefined}>
-      {mode === 'records' ? <TableRecordsEditor recordSummary={table.recordSummary} key={`records:${resetVersion}`} rows={recordRows} allRows={[...store.table.rows,...(draftRow?[draftRow]:[])]} fields={store.table.fields} titleField={titleField} selectedRowId={selectedRowId} relatedTitles={table.relatedTitles} readOnly={readOnly} adding={savingDraft} hideAdd newRowId={draftRow?.id} onCancelNew={discardDraft} onSelect={selectRecord} onAdd={() => { void addRecord() }} onSave={saveRecordCell} onSaveRow={saveRecordRow} onDirtyChange={setRecordDirty} onSavingChange={setEditorSaving} registerLeaveGuard={registerRecordGuard} actions={rowActions} /> : null}
+      {mode === 'records' ? <TableRecordsEditor
+        recordSummary={table.recordSummary}
+        key={`records:${resetVersion}`}
+        rows={recordRows}
+        allRows={[...store.table.rows, ...(draftRow ? [draftRow] : [])]}
+        fields={store.table.fields}
+        titleField={titleField}
+        selectedRowId={selectedRowId}
+        relatedTitles={table.relatedTitles}
+        readOnly={readOnly}
+        adding={savingDraft}
+        hideAdd
+        newRowId={draftRow?.id}
+        onCancelNew={discardDraft}
+        onSelect={selectRecord}
+        onAdd={() => { void addRecord() }}
+        onSave={saveRecordCell}
+        onSaveRow={saveRecordRow}
+        onDirtyChange={setRecordDirty}
+        onSavingChange={setEditorSaving}
+        registerLeaveGuard={registerRecordGuard}
+        actions={rowActions}
+        people={people}
+        tableName={table.name}
+        focusFieldId={focusFieldId}
+        onAddField={readOnly ? undefined : () => {
+          fieldIdsBeforeCreate.current = store.table.fields.map(field => field.id)
+          setFieldCreateHint('Поле появится у всех записей')
+          setEditingField('new')
+        }}
+        onDelete={readOnly ? undefined : (rowId) => {
+          const index = recordRows.findIndex(row => row.id === rowId)
+          const next = recordRows[index + 1] ?? recordRows[index - 1] ?? null
+          void canLeaveRecord().then(allowed => {
+            if (!allowed) return
+            deleteRow(rowId)
+            void selectRecord(next?.id ?? null)
+          })
+        }}
+      /> : null}
 
       {mode === 'grid' && activeView.type === 'grid' ? (
         <div data-guide="table-data" className="min-w-0">
@@ -1138,9 +1200,12 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
           field={editingField === 'new' ? null : editingField}
           fields={store.table.fields}
           workspaceTables={table.workspaceTables}
-          onClose={() => setEditingField(null)}
+          createHint={editingField === 'new' ? fieldCreateHint ?? undefined : undefined}
+          onClose={() => { setEditingField(null); setFieldCreateHint(null) }}
           onSaved={() => {
+            pendingFocusNewField.current = !!fieldCreateHint
             setEditingField(null)
+            setFieldCreateHint(null)
             // Состав полей меняет и производные значения строк, поэтому
             // проще перечитать таблицу целиком, чем чинить локальное состояние.
             router.refresh()

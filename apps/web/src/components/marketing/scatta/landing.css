@@ -23,11 +23,18 @@ html[data-theme="dark"] .scatta-land {
   --ok: var(--sc-success);
   --wait: var(--sc-warning);
   --bad: var(--sc-danger);
-  --beige: var(--sc-bg-beige);
+  --beige: var(--sc-bg-surface);
   --blue: var(--sc-bg-blue);
   background: var(--paper);
   color: var(--ink);
 }
+html[data-theme="dark"] .scatta-land .tone-w,
+html[data-theme="dark"] .scatta-land .tone-b {
+  background: var(--sc-bg-surface);
+  color: var(--sc-text);
+}
+html[data-theme="dark"] .scatta-land .tone-b .deco { color: var(--sc-accent); }
+html[data-theme="dark"] .scatta-land .tone-w .deco { color: var(--sc-text-3); }
 html[data-theme="dark"] .scatta-land .hdr.solid {
   background: color-mix(in srgb, var(--sc-bg-elevated) 86%, transparent);
 }

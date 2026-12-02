@@ -274,38 +274,19 @@ async function captureRoute(route) {
   })
 }
 
-async function resolveKitFontUrl(browser) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
-  const page = await context.newPage()
-  try {
-    await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 90000 })
-    const url = await page.evaluate(() => {
-      for (const sheet of document.styleSheets) {
-        let rules
-        try { rules = sheet.cssRules } catch { continue }
-        for (const rule of rules) {
-          if (!(rule instanceof CSSFontFaceRule)) continue
-          const family = rule.style.getPropertyValue('font-family').toLowerCase()
-          if (!/scatta|plex|ibm/.test(family)) continue
-          const src = rule.style.getPropertyValue('src')
-          const match = src.match(/url\(["']?([^"')]+)["']?\)/)
-          if (match?.[1]) return match[1]
-        }
-      }
-      return null
-    })
-    if (!url) return `${BASE}/_next/static/media/ibm_plex_sans.p.01a67vwoa-vzh.woff2`
-    return url.startsWith('http') ? url : new URL(url, BASE).href
-  } finally {
-    await context.close()
-  }
+async function loadKitFontDataUri() {
+  // Embed the same local woff2 the app ships — setContent is opaque-origin,
+  // so a http(s) @font-face fetch is CORS-blocked and falls back to system UI.
+  const file = path.join(ROOT, 'apps/web/src/app/fonts/ibm-plex-sans.woff2')
+  const buf = await readFile(file)
+  return `data:font/woff2;base64,${buf.toString('base64')}`
 }
 
 /**
  * Mount `error.tsx` markup in Playwright — no prod route.
  * Standalone HTML with kit tokens + local kit font face.
  */
-async function mountErrorPage(page, theme, fontUrl) {
+async function mountErrorPage(page, theme, fontDataUri) {
   const scheme = theme === 'dark' ? 'dark' : 'light'
   const tokens = scheme === 'dark'
     ? {
@@ -323,7 +304,7 @@ async function mountErrorPage(page, theme, fontUrl) {
 <style>
   @font-face {
     font-family: 'Scatta Sans';
-    src: url('${fontUrl}') format('woff2');
+    src: url('${fontDataUri}') format('woff2');
     font-weight: 100 700;
     font-style: normal;
     font-display: swap;
@@ -396,17 +377,23 @@ async function mountErrorPage(page, theme, fontUrl) {
   </main>
 </body>
 </html>`, { waitUntil: 'domcontentloaded' })
-  await page.evaluate(async (href) => {
-    try { await document.fonts.load('600 30px "Scatta Sans"'); await document.fonts.ready } catch { /* ignore */ }
-    void href
-  }, fontUrl)
+  const fontOk = await page.evaluate(async () => {
+    try {
+      await document.fonts.load('600 30px "Scatta Sans"')
+      await document.fonts.ready
+      return document.fonts.check('600 30px "Scatta Sans"')
+    } catch {
+      return false
+    }
+  })
+  if (!fontOk) fail('error:font-load', 'Scatta Sans failed to load from embedded kit woff2')
 }
 
-async function captureErrorShots(fontUrl) {
+async function captureErrorShots(fontDataUri) {
   for (const theme of ['light', 'dark']) {
     for (const vp of BASE_VIEWPORTS) {
       await withPage(browser, vp, theme, async (page) => {
-        await mountErrorPage(page, theme, fontUrl)
+        await mountErrorPage(page, theme, fontDataUri)
         await preparePage(page)
         const key = theme === 'dark' ? `error-${vp.name}-dark` : `error-${vp.name}`
         const metrics = await measure(page, 'playwright://error')
@@ -453,13 +440,13 @@ async function captureImportGuide() {
   }
 }
 
-const kitFontUrl = await resolveKitFontUrl(browser)
-console.log('kit font', kitFontUrl)
+const kitFontDataUri = await loadKitFontDataUri()
+console.log('kit font embedded', Math.round(kitFontDataUri.length / 1024), 'KiB')
 
 for (const route of ROUTES) {
   await captureRoute(route)
 }
-await captureErrorShots(kitFontUrl)
+await captureErrorShots(kitFontDataUri)
 await captureImportGuide()
 
 await browser.close()

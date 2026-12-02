@@ -1,4 +1,5 @@
 import { pageMetadata } from '@/lib/seo'
+import styles from '@/components/marketing/elaya/content-pages.module.css'
 
 export const metadata = {
   ...pageMetadata({
@@ -23,73 +24,73 @@ export const metadata = {
  */
 export default function OfertaPage() {
   return (
-    <article className="space-y-5">
-      <h1 className="font-display text-3xl font-extrabold leading-tight">Публичная оферта</h1>
+    <article className={styles.legalArticle}>
+      <h1>Публичная оферта</h1>
 
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
-        <span className="font-medium">Проект.</span> Документ не подписан юристом
+      <p className={styles.legalDraft}>
+        <span className={styles.legalEmph}>Проект.</span> Документ не подписан юристом
         и не является офертой до публикации окончательной редакции с реквизитами
         исполнителя. Сейчас договор заключается в переписке: напишите на{' '}
-        <a href="mailto:hello@tableapp.ru" className="underline">hello@tableapp.ru</a>,
+        <a href="mailto:hello@tableapp.ru">hello@tableapp.ru</a>,
         и мы обсудим объём данных и условия подключения.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">1. Что входит в услугу</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>1. Что входит в услугу</h2>
+      <p>
         Доступ к сервису Scatta: ведение таблиц, сборка приложений поверх них,
         публикация приложений по ссылке и выдача доступа людям, которых назовёт
         заказчик. Услуга оказывается удалённо, через браузер; устанавливать
         ничего не нужно.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">2. Тарифы и что ограничивает тариф</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>2. Тарифы и что ограничивает тариф</h2>
+      <p>
         Тариф ограничивает объём: строки, опубликованные приложения, таблицы
         и место под файлы. Количество людей, пользующихся приложением,
         на стоимость не влияет — ни сотрудники, ни клиенты не тарифицируются.
         Действующие потолки и цены показаны на{' '}
-        <a href="/pricing" className="underline">странице тарифов</a> и в кабинете.
+        <a href="/pricing">странице тарифов</a> и в кабинете.
       </p>
-      <p className="leading-relaxed text-ink-soft">
+      <p>
         Бесплатный тариф не ограничен по времени и не требует карты.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">3. Оплата и срок подписки</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>3. Оплата и срок подписки</h2>
+      <p>
         Подписка оплачивается вперёд, срок — 30 суток за каждый оплаченный
         месяц. Автоматического продления нет: оплата разовая, и списаний
         без вашего участия не происходит. Если оплатить следующий срок
         заранее, оставшиеся дни не сгорают — новый срок прибавляется к ним.
       </p>
-      <p className="leading-relaxed text-ink-soft">
+      <p>
         Платёж считается принятым после подтверждения от платёжного сервиса;
         тариф включается в этот момент. Для организаций возможна оплата
         по счёту с закрывающими документами.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">4. Что происходит, когда срок кончился</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>4. Что происходит, когда срок кончился</h2>
+      <p>
         Пространство возвращается на бесплатный тариф.{' '}
-        <span className="font-medium text-ink">Данные не удаляются и ничего не выключается</span>:
+        <span className={styles.legalEmph}>Данные не удаляются и ничего не выключается</span>:
         таблицы, строки, файлы и опубликованные приложения остаются на месте,
         читать, править, удалять и выгружать можно всегда. Ограничение
         действует только на рост — добавить новое сверх бесплатных потолков
         не получится, пока не освободится место или не будет оплачен тариф.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">5. Возврат</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>5. Возврат</h2>
+      <p>
         Заказчик вправе отказаться от услуги в любой момент. Возвращается
         неиспользованная часть оплаченного срока; оплаченный срок при возврате
         прекращается, пространство переходит на бесплатный тариф, данные
         при этом не трогаются. Заявление на возврат — письмом на{' '}
-        <a href="mailto:hello@tableapp.ru" className="underline">hello@tableapp.ru</a>.
+        <a href="mailto:hello@tableapp.ru">hello@tableapp.ru</a>.
         Срок рассмотрения и порядок перечисления будут указаны в окончательной
         редакции вместе с реквизитами.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">6. Расторжение</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>6. Расторжение</h2>
+      <p>
         Заказчик расторгает договор, прекратив пользоваться сервисом и попросив
         удалить пространство. Исполнитель вправе прекратить доступ при
         использовании сервиса для противоправных действий или при действиях,
@@ -97,18 +98,18 @@ export default function OfertaPage() {
         забрать данные.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">7. Ответственность</h2>
-      <p className="leading-relaxed text-ink-soft">
+      <h2>7. Ответственность</h2>
+      <p>
         Сервис предоставляется «как есть». Исполнитель не обещает непрерывной
         доступности и не отвечает за решения, принятые заказчиком по данным
         из его таблиц. Данные заказчика остаются его данными; обработка сведений,
         которые заказчик вносит о своих клиентах, идёт по его поручению —
         об этом в{' '}
-        <a href="/legal/privacy" className="underline">политике обработки данных</a>.
+        <a href="/legal/privacy">политике обработки данных</a>.
       </p>
 
-      <h2 className="pt-2 text-lg font-semibold">8. Реквизиты исполнителя</h2>
-      <p className="rounded-xl border border-sand-200 bg-sand-50 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+      <h2>8. Реквизиты исполнителя</h2>
+      <p className={styles.legalSlot}>
         Наименование, ИНН, ОГРН, адрес и банковские реквизиты будут указаны
         здесь в окончательной редакции. Выдуманных реквизитов на этой странице
         нет и не будет: по ним заключают договор и платят деньги.

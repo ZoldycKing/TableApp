@@ -3,10 +3,10 @@
   min-width: 0;
   scroll-margin-top: 104px;
   padding: 12px;
-  border: 1px solid #e0e5e9;
+  border: 1px solid var(--sc-border);
   border-radius: 20px;
-  background: #f2f4f6;
-  color: #172333;
+  background: var(--sc-bg-surface);
+  color: var(--sc-text);
 }
 
 .controls {
@@ -32,15 +32,21 @@
   font-size: 13px;
   font-weight: 600;
   text-align: start;
-  color: #4a5869;
+  color: var(--sc-text-2);
   border: 0;
   background: transparent;
   cursor: pointer;
 }
 
-.controls :is(a, button):hover { background: #e8edf3; }
-.controls :is(a[aria-current], button[aria-pressed=true]) { color: #183e65; background: #e0e9f3; }
-.controls :is(a, button):focus-visible { outline: 2px solid #285984; outline-offset: 2px; }
+.controls :is(a, button):hover { background: var(--sc-bg-elevated); }
+.controls :is(a[aria-current], button[aria-pressed=true]) {
+  color: var(--sc-accent-text);
+  background: var(--sc-accent-soft);
+}
+.controls :is(a, button):focus-visible {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: 2px;
+}
 .devices { margin-left: auto; }
 .devices :is(a, button) { display: grid; place-items: center; min-width: 44px; padding-inline: 6px; }
 
@@ -58,15 +64,15 @@
   height: auto;
   overflow: clip;
   isolation: isolate;
-  border: 1px solid #e0e5e9;
+  border: 1px solid var(--sc-border);
   border-radius: 14px;
-  background: #f6f7f9;
-  --color-sand-50: #f6f7f9;
+  background: var(--sc-bg-page);
+  --color-sand-50: var(--sc-bg-page);
   --color-sand-100: var(--sc-bg-surface);
-  --color-sand-200: #e0e5e9;
-  --color-ink: #172333;
-  --color-ink-soft: #414e5f;
-  --color-ink-muted: #566477;
+  --color-sand-200: var(--sc-border);
+  --color-ink: var(--sc-text);
+  --color-ink-soft: var(--sc-text-2);
+  --color-ink-muted: var(--sc-text-3);
 }
 
 .stage[data-phone=true] .app { max-width: none; height: 100%; min-height: 0; }
@@ -78,7 +84,7 @@
 .app [data-runtime-column] { height: auto; }
 .app [data-runtime-body] { flex: 1 0 auto; overflow: visible; }
 .app [data-runtime-column] > header { position: static; }
-.note { margin: 12px 2px 0; color: #4a5869; font-size: 13px; line-height: 1.5; }
+.note { margin: 12px 2px 0; color: var(--sc-text); font-size: 13px; line-height: 1.5; }
 
 @container (max-width: 620px) {
   .devices { display: none; }

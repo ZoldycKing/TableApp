@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { DesktopIcon, DeviceMobileIcon } from '@phosphor-icons/react/ssr'
+import { IconDeviceDesktop, IconDeviceMobile } from '@tabler/icons-react'
 import styles from './template-demo-stage.module.css'
 
 /** Same screen tabs and device controls for every template presentation. */
@@ -16,11 +16,11 @@ export function TemplateDemoControls({ screens, selected, phone, label, onScreen
     </nav>
     <nav className={styles.devices} aria-label="Размер экрана">
       {deviceLinks ? <>
-        <Link href={deviceLinks.desktop} aria-label="Компьютер" aria-current={!phone ? 'page' : undefined}><DesktopIcon size={19} aria-hidden /></Link>
-        <Link href={deviceLinks.phone} aria-label="Телефон" aria-current={phone ? 'page' : undefined}><DeviceMobileIcon size={19} aria-hidden /></Link>
+        <Link href={deviceLinks.desktop} aria-label="Компьютер" aria-current={!phone ? 'page' : undefined}><IconDeviceDesktop size={19} stroke={1.75} aria-hidden /></Link>
+        <Link href={deviceLinks.phone} aria-label="Телефон" aria-current={phone ? 'page' : undefined}><IconDeviceMobile size={19} stroke={1.75} aria-hidden /></Link>
       </> : <>
-        <button type="button" aria-label="Компьютер" aria-pressed={!phone} onClick={() => onDeviceChange?.(false)}><DesktopIcon size={19} aria-hidden /></button>
-        <button type="button" aria-label="Телефон" aria-pressed={phone} onClick={() => onDeviceChange?.(true)}><DeviceMobileIcon size={19} aria-hidden /></button>
+        <button type="button" aria-label="Компьютер" aria-pressed={!phone} onClick={() => onDeviceChange?.(false)}><IconDeviceDesktop size={19} stroke={1.75} aria-hidden /></button>
+        <button type="button" aria-label="Телефон" aria-pressed={phone} onClick={() => onDeviceChange?.(true)}><IconDeviceMobile size={19} stroke={1.75} aria-hidden /></button>
       </>}
     </nav>
   </>

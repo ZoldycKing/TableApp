@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { ownerPrimary, ownerSecondary } from '@/components/owner-ui'
+import { Button } from '@/components/ui'
+import { Logo } from '@/components/marketing/logo'
+import styles from '@/components/marketing/elaya/content-pages.module.css'
 
 /**
  * Что человек видит, когда страница не собралась.
@@ -24,29 +26,26 @@ import { ownerPrimary, ownerSecondary } from '@/components/owner-ui'
  * Третье: **не зависеть ни от чего**. Ни базы, ни сессии, ни общей оболочки
  * сайта: страница ошибки, которой для показа нужен работающий сервер, —
  * это вторая ошибка поверх первой. Поэтому здесь только разметка и ссылки.
+ * Шрифты и токены наследуются от корневого layout.
  */
 export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main className="platform-surface mx-auto flex min-h-[70vh] w-full max-w-xl flex-col justify-center px-6 py-16 text-center">
-      <h1 className="text-3xl font-semibold">Страница не открылась</h1>
-      <p className="mt-5 text-ink-soft">
+    <main className={styles.errorPage}>
+      <Link href="/" className={styles.errorBrand} aria-label="Scatta — на главную">
+        <Logo height={28} />
+      </Link>
+      <h1>Страница не открылась</h1>
+      <p>
         Что-то не сработало на нашей стороне. Данные это не затронуло — попробуйте ещё раз.
       </p>
 
-      <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={reset}
-          className={ownerPrimary}
-        >
+      <div className={styles.errorActions}>
+        <Button type="button" onClick={reset} className={styles.errorAction}>
           Попробовать снова
-        </button>
-        <Link
-          href="/"
-          className={ownerSecondary}
-        >
+        </Button>
+        <Button href="/" variant="secondary" className={styles.errorAction}>
           На главную
-        </Link>
+        </Button>
       </div>
     </main>
   )

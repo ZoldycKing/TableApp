@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { ArrowRightIcon } from '@phosphor-icons/react/ssr'
+import { IconArrowRight } from '@tabler/icons-react'
 import { CardGrid, CtaSection, Limits, MarketingShell, PageHero, PrimaryLink, SecondaryLink, Section } from '@/components/marketing/blocks'
 import { TemplateDemo } from '@/components/marketing/template-demo'
 import { ShopTemplateDemo } from '@/components/marketing/shop-template-demo'
@@ -16,7 +16,6 @@ import { templateStart } from '@/lib/site'
 import { SOLUTIONS } from '@/lib/solutions'
 import { findStarter, findTemplate, STARTER_TEMPLATES, TEMPLATES } from '@/lib/templates/catalog'
 import type { TemplateDef } from '@/lib/templates/types'
-import { templateAccessNote, templateRoleNames } from '@/lib/templates/presentation'
 import { templateCardCopy } from '@/lib/templates/card-copy'
 import { templateStartSteps } from '@/lib/templates/start-copy'
 import { WorkSteps } from '@/components/marketing/work-story'
@@ -76,7 +75,6 @@ export default async function TemplatePage({ params, searchParams }: { params: P
   const copy = templateCardCopy(template)
   const solution = SOLUTIONS.find(item => item.templateId === template.id)
   const limits = template.limits ?? solution?.limits ?? []
-  const roles = templateRoleNames(template)
   const others = relatedTemplates(template)
   const shop = template.id === 'zakazy'
   const salon = template.id === 'salon'
@@ -85,20 +83,18 @@ export default async function TemplatePage({ params, searchParams }: { params: P
   const support = template.id === 'podderzhka'
   return <MarketingShell signedIn={Boolean(member)}>
     <PageHero trail={[{href:'/',label:'Scatta'},{href:'/templates',label:'Шаблоны'},{label:template.name}]} icon={<TemplateIcon id={template.id} className="size-12" />} title={template.name} lead={copy.description} note={template.audience} actions={<><PrimaryLink href={start}>Начать с этого шаблона</PrimaryLink><SecondaryLink href="#primer">Посмотреть экраны</SecondaryLink></>} />
-    {shop && <Section id="primer" title="Попробуйте магазин"><ShopTemplateDemo path="/templates/zakazy" view={view} device={device} /></Section>}
-    {salon && <Section id="primer" title="Попробуйте салон"><BookingTemplateDemo view={view} phone={device === 'phone'} /></Section>}
-    {dispatch && <Section id="primer" title="Попробуйте заявки"><DispatchDemo view={view} phone={device === 'phone'} /></Section>}
-    {projects && <Section id="primer" title="Попробуйте проекты"><ProjectsDemo view={view} /></Section>}
-    {support && <Section id="primer" title="Попробуйте обращения"><SupportDemo view={view} phone={device === 'phone'} /></Section>}
-    <Section title="Что уже подготовлено"><CardGrid columns={3} items={copy.features.map(item => ({title:item.name || template.name,text:item.description.charAt(0).toUpperCase()+item.description.slice(1)}))} /></Section>
-    {!shop && !salon && !dispatch && !projects && !support && <Section id="primer" title="Экраны этого шаблона" lead="Открывайте разделы и карточки на учебных данных. Изменения не сохраняются."><TemplateDemo id={template.id} /></Section>}
-    <Section title="Что заполнить перед запуском">
+    {shop && <Section id="primer" title="Попробуйте магазин" tone="sand"><ShopTemplateDemo path="/templates/zakazy" view={view} device={device} /></Section>}
+    {salon && <Section id="primer" title="Попробуйте салон" tone="sand"><BookingTemplateDemo view={view} phone={device === 'phone'} /></Section>}
+    {dispatch && <Section id="primer" title="Попробуйте заявки" tone="sand"><DispatchDemo view={view} phone={device === 'phone'} /></Section>}
+    {projects && <Section id="primer" title="Попробуйте проекты" tone="sand"><ProjectsDemo view={view} /></Section>}
+    {support && <Section id="primer" title="Попробуйте обращения" tone="sand"><SupportDemo view={view} phone={device === 'phone'} /></Section>}
+    <Section title="Что уже подготовлено" tone="white"><CardGrid columns={3} items={copy.features.map(item => ({title:item.name || template.name,text:item.description.charAt(0).toUpperCase()+item.description.slice(1)}))} /></Section>
+    {!shop && !salon && !dispatch && !projects && !support && <Section id="primer" title="Экраны этого шаблона" lead="Открывайте разделы и карточки на учебных данных. Изменения не сохраняются." tone="sand"><TemplateDemo id={template.id} /></Section>}
+    <Section title="Что заполнить перед запуском" tone="sand">
       <WorkSteps steps={templateStartSteps(template)} />
-      <div className={styles.templateRoles} aria-label="Подготовленные роли">{roles.map(role => <span key={role}>{role}</span>)}</div>
-      <p className="mt-6 max-w-3xl text-sm leading-6 text-ink-soft">{templateAccessNote(template)}</p>
     </Section>
-    {limits.length ? <Section width="narrow"><Limits items={limits} /></Section> : copy.note ? <Section width="narrow"><p className={styles.note}>{copy.note}</p></Section> : null}
-    {others.length ? <Section title="Другие шаблоны"><div className={styles.solutionGrid}>{others.map(item => <Link key={item.id} href={`/templates/${item.id}`} className={styles.solutionCard}><TemplateIcon id={item.id} /><div><h2>{item.name}</h2><p>{templateCardCopy(item).description}</p><span>Посмотреть шаблон <ArrowRightIcon size={16} aria-hidden /></span></div></Link>)}</div></Section> : null}
+    {limits.length ? <Section tone="white"><Limits items={limits} /></Section> : copy.note ? <Section tone="white"><p className={styles.accessNote}>{copy.note}</p></Section> : null}
+    {others.length ? <Section title="Другие шаблоны" tone="sand"><div className={styles.solutionGrid}>{others.map(item => <Link key={item.id} href={`/templates/${item.id}`} className={styles.solutionCard}><TemplateIcon id={item.id} /><div><h2>{item.name}</h2><p>{templateCardCopy(item).description}</p><span>Посмотреть шаблон <IconArrowRight size={16} stroke={1.75} aria-hidden /></span></div></Link>)}</div></Section> : null}
     <CtaSection title="Начните с" accent="готового приложения." text="Свои данные и доступ добавите во время настройки. Приложение останется черновиком до публикации." href={start} label="Начать с этого шаблона" secondary={{href:'/templates',label:'Все шаблоны'}} />
   </MarketingShell>
 }

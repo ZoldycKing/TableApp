@@ -37,7 +37,19 @@ async function noIssue(page) {
   })
 }
 
+async function calm(page) {
+  await page.waitForFunction(() => {
+    const body = document.body?.innerText || ''
+    if (/сохранение/.test(body)) return false
+    const btn = [...document.querySelectorAll('button')].find(el => /^Новая запись$/.test(el.textContent || ''))
+    if (btn && btn.disabled) return false
+    return true
+  }, { timeout: 8000 }).catch(() => {})
+  await page.waitForTimeout(150)
+}
+
 async function shot(page, name) {
+  await calm(page)
   const ok = await noIssue(page)
   if (!ok) throw new Error(`Next overlay before ${name}`)
   const file = `${OUT}/tbl-pr3b-${name}.png`
@@ -75,9 +87,19 @@ async function clearViewExtras(page) {
 }
 
 async function openView(page) {
-  await page.getByRole('button', { name: /Вид/ }).click()
-  await page.locator('h2', { hasText: 'Вид' }).waitFor({ timeout: 5000 })
-  await page.waitForTimeout(150)
+  const title = page.locator('h2', { hasText: 'Вид' })
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await page.getByRole('button', { name: /Вид/ }).click()
+    try {
+      await title.waitFor({ state: 'visible', timeout: 4000 })
+      await page.waitForTimeout(150)
+      return
+    } catch {
+      await page.keyboard.press('Escape').catch(() => {})
+      await page.waitForTimeout(250)
+    }
+  }
+  await title.waitFor({ state: 'visible', timeout: 5000 })
 }
 
 const browser = await chromium.launch({ headless: true })

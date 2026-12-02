@@ -99,7 +99,7 @@
   gap: 8px;
   align-items: center;
   min-width: 0;
-  min-height: 22px;
+  min-height: 24px;
 }
 
 .label {
@@ -114,7 +114,7 @@
 
 .value {
   min-width: 0;
-  height: 22px;
+  min-height: 24px;
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -135,17 +135,26 @@
   min-width: 0;
 }
 
-/* Keep chip / avatar rows the same height as plain text. */
-.value :global(span) {
-  line-height: 1.25;
-  padding-block: 0;
+/* Person chip: never shrink the circle; let the name truncate instead. */
+.value :global([class*='avatar']:not([class*='avatarInitials'])) {
+  flex: none;
+  flex-shrink: 0;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px;
+  min-height: 22px;
 }
 
-.value :global([class*='avatar']) {
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px !important;
-  font-size: 10px !important;
+.value :global(.flex) {
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.value :global(.flex > span:last-child) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .empty {
@@ -156,30 +165,4 @@
   color: var(--sc-text-3);
   font-size: 14px;
   text-align: center;
-}
-
-.add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  margin: 0;
-  padding: 0 12px;
-  border: 1px dashed var(--sc-border);
-  border-radius: var(--sc-radius-md, 10px);
-  background: transparent;
-  color: var(--sc-accent-text);
-  font: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.add:hover {
-  background: var(--sc-bg-hover);
-}
-
-.add:focus-visible {
-  outline: 2px solid var(--sc-accent);
-  outline-offset: 2px;
 }

@@ -14,7 +14,7 @@ const EDGE = 8
 export type FloatingPlacement = 'bottom' | 'top'
 export type FloatingAlign = 'start' | 'end' | 'auto'
 
-type Spot = { top: number; left: number; placement: FloatingPlacement; minWidth: number }
+type Spot = { top: number; left: number; placement: FloatingPlacement; minWidth: number; maxHeight: number }
 
 /**
  * Positions a portaled panel relative to an anchor: prefer below, flip above when
@@ -77,7 +77,10 @@ export function useFloatingPanel(
       let left = preferEnd ? trigger.right - width : trigger.left
       left = Math.min(Math.max(left, EDGE), Math.max(vw - width - EDGE, EDGE))
 
-      setSpot({ top, left, placement, minWidth: trigger.width })
+      // Cap height to remaining viewport below `top` (panel grows downward).
+      const maxHeight = Math.max(160, vh - top - 16)
+
+      setSpot({ top, left, placement, minWidth: trigger.width, maxHeight })
     }
 
     place()
@@ -97,6 +100,7 @@ export function useFloatingPanel(
     top: spot?.top ?? 0,
     left: spot?.left ?? 0,
     minWidth: spot?.minWidth,
+    maxHeight: spot?.maxHeight,
     zIndex: 80,
     // Stay queryable as soon as `open` is true. Waiting on the first measured
     // spot made CI flakes under load (RTL skips visibility:hidden nodes).

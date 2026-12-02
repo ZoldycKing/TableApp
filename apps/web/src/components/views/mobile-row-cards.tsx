@@ -21,7 +21,6 @@ type Props = {
   readOnly?: boolean
   onOpenRow: (rowId: string) => void
   onCheckedRowsChange: (next: Set<string>) => void
-  onAddRow?: () => void
 }
 
 export function MobileRowCards({
@@ -34,7 +33,6 @@ export function MobileRowCards({
   readOnly = false,
   onOpenRow,
   onCheckedRowsChange,
-  onAddRow,
 }: Props) {
   const selecting = checkedRowIds.size > 0
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -156,11 +154,6 @@ export function MobileRowCards({
           })}
         </ul>
       )}
-      {!readOnly && onAddRow ? (
-        <button type="button" className={styles.add} onClick={onAddRow}>
-          + Добавить строку
-        </button>
-      ) : null}
     </div>
   )
 }

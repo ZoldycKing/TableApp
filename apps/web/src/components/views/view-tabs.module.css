@@ -62,6 +62,12 @@
   color:var(--sc-accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:2px;
   white-space:nowrap;
 }
+.saveAsLink{
+  border:0;background:transparent;padding:0;margin:0 0 0 2px;
+  font:inherit;font-size:13px;line-height:1;color:var(--sc-text-2);
+  cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:2px;
+}
+.saveAsLink:hover{color:var(--sc-accent-text)}
 .menu{
   min-width:10rem;padding:6px;border-radius:10px;
   border:1px solid var(--sc-border);background:var(--sc-bg-elevated);

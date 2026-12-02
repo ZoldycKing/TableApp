@@ -8,7 +8,7 @@ import { Button, Modal, TextField } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
 import css from './view-tabs.module.css'
 
-type Props = {
+type TabsProps = {
   views: View[]
   activeView: View
   dirty: boolean
@@ -23,6 +23,56 @@ type Props = {
 
 const LONG_PRESS_MS = 480
 
+/** Quiet link next to «Вид» when the implicit «Все» has unsaved layout/filter changes. */
+export function SaveAsViewLink({
+  onSaveAs,
+  className,
+}: {
+  onSaveAs: (name: string) => void
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  return (
+    <>
+      <button
+        type="button"
+        className={className ?? css.saveAsLink}
+        onClick={() => { setName(''); setOpen(true) }}
+      >
+        Сохранить как вид
+      </button>
+      <Modal
+        title="Сохранить текущий вид"
+        open={open}
+        onClose={() => setOpen(false)}
+        footer={(
+          <>
+            <Button type="button" variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => setOpen(false)}>Отмена</Button>
+            <Button
+              type="button"
+              size="sm"
+              className="whitespace-nowrap"
+              disabled={!name.trim()}
+              onClick={() => { onSaveAs(name.trim()); setOpen(false) }}
+            >
+              Сохранить
+            </Button>
+          </>
+        )}
+      >
+        <TextField
+          label="Название вида"
+          value={name}
+          onChange={event => setName(event.target.value)}
+          placeholder="Например, Срочные"
+          autoFocus
+        />
+      </Modal>
+    </>
+  )
+}
+
 export function ViewTabs({
   views,
   activeView,
@@ -34,7 +84,7 @@ export function ViewTabs({
   onSaveAs,
   onRename,
   onDelete,
-}: Props) {
+}: TabsProps) {
   const [saveOpen, setSaveOpen] = useState(false)
   const [renameId, setRenameId] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -43,6 +93,7 @@ export function ViewTabs({
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressFired = useRef(false)
   const labelId = useId()
+  const defaultViewId = views[0]?.id
   useDismiss(!!menu, menuRef, () => setMenu(null))
 
   useEffect(() => {
@@ -55,6 +106,9 @@ export function ViewTabs({
   useEffect(() => () => {
     if (longPress.current) clearTimeout(longPress.current)
   }, [])
+
+  // Tabs stay hidden until the user saves at least one custom view.
+  if (views.length <= 1) return null
 
   const openSaveAs = () => {
     setName('')
@@ -83,14 +137,16 @@ export function ViewTabs({
     }
   }
 
+  const tabLabel = (view: View) => (view.id === defaultViewId ? 'Все' : view.name)
+
   return (
     <div className={css.wrap} aria-labelledby={labelId}>
       <span className="sr-only" id={labelId}>Виды таблицы</span>
       <div className={css.scroller} role="tablist" aria-label="Виды">
         {views.map(view => {
           const active = view.id === activeView.id
-          const custom = !view.systemKey
-          const canMenu = !readOnly && custom
+          const isDefault = view.id === defaultViewId
+          const canMenu = !readOnly && !isDefault
           return (
             <div
               key={view.id}
@@ -136,14 +192,14 @@ export function ViewTabs({
                 }}
                 id={`view-tab-${view.id}`}
               >
-                <span>{view.name}</span>
+                <span>{tabLabel(view)}</span>
                 {active && dirty ? <span className={css.dot} aria-label="Есть несохранённые изменения" /> : null}
               </button>
               {canMenu ? (
                 <button
                   type="button"
                   className={css.menuBtn}
-                  aria-label={`Меню вида «${view.name}»`}
+                  aria-label={`Меню вида «${tabLabel(view)}»`}
                   aria-haspopup="menu"
                   tabIndex={active ? 0 : -1}
                   onClick={event => {

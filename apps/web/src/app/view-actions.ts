@@ -116,8 +116,6 @@ export async function deleteViewAction(tableId: string, viewId: string): Promise
     .where(and(eq(viewsTable.id, viewId), eq(viewsTable.tableId, tableId)))
     .limit(1)
   if (!target) return { ok: false, error: 'Представление не найдено' }
-  if (target.systemKey) return { ok: false, error: 'Системный вид нельзя удалить' }
-
   const remaining = await db
     .select({ id: viewsTable.id })
     .from(viewsTable)

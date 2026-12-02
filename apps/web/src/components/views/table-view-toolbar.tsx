@@ -10,7 +10,7 @@ import { Button, Modal, Select } from '@/components/ui'
 import { FilterBuilder } from './filter-builder'
 import { SortEditor } from './view-controls'
 import { ViewPopover } from './view-popover'
-import { ViewTabs } from './view-tabs'
+import { SaveAsViewLink, ViewTabs } from './view-tabs'
 import viewStyles from './view-popover.module.css'
 
 function ToolButton({
@@ -93,6 +93,7 @@ function ViewToolButton({
   onMobileLayout,
   onConfigChange,
   onOpenFields,
+  saveAs,
 }: {
   activeView: View
   fields: Field[]
@@ -102,6 +103,7 @@ function ViewToolButton({
   onMobileLayout?: (layout: MobileGridLayout) => void
   onConfigChange: (config: View['config']) => void
   onOpenFields?: () => void
+  saveAs?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLSpanElement>(null)
@@ -113,7 +115,7 @@ function ViewToolButton({
     mobileLayout,
   })
   return (
-    <>
+    <span className="inline-flex items-center gap-2">
       <span ref={trigger} className="inline-flex">
         <Button
           type="button"
@@ -130,6 +132,7 @@ function ViewToolButton({
           {active ? <span className={viewStyles.badge} aria-hidden>•</span> : null}
         </Button>
       </span>
+      {saveAs}
       <ViewPopover
         open={open}
         fields={fields}
@@ -143,7 +146,7 @@ function ViewToolButton({
         onConfigChange={onConfigChange}
         onManageFields={onOpenFields}
       />
-    </>
+    </span>
   )
 }
 
@@ -171,6 +174,9 @@ export function TableViewToolbar({
 }: Props) {
   const config = activeView.config
   const filterCount = countFilters(config)
+  const saveAs = !readOnly && viewDirty && onSaveViewAs
+    ? <SaveAsViewLink onSaveAs={onSaveViewAs} />
+    : null
 
   return (
     <div className="mb-4 flex min-w-0 flex-col gap-2" aria-label="Инструменты таблицы">
@@ -206,12 +212,13 @@ export function TableViewToolbar({
           <ViewToolButton
             activeView={activeView}
             fields={fields}
-            readOnly={readOnly}
+            readOnly={!!readOnly}
             showMobileLayout={showMobileLayout}
             mobileLayout={mobileLayout}
             onMobileLayout={onMobileLayout}
             onConfigChange={onConfigChange}
             onOpenFields={onOpenFields}
+            saveAs={saveAs}
           />
         </div>
 
@@ -233,12 +240,13 @@ export function TableViewToolbar({
           <ViewToolButton
             activeView={activeView}
             fields={fields}
-            readOnly={readOnly}
+            readOnly={!!readOnly}
             showMobileLayout={showMobileLayout}
             mobileLayout={mobileLayout}
             onMobileLayout={onMobileLayout}
             onConfigChange={onConfigChange}
             onOpenFields={onOpenFields}
+            saveAs={saveAs}
           />
         </div>
 

@@ -377,8 +377,10 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   }
   const saveViewAs = (name: string) => {
     if (readOnly || !activeView) return
+    const snapshot = activeView.config
+    const previousId = activeView.id
     startTransition(async () => {
-      const result = await createViewAction(table.id, activeView.type, name, activeView.config)
+      const result = await createViewAction(table.id, activeView.type, name, snapshot)
       if (!result.ok) return setError(result.error)
       const created = {
         id: result.viewId,
@@ -386,10 +388,18 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         name,
         type: activeView.type,
         systemKey: null,
-        config: activeView.config,
+        config: snapshot,
         position: positionBetween(views[views.length - 1]?.position ?? null, null),
       } as View
-      setViews(current => [...current, created])
+      // Leave the implicit «Все» on its committed config; the new tab keeps the dirty one.
+      setViews(current => [
+        ...current.map(view => {
+          if (view.id !== previousId) return view
+          const committed = committedViews.find(item => item.id === previousId)
+          return committed ? ({ ...view, config: committed.config } as View) : view
+        }),
+        created,
+      ])
       setCommittedViews(current => [...current, created])
       setActiveViewId(created.id)
     })
@@ -408,7 +418,8 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const removeView = (id: string) => {
     if (readOnly) return
     const target = views.find(view => view.id === id)
-    if (!target || target.systemKey) return
+    // Keep the first (implicit «Все») view — tabs only exist once a custom view is saved.
+    if (!target || views[0]?.id === id) return
     startTransition(async () => {
       const result = await deleteViewAction(table.id, id)
       if (!result.ok) return setError(result.error)

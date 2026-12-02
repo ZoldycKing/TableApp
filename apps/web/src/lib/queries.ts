@@ -1,7 +1,7 @@
-import { apps, db, fields as fieldsTable, rows as rowsTable, tables } from '@tableapp/db'
+import { apps, db, fields as fieldsTable, rows as rowsTable, tables, views as viewsTable } from '@tableapp/db'
 import { compileTableFormulas, computeDerivedRow, relatedIndexFrom, type RelatedIndex } from '@tableapp/formula'
 import type { Field, View } from '@tableapp/schema'
-import { byPosition, normalizeFieldOptions, systemRowData, VIEW_CONFIG_SCHEMA } from '@tableapp/schema'
+import { byPosition, normalizeFieldOptions, normalizeView, systemRowData, VIEW_CONFIG_SCHEMA } from '@tableapp/schema'
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { formatCell } from './format'
 import { memberTableFields,projectMemberData,restrictedTables,tablePermission,type TableMember } from './table-permissions'
@@ -67,8 +67,16 @@ export async function loadTable(tableId: string, workspaceId: string,member?:Tab
   const fields=member?memberTableFields(allFields,member):allFields
   const definitions = table.templateId === 'proizvodstvo' ? await db.select({ draft: sql<unknown>`${apps.draft}->'production'`, published: sql<unknown>`${apps.published}->'production'` }).from(apps).where(eq(apps.workspaceId, workspaceId)) : []
   const recordSummary = table.templateId === 'proizvodstvo' ? materialRecordSummary(tableId, fields, definitions.flatMap(item => [item.draft, item.published])) : undefined
-  const { ensureSystemViews } = await import('./ensure-system-views')
-  const ensured = await ensureSystemViews(tableId, allFields)
+  const viewRows = await db.select().from(viewsTable).where(eq(viewsTable.tableId, tableId)).orderBy(asc(viewsTable.position))
+  const ensured = viewRows.map(row => normalizeView({
+    id: row.id,
+    tableId: row.tableId,
+    name: row.name,
+    type: row.type,
+    config: row.config,
+    position: row.position,
+    systemKey: row.systemKey,
+  }))
   const views = ensured.map(view=>member&&restrictedTables(member)?memberTableView(view,allFields,fields):view).sort(byPosition)
   const active = views.find(view => view.id === page?.viewId) ?? views[0]
   if (active && page?.config) active.config = VIEW_CONFIG_SCHEMA[active.type].parse(page.config)

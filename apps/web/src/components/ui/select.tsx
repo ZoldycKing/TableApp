@@ -8,7 +8,7 @@ import css from './ui.module.css'
 export type SelectOption = { value: string; label: string; icon?: ReactNode }
 
 export function Select({
-  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false, compact = false, leading, defaultOpen = false,
+  label, value, options, onValue, placeholder = 'Выберите', disabled = false, name, labelHidden = false, compact = false, embedded = false, leading, defaultOpen = false,
 }: {
   label: string
   value: string
@@ -21,6 +21,8 @@ export function Select({
   labelHidden?: boolean
   /** Match toolbar `Button size="sm"` height (36px). */
   compact?: boolean
+  /** Fill a spreadsheet cell without a second border/chrome. */
+  embedded?: boolean
   /** Icon drawn left of the selected label (e.g. field type). */
   leading?: ReactNode
   /** Open the list as soon as the control mounts (inline cell editors). */
@@ -33,14 +35,15 @@ export function Select({
   const current = options.find(option => option.value === value)
   const leadingIcon = leading ?? current?.icon
   return (
-    <div className={css.stack} data-compact={compact || undefined} ref={root}>
+    <div className={css.stack} data-compact={compact || embedded || undefined} data-embedded={embedded || undefined} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
       <div className={css.anchor}>
         <button
           type="button"
           className={css.trigger}
           data-empty={current ? undefined : true}
-          data-compact={compact || undefined}
+          data-compact={compact || embedded || undefined}
+          data-embedded={embedded || undefined}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}

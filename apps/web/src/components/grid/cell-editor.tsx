@@ -49,11 +49,12 @@ function moneyField(field: Field): boolean {
   return field.type === 'number' && (field.options.format === 'currency' || builderV2IsMoneyFieldLabel(field.name))
 }
 
+/** Fits the cell exactly: inset frame (like focus), no outer border that spills into neighbors. */
 const SHARED =
-  'absolute inset-0 z-10 w-full border-2 border-accent-400 bg-surface px-2 py-1 text-sm outline-none'
+  'absolute inset-0 z-10 box-border flex w-full items-center bg-surface px-2 text-sm outline-none shadow-[inset_0_0_0_2px_var(--sc-accent)]'
 
 const PANEL =
-  'absolute left-0 top-0 z-20 min-w-48 max-h-48 overflow-y-auto rounded-lg border-2 border-accent-400 bg-surface p-2 shadow-lg'
+  'absolute left-0 top-full z-20 mt-1 min-w-48 max-h-48 overflow-y-auto rounded-lg border border-[color:var(--sc-border)] bg-surface p-2 shadow-lg'
 
 function blurCommit(
   event: { currentTarget: HTMLElement; relatedTarget: EventTarget | null },
@@ -177,7 +178,7 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
       ? (selectedValues[0] ?? '')
       : (people.find((person) => person.email.toLowerCase() === String(value ?? '').toLowerCase())?.id ?? '')
     const options = [
-      { value: '', label: '—', icon: undefined as ReactNode },
+      { value: '', label: 'Не назначен', icon: undefined as ReactNode },
       ...people.map((person) => ({
         value: person.id,
         label: personLabel(person),
@@ -199,9 +200,11 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
         <Select
           label={field.name}
           labelHidden
+          compact
+          embedded
           value={currentId}
           options={options}
-          placeholder="—"
+          placeholder="Не назначен"
           defaultOpen
           onValue={(next) => {
             if (asMember) onCommit(next ? [next] : [])
@@ -304,7 +307,7 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
   if (field.type === 'single_select') {
     const current = field.options.choices.find((choice) => choice.id === draft)
     const selectOptions = [
-      { value: '', label: '—' },
+      { value: '', label: 'Без статуса' },
       ...field.options.choices.map((choice) => ({
         value: choice.id,
         // Chip carries the visible name; empty label avoids duplicating it next to the icon.
@@ -332,9 +335,11 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
         <Select
           label={field.name}
           labelHidden
+          compact
+          embedded
           value={draft}
           options={selectOptions}
-          placeholder="—"
+          placeholder="Без статуса"
           defaultOpen
           leading={current ? <ChoiceChip name={current.name} color={current.color} /> : undefined}
           onValue={(next) => onCommit(next === '' ? null : next)}
@@ -369,8 +374,10 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
         <DateField
           label={field.name}
           labelHidden
+          embedded
           value={draft}
           defaultOpen
+          className="min-w-0 flex-1"
           onValue={(next) => {
             setDraft(next)
             setError('')
@@ -382,7 +389,7 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
           }}
         />
         {error ? (
-          <span role="alert" className="mt-1 block text-xs text-red-700">
+          <span role="alert" className="pointer-events-none absolute left-2 top-full z-30 mt-1 block rounded bg-surface px-1 text-xs text-red-700 shadow">
             {error}
           </span>
         ) : null}

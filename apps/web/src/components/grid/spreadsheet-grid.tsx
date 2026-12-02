@@ -88,7 +88,7 @@ export function SpreadsheetGrid(props: Props) {
     const row=rows.find(row=>row.id===props.autoEditRowId),field=fields.find(field=>!isComputed(field.type))
     if(!row||!field)return
     previousAuto.current=row.id;const point={rowId:row.id,fieldId:field.id};setAnchor(point);setFocus(point);setEditing(point)
-    requestAnimationFrame(()=>document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest'}))
+    requestAnimationFrame(()=>document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'}))
   },[props.autoEditRowId,rows,fields,readOnly])
 
   const index=(point:GridPoint|null)=>({row:rows.findIndex(row=>row.id===point?.rowId),column:fields.findIndex(field=>field.id===point?.fieldId)})
@@ -107,7 +107,7 @@ export function SpreadsheetGrid(props: Props) {
     if(column>=fields.length){column=0;row++}else if(column<0){column=fields.length-1;row--}
     row=Math.max(0,Math.min(rows.length-1,row));column=Math.max(0,Math.min(fields.length-1,column))
     const point={rowId:rows[row]!.id,fieldId:fields[column]!.id};choose(point,extend)
-    requestAnimationFrame(() => document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest'}))
+    requestAnimationFrame(() => document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'}))
   }
   const applyPaste=async(cells:EditorCell[]):Promise<boolean>=>{
     if(readOnly||pasteLock.current||!props.onBatchChange)return false
@@ -193,6 +193,7 @@ export function SpreadsheetGrid(props: Props) {
     if(readOnly||!field||isComputed(field.type)||pasteRef.current||savingDraft||committing.current)return
     if(field.type==='checkbox'){commit(point,!rows.find(row=>row.id===point.rowId)?.data[field.id]);return}
     setTypingValue(typed);setEditing(point);current.current.editing=point;setError(null)
+    requestAnimationFrame(()=>document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'}))
   }
   const copy=(event:ClipboardEvent)=>{
     if(editing||!selectionValid)return
@@ -245,7 +246,7 @@ export function SpreadsheetGrid(props: Props) {
         const queued=paste?.find(cell=>cell.rowId===row.id&&cell.fieldId===field.id)
         const saved=flash?.rowId===row.id&&flash.fieldId===field.id
         const computed=isComputed(field.type),choice=['relation','single_select','multi_select','member','email'].includes(field.type)&&!(field.type==='email'&&people.length===0)
-        return <td key={field.id} id={cellId(point)} role="gridcell" data-grid-cell data-selected={selected} data-focus={active} data-computed={computed} data-draft={isDraft} data-editing={isEditing} data-saved={saved||undefined} aria-selected={selected} aria-readonly={readOnly||computed} aria-invalid={!!issue} aria-describedby={issue?'spreadsheet-error':undefined} className={`${columnIndex===0?styles.first:''} ${active?'ring-accent-400':''}`}
+        return <td key={field.id} id={cellId(point)} role="gridcell" data-grid-cell data-selected={selected} data-focus={active} data-computed={computed} data-draft={isDraft} data-editing={isEditing} data-saved={saved||undefined} aria-selected={selected} aria-readonly={readOnly||computed} aria-invalid={!!issue} aria-describedby={issue?'spreadsheet-error':undefined} className={columnIndex===0?styles.first:undefined}
           onPointerDown={event=>{if(event.button!==0||isEditing||savingDraft)return;suppressClick.current=true;dragging.current=event.pointerType!=='touch';choose(point,event.shiftKey);if(event.pointerType!=='touch'){event.preventDefault();root.current?.focus({preventScroll:true})}}}
           onPointerEnter={()=>{if(dragging.current)choose(point,true)}}
           onClick={event=>{if(suppressClick.current){suppressClick.current=false;return}if(!isEditing){root.current?.focus({preventScroll:true});choose(point,event.shiftKey)}}}
@@ -277,10 +278,11 @@ export function SpreadsheetGrid(props: Props) {
           {virtual.items.length && virtual.total > virtual.items.at(-1)!.start + virtual.items.at(-1)!.size ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:virtual.total-virtual.items.at(-1)!.start-virtual.items.at(-1)!.size}} /></tr> : null}
             {draftRow?renderRow(draftRow):null}
             {!rows.length?<tr role="row"><td role="gridcell" colSpan={fields.length+2}><p className="py-8 text-center text-sm text-ink-muted">Записей пока нет или они не подходят под выбранный фильтр.</p></td></tr>:null}
-            {!readOnly&&!draftRow?<tr role="row"><td role="gridcell" colSpan={fields.length+2}><button type="button" disabled={writing} onClick={()=>props.onAddRow()} className={styles.addRow}><PlusIcon size={16} aria-hidden/>Добавить строку</button></td></tr>:null}
           </tbody>
         </table>
       </div>
+      {/* Outside the scrollport so horizontal pan never clips «Добавить строку». */}
+      {!readOnly&&!draftRow?<button type="button" disabled={writing} onClick={()=>props.onAddRow()} className={styles.addRow}><PlusIcon size={16} aria-hidden/>Добавить строку</button>:null}
       {draftRow?<div className={styles.bottom}><div><p className="text-sm font-medium text-accent-700">Новая строка не сохранена</p><p className="mt-1 text-xs text-ink-muted">{props.stagedCellCount?'Изменения в остальных строках сохранятся вместе с ней.':'Заполните ячейки и сохраните строку.'}</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" size="sm" disabled={savingDraft||writing} onClick={()=>void flush.current().then(ready=>{if(ready)void props.onSaveDraft?.()})}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button type="button" variant="secondary" size="sm" disabled={savingDraft||writing} onClick={props.onCancelDraft}>Отменить</Button></div></div>:null}
     </div>
     {writing || paste || selectedCount > 1 ? (

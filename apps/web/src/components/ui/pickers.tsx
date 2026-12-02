@@ -9,7 +9,10 @@ import css from './ui.module.css'
 const WEEK = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
 
 function monthTitle(year: number, month: number) {
-  return new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+  const raw = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+  // ru-RU adds «г.» after the year — drop it for the calendar chrome.
+  const cleaned = raw.replace(/\s*г\.?\s*$/u, '')
+  return cleaned ? cleaned.charAt(0).toLocaleUpperCase('ru-RU') + cleaned.slice(1) : cleaned
 }
 
 function inRange(iso: string, min?: string, max?: string) {
@@ -78,7 +81,7 @@ function useCursor(value: string) {
 }
 
 export function DateField({
-  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false, defaultOpen = false,
+  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false, defaultOpen = false, embedded = false,
 }: {
   label: string
   value: string
@@ -94,6 +97,8 @@ export function DateField({
   labelHidden?: boolean
   /** Open the calendar as soon as the field mounts (inline cell editors). */
   defaultOpen?: boolean
+  /** Fill a spreadsheet cell without a second border/chrome. */
+  embedded?: boolean
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const [draft, setDraft] = useState<string | null>(null)
@@ -125,10 +130,10 @@ export function DateField({
     return true
   }
   return (
-    <div className={`${css.stack} ${className ?? ''}`} ref={root}>
+    <div className={`${css.stack} ${className ?? ''}`} data-embedded={embedded || undefined} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
       <div className={css.anchor}>
-        <div className={css.control} data-disabled={disabled || undefined}>
+        <div className={css.control} data-disabled={disabled || undefined} data-embedded={embedded || undefined}>
           <input
             id={id}
             className={`${css.controlInput} ${css.mono}`}

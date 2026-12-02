@@ -7,11 +7,11 @@
 .table td[data-computed=true]{background:var(--sc-bg-surface);color:var(--sc-text-3)}
 .table td[data-draft=true]{background:var(--sc-accent-soft)}
 .table td[data-selected=true]{background:var(--sc-accent-soft)}
-.table td[data-focus=true]{box-shadow:inset 0 0 0 2px var(--sc-accent);z-index:12}
+.table td[data-focus=true]:not([data-editing=true]){box-shadow:inset 0 0 0 2px var(--sc-accent);z-index:12}
 .table td[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--sc-danger);background:var(--sc-danger-soft)}
 .table td[data-saved=true]{animation:cellSaved .7s ease}
 @keyframes cellSaved{0%{background:var(--sc-accent-soft)}100%{background:var(--sc-bg-elevated)}}
-.table td[data-editing=true]{overflow:visible;z-index:35}
+.table td[data-editing=true]{overflow:visible;z-index:35;box-shadow:none}
 .table td.spacer{padding:0;border:0;background:transparent}
 .table .number{position:sticky;left:0;z-index:15;padding:4px;background:var(--sc-bg-page);text-align:center;color:var(--sc-text-3);font-size:12px}
 .table th.number{z-index:30;background:var(--sc-bg-surface)}
@@ -33,7 +33,7 @@
 .table tr:hover .delete{display:flex!important}
 .table tr:hover .rowIndex{display:none}
 .rowIndex{min-width:16px}
-.addRow{display:flex;min-height:32px;width:100%;align-items:center;gap:8px;border:0;background:transparent;padding:8px 12px;text-align:left;font-size:14px;color:var(--sc-accent-text);cursor:pointer}
+.addRow{display:flex;min-height:32px;width:100%;align-items:center;gap:8px;border:0;border-top:1px solid var(--sc-border-subtle);background:var(--sc-bg-elevated);padding:8px 12px;text-align:left;font-size:14px;color:var(--sc-accent-text);cursor:pointer;position:sticky;left:0}
 .addRow:hover{background:var(--sc-accent-soft)}
 .addRow:disabled{opacity:0.45;cursor:not-allowed}
 .bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--sc-accent-soft);padding:16px}

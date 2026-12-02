@@ -19,6 +19,7 @@ type Props = {
   relatedTitles?: Record<string, { id: string; title: string }[]>
   checkedRowIds: ReadonlySet<string>
   readOnly?: boolean
+  totalsLabel?: string | null
   onOpenRow: (rowId: string) => void
   onCheckedRowsChange: (next: Set<string>) => void
 }
@@ -31,6 +32,7 @@ export function MobileRowCards({
   relatedTitles,
   checkedRowIds,
   readOnly = false,
+  totalsLabel = null,
   onOpenRow,
   onCheckedRowsChange,
 }: Props) {
@@ -81,6 +83,7 @@ export function MobileRowCards({
 
   return (
     <div className={styles.wrap} data-bulk={selecting || undefined}>
+      {totalsLabel ? <p className={styles.totals} role="status">{totalsLabel}</p> : null}
       {rows.length === 0 ? (
         <p className={styles.empty}>Под условия представления не попала ни одна строка.</p>
       ) : (

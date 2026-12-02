@@ -198,10 +198,15 @@ export const views = pgTable('views', {
   name: text('name').notNull(),
   type: text('type').notNull(),
   config: jsonb('config').notNull().default({}),
+  /** Built-in tabs: all / mine / unpaid — cannot be deleted. */
+  systemKey: text('system_key'),
   position: text('position').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('views_table_idx').on(t.tableId, t.position)])
+}, (t) => [
+  index('views_table_idx').on(t.tableId, t.position),
+  uniqueIndex('views_table_system_key').on(t.tableId, t.systemKey),
+])
 
 /**
  * Журнал изменений. Пишется с первого дня, хотя UI истории версий появится позже:

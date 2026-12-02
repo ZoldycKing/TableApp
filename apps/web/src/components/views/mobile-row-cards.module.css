@@ -6,6 +6,18 @@
   padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
 }
 
+.totals {
+  margin: 0 0 8px;
+  padding: 0 2px;
+  color: var(--sc-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .list {
   display: grid;
   gap: 8px;

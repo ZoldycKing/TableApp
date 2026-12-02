@@ -48,11 +48,15 @@ export const galleryConfigSchema = z.object({
   cardSize: z.enum(['small', 'medium', 'large']).default('medium'),
 })
 
+export const VIEW_SYSTEM_KEYS = ['all', 'mine', 'unpaid'] as const
+export type ViewSystemKey = (typeof VIEW_SYSTEM_KEYS)[number]
+
 const viewBase = {
   id: z.string(),
   tableId: z.string(),
   name: z.string().min(1).max(200),
   position: z.string(),
+  systemKey: z.enum(VIEW_SYSTEM_KEYS).nullable().default(null),
 }
 
 export const viewSchema = z.discriminatedUnion('type', [
@@ -67,12 +71,33 @@ export type ViewOf<T extends ViewType> = Extract<View, { type: T }>
 export type ViewConfig = View['config']
 
 /** Null was the legacy representation of no filter; malformed groups still fail validation. */
-export function normalizeView(value: { id: string; tableId: string; name: string; position: string; type: string; config: unknown }): View {
-  if (!value.config || typeof value.config !== 'object' || Array.isArray(value.config)) return viewSchema.parse(value)
+export function normalizeView(value: {
+  id: string
+  tableId: string
+  name: string
+  position: string
+  type: string
+  config: unknown
+  systemKey?: string | null
+}): View {
+  const systemKey = VIEW_SYSTEM_KEYS.includes(value.systemKey as ViewSystemKey) ? value.systemKey : null
+  if (!value.config || typeof value.config !== 'object' || Array.isArray(value.config)) {
+    return viewSchema.parse({ ...value, systemKey })
+  }
   const config = value.config as Record<string, unknown>
-  return viewSchema.parse({ ...value, config: { ...config,
-    ...(value.type === 'grid' && config.fieldWidths === undefined && config.columnWidths !== undefined ? { fieldWidths: config.columnWidths } : {}),
-    filter: config.filter == null ? { id: `default:${value.id}`, conjunction: 'and', conditions: [] } : config.filter } })
+  return viewSchema.parse({
+    ...value,
+    systemKey,
+    config: {
+      ...config,
+      ...(value.type === 'grid' && config.fieldWidths === undefined && config.columnWidths !== undefined
+        ? { fieldWidths: config.columnWidths }
+        : {}),
+      filter: config.filter == null
+        ? { id: `default:${value.id}`, conjunction: 'and', conditions: [] }
+        : config.filter,
+    },
+  })
 }
 
 export const VIEW_CONFIG_SCHEMA = {

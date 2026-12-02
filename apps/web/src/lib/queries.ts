@@ -1,7 +1,7 @@
-import { apps, db, fields as fieldsTable, rows as rowsTable, tables, views as viewsTable } from '@tableapp/db'
+import { apps, db, fields as fieldsTable, rows as rowsTable, tables } from '@tableapp/db'
 import { compileTableFormulas, computeDerivedRow, relatedIndexFrom, type RelatedIndex } from '@tableapp/formula'
 import type { Field, View } from '@tableapp/schema'
-import { byPosition, normalizeFieldOptions, normalizeView, systemRowData, VIEW_CONFIG_SCHEMA } from '@tableapp/schema'
+import { byPosition, normalizeFieldOptions, systemRowData, VIEW_CONFIG_SCHEMA } from '@tableapp/schema'
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { formatCell } from './format'
 import { memberTableFields,projectMemberData,restrictedTables,tablePermission,type TableMember } from './table-permissions'
@@ -58,10 +58,7 @@ export async function loadTable(tableId: string, workspaceId: string,member?:Tab
   const [table] = await db.select().from(tables).where(eq(tables.id, tableId)).limit(1)
   if (!table || table.workspaceId !== workspaceId) return null
 
-  const [fieldRows, viewRows] = await Promise.all([
-    db.select().from(fieldsTable).where(eq(fieldsTable.tableId, tableId)),
-    db.select().from(viewsTable).where(eq(viewsTable.tableId, tableId)),
-  ])
+  const fieldRows = await db.select().from(fieldsTable).where(eq(fieldsTable.tableId, tableId))
 
   const allFields = fieldRows
     .map((field) => ({ ...field, options: normalizeFieldOptions(field.type as Field['type'], field.options) }) as unknown as Field)
@@ -70,7 +67,9 @@ export async function loadTable(tableId: string, workspaceId: string,member?:Tab
   const fields=member?memberTableFields(allFields,member):allFields
   const definitions = table.templateId === 'proizvodstvo' ? await db.select({ draft: sql<unknown>`${apps.draft}->'production'`, published: sql<unknown>`${apps.published}->'production'` }).from(apps).where(eq(apps.workspaceId, workspaceId)) : []
   const recordSummary = table.templateId === 'proizvodstvo' ? materialRecordSummary(tableId, fields, definitions.flatMap(item => [item.draft, item.published])) : undefined
-  const views = viewRows.map(normalizeView).map(view=>member&&restrictedTables(member)?memberTableView(view,allFields,fields):view).sort(byPosition)
+  const { ensureSystemViews } = await import('./ensure-system-views')
+  const ensured = await ensureSystemViews(tableId, allFields)
+  const views = ensured.map(view=>member&&restrictedTables(member)?memberTableView(view,allFields,fields):view).sort(byPosition)
   const active = views.find(view => view.id === page?.viewId) ?? views[0]
   if (active && page?.config) active.config = VIEW_CONFIG_SCHEMA[active.type].parse(page.config)
   const condition = and(eq(rowsTable.tableId, tableId), isNull(rowsTable.deletedAt))

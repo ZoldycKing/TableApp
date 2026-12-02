@@ -219,9 +219,8 @@ export function FlowerBouquetEditor() {
       <h3>Состав</h3>
       {lines.length ? <span className={ui.flowerReceiptHeadTotal}>{lines.length} поз.</span> : null}
     </div>
-    {(compositionError || emptyComposition) ? <p role="alert" className={ui.dataError}>
-      {compositionError || 'Добавьте хотя бы одну позицию в состав'}
-    </p> : null}
+    {compositionError ? <p role="alert" className={ui.dataError}>{compositionError}</p> : null}
+    {emptyComposition && !searchOpen && !compositionError ? <p role="alert" className={ui.dataError}>Добавьте хотя бы одну позицию в состав</p> : null}
 
     {!lines.length && !searchOpen ? <div className={ui.purchaseEditorEmpty}>
       <p>Соберите букет из позиций склада</p>

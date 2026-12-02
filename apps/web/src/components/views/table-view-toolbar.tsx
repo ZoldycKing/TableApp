@@ -194,69 +194,73 @@ export function TableViewToolbar({
 
   return (
     <div className="mb-4 flex min-w-0 flex-col gap-2" aria-label="Инструменты таблицы">
+      {/*
+        ≥1280 (xl): tools + search flex-1 + trailing on one row.
+        Narrower: search+trailing wrap together as a second row (basis-full), not a hanging CTA.
+      */}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <ViewSelect
-            views={views}
-            activeView={activeView}
-            readOnly={readOnly}
-            onSelectView={onSelectView}
-            onCreateView={onCreateView}
-            onRenameView={onRenameView}
-            onDeleteView={onDeleteView}
-          />
+        <ViewSelect
+          views={views}
+          activeView={activeView}
+          readOnly={readOnly}
+          onSelectView={onSelectView}
+          onCreateView={onCreateView}
+          onRenameView={onRenameView}
+          onDeleteView={onDeleteView}
+        />
 
-          <div className="flex items-center gap-1.5 sm:hidden">
-            <ToolButton
-              label="Фильтр"
-              count={filterCount + config.sorts.length + config.groupBy.length}
-              icon={<FunnelIcon size={16} aria-hidden />}
-            >
-              <MobileFilterTools
-                fields={fields}
-                config={config}
-                onConfigChange={onConfigChange}
-              />
-            </ToolButton>
-            {onOpenFields ? (
-              <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
-                <ColumnsIcon size={16} aria-hidden />
-                Поля
-              </Button>
-            ) : null}
-          </div>
+        <div className="flex items-center gap-1.5 sm:hidden">
+          <ToolButton
+            label="Фильтр"
+            count={filterCount + config.sorts.length + config.groupBy.length}
+            icon={<FunnelIcon size={16} aria-hidden />}
+          >
+            <MobileFilterTools
+              fields={fields}
+              config={config}
+              onConfigChange={onConfigChange}
+            />
+          </ToolButton>
+          {onOpenFields ? (
+            <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
+              <ColumnsIcon size={16} aria-hidden />
+              Поля
+            </Button>
+          ) : null}
+        </div>
 
-          <div className="hidden items-center gap-1.5 sm:flex">
-            <ToolButton label="Фильтр" count={filterCount} icon={<FunnelIcon size={16} aria-hidden />}>
-              <FilterBuilder
-                fields={fields}
-                group={config.filter}
-                onChange={(filter) => onConfigChange({ ...config, filter })}
-              />
-            </ToolButton>
-            <ToolButton label="Сортировка" count={config.sorts.length} icon={<ArrowsDownUpIcon size={16} aria-hidden />}>
-              <SortEditor
-                fields={fields}
-                sorts={config.sorts}
-                onChange={(sorts) => onConfigChange({ ...config, sorts })}
-              />
-            </ToolButton>
-            <ToolButton label="Группировка" count={config.groupBy.length} icon={<RowsIcon size={16} aria-hidden />}>
-              <GroupEditor
-                fields={fields}
-                groupBy={config.groupBy}
-                onChange={(groupBy) => onConfigChange({ ...config, groupBy })}
-              />
-            </ToolButton>
-            {onOpenFields ? (
-              <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
-                <ColumnsIcon size={16} aria-hidden />
-                Поля
-              </Button>
-            ) : null}
-          </div>
+        <div className="hidden items-center gap-1.5 sm:flex">
+          <ToolButton label="Фильтр" count={filterCount} icon={<FunnelIcon size={16} aria-hidden />}>
+            <FilterBuilder
+              fields={fields}
+              group={config.filter}
+              onChange={(filter) => onConfigChange({ ...config, filter })}
+            />
+          </ToolButton>
+          <ToolButton label="Сортировка" count={config.sorts.length} icon={<ArrowsDownUpIcon size={16} aria-hidden />}>
+            <SortEditor
+              fields={fields}
+              sorts={config.sorts}
+              onChange={(sorts) => onConfigChange({ ...config, sorts })}
+            />
+          </ToolButton>
+          <ToolButton label="Группировка" count={config.groupBy.length} icon={<RowsIcon size={16} aria-hidden />}>
+            <GroupEditor
+              fields={fields}
+              groupBy={config.groupBy}
+              onChange={(groupBy) => onConfigChange({ ...config, groupBy })}
+            />
+          </ToolButton>
+          {onOpenFields ? (
+            <Button type="button" variant="secondary" size="sm" className="inline-flex items-center gap-1.5" onClick={onOpenFields}>
+              <ColumnsIcon size={16} aria-hidden />
+              Поля
+            </Button>
+          ) : null}
+        </div>
 
-          <label className="min-w-0 flex-1 basis-36">
+        <div className="flex min-w-0 flex-1 basis-full items-center gap-2 xl:basis-0 xl:min-w-[16rem]">
+          <label className="min-w-0 flex-1">
             <span className="sr-only">Поиск по записям</span>
             <input
               type="search"
@@ -267,9 +271,8 @@ export function TableViewToolbar({
               className="min-h-9 w-full min-w-0 rounded-[var(--sc-radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none focus:border-accent-400"
             />
           </label>
+          {trailing ? <div className="hidden shrink-0 sm:block [&_button]:whitespace-nowrap">{trailing}</div> : null}
         </div>
-
-        {trailing ? <div className="ml-auto hidden shrink-0 sm:block">{trailing}</div> : null}
       </div>
 
       {trailing ? <div className="w-full sm:hidden [&_button]:w-full">{trailing}</div> : null}

@@ -1,24 +1,29 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { isComputed, type Field, type RowGroup } from '@tableapp/schema'
-import { IconCaretDown, IconLink, IconLock, IconPlus, IconTrash } from '@tabler/icons-react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { isComputed, type Field, type RowGroup, type Sort } from '@tableapp/schema'
+import { IconCaretDown, IconCheck, IconMinus, IconPlus } from '@tabler/icons-react'
 import { groupLabel } from '@/lib/apply-view'
 import type { TableRow } from '@/lib/table-store'
 import type { TitleIndex } from '@/lib/table-export'
 import { clipboardText, draftIsEmpty, groupEditorCells, parseTsv, pasteCellErrorBanner, pasteRowsToast, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
+import { nextRowSelection, selectAllRows, selectionState } from '@/lib/grid-row-selection'
 import { useUnsaved } from '@/lib/unsaved'
-import { FIELD_LABELS } from '@/lib/field-labels'
 import { Button, useToast } from '@/components/ui'
 import type { WorkspacePerson } from '@/lib/workspace-people'
 import { CellContent } from './cell-content'
 import { CellEditor } from './cell-editor'
+import { ColumnHeaderMenu, type ColumnHeaderActions } from './column-header-menu'
 import styles from './spreadsheet-grid.module.css'
 import { useVirtualRows } from '@/lib/use-virtual-rows'
 
 type UndoEntry = { rowId: string; fieldId: string; previous: unknown; next: unknown }
 type PasteUndo = { cells: EditorCell[]; createdIds: string[] }
 type PasteSoftError = { rowId: string; fieldId: string; message: string; raw: string }
+
+const MIN_COL = 60
+const MAX_COL = 800
+const emptySet: ReadonlySet<string> = new Set()
 
 type Props = {
   autoEditRowId?: string | null; readOnly?: boolean; selectedRowId?: string | null
@@ -40,6 +45,16 @@ type Props = {
   /** Shared undo for table-screen actions (delete restore). Grid Ctrl+Z prefers local undo first. */
   onUndo?: () => void | Promise<void>
   registerUndo?: (run: (() => void | Promise<void>) | null) => void
+  /** Multi-row checkbox selection (bulk bar lives in the parent). */
+  checkedRowIds?: ReadonlySet<string>
+  onCheckedRowsChange?: (ids: Set<string>) => void
+  fieldWidths?: Record<string, number>
+  onFieldWidthsChange?: (widths: Record<string, number>) => void
+  sorts?: Sort[]
+  onColumnSort?: (fieldId: string, direction: Sort['direction']) => void
+  onColumnFilter?: (field: Field) => void
+  onHideField?: (fieldId: string) => void
+  onDeleteField?: (fieldId: string) => void
 }
 
 export function SpreadsheetGrid(props: Props) {
@@ -68,18 +83,13 @@ export function SpreadsheetGrid(props: Props) {
   const virtual = useVirtualRows(root, virtualKeys, 44, display.flatMap((item, index) => item.row && (item.row.id === focus?.rowId || item.row.id === editing?.rowId) ? [index] : []))
   const [writing,setWriting] = useState(false)
   const [savingCell,setSavingCell]=useState(false)
-  /** Trash appears after a short linger so a quick click on the row number still opens the record. */
-  const [deleteArmedRowId,setDeleteArmedRowId]=useState<string|null>(null)
-  const deleteArmTimer=useRef<number|null>(null)
-  const armDelete=(rowId:string)=>{
-    if(deleteArmTimer.current)window.clearTimeout(deleteArmTimer.current)
-    deleteArmTimer.current=window.setTimeout(()=>setDeleteArmedRowId(rowId),220)
-  }
-  const disarmDelete=()=>{
-    if(deleteArmTimer.current){window.clearTimeout(deleteArmTimer.current);deleteArmTimer.current=null}
-    setDeleteArmedRowId(null)
-  }
+  const [scrolledX,setScrolledX]=useState(false)
+  const [widths,setWidths]=useState<Record<string, number>>(() => ({ ...(props.fieldWidths ?? {}) }))
+  const checked = props.checkedRowIds ?? emptySet
+  const selectableIds = useMemo(() => rows.filter(row => row.id !== draftRow?.id).map(row => row.id), [rows, draftRow])
+  const checkAnchor = useRef<string | null>(null)
   const dragging = useRef(false), suppressClick = useRef(false)
+  const resizeRef = useRef<{ fieldId: string; startX: number; startWidth: number } | null>(null)
   const current = useRef({anchor,focus,editing,paste}); current.current={anchor,focus,editing,paste}
   const commitPromise = useRef<Promise<boolean>|null>(null), committing = useRef(false)
   const pasteRef = useRef(paste); pasteRef.current=paste
@@ -91,8 +101,57 @@ export function SpreadsheetGrid(props: Props) {
   useEffect(()=>{props.onDirtyChange?.(dirty);return()=>props.onDirtyChange?.(false)},[dirty,props.onDirtyChange])
   useEffect(()=>{props.onSavingChange?.(writing||savingCell);return()=>props.onSavingChange?.(false)},[writing,savingCell,props.onSavingChange])
   useEffect(()=>{const stop=()=>{dragging.current=false};window.addEventListener('pointerup',stop);return()=>window.removeEventListener('pointerup',stop)},[])
-  useEffect(()=>()=>{if(deleteArmTimer.current)window.clearTimeout(deleteArmTimer.current)},[])
-  useEffect(()=>{if(root.current&&props.bookmark){root.current.scrollLeft=props.bookmark.scrollLeft;root.current.scrollTop=props.bookmark.scrollTop}},[])
+  useEffect(()=>{if(root.current&&props.bookmark){root.current.scrollLeft=props.bookmark.scrollLeft;root.current.scrollTop=props.bookmark.scrollTop;setScrolledX(props.bookmark.scrollLeft>0)}},[])
+  useEffect(()=>{
+    const port=root.current
+    if(!port)return
+    const sync=()=>setScrolledX(port.scrollLeft>0)
+    sync()
+    port.addEventListener('scroll',sync,{passive:true})
+    return()=>port.removeEventListener('scroll',sync)
+  },[])
+  useEffect(()=>{setWidths({ ...(props.fieldWidths ?? {}) })},[props.fieldWidths])
+  const widthOf=(field:Field)=>clampWidth(widths[field.id] ?? defaultColumnWidth(field))
+  const setChecked=(next:Set<string>)=>{props.onCheckedRowsChange?.(next)}
+  const toggleRow=(rowId:string,shift=false)=>{
+    const result=nextRowSelection(checked,selectableIds,rowId,{shift,anchorId:checkAnchor.current})
+    checkAnchor.current=result.anchorId
+    setChecked(result.selected)
+  }
+  const toggleAll=()=>{
+    const state=selectionState(checked,selectableIds)
+    setChecked(selectAllRows(selectableIds,state!=='all'))
+    checkAnchor.current=selectableIds[0]??null
+  }
+  const startResize=(fieldId:string,event:ReactPointerEvent<HTMLSpanElement>)=>{
+    event.preventDefault();event.stopPropagation()
+    const startWidth=widthOf(fields.find(field=>field.id===fieldId)!)
+    resizeRef.current={fieldId,startX:event.clientX,startWidth}
+    let latest=startWidth
+    const move=(ev:PointerEvent)=>{
+      const active=resizeRef.current;if(!active)return
+      latest=clampWidth(active.startWidth+ev.clientX-active.startX)
+      setWidths(current=>({...current,[active.fieldId]:latest}))
+    }
+    const up=()=>{
+      const active=resizeRef.current;resizeRef.current=null
+      window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up)
+      if(!active)return
+      const next={...widths,[active.fieldId]:latest}
+      setWidths(next);props.onFieldWidthsChange?.(next)
+    }
+    window.addEventListener('pointermove',move);window.addEventListener('pointerup',up)
+  }
+  const autoWidth=(fieldId:string)=>{
+    const field=fields.find(item=>item.id===fieldId);if(!field)return
+    let max=measureText(field.name)+48
+    for(const row of rows.slice(0,80)){
+      const text=clipboardText(field,row.data[field.id],relatedTitles)
+      max=Math.max(max,measureText(text)+32)
+    }
+    const next={...widths,[fieldId]:clampWidth(max)}
+    setWidths(next);props.onFieldWidthsChange?.(next)
+  }
   useEffect(()=>{
     if(!rows.length||!fields.length)return
     const id=props.selectedRowId
@@ -352,7 +411,12 @@ export function SpreadsheetGrid(props: Props) {
     }
     if(event.key==='Enter'||event.key==='F2'){event.preventDefault();begin(focus);return}
     if(event.key===' '&&fields.find(field=>field.id===focus.fieldId)?.type==='checkbox'){event.preventDefault();begin(focus);return}
-    if(event.key==='Escape'){if(paste){setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}else{setAnchor(focus);current.current.anchor=focus}return}
+    if(event.key==='Escape'){
+      if(paste){setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}
+      else if(checked.size){setChecked(new Set());checkAnchor.current=null}
+      else{setAnchor(focus);current.current.anchor=focus}
+      return
+    }
     if(!readOnly&&!paste&&(event.key==='Delete'||event.key==='Backspace')){
       event.preventDefault()
       if(selectionValid&&bounds.left===0&&bounds.right===fields.length-1&&bounds.top===bounds.bottom){
@@ -376,8 +440,25 @@ export function SpreadsheetGrid(props: Props) {
   const renderRow=(row:TableRow)=>{
     const rowIndex=rows.findIndex(candidate=>candidate.id===row.id),isDraft=row.id===draftRow?.id
     const rowNumber=rowIndex+1+(props.rowOffset??0)
-    return <tr key={row.id} role="row" aria-rowindex={rowIndex + 2} data-virtual-key={row.id} ref={virtual.measure} data-delete-armed={deleteArmedRowId===row.id||undefined} onPointerEnter={()=>{if(!readOnly&&!isDraft)armDelete(row.id)}} onPointerLeave={disarmDelete}>
-      <td role="rowheader" className={styles.number} data-openable={!isDraft&&props.onOpenRow?true:undefined}><span className={styles.rowTools}>{!isDraft&&props.onOpenRow?<button type="button" className={styles.rowIndex} title="Открыть запись" aria-label={`Открыть запись ${rowNumber}`} onClick={()=>props.onOpenRow?.(row.id)}>{rowNumber}</button>:<span className={styles.rowIndex}>{isDraft?'+':rowNumber}</span>}{!readOnly&&!isDraft?<button type="button" className={styles.delete} title="Удалить строку" onClick={()=>props.onDeleteRow(row.id)}><IconTrash size={14}/></button>:null}</span></td>
+    const rowChecked=!isDraft&&checked.has(row.id)
+    return <tr key={row.id} role="row" aria-rowindex={rowIndex + 2} data-virtual-key={row.id} ref={virtual.measure} data-checked={rowChecked||undefined}>
+      <td role="rowheader" className={styles.number}>
+        <span className={styles.rowTools}>
+          <span className={styles.rowIndex}>{isDraft?'+':rowNumber}</span>
+          {!isDraft&&!readOnly?(
+            <button
+              type="button"
+              role="checkbox"
+              className={styles.rowCheck}
+              aria-checked={rowChecked}
+              aria-label={rowChecked?`Снять выбор строки ${rowNumber}`:`Выбрать строку ${rowNumber}`}
+              onClick={event=>{event.stopPropagation();toggleRow(row.id,event.shiftKey)}}
+            >
+              <span className={styles.checkMark}>{rowChecked?<IconCheck size={11} stroke={2.5}/>:null}</span>
+            </button>
+          ):null}
+        </span>
+      </td>
       {fields.map((field,columnIndex)=>{
         const point={rowId:row.id,fieldId:field.id},selected=selectionValid&&rowIndex>=bounds.top&&rowIndex<=bounds.bottom&&columnIndex>=bounds.left&&columnIndex<=bounds.right
         const active=focus?.rowId===row.id&&focus.fieldId===field.id,isEditing=editing?.rowId===row.id&&editing.fieldId===field.id
@@ -386,31 +467,78 @@ export function SpreadsheetGrid(props: Props) {
         const queued=paste?.find(cell=>cell.rowId===row.id&&cell.fieldId===field.id)
         const saved=flash?.rowId===row.id&&flash.fieldId===field.id
         const computed=isComputed(field.type),choice=['relation','single_select','multi_select','member','email'].includes(field.type)&&!(field.type==='email'&&people.length===0)
-        return <td key={field.id} id={cellId(point)} role="gridcell" data-grid-cell data-selected={selected} data-focus={active} data-computed={computed} data-draft={isDraft} data-editing={isEditing} data-saved={saved||undefined} aria-selected={selected} aria-readonly={readOnly||computed} aria-invalid={!!issue} aria-describedby={issue?'spreadsheet-error':undefined} className={columnIndex===0?styles.first:undefined}
+        const value=queued?queued.value:row.data[field.id]
+        const openable=columnIndex===0&&!isDraft&&!!props.onOpenRow&&!soft
+        return <td key={field.id} id={cellId(point)} role="gridcell" data-grid-cell data-selected={selected} data-row-checked={rowChecked||undefined} data-focus={active} data-computed={computed} data-draft={isDraft} data-editing={isEditing} data-saved={saved||undefined} aria-selected={selected} aria-readonly={readOnly||computed} aria-invalid={!!issue} aria-describedby={issue?'spreadsheet-error':undefined} className={columnIndex===0?styles.first:undefined}
           onPointerDown={event=>{if(event.button!==0||isEditing||savingDraft)return;suppressClick.current=true;dragging.current=event.pointerType!=='touch';choose(point,event.shiftKey);if(event.pointerType!=='touch'){event.preventDefault();root.current?.focus({preventScroll:true})}}}
           onPointerEnter={()=>{if(dragging.current)choose(point,true)}}
           onClick={event=>{if(suppressClick.current){suppressClick.current=false;return}if(!isEditing){root.current?.focus({preventScroll:true});choose(point,event.shiftKey)}}}
           onDoubleClick={()=>begin(point)}>
           {isEditing&&!readOnly?<fieldset disabled={savingCell} className="contents"><CellEditor field={field} value={typingValue??row.data[field.id]} relatedOptions={field.type==='relation'?relatedTitles[field.options.tableId]:undefined} people={people} onCommit={(value,navigate)=>commit(point,value,navigate)} onCancel={cancelEdit}/></fieldset>:
-            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span>{soft?<span className={styles.pasteRaw}>{soft.raw || '—'}</span>:<CellContent field={field} value={queued?queued.value:row.data[field.id]} relatedTitles={relatedTitles} people={people}/>}</span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
+            isDraft&&computed?<span className="text-xs text-ink-muted">После сохранения</span>:<span className={styles.choice}><span
+              className={openable?styles.openTitle:undefined}
+              role={openable?'button':undefined}
+              tabIndex={openable?0:undefined}
+              aria-label={openable?'Открыть запись':undefined}
+              title={openable?'Открыть запись':undefined}
+              onClick={openable?(event)=>{event.stopPropagation();props.onOpenRow?.(row.id)}:undefined}
+              onKeyDown={openable?(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();props.onOpenRow?.(row.id)}}:undefined}
+            >{soft?<span className={styles.pasteRaw}>{soft.raw || '—'}</span>:<CellContent field={field} value={value} relatedTitles={relatedTitles} people={people}/>}</span>{choice&&!readOnly?<IconCaretDown size={12} aria-hidden/>:null}</span>}
         </td>
       })}
       {!readOnly&&props.onAddField?<td role="gridcell"/>:null}
     </tr>
   }
   const notice=error??draftError
-  const firstWidth=`var(--grid-first-width,${fields[0]?columnWidth(fields[0]):168}px)`
+  const firstWidth=`var(--grid-first-width,${fields[0]?widthOf(fields[0]):168}px)`
   const addFieldWidth=96
-  const otherWidths=48+fields.slice(1).reduce((sum,field)=>sum+columnWidth(field),0)+(!readOnly&&props.onAddField?addFieldWidth:0)
+  const otherWidths=48+fields.slice(1).reduce((sum,field)=>sum+widthOf(field),0)+(!readOnly&&props.onAddField?addFieldWidth:0)
+  const headerState=selectionState(checked,selectableIds)
+  const columnActions=(field:Field):ColumnHeaderActions=>({
+    onSort:direction=>props.onColumnSort?.(field.id,direction),
+    onFilter:()=>props.onColumnFilter?.(field),
+    onRename:name=>props.onRenameField(field.id,name),
+    onEditType:()=>props.onEditField?.(field),
+    onHide:()=>props.onHideField?.(field.id),
+    onDelete:()=>props.onDeleteField?.(field.id),
+  })
   return <div>
-    <div className={styles.sheet}>
+    <div className={styles.sheet} data-scrolled={scrolledX||undefined} data-selecting={checked.size>0||undefined} data-bulk={checked.size>0||undefined}>
       {notice?<div className={styles.error} id="spreadsheet-error" role="alert"><p>{notice.error}</p>{paste?<div className="flex gap-2"><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>void applyPaste(paste,pasteCreatesRef.current??undefined)}>Повторить вставку</Button><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>{setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}}>Отменить вставку</Button></div>:null}</div>:null}
-      <div ref={root} role="grid" aria-label="Данные таблицы" aria-rowcount={rows.length+1} aria-colcount={fields.length+1} aria-activedescendant={focus?cellId(focus):undefined} aria-busy={writing||savingCell||savingDraft} tabIndex={0} onKeyDown={handleKey} onCopy={copy} onPaste={pasteCells} onScroll={event=>{virtual.onScroll();props.onBookmarkChange?.({anchor:current.current.anchor,focus:current.current.focus,scrollLeft:event.currentTarget.scrollLeft,scrollTop:event.currentTarget.scrollTop})}} className={styles.viewport}>
+      <div ref={root} role="grid" aria-label="Данные таблицы" aria-rowcount={rows.length+1} aria-colcount={fields.length+1} aria-activedescendant={focus?cellId(focus):undefined} aria-busy={writing||savingCell||savingDraft} tabIndex={0} onKeyDown={handleKey} onCopy={copy} onPaste={pasteCells} onScroll={event=>{virtual.onScroll();setScrolledX(event.currentTarget.scrollLeft>0);props.onBookmarkChange?.({anchor:current.current.anchor,focus:current.current.focus,scrollLeft:event.currentTarget.scrollLeft,scrollTop:event.currentTarget.scrollTop})}} className={styles.viewport}>
         <table role="presentation" className={styles.table} style={{width:`calc(${otherWidths}px + ${firstWidth})`}}>
-          <colgroup><col style={{width:36}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:columnWidth(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:addFieldWidth}}/>:null}</colgroup>
-          <thead role="rowgroup"><tr role="row"><th role="columnheader" className={styles.number}>#</th>{fields.map((field,i)=><th key={field.id} role="columnheader" className={i===0?styles.first:''} title={`${field.name} · ${FIELD_LABELS[field.type]}${isComputed(field.type)?' · Только просмотр':''}`}>
-            {!readOnly&&props.onEditField?<button type="button" className={styles.heading} onClick={()=>props.onEditField?.(field)} aria-label={`Настройки поля «${field.name}»`}><span>{field.name}</span>{isComputed(field.type)?<IconLock size={14} aria-hidden/>:field.type==='relation'?<IconLink size={14} aria-hidden/>:null}</button>:<span className={styles.heading}><span>{field.name}</span>{isComputed(field.type)?<IconLock size={14} aria-hidden/>:null}</span>}
-          </th>)}{!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.heading} type="button" onClick={props.onAddField}><IconPlus size={14} aria-hidden/>Поле</button></th>:null}</tr></thead>
+          <colgroup><col style={{width:36}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:widthOf(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:addFieldWidth}}/>:null}</colgroup>
+          <thead role="rowgroup"><tr role="row">
+            <th role="columnheader" className={styles.number}>
+              {!readOnly?(
+                <button
+                  type="button"
+                  role="checkbox"
+                  className={styles.rowCheck}
+                  aria-checked={headerState==='all'?true:headerState==='some'?'mixed':false}
+                  aria-label="Выбрать все строки"
+                  onClick={toggleAll}
+                >
+                  <span className={styles.checkMark}>{headerState==='all'?<IconCheck size={11} stroke={2.5}/>:headerState==='some'?<IconMinus size={11} stroke={2.5}/>:null}</span>
+                </button>
+              ):'#'}
+            </th>
+            {fields.map((field,i)=>{
+              const sort=(props.sorts??[]).find(item=>item.fieldId===field.id)??null
+              return <th key={field.id} role="columnheader" className={`${styles.headerCell} ${i===0?styles.first:''}`}>
+                <ColumnHeaderMenu field={field} sort={sort} readOnly={readOnly||!props.onEditField} actions={columnActions(field)} />
+                <span
+                  className={styles.resizeHandle}
+                  onPointerDown={event=>startResize(field.id,event)}
+                  onDoubleClick={event=>{event.preventDefault();event.stopPropagation();autoWidth(field.id)}}
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label={`Изменить ширину «${field.name}»`}
+                />
+              </th>
+            })}
+            {!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.heading} type="button" onClick={props.onAddField}><IconPlus size={14} aria-hidden/>Поле</button></th>:null}
+          </tr></thead>
           <tbody role="rowgroup">{virtual.items.map((item, i) => {
             const entry = display[item.index]!, previous = virtual.items[i - 1]
             const gap = item.start - (previous ? previous.start + previous.size : 0)
@@ -434,11 +562,21 @@ export function SpreadsheetGrid(props: Props) {
 }
 
 function cellId(point:GridPoint){return `gridcell-${point.rowId}-${point.fieldId}`}
+function clampWidth(value:number){return Math.max(MIN_COL,Math.min(MAX_COL,Math.round(value)))}
 /** Compact enough that a 7-column «Заявки» grid fits 1440 with right margin for the editor frame. */
-function columnWidth(field:Field){
+function defaultColumnWidth(field:Field){
   if(field.type==='long_text')return 260
   if(field.type==='number'||field.type==='checkbox')return 120
   if(field.type==='date'||field.type==='datetime'||field.type==='single_select')return 148
   if(field.type==='member'||field.type==='email')return 200
   return 168
+}
+let measureCanvas: HTMLCanvasElement | undefined
+function measureText(text:string){
+  if(typeof document==='undefined')return Math.min(MAX_COL,Math.max(MIN_COL,text.length*8))
+  measureCanvas??=document.createElement('canvas')
+  const context=measureCanvas.getContext('2d')
+  if(!context)return Math.min(MAX_COL,Math.max(MIN_COL,text.length*8))
+  context.font='14px system-ui,sans-serif'
+  return context.measureText(text).width
 }

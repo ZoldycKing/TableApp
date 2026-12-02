@@ -16,7 +16,6 @@ import { templateStart } from '@/lib/site'
 import { SOLUTIONS } from '@/lib/solutions'
 import { findStarter, findTemplate, STARTER_TEMPLATES, TEMPLATES } from '@/lib/templates/catalog'
 import type { TemplateDef } from '@/lib/templates/types'
-import { templateAccessNote, templateRoleNames } from '@/lib/templates/presentation'
 import { templateCardCopy } from '@/lib/templates/card-copy'
 import { templateStartSteps } from '@/lib/templates/start-copy'
 import { WorkSteps } from '@/components/marketing/work-story'
@@ -76,7 +75,6 @@ export default async function TemplatePage({ params, searchParams }: { params: P
   const copy = templateCardCopy(template)
   const solution = SOLUTIONS.find(item => item.templateId === template.id)
   const limits = template.limits ?? solution?.limits ?? []
-  const roles = templateRoleNames(template)
   const others = relatedTemplates(template)
   const shop = template.id === 'zakazy'
   const salon = template.id === 'salon'
@@ -94,10 +92,8 @@ export default async function TemplatePage({ params, searchParams }: { params: P
     {!shop && !salon && !dispatch && !projects && !support && <Section id="primer" title="Экраны этого шаблона" lead="Открывайте разделы и карточки на учебных данных. Изменения не сохраняются." tone="sand"><TemplateDemo id={template.id} /></Section>}
     <Section title="Что заполнить перед запуском" tone="sand">
       <WorkSteps steps={templateStartSteps(template)} />
-      <div className={styles.templateRoles} aria-label="Подготовленные роли">{roles.map(role => <span key={role}>{role}</span>)}</div>
-      <p className={styles.note}>{templateAccessNote(template)}</p>
     </Section>
-    {limits.length ? <Section width="narrow" tone="white"><Limits items={limits} /></Section> : copy.note ? <Section width="narrow" tone="white"><p className={styles.note}>{copy.note}</p></Section> : null}
+    {limits.length ? <Section tone="white"><Limits items={limits} /></Section> : copy.note ? <Section tone="white"><p className={styles.accessNote}>{copy.note}</p></Section> : null}
     {others.length ? <Section title="Другие шаблоны" tone="sand"><div className={styles.solutionGrid}>{others.map(item => <Link key={item.id} href={`/templates/${item.id}`} className={styles.solutionCard}><TemplateIcon id={item.id} /><div><h2>{item.name}</h2><p>{templateCardCopy(item).description}</p><span>Посмотреть шаблон <IconArrowRight size={16} stroke={1.75} aria-hidden /></span></div></Link>)}</div></Section> : null}
     <CtaSection title="Начните с" accent="готового приложения." text="Свои данные и доступ добавите во время настройки. Приложение останется черновиком до публикации." href={start} label="Начать с этого шаблона" secondary={{href:'/templates',label:'Все шаблоны'}} />
   </MarketingShell>

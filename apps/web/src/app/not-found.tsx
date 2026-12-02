@@ -43,7 +43,7 @@ export default function NotFound() {
                 href={`/solutions/${solution.slug}`}
                 className={styles.notFoundCard}
               >
-                <TemplateIcon id={solution.templateId ?? 'portal'} />
+                <TemplateIcon id={solution.templateId ?? 'portal'} className="size-10" />
                 <span>{solution.name}</span>
               </Link>
             ))}

@@ -245,12 +245,12 @@ export function ScreenList({ title, lines }: { title: string; lines: string[] })
  */
 export function Limits({ items }: { items: string[] }) {
   return (
-    <div className="rounded-2xl border border-sand-200 bg-sand-100/70 p-7">
-      <h3 className="font-display text-base font-bold">Честно о границах</h3>
-      <ul className="mt-4 space-y-2.5">
+    <div className={content.limits}>
+      <h3>Честно о границах</h3>
+      <ul>
         {items.map((item) => (
-          <li key={item} className="flex gap-3 text-sm leading-relaxed text-ink-soft">
-            <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-ink-muted/50" />
+          <li key={item}>
+            <span aria-hidden className={content.limitsDot} />
             <span>{item}</span>
           </li>
         ))}

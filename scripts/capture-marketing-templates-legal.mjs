@@ -274,11 +274,38 @@ async function captureRoute(route) {
   })
 }
 
+async function resolveKitFontUrl(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await context.newPage()
+  try {
+    await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 90000 })
+    const url = await page.evaluate(() => {
+      for (const sheet of document.styleSheets) {
+        let rules
+        try { rules = sheet.cssRules } catch { continue }
+        for (const rule of rules) {
+          if (!(rule instanceof CSSFontFaceRule)) continue
+          const family = rule.style.getPropertyValue('font-family').toLowerCase()
+          if (!/scatta|plex|ibm/.test(family)) continue
+          const src = rule.style.getPropertyValue('src')
+          const match = src.match(/url\(["']?([^"')]+)["']?\)/)
+          if (match?.[1]) return match[1]
+        }
+      }
+      return null
+    })
+    if (!url) return `${BASE}/_next/static/media/ibm_plex_sans.p.01a67vwoa-vzh.woff2`
+    return url.startsWith('http') ? url : new URL(url, BASE).href
+  } finally {
+    await context.close()
+  }
+}
+
 /**
  * Mount `error.tsx` markup in Playwright — no prod route.
- * Standalone HTML with kit token values (no Next page / HMR).
+ * Standalone HTML with kit tokens + local kit font face.
  */
-async function mountErrorPage(page, theme) {
+async function mountErrorPage(page, theme, fontUrl) {
   const scheme = theme === 'dark' ? 'dark' : 'light'
   const tokens = scheme === 'dark'
     ? {
@@ -293,9 +320,17 @@ async function mountErrorPage(page, theme) {
 <html lang="ru" data-theme="${scheme}" style="color-scheme:${scheme}">
 <head>
 <meta charset="utf-8"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
+  @font-face {
+    font-family: 'Scatta Sans';
+    src: url('${fontUrl}') format('woff2');
+    font-weight: 100 700;
+    font-style: normal;
+    font-display: swap;
+  }
   :root {
+    --font-scatta-sans: 'Scatta Sans';
+    --sc-font: 'Scatta Sans', 'IBM Plex Sans', system-ui, sans-serif;
     --sc-bg-page: ${tokens.page};
     --sc-text: ${tokens.text};
     --sc-text-2: ${tokens.text2};
@@ -308,18 +343,28 @@ async function mountErrorPage(page, theme) {
     margin: 0;
     background: var(--sc-bg-page);
     color: var(--sc-text);
-    font-family: "IBM Plex Sans", "Plex Sans", system-ui, sans-serif;
+    font-family: var(--sc-font);
     -webkit-font-smoothing: antialiased;
   }
   .errorPage {
     margin: 0 auto; display: flex; min-height: 70vh; width: 100%; max-width: 560px;
     flex-direction: column; justify-content: center; padding: 64px 24px; text-align: center;
+    font-family: var(--sc-font);
   }
+  .errorBrand {
+    display: inline-flex; align-self: center; align-items: center; gap: 0.45em;
+    margin-bottom: 32px; color: inherit; text-decoration: none;
+    font-weight: 600; font-size: 20px; letter-spacing: -0.03em; line-height: 1;
+  }
+  .errorBrand svg { display: block; }
   .errorPage h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; }
   .errorPage p { margin: 20px 0 0; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
-  .errorActions { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 12px; margin-top: 36px; }
+  .errorActions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    width: 100%; max-width: 24rem; margin: 36px auto 0;
+  }
   .errorActions .button {
-    flex: 1 1 160px; max-width: 100%; justify-content: center; white-space: nowrap;
+    width: 100%; justify-content: center; white-space: nowrap;
     display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px;
     border: 0; border-radius: var(--sc-radius-md); background: var(--sc-accent); color: var(--sc-on-accent);
     font-size: 14.5px; font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer;
@@ -332,6 +377,15 @@ async function mountErrorPage(page, theme) {
 </head>
 <body>
   <main class="errorPage">
+    <a href="/" class="errorBrand" aria-label="Scatta — на главную">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden>
+        <rect x="2" y="2" width="9" height="9" rx="2.2" fill="currentColor"></rect>
+        <rect x="13" y="2" width="9" height="9" rx="2.2" fill="currentColor"></rect>
+        <rect x="2" y="13" width="9" height="9" rx="2.2" fill="currentColor"></rect>
+        <rect x="13" y="13" width="9" height="9" rx="4.5" fill="var(--sc-accent)"></rect>
+      </svg>
+      <span aria-hidden>Scatta</span>
+    </a>
     <h1>Страница не открылась</h1>
     <p>Что-то не сработало на нашей стороне. Данные это не затронуло — попробуйте ещё раз.</p>
     <div class="errorActions">
@@ -341,33 +395,38 @@ async function mountErrorPage(page, theme) {
   </main>
 </body>
 </html>`, { waitUntil: 'domcontentloaded' })
+  await page.evaluate(async (href) => {
+    try { await document.fonts.load('600 30px "Scatta Sans"'); await document.fonts.ready } catch { /* ignore */ }
+    void href
+  }, fontUrl)
 }
 
-async function captureErrorShots() {
-  for (const vp of BASE_VIEWPORTS) {
-    await withPage(browser, vp, 'light', async (page) => {
-      await mountErrorPage(page, 'light')
-      await preparePage(page)
-      const key = `error-${vp.name}`
-      const metrics = await measure(page, 'playwright://error')
-      report.checks[key] = metrics
-      if (!/не открылась/i.test(metrics.title)) fail(`${key}:title`, metrics.title)
-      if (metrics.lowContrast.length) fail(`${key}:contrast`, JSON.stringify(metrics.lowContrast))
-      if (metrics.wraps.length) fail(`${key}:wrap`, metrics.wraps.join(' | '))
-      await shot(page, key, true)
-    })
+async function captureErrorShots(fontUrl) {
+  for (const theme of ['light', 'dark']) {
+    for (const vp of BASE_VIEWPORTS) {
+      await withPage(browser, vp, theme, async (page) => {
+        await mountErrorPage(page, theme, fontUrl)
+        await preparePage(page)
+        const key = theme === 'dark' ? `error-${vp.name}-dark` : `error-${vp.name}`
+        const metrics = await measure(page, 'playwright://error')
+        report.checks[key] = metrics
+        if (!/не открылась/i.test(metrics.title)) fail(`${key}:title`, metrics.title)
+        if (theme === 'dark' && metrics.theme !== 'dark') fail(`${key}:theme`, metrics.theme)
+        if (metrics.lowContrast.length) fail(`${key}:contrast`, JSON.stringify(metrics.lowContrast))
+        if (metrics.wraps.length) fail(`${key}:wrap`, metrics.wraps.join(' | '))
+        const family = await page.evaluate(() => getComputedStyle(document.querySelector('h1')).fontFamily.toLowerCase())
+        if (!/scatta|plex|ibm/.test(family)) fail(`${key}:font`, family)
+        const widths = await page.evaluate(() => {
+          const buttons = [...document.querySelectorAll('.errorActions .button')]
+          return buttons.map(el => Math.round(el.getBoundingClientRect().width))
+        })
+        if (widths.length === 2 && Math.abs(widths[0] - widths[1]) > 1) {
+          fail(`${key}:btn-width`, widths.join(' vs '))
+        }
+        await shot(page, key, true)
+      })
+    }
   }
-  const darkVp = BASE_VIEWPORTS.find(v => v.name === '1440')
-  await withPage(browser, darkVp, 'dark', async (page) => {
-    await mountErrorPage(page, 'dark')
-    await preparePage(page)
-    const key = 'error-1440-dark'
-    const metrics = await measure(page, 'playwright://error')
-    report.checks[key] = metrics
-    if (metrics.theme !== 'dark') fail(`${key}:theme`, metrics.theme)
-    if (metrics.lowContrast.length) fail(`${key}:contrast`, JSON.stringify(metrics.lowContrast))
-    await shot(page, key, true)
-  })
 }
 
 async function captureImportGuide() {
@@ -393,10 +452,13 @@ async function captureImportGuide() {
   }
 }
 
+const kitFontUrl = await resolveKitFontUrl(browser)
+console.log('kit font', kitFontUrl)
+
 for (const route of ROUTES) {
   await captureRoute(route)
 }
-await captureErrorShots()
+await captureErrorShots(kitFontUrl)
 await captureImportGuide()
 
 await browser.close()

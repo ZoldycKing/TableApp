@@ -1,0 +1,12 @@
+.plate {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+  line-height: 0;
+}
+.plate :global(svg) {
+  display: block;
+}

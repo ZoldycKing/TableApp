@@ -57,8 +57,7 @@
 .solutionCard:hover { background: var(--sc-bg-surface); transform: translateY(-2px); }
 .solutionCard, .solutionCard > div { min-width: 0; }
 .solutionCard > div { flex: 1; }
-.solutionCard > img { flex-shrink: 0; }
-.solutionCard img { width: 48px; height: 48px; }
+.solutionCard > :first-child { flex-shrink: 0; }
 .solutionCard h2 { font-size: 24px; line-height: 32px; overflow-wrap: anywhere; }
 .solutionCard p { margin-top: 12px; color: var(--sc-text-2); font-size: 14px; line-height: 20px; }
 .solutionCard span { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; color: var(--sc-accent-text); font-size: 14px; line-height: 20px; font-weight: 600; }
@@ -85,6 +84,48 @@
 .focusDemoCopy p { margin-top: 16px; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
 .templateRoles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .templateRoles span { padding: 8px 16px; border: 1px solid var(--sc-border); border-radius: 24px; color: var(--sc-accent-text); font-size: 14px; line-height: 20px; background: var(--sc-bg-elevated); }
+.accessNote {
+  margin: 16px 0 0;
+  max-width: 68ch;
+  color: var(--sc-text-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+.limits {
+  border-radius: 16px;
+  border: 1px solid var(--sc-border);
+  background: var(--sc-bg-surface);
+  padding: 28px;
+  color: var(--sc-text);
+}
+.limits h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.limits ul {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.limits li {
+  display: flex;
+  gap: 12px;
+  color: var(--sc-text-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+.limitsDot {
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--sc-text-3);
+  flex-shrink: 0;
+}
 .preparation { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px; }
 .preparation > div { padding: 32px; border-radius: 16px; background: var(--sc-bg-elevated); border: 1px solid var(--sc-border); }
 .preparation h3 { font-size: 20px; line-height: 28px; }
@@ -199,7 +240,7 @@
   border-color: var(--sc-accent);
   transform: translateY(-2px);
 }
-.notFoundCard :global(img), .notFoundCard :global(svg) { flex-shrink: 0; width: 40px; height: 40px; }
+.notFoundCard > :first-child { flex-shrink: 0; }
 .errorPage {
   margin: 0 auto;
   display: flex;
@@ -212,6 +253,14 @@
   text-align: center;
   color: var(--sc-text);
   background: var(--sc-bg-page);
+  font-family: var(--font-scatta-sans), var(--sc-font);
+}
+.errorBrand {
+  display: inline-flex;
+  align-self: center;
+  margin-bottom: 32px;
+  color: inherit;
+  text-decoration: none;
 }
 .errorPage h1 {
   margin: 0;
@@ -227,16 +276,15 @@
   line-height: 24px;
 }
 .errorActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-top: 36px;
+  width: 100%;
+  max-width: 24rem;
+  margin: 36px auto 0;
 }
-.errorActions > :global([data-variant]) {
-  flex: 1 1 160px;
-  max-width: 100%;
+.errorAction {
+  width: 100%;
   justify-content: center;
   white-space: nowrap;
 }

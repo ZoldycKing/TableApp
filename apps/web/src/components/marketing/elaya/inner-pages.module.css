@@ -119,7 +119,7 @@
 .templateNav > a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; font-size: 14px; line-height: 20px; color: var(--sc-text-2); transition: background .7s var(--fluid); }
 .templateNav a:hover { background: var(--sc-accent-soft); }
 .templateNav a[aria-current] { background: var(--sc-bg-elevated); color: var(--sc-accent-text); box-shadow: 0 4px 16px color-mix(in srgb, var(--sc-accent) 3%, transparent); }
-.templateNav img { width: 32px; height: 32px; }
+.templateNav > a > :first-child { flex-shrink: 0; }
 .templateBody { min-width: 0; padding: 32px; }
 .templatePresentation { display: grid; gap: 24px; }
 .templatePresentation .templateCopy { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; gap: 10px 14px; }
@@ -229,7 +229,7 @@
   }
   .templateNav::-webkit-scrollbar { display: none; }
   .templateNav > a { flex-shrink: 0; max-width: 224px; padding: 8px; font-size: 12px; line-height: 16px; }
-  .templateNav img { width: 24px; height: 24px; }
+  .templateNav > a > :first-child { width: 24px; height: 24px; }
   .templateBody { padding: 24px 16px; }
   .templateCopy > img { display: none; }
   .templateCopy h2 { font-size: 24px; line-height: 32px; }

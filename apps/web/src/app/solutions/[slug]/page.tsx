@@ -45,7 +45,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
     <Section id="primer" title={solution.example.title} lead={solution.slug === 'employee-app' || solution.slug === 'order-management' ? solution.example.instruction : undefined} tone="sand">
       <SolutionDemo slug={solution.slug} />
     </Section>
-    <Section width="narrow" tone="white"><Limits items={solution.limits} /></Section>
+    <Section tone="white"><Limits items={solution.limits} /></Section>
     <Section title="Частые вопросы" width="narrow" tone="sand"><FaqList items={solution.faq} /></Section>
     <Section title="Другие рабочие задачи" tone="white">
       <div className={styles.solutionGrid}>{related.map(item => <Link key={item.slug} href={`/solutions/${item.slug}`} className={styles.solutionCard}>

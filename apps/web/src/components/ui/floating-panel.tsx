@@ -98,9 +98,9 @@ export function useFloatingPanel(
     left: spot?.left ?? 0,
     minWidth: spot?.minWidth,
     zIndex: 80,
-    // Keep accessible while measuring — hidden panels break Testing Library queries
-    // and cause flaky CI under load when the first layout frame is empty.
-    visibility: spot ? 'visible' : 'hidden',
+    // Stay queryable as soon as `open` is true. Waiting on the first measured
+    // spot made CI flakes under load (RTL skips visibility:hidden nodes).
+    visibility: open ? 'visible' : 'hidden',
   }
 
   return { panel, style, placement: spot?.placement ?? preferred, ready: Boolean(spot) }

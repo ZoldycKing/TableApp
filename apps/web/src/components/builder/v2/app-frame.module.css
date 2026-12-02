@@ -727,33 +727,66 @@
   gap: 8px;
   margin-left: auto;
 }
-/* Phone account avatar: match iconBtn (32×32), not a 44px bordered box. */
+/* Phone account control: same chrome as search/bell iconBtn (not circle-in-square). */
 .container[data-phone="true"] .account summary,
-.container[data-device-force="phone"] .account summary {
-  width: 32px;
-  height: 32px;
+.container[data-device-force="phone"] .account summary,
+.mobileTools .account summary {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: 0;
   border-radius: 9px;
   background: var(--sc-bg-elevated);
   box-shadow: inset 0 0 0 1px var(--sc-border);
+  overflow: hidden;
+}
+.container[data-phone="true"] .account summary :global([class*='avatar']),
+.container[data-device-force="phone"] .account summary :global([class*='avatar']),
+.mobileTools .account summary :global([class*='avatar']) {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 9px;
+  font-size: 10px;
 }
 @container builder-app (max-width: 759px) {
   .account summary {
-    width: 32px;
-    height: 32px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
     border: 0;
     border-radius: 9px;
     background: var(--sc-bg-elevated);
     box-shadow: inset 0 0 0 1px var(--sc-border);
+    overflow: hidden;
+  }
+  .account summary :global([class*='avatar']) {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 9px;
+    font-size: 10px;
   }
 }
 @media (max-width: 720px) {
   .account summary {
-    width: 32px;
-    height: 32px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
     border: 0;
     border-radius: 9px;
     background: var(--sc-bg-elevated);
     box-shadow: inset 0 0 0 1px var(--sc-border);
+    overflow: hidden;
+  }
+  .account summary :global([class*='avatar']) {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 9px;
+    font-size: 10px;
   }
 }

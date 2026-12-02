@@ -44,6 +44,9 @@ describe('flowerBouquetPricing', () => {
     expect(priced.available).toBe(11)
     expect(priced.shortfall).toBeNull()
     expect(priced.compositionText).toMatch(/7 роз/)
+    expect(priced.compositionText).toMatch(/крафт/)
+    expect(priced.clientCompositionText).toBe('7 роз, 2 эвкалипта')
+    expect(priced.clientCompositionText).not.toMatch(/крафт|лент/i)
   })
 
   it('reports shortfall when stock cannot cover composition', () => {

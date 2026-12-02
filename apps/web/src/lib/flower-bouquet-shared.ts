@@ -57,40 +57,44 @@ function shortItemName(name: string) {
     .trim()
 }
 
-/** «7 роз, 3 эвкалипта, крафт» — no costs. */
+type CompositionKind = 'flower' | 'greenery' | 'packaging' | 'other'
+
+function compositionKind(name: string): CompositionKind {
+  const lower = name.toLocaleLowerCase('ru-RU')
+  if (/лент|крафт|бумаг|упаков/iu.test(lower)) return 'packaging'
+  if (/эвкалипт|зелен|рускус|папоротник|аспидистр/iu.test(lower)) return 'greenery'
+  if (/роз|тюльпан|хризантем|пион|гербер|лили|гвоздик|альстромер/iu.test(lower)) return 'flower'
+  return 'other'
+}
+
+function compositionPart(line: FlowerBouquetLine): string | null {
+  if (!line.itemId || !(line.qty > 0)) return null
+  const raw = shortItemName(line.name?.trim() || 'позиция')
+  const lower = raw.toLocaleLowerCase('ru-RU')
+  if (/лент/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'лента', 'ленты', 'лент')}`
+  if (/крафт|бумаг/iu.test(lower)) return line.qty === 1 ? 'крафт' : `${line.qty} крафт`
+  if (/эвкалипт/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'эвкалипт', 'эвкалипта', 'эвкалиптов')}`
+  if (/роз/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'роза', 'розы', 'роз')}`
+  if (/тюльпан/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'тюльпан', 'тюльпана', 'тюльпанов')}`
+  if (/хризантем/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'хризантема', 'хризантемы', 'хризантем')}`
+  return `${line.qty}× ${raw}`
+}
+
+/** Florist view: flowers, greenery, packaging — «7 роз, 3 эвкалипта, крафт». */
 export function flowerBouquetCompositionText(lines: readonly FlowerBouquetLine[]) {
-  const parts: string[] = []
-  for (const line of lines) {
-    if (!line.itemId || !(line.qty > 0)) continue
-    const raw = shortItemName(line.name?.trim() || 'позиция')
-    const lower = raw.toLocaleLowerCase('ru-RU')
-    if (/лент/iu.test(lower)) {
-      parts.push(`${line.qty} ${flowerBouquetStemWord(line.qty, 'лента', 'ленты', 'лент')}`)
-      continue
-    }
-    if (/крафт|бумаг/iu.test(lower)) {
-      parts.push(line.qty === 1 ? 'крафт' : `${line.qty} крафт`)
-      continue
-    }
-    if (/эвкалипт/iu.test(lower)) {
-      parts.push(`${line.qty} ${flowerBouquetStemWord(line.qty, 'эвкалипт', 'эвкалипта', 'эвкалиптов')}`)
-      continue
-    }
-    if (/роз/iu.test(lower)) {
-      parts.push(`${line.qty} ${flowerBouquetStemWord(line.qty, 'роза', 'розы', 'роз')}`)
-      continue
-    }
-    if (/тюльпан/iu.test(lower)) {
-      parts.push(`${line.qty} ${flowerBouquetStemWord(line.qty, 'тюльпан', 'тюльпана', 'тюльпанов')}`)
-      continue
-    }
-    if (/хризантем/iu.test(lower)) {
-      parts.push(`${line.qty} ${flowerBouquetStemWord(line.qty, 'хризантема', 'хризантемы', 'хризантем')}`)
-      continue
-    }
-    parts.push(`${line.qty}× ${raw}`)
-  }
-  return parts.join(', ')
+  return lines.map(compositionPart).filter(Boolean).join(', ')
+}
+
+/** Client view: flowers first, then greenery; packaging omitted. */
+export function flowerBouquetClientCompositionText(lines: readonly FlowerBouquetLine[]) {
+  const ranked = lines
+    .map(line => ({ line, kind: compositionKind(shortItemName(line.name?.trim() || '')) }))
+    .filter(entry => entry.kind !== 'packaging')
+    .sort((a, b) => {
+      const rank = (kind: CompositionKind) => kind === 'flower' ? 0 : kind === 'greenery' ? 1 : 2
+      return rank(a.kind) - rank(b.kind)
+    })
+  return ranked.map(entry => compositionPart(entry.line)).filter(Boolean).join(', ')
 }
 
 /**
@@ -133,7 +137,6 @@ export function flowerBouquetPricing(input: {
     ? flowerBouquetMoney(override)
     : suggested
   const margin = flowerBouquetMoney(price - cost)
-  const compositionText = flowerBouquetCompositionText(named)
   return {
     cost,
     markupPercent: markup,
@@ -142,8 +145,8 @@ export function flowerBouquetPricing(input: {
     manualPrice: manual,
     available: Math.max(0, available),
     shortfall: available > 0 ? null : shortfall,
-    compositionText,
-    clientCompositionText: compositionText,
+    compositionText: flowerBouquetCompositionText(named),
+    clientCompositionText: flowerBouquetClientCompositionText(named),
   }
 }
 

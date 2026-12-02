@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Flower PR3 screenshots:
- * bouquets list 1440 light+dark, list 390, editor 1440 (3+ rows), editor 390,
+ * Flower PR3 review screenshots:
+ * list 1440 light+dark, list 390,
+ * editor 1440 top (name visible), editor 1440 with 3+ rows + summary,
+ * editor 390, editor dark 1440,
  * stock hover 1440, write-off modal 1440.
  */
 import { chromium } from 'playwright'
@@ -15,7 +17,6 @@ const artDir = '/opt/cursor/artifacts'
 mkdirSync(outDir, { recursive: true })
 mkdirSync(artDir, { recursive: true })
 
-const slug = fixture.slug
 const cookie = fixture.ownerCookie
 const sklad = fixture.skladUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const writeoffs = fixture.writeoffsUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
@@ -60,11 +61,12 @@ async function openBouquetEditor(page) {
   await trigger.waitFor({ state: 'visible', timeout: 15000 })
   await trigger.click()
   await settle(page, 500)
-  await page.locator('[role="dialog"]').filter({ hasText: /Название|Состав/ }).first().waitFor({ state: 'visible', timeout: 10000 })
+  const dialog = page.locator('[role="dialog"]').filter({ hasText: /Название|Состав|Новый букет/ }).first()
+  await dialog.waitFor({ state: 'visible', timeout: 10000 })
+  return dialog
 }
 
-async function fillComposition(page, count = 3) {
-  const dialog = page.locator('[role="dialog"]').filter({ hasText: /Название|Состав/ }).first()
+async function fillComposition(dialog, page, count = 3) {
   await dialog.getByPlaceholder(/Классика|Например/).fill('Демо букет PR3')
   for (let i = 0; i < count; i += 1) {
     const add = dialog.getByRole('button', { name: /Добавить позицию/ }).first()
@@ -90,22 +92,36 @@ await settle(page)
 await forceLight(page)
 await shot(page, 'bouquets-1440')
 
-await openBouquetEditor(page)
-await fillComposition(page, 3)
-await settle(page, 400)
 {
-  const dialog = page.locator('[role="dialog"]').filter({ hasText: /Название|Состав/ }).first()
-  await dialog.locator('[class*="flowerBouquetLine"], [class*="purchaseEditorLine"]').first().scrollIntoViewIfNeeded()
+  const dialog = await openBouquetEditor(page)
+  await dialog.getByPlaceholder(/Классика|Например/).waitFor({ state: 'visible' })
+  await dialog.getByPlaceholder(/Классика|Например/).scrollIntoViewIfNeeded()
   await settle(page, 200)
-  const lines = dialog.locator('[class*="flowerBouquetLine"], [class*="purchaseEditorLine"]')
-  console.log('editor lines', await lines.count())
+  await shot(page, 'editor-1440-top')
+  await fillComposition(dialog, page, 3)
+  await settle(page, 400)
+  const summary = dialog.locator('[class*="flowerBouquetSummary"]').first()
+  await summary.waitFor({ state: 'visible', timeout: 5000 })
+  await summary.scrollIntoViewIfNeeded()
+  await settle(page, 200)
+  console.log('editor lines', await dialog.locator('[class*="flowerBouquetLine"]').count())
+  await shot(page, 'editor-1440')
+  await page.keyboard.press('Escape')
+  await settle(page, 300)
 }
-await shot(page, 'editor-1440')
-await page.keyboard.press('Escape')
-await settle(page, 300)
 
 await forceDark(page)
 await shot(page, 'bouquets-1440-dark')
+{
+  const dialog = await openBouquetEditor(page)
+  await fillComposition(dialog, page, 3)
+  await settle(page, 400)
+  await dialog.locator('[class*="flowerBouquetSummary"]').first().scrollIntoViewIfNeeded()
+  await settle(page, 200)
+  await shot(page, 'editor-1440-dark')
+  await page.keyboard.press('Escape')
+  await settle(page, 300)
+}
 
 console.log('bouquets 390')
 await page.setViewportSize({ width: 390, height: 844 })
@@ -114,12 +130,20 @@ await settle(page)
 await forceLight(page)
 await shot(page, 'bouquets-390')
 
-await openBouquetEditor(page)
-await fillComposition(page, 3)
-await settle(page, 400)
-await shot(page, 'editor-390')
-await page.keyboard.press('Escape')
-await settle(page, 300)
+{
+  const dialog = await openBouquetEditor(page)
+  await fillComposition(dialog, page, 3)
+  await settle(page, 400)
+  await dialog.evaluate(node => {
+    const body = node.querySelector('[class*="orderActionBody"]') || node
+    if (body instanceof HTMLElement) body.scrollTop = 0
+  })
+  await dialog.getByPlaceholder(/Классика|Например/).scrollIntoViewIfNeeded()
+  await settle(page, 200)
+  await shot(page, 'editor-390')
+  await page.keyboard.press('Escape')
+  await settle(page, 300)
+}
 
 console.log('stock hover 1440', sklad)
 await page.setViewportSize({ width: 1440, height: 900 })

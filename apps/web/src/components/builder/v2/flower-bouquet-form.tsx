@@ -7,6 +7,7 @@ import {
   type FlowerBouquetLine,
   type FlowerBouquetStockItem,
 } from '@/lib/flower-bouquet-shared'
+import { Switch } from '@/components/ui'
 import { useBuilderV2FormContext } from './form-preview'
 import { usePublishedV2 } from './published-context'
 import { ProtoIcon } from '../prototype/icons'
@@ -17,7 +18,7 @@ type Line = FlowerBouquetLine & { cost: number; stock: number }
 
 type Hit = { itemId: string; name: string; cost: number; stock: number }
 
-/** Tech-card editor: name, composition lines, markup / manual price, live pricing. */
+/** Tech-card editor: name, photo, composition, markup / manual price, live pricing. */
 export function FlowerBouquetEditor() {
   const context = useBuilderV2FormContext()
   const published = usePublishedV2()
@@ -102,6 +103,14 @@ export function FlowerBouquetEditor() {
       priceText: '',
     })
   }, [Boolean(context), Boolean(flower)])
+
+  useEffect(() => {
+    const body = document.querySelector('[role="dialog"][data-dialog] [class*="orderActionBody"], [role="dialog"] .orderActionBody')
+      ?? document.querySelector('[role="dialog"] [class*="orderActionBody"]')
+    if (body instanceof HTMLElement) body.scrollTop = 0
+    const field = document.getElementById(nameId)
+    field?.scrollIntoView({ block: 'nearest' })
+  }, [nameId])
 
   useEffect(() => {
     if (!published || !flower || !searchOpen) return
@@ -201,160 +210,176 @@ export function FlowerBouquetEditor() {
     sync({ lines: lines.map(line => line.itemId === itemId ? { ...line, qty: next } : line) })
   }
 
-  return <div className={ui.flowerBouquetEditor} data-flower-field="bouquet">
-    <label className={ui.flowerWriteoffBlock} htmlFor={nameId}>
-      <span className={ui.flowerWriteoffLabel}>Название</span>
-      <input
-        id={nameId}
-        type="text"
-        className={ui.flowerWriteoffNote}
-        value={name}
-        maxLength={200}
-        placeholder="Например, Классика 7 роз"
-        onChange={event => sync({ name: event.target.value })}
-      />
-    </label>
-
-    <div className={ui.purchaseEditorHead}>
-      <h3>Состав</h3>
-      {lines.length ? <span className={ui.flowerReceiptHeadTotal}>{lines.length} поз.</span> : null}
-    </div>
-    {compositionError ? <p role="alert" className={ui.dataError}>{compositionError}</p> : null}
-    {emptyComposition && !searchOpen && !compositionError ? <p role="alert" className={ui.dataError}>Добавьте хотя бы одну позицию в состав</p> : null}
-
-    {!lines.length && !searchOpen ? <div className={ui.purchaseEditorEmpty}>
-      <p>Соберите букет из позиций склада</p>
-      <button type="button" className={styles.primary} onClick={() => { setReplaceId(null); setSearchOpen(true) }}>Добавить позицию</button>
-    </div> : null}
-
-    {lines.length ? <ul className={ui.purchaseEditorLines}>
-      {lines.map(line => <li key={line.itemId} className={`${ui.purchaseEditorLine} ${ui.flowerBouquetLine}`}>
-        <div className={ui.purchaseEditorCopy}>
-          <button
-            type="button"
-            className={ui.flowerItemPick}
-            aria-label={`Выбрать позицию: ${line.name}`}
-            onClick={() => { setReplaceId(line.itemId); setSearchOpen(true); setQuery('') }}
-          >
-            <strong>{line.name}</strong>
-            <ProtoIcon name="down" size={16} />
-          </button>
-          <span className={ui.flowerWriteoffMeta}>{line.stock} шт · {purchaseMoney(line.cost)}/шт</span>
-        </div>
-        <div className={ui.flowerBouquetQty} role="group" aria-label={`Количество: ${line.name}`}>
-          <button type="button" className={ui.shopQtyButton} aria-label={`Уменьшить: ${line.name}`} disabled={line.qty <= 1} onClick={() => setQty(line.itemId, line.qty - 1)}>−</button>
-          <input
-            className={ui.shopQtyInput}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            value={String(line.qty)}
-            aria-label={`Количество: ${line.name}`}
-            onChange={event => {
-              const digits = event.target.value.replace(/\D/g, '')
-              if (!digits) return
-              setQty(line.itemId, Number(digits))
-            }}
-          />
-          <button type="button" className={ui.shopQtyButton} aria-label={`Увеличить: ${line.name}`} onClick={() => setQty(line.itemId, line.qty + 1)}>+</button>
-        </div>
-        <button
-          type="button"
-          className={ui.purchaseEditorRemove}
-          aria-label={`Убрать ${line.name}`}
-          onClick={() => sync({ lines: lines.filter(item => item.itemId !== line.itemId) })}
-        >
-          <ProtoIcon name="trash" size={18} />
-        </button>
-      </li>)}
-    </ul> : null}
-
-    {searchOpen ? <div className={ui.purchaseEditorSearchBlock}>
-      <label className={ui.purchaseEditorSearch} htmlFor={searchId}>
-        <span>{replaceId ? 'Заменить позицию' : 'Найти позицию'}</span>
-        <input
-          id={searchId}
-          type="search"
-          placeholder="Название"
-          value={query}
-          maxLength={200}
-          autoFocus
-          onChange={event => setQuery(event.target.value)}
-        />
-      </label>
-      <button type="button" className={styles.textButton} onClick={closeSearch}>Скрыть поиск</button>
-      {hits.length ? <ul className={ui.purchasePicks}>
-        {hits.map(hit => {
-          const taken = !replaceId && lines.some(line => line.itemId === hit.itemId)
-            || Boolean(replaceId && hit.itemId !== replaceId && lines.some(line => line.itemId === hit.itemId))
-          return <li key={hit.itemId}>
-            <button type="button" className={ui.purchasePick} disabled={taken} onClick={() => pick(hit)}>
-              <span className={ui.purchasePickCopy}>
-                <strong>{hit.name}</strong>
-                <small>{hit.stock} шт · {purchaseMoney(hit.cost)}</small>
-              </span>
-              <span className={ui.purchasePickAction}>{taken ? 'Уже в составе' : replaceId ? 'Выбрать' : 'Добавить'}</span>
-            </button>
-          </li>
-        })}
-      </ul> : <p className={ui.hint}>
-        {lookup || (!lookupReady ? 'Ищем позиции…' : query.trim() ? 'Ничего не нашлось.' : published ? 'Позиции не найдены.' : 'Список откроется в опубликованном приложении.')}
-      </p>}
-    </div> : lines.length ? <button type="button" className={styles.secondary} onClick={() => { setReplaceId(null); setSearchOpen(true) }}>Добавить позицию</button> : null}
-
-    <div className={ui.flowerBouquetPricing}>
-      <label className={ui.flowerWriteoffBlock} htmlFor={markupId}>
-        <span className={ui.flowerWriteoffLabel}>Наценка, %</span>
-        <input
-          id={markupId}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          className={ui.flowerWriteoffQty}
-          value={markup}
-          disabled={manualPrice}
-          onChange={event => sync({ markup: event.target.value.replace(/[^\d.,]/g, '') })}
-        />
-      </label>
-      <button
-        type="button"
-        className={ui.flowerManualSwitch}
-        role="switch"
-        aria-checked={manualPrice}
-        data-on={manualPrice || undefined}
-        onClick={() => {
-          if (!manualPrice) sync({ manualPrice: true, priceText: String(priced.price || '') })
-          else sync({ manualPrice: false, priceText: '' })
-        }}
-      >
-        <i aria-hidden="true" />
-        <span>Ручная цена</span>
-      </button>
-      {manualPrice ? <label className={ui.flowerWriteoffBlock} htmlFor={priceId}>
-        <span className={ui.flowerWriteoffLabel}>Цена, ₽</span>
-        <input
-          id={priceId}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          className={ui.flowerWriteoffQty}
-          value={priceText}
-          onChange={event => sync({ priceText: event.target.value.replace(/[^\d.,]/g, '') })}
-        />
-      </label> : null}
-    </div>
-
-    <div className={ui.flowerBouquetSummary} aria-live="polite">
+  const summary = <aside className={ui.flowerBouquetSummaryPane} aria-live="polite">
+    <div className={ui.flowerBouquetSummary}>
       <div><span>Себестоимость</span><strong>{purchaseMoney(priced.cost)}</strong></div>
       <div><span>Наценка</span><strong>{priced.markupPercent} %</strong></div>
       <div><span>Цена</span><strong>{purchaseMoney(priced.price)}</strong></div>
       <div><span>Маржа</span><strong>{purchaseMoney(priced.margin)}</strong></div>
       <div><span>Доступно</span><strong>{priced.available}</strong></div>
     </div>
-
     {priced.clientCompositionText ? <p className={ui.flowerBouquetClientPreview}>
       <span>Для клиента</span>
       <strong>{priced.clientCompositionText}</strong>
     </p> : null}
+  </aside>
+
+  const addButton = <button
+    type="button"
+    className={`${styles.secondary} ${ui.flowerBouquetAdd}`}
+    onClick={() => { setReplaceId(null); setSearchOpen(true) }}
+  >
+    <ProtoIcon name="plus" size={16} />
+    Добавить позицию
+  </button>
+
+  return <div className={ui.flowerBouquetEditor} data-flower-field="bouquet">
+    <div className={ui.flowerBouquetLayout}>
+      <div className={ui.flowerBouquetMain}>
+        <label className={ui.flowerWriteoffBlock} htmlFor={nameId}>
+          <span className={ui.flowerWriteoffLabel}>Название</span>
+          <input
+            id={nameId}
+            type="text"
+            className={ui.flowerWriteoffNote}
+            value={name}
+            maxLength={200}
+            placeholder="Например, Классика 7 роз"
+            onChange={event => sync({ name: event.target.value })}
+          />
+        </label>
+
+        <div className={ui.flowerBouquetPhoto} aria-label="Фото букета">
+          <span className={ui.flowerBouquetPhotoSlot}>
+            <ProtoIcon name="image" size={22} />
+            <span>Фото букета</span>
+          </span>
+        </div>
+
+        <div className={ui.purchaseEditorHead}>
+          <h3>Состав</h3>
+          {lines.length ? <span className={ui.flowerReceiptHeadTotal}>{lines.length} поз.</span> : null}
+        </div>
+        {compositionError ? <p role="alert" className={ui.dataError}>{compositionError}</p> : null}
+        {emptyComposition && !searchOpen && !compositionError ? <p role="alert" className={ui.dataError}>Добавьте хотя бы одну позицию в состав</p> : null}
+
+        {!lines.length && !searchOpen ? <div className={ui.purchaseEditorEmpty}>
+          <p>Соберите букет из позиций склада</p>
+          {addButton}
+        </div> : null}
+
+        {lines.length ? <ul className={ui.purchaseEditorLines}>
+          {lines.map(line => <li key={line.itemId} className={`${ui.purchaseEditorLine} ${ui.flowerBouquetLine}`}>
+            <div className={ui.purchaseEditorCopy}>
+              <button
+                type="button"
+                className={ui.flowerItemPick}
+                aria-label={`Выбрать позицию: ${line.name}`}
+                onClick={() => { setReplaceId(line.itemId); setSearchOpen(true); setQuery('') }}
+              >
+                <strong>{line.name}</strong>
+                <ProtoIcon name="down" size={16} />
+              </button>
+              <span className={ui.flowerWriteoffMeta}>{line.stock} шт · {purchaseMoney(line.cost)}/шт</span>
+            </div>
+            <div className={ui.flowerBouquetStepper} role="group" aria-label={`Количество: ${line.name}`}>
+              <button type="button" className={ui.flowerBouquetStepperBtn} aria-label={`Уменьшить: ${line.name}`} disabled={line.qty <= 1} onClick={() => setQty(line.itemId, line.qty - 1)}>−</button>
+              <input
+                className={ui.flowerBouquetStepperInput}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={String(line.qty)}
+                aria-label={`Количество: ${line.name}`}
+                onChange={event => {
+                  const digits = event.target.value.replace(/\D/g, '')
+                  if (!digits) return
+                  setQty(line.itemId, Number(digits))
+                }}
+              />
+              <button type="button" className={ui.flowerBouquetStepperBtn} aria-label={`Увеличить: ${line.name}`} onClick={() => setQty(line.itemId, line.qty + 1)}>+</button>
+            </div>
+            <button
+              type="button"
+              className={ui.purchaseEditorRemove}
+              aria-label={`Убрать ${line.name}`}
+              onClick={() => sync({ lines: lines.filter(item => item.itemId !== line.itemId) })}
+            >
+              <ProtoIcon name="trash" size={18} />
+            </button>
+          </li>)}
+        </ul> : null}
+
+        {searchOpen ? <div className={ui.purchaseEditorSearchBlock}>
+          <label className={ui.purchaseEditorSearch} htmlFor={searchId}>
+            <span>{replaceId ? 'Заменить позицию' : 'Найти позицию'}</span>
+            <input
+              id={searchId}
+              type="search"
+              placeholder="Название"
+              value={query}
+              maxLength={200}
+              autoFocus
+              onChange={event => setQuery(event.target.value)}
+            />
+          </label>
+          <button type="button" className={styles.textButton} onClick={closeSearch}>Скрыть поиск</button>
+          {hits.length ? <ul className={ui.purchasePicks}>
+            {hits.map(hit => {
+              const taken = !replaceId && lines.some(line => line.itemId === hit.itemId)
+                || Boolean(replaceId && hit.itemId !== replaceId && lines.some(line => line.itemId === hit.itemId))
+              return <li key={hit.itemId}>
+                <button type="button" className={ui.purchasePick} disabled={taken} onClick={() => pick(hit)}>
+                  <span className={ui.purchasePickCopy}>
+                    <strong>{hit.name}</strong>
+                    <small>{hit.stock} шт · {purchaseMoney(hit.cost)}</small>
+                  </span>
+                  <span className={ui.purchasePickAction}>{taken ? 'Уже в составе' : replaceId ? 'Выбрать' : 'Добавить'}</span>
+                </button>
+              </li>
+            })}
+          </ul> : <p className={ui.hint}>
+            {lookup || (!lookupReady ? 'Ищем позиции…' : query.trim() ? 'Ничего не нашлось.' : published ? 'Позиции не найдены.' : 'Список откроется в опубликованном приложении.')}
+          </p>}
+        </div> : lines.length ? addButton : null}
+
+        <div className={ui.flowerBouquetPricing}>
+          <label className={ui.flowerWriteoffBlock} htmlFor={markupId}>
+            <span className={ui.flowerWriteoffLabel}>Наценка, %</span>
+            <input
+              id={markupId}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              className={ui.flowerWriteoffQty}
+              value={markup}
+              disabled={manualPrice}
+              onChange={event => sync({ markup: event.target.value.replace(/[^\d.,]/g, '') })}
+            />
+          </label>
+          <Switch
+            label="Ручная цена"
+            checked={manualPrice}
+            onChecked={next => {
+              if (next) sync({ manualPrice: true, priceText: String(priced.price || '') })
+              else sync({ manualPrice: false, priceText: '' })
+            }}
+          />
+          {manualPrice ? <label className={ui.flowerWriteoffBlock} htmlFor={priceId}>
+            <span className={ui.flowerWriteoffLabel}>Цена, ₽</span>
+            <input
+              id={priceId}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              className={ui.flowerWriteoffQty}
+              value={priceText}
+              onChange={event => sync({ priceText: event.target.value.replace(/[^\d.,]/g, '') })}
+            />
+          </label> : null}
+        </div>
+      </div>
+      {summary}
+    </div>
   </div>
 }

@@ -1469,14 +1469,32 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const shortfall = flower.bouquetShortfallFieldId
                 ? String(row.values[flower.bouquetShortfallFieldId] ?? cell(row, flower.bouquetShortfallFieldId) ?? '').trim()
                 : ''
+              const shortfallItem = shortfall.replace(/^Не хватает:\s*/iu, '').trim()
               const costLabel = Number.isFinite(costNum) ? purchaseMoney(costNum) : '—'
               const markupLabel = Number.isFinite(markupNum) ? `${markupNum} %` : '—'
               const priceLabel = Number.isFinite(priceNum) ? purchaseMoney(priceNum) : '—'
               const availableLabel = Number.isFinite(availableNum) ? String(availableNum) : '—'
               const shortage = Boolean(shortfall) || (Number.isFinite(availableNum) && availableNum <= 0)
+              const thumbKey = (() => {
+                const hay = `${bouquetName} ${composition}`.toLocaleLowerCase('ru-RU')
+                if (/роз/.test(hay) && !/тюльпан|хризантем|микс/.test(hay)) return 'rose'
+                if (/тюльпан/.test(hay) && !/микс|роз|хризантем/.test(hay)) return 'tulip'
+                if (/хризантем/.test(hay)) return 'chrys'
+                if (/микс/.test(hay) || (/роз/.test(hay) && /тюльпан/.test(hay))) return 'mix'
+                return 'bloom'
+              })()
+              const thumbIcon = thumbKey === 'rose' ? 'heart'
+                : thumbKey === 'tulip' ? 'star'
+                  : thumbKey === 'chrys' ? 'tag'
+                    : thumbKey === 'mix' ? 'apps'
+                      : 'heart'
+              const shortageChip = (withHint: boolean) => <span className={ui.flowerBouquetShortage}>
+                <span className={ui.statusBadge} data-tone="rose" title={shortfallItem || shortfall || 'Не хватает'}>Не хватает</span>
+                {withHint && shortfallItem ? <span className={ui.flowerBouquetShortageHint}>{shortfallItem}</span> : null}
+              </span>
               return <>
-                <span className={ui.flowerBouquetThumb} aria-hidden="true">
-                  <ProtoIcon name="heart" size={18} />
+                <span className={ui.flowerBouquetThumb} data-flower={thumbKey} aria-hidden="true">
+                  <ProtoIcon name={thumbIcon} size={18} />
                 </span>
                 <div className={ui.flowerBouquetCopy}>
                   <strong>{bouquetName}</strong>
@@ -1484,9 +1502,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                   <span className={ui.recordStockMobileMeta}>
                     <span className={ui.recordStockMobileLine}>{costLabel} · {markupLabel} · {priceLabel}</span>
                     <span className={ui.recordStockMobileLine}>
-                      {shortage
-                        ? <span className={ui.statusBadge} data-tone="rose">{shortfall || 'Не хватает'}</span>
-                        : <>Доступно {availableLabel}</>}
+                      {shortage ? shortageChip(true) : <>Доступно {availableLabel}</>}
                     </span>
                   </span>
                 </div>
@@ -1495,9 +1511,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 <span className={ui.recordStockCol} data-col="markup">{markupLabel}</span>
                 <span className={ui.recordStockCol} data-col="price"><strong>{priceLabel}</strong></span>
                 <span className={ui.recordStockCol} data-col="available">
-                  {shortage
-                    ? <span className={ui.statusBadge} data-tone="rose">{shortfall ? shortfall.replace(/^Не хватает:\s*/i, 'Нет: ') : 'Нет'}</span>
-                    : availableLabel}
+                  {shortage ? shortageChip(false) : availableLabel}
                 </span>
               </>
             }
@@ -1541,6 +1555,18 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 <span className={ui.recordStockCol} data-col="cost">{costLabel}</span>
                 <span className={ui.recordStockCol} data-col="age">{packaging ? '—' : ageLabel}</span>
                 <span className={ui.recordStockCol} data-col="fresh">{freshnessDesktop}</span>
+                <span className={ui.recordStockCol} data-col="actions">
+                  {!props.editing && Number.isFinite(stockNum) && stockNum > 0 ? <button
+                    type="button"
+                    className={ui.flowerRowWriteOff}
+                    aria-label={`Списать: ${label}`}
+                    onClick={event => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      openFlowerWriteOff(row.id)
+                    }}
+                  >Списать</button> : null}
+                </span>
               </>
             }
             if (inventoryStockList && inventory && row) {
@@ -1675,29 +1701,19 @@ export function AppV2Renderer(props: AppV2RendererProps) {
           </tr>
           const listRow = (row: AppV2Record) => {
             const defaultCard = !node.itemIds.length && (cardScreen || props.editing && cardTarget || cardLayout || compact)
-            const RecordControl = cardScreen ? 'button' : 'div'
+            const RecordControl = cardScreen && !flowerStockList && !flowerBouquetList ? 'button' : 'div'
             const lowStock = Boolean(inventoryStockList && row.values[inventory!.itemLowFieldId] === true)
             const countLineDiff = countLineList && inventory?.countLineDiffFieldId
               ? Number(row.values[inventory.countLineDiffFieldId])
               : NaN
             const countLineMismatch = Number.isFinite(countLineDiff) && countLineDiff !== 0
-            const flowerStockWriteOff = Boolean(flowerStockList && flower && !props.editing && (() => {
-              const stock = Number(row.values[flower.itemStockFieldId])
-              return Number.isFinite(stock) && stock > 0
-            })())
             const body = rowAction ? actionRow(row, 'div') : <div key={row.id} className={catalog ? `${ui.row} ${presentation.catalogCard}` : ui.row} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} data-flower-row={flowerStockList || flowerWriteoffList || flowerBouquetList || undefined}>
               {defaultCard ? <>
-                <RecordControl className={ui.recordButton} data-compact={compact || undefined} data-status={(statusSubtitle && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !inventoryJournalList && !purchaseList && !countList && !supplierList && !shopOrdersList) || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-flower-writeoff={flowerWriteoffList || undefined} data-flower-bouquet={flowerBouquetList || undefined} data-journal={inventoryJournalList || undefined} data-purchase={purchaseList || shopOrdersList || undefined} data-purchase-line={purchaseLineList || undefined} data-count-line={countLineList || undefined} data-count={countList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} {...(cardScreen && !flowerBouquetList ? { type: 'button' as const, onClick: () => open(row) } : {})}>
+                <RecordControl className={ui.recordButton} data-compact={compact || undefined} data-status={(statusSubtitle && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !inventoryJournalList && !purchaseList && !countList && !supplierList && !shopOrdersList) || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-flower-writeoff={flowerWriteoffList || undefined} data-flower-bouquet={flowerBouquetList || undefined} data-journal={inventoryJournalList || undefined} data-purchase={purchaseList || shopOrdersList || undefined} data-purchase-line={purchaseLineList || undefined} data-count-line={countLineList || undefined} data-count={countList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} {...(cardScreen && !flowerBouquetList && !flowerStockList ? { type: 'button' as const, onClick: () => open(row) } : {})}>
                   {compact && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !supplierList && !shopOrdersList && !clientList && !(statusSubtitle) && <BuilderV2RecordAvatar id={row.id} name={orders || clientList ? undefined : contacts ? undefined : cell(row, node.titleFieldId)} icon={orders || shopOrdersList ? 'receipt' : clientList ? 'building' : contacts ? 'users' : inventory || flower ? 'box' : 'list'} tone forceIcon={Boolean(orders || clientList || contacts)} />}
                   {item(row)}
                   {!catalog && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !clientList && !supplierList && !shopOrdersList && (cardScreen || props.editing && cardTarget) && <ProtoIcon name="arrow" size={16} />}
                 </RecordControl>
-                {flowerStockWriteOff ? <button
-                  type="button"
-                  className={ui.flowerRowWriteOff}
-                  aria-label={`Списать: ${cell(row, node.titleFieldId)}`}
-                  onClick={() => openFlowerWriteOff(row.id)}
-                >Списать</button> : null}
               </> : <>{item(row)}{openRecord(row)}</>}
             </div>
             return node.layout === 'kanban' ? <BoardMoveRow key={row.id} row={row as BuilderV2DataRecord} label={cell(row, node.titleFieldId)}>{body}</BoardMoveRow> : body
@@ -1737,7 +1753,6 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 <span className={ui.stockListMoney}>Себестоимость/шт</span>
                 <span className={ui.stockListMoney}>Возраст партии</span>
                 <span>Свежесть</span>
-                <span aria-hidden="true" />
               </div>
               : null
             const flowerWriteoffHeader = flowerWriteoffList && !node.recordGroup

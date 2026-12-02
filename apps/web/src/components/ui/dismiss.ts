@@ -25,9 +25,14 @@ export function useDismiss(
         close()
       }
     }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', escape)
+    // Attach after the opening pointer/click finishes so the same event that
+    // opened the panel cannot immediately dismiss a freshly portaled list.
+    const frame = window.requestAnimationFrame(() => {
+      document.addEventListener('pointerdown', outside)
+      document.addEventListener('keydown', escape)
+    })
     return () => {
+      window.cancelAnimationFrame(frame)
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }

@@ -13,7 +13,12 @@ afterEach(() => { cleanup(); vi.resetAllMocks() })
 
 async function openList(ui: ReturnType<typeof render>, label: string) {
   fireEvent.click(ui.getByRole('button', { name: label }))
-  return ui.findByRole('listbox', { name: label })
+  // Portaled Select measures then reveals; wait until the list is queryable.
+  return waitFor(() => {
+    const list = ui.getByRole('listbox', { name: label })
+    expect(ui.getByRole('button', { name: label }).getAttribute('aria-expanded')).toBe('true')
+    return list
+  })
 }
 
 async function pickOption(ui: ReturnType<typeof render>, label: string, name: string | RegExp) {

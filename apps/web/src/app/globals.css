@@ -125,6 +125,12 @@ h1, h2, h3 {
   color: var(--sc-text);
 }
 
+/* Default: readable. Only `pending` hides — never leave content at opacity:0. */
+[data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   [data-reveal="pending"] {
     opacity: 0;
@@ -137,11 +143,16 @@ h1, h2, h3 {
     transform: none;
     transition: opacity 0.8s cubic-bezier(0.32, 0.72, 0, 1), transform 0.8s cubic-bezier(0.32, 0.72, 0, 1);
   }
+
+  /* Fallback / already-in-view / reduced-motion path: skip the fade. */
+  [data-reveal="shown"][data-reveal-instant] {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  [data-reveal] { opacity: 1; transform: none; }
+  [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
 
 @keyframes drift {

@@ -307,7 +307,8 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
       { value: '', label: '—' },
       ...field.options.choices.map((choice) => ({
         value: choice.id,
-        label: choice.name,
+        // Chip carries the visible name; empty label avoids duplicating it next to the icon.
+        label: '',
         icon: <ChoiceChip name={choice.name} color={choice.color} />,
       })),
     ]
@@ -332,11 +333,7 @@ export function CellEditor({ field, value, relatedOptions, people = [], onCommit
           label={field.name}
           labelHidden
           value={draft}
-          options={selectOptions.map((option) =>
-            option.value
-              ? { value: option.value, label: '', icon: option.icon }
-              : { value: '', label: '—' },
-          )}
+          options={selectOptions}
           placeholder="—"
           defaultOpen
           leading={current ? <ChoiceChip name={current.name} color={current.color} /> : undefined}

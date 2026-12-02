@@ -21,6 +21,7 @@ import {
   updateViewConfigAction,
 } from '@/app/view-actions'
 import { applyView, countFilters, visibleFields } from '@/lib/apply-view'
+import { tableTotals } from '@/lib/table-totals'
 import {
   densityFromRowHeight,
   mobileCardDetailFields,
@@ -75,11 +76,11 @@ import type { WorkspacePerson } from '@/lib/workspace-people'
 const SAVE_DELAY_MS = 600
 const loadedEditorRows = (table: LoadedTable) => table.editorPinnedRow && !table.rows.some(row => row.id === table.editorPinnedRow!.id) ? [...table.rows, table.editorPinnedRow] : table.rows
 
-export function TableScreen(props: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[] }) {
+export function TableScreen(props: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[]; viewer?: { id: string; email: string } | null }) {
   return <ToastProvider><TableScreenBody {...props} /></ToastProvider>
 }
 
-function TableScreenBody({ table: initialTable, member, initialRowId = null, initialMode = 'records', viewOnly = false, recordPanels = NO_RECORD_PANELS,limitedAccess=false, people = [] }: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[] }) {
+function TableScreenBody({ table: initialTable, member, initialRowId = null, initialMode = 'records', viewOnly = false, recordPanels = NO_RECORD_PANELS,limitedAccess=false, people = [], viewer = null }: { table: LoadedTable; member: { role: string }; initialRowId?: string | null; initialMode?: 'grid' | 'records'; viewOnly?: boolean; recordPanels?: TableRecordPanels;limitedAccess?:boolean; people?: WorkspacePerson[]; viewer?: { id: string; email: string } | null }) {
   const toast = useToast()
   const [table, setTable] = useState(initialTable)
   const [pageOffset, setPageOffset] = useState(initialTable.editorPage?.offset ?? 0)
@@ -96,6 +97,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   })
 
   const [views, setViews] = useState<View[]>(table.views)
+  const [committedViews, setCommittedViews] = useState<View[]>(table.views)
   const [activeViewId, setActiveViewId] = useState(table.editorPage?.viewId ?? table.views[0]?.id ?? '')
   const [search, setSearch] = useState(table.editorPage?.search ?? '')
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -323,6 +325,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       rows: loadedEditorRows(table).map((row) => ({ id: row.id, position: row.position, data: row.data, version: row.version })),
     })
     setViews(table.views)
+    setCommittedViews(table.views)
   }, [table, reset])
 
   const run = useCallback((action: () => Promise<ActionResult>) => {
@@ -347,56 +350,66 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
     setViews((current) =>
       current.map((view) => (view.id === activeView.id ? ({ ...view, config } as View) : view)),
     )
-    if (readOnly) return
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    const viewId = activeView.id
-    const viewType = activeView.type
-    saveTimer.current = setTimeout(() => {
-      void updateViewConfigAction(table.id, viewId, viewType, config).then(result => {
-        setError(result.ok ? null : result.error)
-      })
-    }, SAVE_DELAY_MS)
   }
+  const viewDirty = !!activeView && JSON.stringify(activeView.config) !== JSON.stringify(
+    committedViews.find(view => view.id === activeView.id)?.config,
+  )
 
-  const renameView = (name: string) => {
+  const saveActiveView = () => {
     if (readOnly || !activeView) return
-    setViews((current) =>
-      current.map((view) => (view.id === activeView.id ? { ...view, name } : view)),
-    )
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => {
-      run(() => renameViewAction(table.id, activeView.id, name))
-    }, SAVE_DELAY_MS)
+    const config = activeView.config
+    setCommittedViews(current => current.map(view => (view.id === activeView.id ? { ...view, config } as View : view)))
+    void updateViewConfigAction(table.id, activeView.id, activeView.type, config).then(result => {
+      setError(result.ok ? null : result.error)
+    })
   }
-
-  const createView = (type: ViewType) => {
-    if (readOnly) return
+  const resetActiveView = () => {
+    if (!activeView) return
+    const committed = committedViews.find(view => view.id === activeView.id)
+    if (!committed) return
+    setViews(current => current.map(view => (view.id === activeView.id ? { ...view, config: committed.config } as View : view)))
+  }
+  const saveViewAs = (name: string) => {
+    if (readOnly || !activeView) return
     startTransition(async () => {
-      const result = await createViewAction(table.id, type)
+      const result = await createViewAction(table.id, activeView.type, name, activeView.config)
       if (!result.ok) return setError(result.error)
-      // Сервер вернул id — собираем представление локально с теми же настройками
-      // по умолчанию, что записаны в базу, и переключаемся на него без перезагрузки.
       const created = {
         id: result.viewId,
         tableId: table.id,
-        name: VIEW_TYPE_LABELS[type] ?? type,
-        type,
-        config: defaultViewConfig(type, newId('filter')),
+        name,
+        type: activeView.type,
+        systemKey: null,
+        config: activeView.config,
         position: positionBetween(views[views.length - 1]?.position ?? null, null),
       } as View
-      setViews((current) => [...current, created])
+      setViews(current => [...current, created])
+      setCommittedViews(current => [...current, created])
       setActiveViewId(created.id)
     })
   }
 
-  const removeView = () => {
-    if (readOnly || !activeView) return
+  const renameView = (id: string, name: string) => {
+    if (readOnly) return
+    setViews(current => current.map(view => (view.id === id ? { ...view, name } : view)))
+    setCommittedViews(current => current.map(view => (view.id === id ? { ...view, name } : view)))
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      run(() => renameViewAction(table.id, id, name))
+    }, SAVE_DELAY_MS)
+  }
+
+  const removeView = (id: string) => {
+    if (readOnly) return
+    const target = views.find(view => view.id === id)
+    if (!target || target.systemKey) return
     startTransition(async () => {
-      const result = await deleteViewAction(table.id, activeView.id)
+      const result = await deleteViewAction(table.id, id)
       if (!result.ok) return setError(result.error)
-      const remaining = views.filter((view) => view.id !== activeView.id)
+      const remaining = views.filter(view => view.id !== id)
       setViews(remaining)
-      setActiveViewId(remaining[0]?.id ?? '')
+      setCommittedViews(current => current.filter(view => view.id !== id))
+      if (activeViewId === id) setActiveViewId(remaining[0]?.id ?? '')
     })
   }
 
@@ -478,7 +491,11 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       else setMode('records')
     }
     const rowId = newId('row')
-    const row:TableRow={id:rowId,position:positionBetween(table.editorPage?.lastPosition??store.table.rows.at(-1)?.position??null,null),data:Object.fromEntries(store.table.fields.filter(field=>field.type==='checkbox').map(field=>[field.id,false]))}
+    const { draftDefaultsFromView } = await import('@tableapp/schema')
+    const data = activeView
+      ? draftDefaultsFromView(store.table.fields, activeView.config, viewer)
+      : Object.fromEntries(store.table.fields.filter(field=>field.type==='checkbox').map(field=>[field.id,false]))
+    const row:TableRow={id:rowId,position:positionBetween(table.editorPage?.lastPosition??store.table.rows.at(-1)?.position??null,null),data}
     draftRowRef.current=row;setDraftRow(row);setDraftError(null)
     setNewGridRowId(rowId)
     setSelectedRowId(rowId);writeEditorQuery(mode,rowId)
@@ -694,9 +711,9 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
   const applied = useMemo(
     () =>
       activeView
-        ? applyView(store.table.rows, store.table.fields, activeView.config, search)
+        ? applyView(store.table.rows, store.table.fields, activeView.config, search, viewer)
         : { rows: store.table.rows, groups: [{ key: '', value: null, rows: store.table.rows }], isGrouped: false, hiddenCount: 0 },
-    [store.table.rows, store.table.fields, activeView, search],
+    [store.table.rows, store.table.fields, activeView, search, viewer],
   )
 
   /*
@@ -875,11 +892,14 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
         fields={store.table.fields}
         search={search}
         hiddenCount={applied.hiddenCount}
+        viewDirty={viewDirty}
         showMobileLayout={narrowViewport}
         mobileLayout={mobileLayout}
         onMobileLayout={changeMobileLayout}
-        onSelectView={id=>{void canLeaveRecord().then(allowed=>{if(allowed){setActiveViewId(id);setPageOffset(0)}})}}
-        onCreateView={createView}
+        onSelectView={id=>{void canLeaveRecord().then(allowed=>{if(allowed){if(viewDirty)resetActiveView();setActiveViewId(id);setPageOffset(0)}})}}
+        onSaveView={saveActiveView}
+        onResetView={resetActiveView}
+        onSaveViewAs={saveViewAs}
         onRenameView={renameView}
         onDeleteView={removeView}
         onConfigChange={changeConfig}
@@ -929,6 +949,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
             relatedTitles={table.relatedTitles}
             checkedRowIds={checkedRowIds}
             readOnly={readOnly}
+            totalsLabel={tableTotals(shown.rows, shownFields)?.mobileLabel ?? null}
             onOpenRow={openEditPanel}
             onCheckedRowsChange={setCheckedRowIds}
           />

@@ -22,6 +22,7 @@ export async function createViewAction(
   tableId: string,
   type: ViewType,
   name?: string,
+  config?: unknown,
 ): Promise<{ ok: true; viewId: string } | { ok: false; error: string }> {
   const auth = await authorizeTable(tableId)
   if (!auth.ok) return auth
@@ -34,13 +35,20 @@ export async function createViewAction(
 
   const last = existing[existing.length - 1]?.position ?? null
   const id = newId('view')
+  let nextConfig = defaultViewConfig(type, newId('filter'))
+  if (config != null) {
+    const parsed = VIEW_CONFIG_SCHEMA[type].safeParse(config)
+    if (!parsed.success) return { ok: false, error: 'Настройки представления не прошли проверку' }
+    nextConfig = parsed.data as typeof nextConfig
+  }
 
   await db.insert(viewsTable).values({
     id,
     tableId,
     name: name?.trim() || VIEW_TYPE_NAMES[type],
     type,
-    config: defaultViewConfig(type, newId('filter')),
+    config: nextConfig,
+    systemKey: null,
     position: positionBetween(last, null),
   })
 
@@ -101,6 +109,14 @@ export async function renameViewAction(
 export async function deleteViewAction(tableId: string, viewId: string): Promise<ActionResult> {
   const auth = await authorizeTable(tableId)
   if (!auth.ok) return auth
+
+  const [target] = await db
+    .select({ id: viewsTable.id, systemKey: viewsTable.systemKey })
+    .from(viewsTable)
+    .where(and(eq(viewsTable.id, viewId), eq(viewsTable.tableId, tableId)))
+    .limit(1)
+  if (!target) return { ok: false, error: 'Представление не найдено' }
+  if (target.systemKey) return { ok: false, error: 'Системный вид нельзя удалить' }
 
   const remaining = await db
     .select({ id: viewsTable.id })

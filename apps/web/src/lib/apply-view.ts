@@ -1,6 +1,7 @@
 import type { Field, RowGroup, View, ViewConfig } from '@tableapp/schema'
-import { byPosition, evalFilter, groupRows, indexFields, sortRows } from '@tableapp/schema'
+import { byPosition, evalFilter, groupRows, indexFields, sortRows, type ViewViewer } from '@tableapp/schema'
 import type { TableRow } from './table-store'
+import { resolveViewConfig } from './resolve-view-filter'
 
 /**
  * Применение конфигурации представления к данным.
@@ -47,11 +48,13 @@ export function applyView(
   fields: readonly Field[],
   config: ViewConfig,
   search = '',
+  viewer: ViewViewer | null = null,
 ): AppliedView {
+  const resolved = resolveViewConfig(config, viewer)
   const index = indexFields(fields)
 
   const filtered = allRows.filter(
-    (row) => evalFilter(config.filter, row.data, index) && matchesSearch(row, fields, search),
+    (row) => evalFilter(resolved.filter, row.data, index) && matchesSearch(row, fields, search),
   )
   const sorted = sortRows(filtered, config.sorts, index)
   const isGrouped = config.groupBy.length > 0

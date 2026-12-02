@@ -45,7 +45,7 @@ export default async function TablePage({ params, searchParams }: { params: Prom
       memberships={await listMemberships(member.userId)}
       activeWorkspaceId={member.workspaceId}
     >
-      <TableScreen key={`${table.id}:${query.readonly === '1' ? 'readonly' : 'edit'}:${tablePermission(member,tableId)}`} table={table} member={{ role: tablePermission(member,tableId)==='edit'?member.role:'viewer' }} limitedAccess={restrictedTables(member)} initialRowId={initialRowId} initialMode={mode} viewOnly={query.readonly === '1'} recordPanels={recordPanels} people={people} />
+      <TableScreen key={`${table.id}:${query.readonly === '1' ? 'readonly' : 'edit'}:${tablePermission(member,tableId)}`} table={table} member={{ role: tablePermission(member,tableId)==='edit'?member.role:'viewer' }} limitedAccess={restrictedTables(member)} initialRowId={initialRowId} initialMode={mode} viewOnly={query.readonly === '1'} recordPanels={recordPanels} people={people} viewer={{ id: member.userId, email: member.email }} />
     </AppChrome>
   )
 }

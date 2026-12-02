@@ -1,23 +1,16 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
-import {
-  ArrowsDownUpIcon,
-  CaretDownIcon,
-  CheckIcon,
-  FunnelIcon,
-} from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, FunnelIcon } from '@phosphor-icons/react'
 import { IconAdjustments } from '@tabler/icons-react'
-import type { Field, View, ViewType } from '@tableapp/schema'
+import type { Field, View } from '@tableapp/schema'
 import { countFilters } from '@/lib/apply-view'
-import { VIEW_TYPE_LABELS } from '@/lib/field-labels'
 import { viewSettingsActive, type MobileGridLayout } from '@/lib/view-layout'
-import { Button, Modal, Select, TextField } from '@/components/ui'
-import { useDismiss } from '@/components/ui/dismiss'
-import css from '@/components/ui/ui.module.css'
+import { Button, Modal, Select } from '@/components/ui'
 import { FilterBuilder } from './filter-builder'
 import { SortEditor } from './view-controls'
 import { ViewPopover } from './view-popover'
+import { ViewTabs } from './view-tabs'
 import viewStyles from './view-popover.module.css'
 
 function ToolButton({
@@ -68,96 +61,6 @@ function ToolButton({
   )
 }
 
-function ViewSelect({
-  views,
-  activeView,
-  readOnly,
-  onSelectView,
-  onCreateView,
-  onRenameView,
-  onDeleteView,
-}: {
-  views: View[]
-  activeView: View
-  readOnly: boolean
-  onSelectView: (id: string) => void
-  onCreateView: (type: ViewType) => void
-  onRenameView: (name: string) => void
-  onDeleteView: () => void
-}) {
-  const [open, setOpen] = useState(false)
-  const [manageOpen, setManageOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  useDismiss(open, root, () => setOpen(false))
-
-  return (
-    <div className={`${css.stack} min-w-[9.5rem] max-w-[14rem] shrink-0`} data-compact ref={root}>
-      <span className={css.srOnly} id="table-view-select-label">Представление таблицы</span>
-      <div className={css.anchor}>
-        <button
-          type="button"
-          className={css.trigger}
-          data-compact="true"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-labelledby="table-view-select-label"
-          onClick={() => setOpen(value => !value)}
-        >
-          <span className="truncate">{activeView.name}</span>
-          <CaretDownIcon size={14} aria-hidden />
-        </button>
-        {open ? (
-          <ul className={css.panel} role="listbox" aria-labelledby="table-view-select-label">
-            {views.map(view => (
-              <li key={view.id} role="presentation">
-                <button
-                  type="button"
-                  role="option"
-                  className={css.option}
-                  aria-selected={view.id === activeView.id}
-                  onClick={() => { onSelectView(view.id); setOpen(false) }}
-                >
-                  <span className="truncate">{view.name}</span>
-                  {view.id === activeView.id ? <CheckIcon size={14} aria-hidden /> : null}
-                </button>
-              </li>
-            ))}
-            {!readOnly ? (
-              <li role="presentation" className="border-t border-[var(--color-border-subtle)] pt-1">
-                <button
-                  type="button"
-                  className={css.option}
-                  onClick={() => { setOpen(false); setManageOpen(true) }}
-                >
-                  <span>Управление видами…</span>
-                </button>
-              </li>
-            ) : null}
-          </ul>
-        ) : null}
-      </div>
-      <Modal
-        title="Управление видами"
-        open={manageOpen}
-        onClose={() => setManageOpen(false)}
-        size="lg"
-        footer={
-          <>
-            <Button type="button" variant="secondary" size="sm" onClick={() => setManageOpen(false)}>
-              Отмена
-            </Button>
-            <Button type="button" size="sm" onClick={() => setManageOpen(false)}>
-              Готово
-            </Button>
-          </>
-        }
-      >
-        <ViewManager {...{ views, activeView, onRenameView, onCreateView, onDeleteView }} />
-      </Modal>
-    </div>
-  )
-}
-
 type Props = {
   readOnly?: boolean
   views: View[]
@@ -165,14 +68,17 @@ type Props = {
   fields: Field[]
   search: string
   hiddenCount: number
+  viewDirty?: boolean
   trailing?: ReactNode
   showMobileLayout?: boolean
   mobileLayout?: MobileGridLayout
   onMobileLayout?: (layout: MobileGridLayout) => void
   onSelectView: (id: string) => void
-  onCreateView: (type: ViewType) => void
-  onRenameView: (name: string) => void
-  onDeleteView: () => void
+  onSaveView?: () => void
+  onResetView?: () => void
+  onSaveViewAs?: (name: string) => void
+  onRenameView: (id: string, name: string) => void
+  onDeleteView: (id: string) => void
   onConfigChange: (config: View['config']) => void
   onSearch: (query: string) => void
   onOpenFields?: () => void
@@ -248,12 +154,15 @@ export function TableViewToolbar({
   fields,
   search,
   hiddenCount,
+  viewDirty = false,
   trailing,
   showMobileLayout = false,
   mobileLayout = 'cards',
   onMobileLayout,
   onSelectView,
-  onCreateView,
+  onSaveView,
+  onResetView,
+  onSaveViewAs,
   onRenameView,
   onDeleteView,
   onConfigChange,
@@ -265,21 +174,23 @@ export function TableViewToolbar({
 
   return (
     <div className="mb-4 flex min-w-0 flex-col gap-2" aria-label="Инструменты таблицы">
+      <ViewTabs
+        views={views}
+        activeView={activeView}
+        dirty={viewDirty}
+        readOnly={readOnly}
+        onSelectView={onSelectView}
+        onSaveCurrent={() => onSaveView?.()}
+        onReset={() => onResetView?.()}
+        onSaveAs={name => onSaveViewAs?.(name)}
+        onRename={onRenameView}
+        onDelete={onDeleteView}
+      />
       {/*
         ≥1280 (xl): tools + search flex-1 + trailing on one row.
         Narrower: search+trailing wrap together as a second row (basis-full), not a hanging CTA.
       */}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <ViewSelect
-          views={views}
-          activeView={activeView}
-          readOnly={readOnly}
-          onSelectView={onSelectView}
-          onCreateView={onCreateView}
-          onRenameView={onRenameView}
-          onDeleteView={onDeleteView}
-        />
-
         <div className="flex items-center gap-1.5 sm:hidden">
           <ToolButton
             label="Фильтр"
@@ -350,37 +261,6 @@ export function TableViewToolbar({
       {trailing ? <div className="w-full sm:hidden [&_button]:w-full">{trailing}</div> : null}
       {hiddenCount > 0 ? <span className="text-xs text-ink-muted">Скрыто строк: {hiddenCount}</span> : null}
     </div>
-  )
-}
-
-function ViewManager({
-  views,
-  activeView,
-  onRenameView,
-  onCreateView,
-  onDeleteView,
-}: Pick<Props, 'views' | 'activeView' | 'onRenameView' | 'onCreateView' | 'onDeleteView'>) {
-  return (
-    <>
-      <TextField
-        label="Название представления"
-        value={activeView.name}
-        onChange={(event) => onRenameView(event.target.value)}
-      />
-      <p className="mb-3 mt-6 text-sm font-medium">Добавить представление</p>
-      <div className="flex flex-wrap gap-2">
-        {(['grid', 'kanban', 'calendar', 'gallery'] as ViewType[]).map((type) => (
-          <Button type="button" key={type} variant="secondary" size="sm" onClick={() => onCreateView(type)}>
-            {VIEW_TYPE_LABELS[type]}
-          </Button>
-        ))}
-      </div>
-      {views.length > 1 ? (
-        <Button type="button" variant="ghost" className="mt-6 text-[var(--sc-danger-text)]" onClick={onDeleteView}>
-          Удалить представление
-        </Button>
-      ) : null}
-    </>
   )
 }
 

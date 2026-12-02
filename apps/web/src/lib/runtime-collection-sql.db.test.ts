@@ -38,7 +38,7 @@ describe.skipIf(!process.env.DATABASE_URL)('bounded public collection SQL in Pos
       { id: override, tableId, name: 'Override', type: 'checkbox', options: {}, position: 'd', description: null },
       { id: hidden, tableId, name: 'Private note', type: 'text', options: {}, position: 'e', description: null },
     ]
-    const view: ViewOf<'grid'> = { id: newId('view'), tableId, name: 'Products', type: 'grid', position: 'a', config: defaultViewConfig('grid', newId('filter')) as ViewOf<'grid'>['config'] }
+    const view: ViewOf<'grid'> = { id: newId('view'), tableId, name: 'Products', type: 'grid', position: 'a', systemKey: null, config: defaultViewConfig('grid', newId('filter')) as ViewOf<'grid'>['config'] }
     view.config.filter = { id: newId('filter'), conjunction: 'or', conditions: [
       { id: newId('filter'), fieldId: active, op: 'is', value: true },
       { id: newId('filter'), conjunction: 'and', conditions: [{ id: newId('filter'), fieldId: override, op: 'is', value: true }] },

@@ -1,0 +1,57 @@
+.wrap{
+  display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:10px;
+}
+.scroller{
+  display:flex;align-items:center;gap:2px;min-width:0;flex:1 1 auto;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.tab{
+  position:relative;display:inline-flex;align-items:center;gap:6px;
+  flex:0 0 auto;min-height:32px;padding:0 12px;border:0;border-radius:8px;
+  background:transparent;color:var(--sc-text-2);font:inherit;font-size:13.5px;font-weight:500;
+  line-height:1;white-space:nowrap;cursor:pointer;
+}
+.tab:hover{background:var(--sc-bg-surface);color:var(--sc-text)}
+.tab[data-active='true']{
+  background:color-mix(in srgb, var(--sc-accent) 12%, var(--sc-bg-elevated));
+  color:var(--sc-accent-text);
+}
+.tab:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
+.dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--sc-accent);flex:0 0 auto;
+}
+.menuBtn{
+  display:inline-grid;place-items:center;width:22px;height:22px;margin:0 -4px 0 0;
+  border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;padding:0;
+}
+.menuBtn:hover{background:color-mix(in srgb, var(--sc-text) 8%, transparent)}
+.add{
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 auto;width:32px;height:32px;border:0;border-radius:8px;
+  background:transparent;color:var(--sc-accent-text);cursor:pointer;padding:0;
+}
+.add:hover{background:var(--sc-accent-soft)}
+.add:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
+.dirty{
+  display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
+  font-size:13px;line-height:1;color:var(--sc-text-2);white-space:nowrap;
+}
+.dirty a, .dirty button.link{
+  border:0;background:transparent;padding:0;font:inherit;font-size:inherit;
+  color:var(--sc-accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:2px;
+  white-space:nowrap;
+}
+.menu{
+  min-width:10rem;padding:6px;border-radius:10px;
+  border:1px solid var(--sc-border);background:var(--sc-bg-elevated);
+  box-shadow:var(--sc-shadow-hairline), var(--sc-shadow-float);
+}
+.menu button{
+  display:flex;width:100%;align-items:center;min-height:34px;padding:0 10px;
+  border:0;border-radius:6px;background:transparent;color:var(--sc-text);
+  font:inherit;font-size:13.5px;text-align:left;cursor:pointer;white-space:nowrap;
+}
+.menu button:hover{background:var(--sc-bg-surface)}
+.menu button.danger{color:var(--sc-danger-text)}

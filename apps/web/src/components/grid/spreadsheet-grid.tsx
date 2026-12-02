@@ -9,6 +9,7 @@ import type { TitleIndex } from '@/lib/table-export'
 import { clipboardText, draftIsEmpty, groupEditorCells, parseTsv, pasteCellErrorBanner, pasteRowsToast, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
 import { filledCellsToast, planFillDown } from '@/lib/grid-fill'
 import { selectedCellsLabel, selectionCurrencyStats, selectionStatusCopyText, selectionStatusText } from '@/lib/grid-selection-summary'
+import { groupCurrencySum, tableTotals } from '@/lib/table-totals'
 import { nextRowSelection, selectAllRows, selectionState } from '@/lib/grid-row-selection'
 import { useUnsaved } from '@/lib/unsaved'
 import { Button, useToast } from '@/components/ui'
@@ -621,6 +622,8 @@ export function SpreadsheetGrid(props: Props) {
   const notice=error??draftError
   const rangeStats=selectionValid&&selectedCount>1?selectionCurrencyStats(rows,fields,bounds):null
   const rangeStatus=selectionStatusText(selectedCount,rangeStats)
+  const totalsRows=groups.flatMap(group=>group.rows).filter(row=>row.id!==draftRow?.id)
+  const totals=tableTotals(totalsRows,fields)
   const copyRangeStatus=()=>{
     if(!rangeStatus||typeof navigator==='undefined'||!navigator.clipboard?.writeText)return
     void navigator.clipboard.writeText(selectionStatusCopyText(selectedCount,rangeStats)).then(()=>{
@@ -674,17 +677,35 @@ export function SpreadsheetGrid(props: Props) {
                 />
               </th>
             })}
-            {!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.heading} type="button" onClick={props.onAddField}><IconPlus size={14} aria-hidden/>Поле</button></th>:null}
+            {!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.headingAdd} type="button" onClick={props.onAddField}><IconPlus size={14} aria-hidden/>Поле</button></th>:null}
           </tr></thead>
           <tbody role="rowgroup">{virtual.items.map((item, i) => {
             const entry = display[item.index]!, previous = virtual.items[i - 1]
             const gap = item.start - (previous ? previous.start + previous.size : 0)
-            return <Fragment key={entry.key}>{gap > 0 ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:gap}} /></tr> : null}{entry.row ? renderRow(entry.row) : <tr role="row" data-virtual-key={entry.key} ref={virtual.measure}><td role="gridcell" colSpan={fields.length+(!readOnly&&props.onAddField?2:1)}><button type="button" aria-expanded={!collapsed.has(entry.group!.key)} className="flex min-h-8 items-center gap-2 text-sm" onClick={()=>setCollapsed(current=>{const next=new Set(current);next.has(entry.group!.key)?next.delete(entry.group!.key):next.add(entry.group!.key);return next})}><IconCaretDown size={14} className={collapsed.has(entry.group!.key)?'-rotate-90':''}/>{groupLabel(groupField,entry.group!.value)} <span className="text-ink-muted">{entry.group!.rows.length}</span></button></td></tr>}</Fragment>
+            return <Fragment key={entry.key}>{gap > 0 ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:gap}} /></tr> : null}{entry.row ? renderRow(entry.row) : <tr role="row" data-virtual-key={entry.key} ref={virtual.measure}><td role="gridcell" colSpan={fields.length+(!readOnly&&props.onAddField?2:1)}><button type="button" aria-expanded={!collapsed.has(entry.group!.key)} className="flex min-h-8 items-center gap-2 text-sm" onClick={()=>setCollapsed(current=>{const next=new Set(current);next.has(entry.group!.key)?next.delete(entry.group!.key):next.add(entry.group!.key);return next})}><IconCaretDown size={14} className={collapsed.has(entry.group!.key)?'-rotate-90':''}/>{groupLabel(groupField,entry.group!.value)} <span className="text-ink-muted">{entry.group!.rows.length}</span>{(()=>{const sum=groupCurrencySum(entry.group!.rows,fields);return sum?<span className={styles.groupSum}>{sum}</span>:null})()}</button></td></tr>}</Fragment>
           })}
           {virtual.items.length && virtual.total > virtual.items.at(-1)!.start + virtual.items.at(-1)!.size ? <tr aria-hidden="true"><td colSpan={fields.length+2} className={styles.spacer} style={{height:virtual.total-virtual.items.at(-1)!.start-virtual.items.at(-1)!.size}} /></tr> : null}
             {draftRow?renderRow(draftRow):null}
             {!rows.length?<tr role="row"><td role="gridcell" colSpan={fields.length+2}><p className="py-8 text-center text-sm text-ink-muted">Записей пока нет или они не подходят под выбранный фильтр.</p></td></tr>:null}
           </tbody>
+          {totals ? (
+            <tfoot>
+              <tr className={styles.totalsRow} role="row">
+                <td className={styles.number} role="gridcell" />
+                {fields.map((field, index) => {
+                  if (index === 0) {
+                    return <td key={field.id} className={styles.first} role="gridcell">{totals.rowLabel}</td>
+                  }
+                  const money = totals.currencies.find(item => item.fieldId === field.id)
+                  if (money) return <td key={field.id} role="gridcell" className={styles.totalsMoney}>{money.label}</td>
+                  const box = totals.checkboxes.find(item => item.fieldId === field.id)
+                  if (box) return <td key={field.id} role="gridcell">{box.label}</td>
+                  return <td key={field.id} role="gridcell" />
+                })}
+                {!readOnly && props.onAddField ? <td role="gridcell" /> : null}
+              </tr>
+            </tfoot>
+          ) : null}
         </table>
       </div>
       {/* Outside the scrollport so horizontal pan never clips «Добавить строку». */}

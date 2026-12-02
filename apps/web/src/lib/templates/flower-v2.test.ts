@@ -5,13 +5,14 @@ import { validateAppV2Definition } from '@tableapp/schema/app-definition'
 import { buildTemplate } from './build'
 import { findTemplate } from './catalog'
 import { builderV2SaveFormAction } from '../builder-v2-form-action'
-import { buildFlowerV2App, isFlowerTemplate } from './flower-v2'
+import { buildFlowerV2App, hydrateFlowerBouquetRows, isFlowerTemplate } from './flower-v2'
 import { isInventoryTemplate } from './inventory-v2'
 
 const workspaceId = 'wsp_flower'
 
 function installed() {
   const built = buildTemplate({ template: findTemplate('cvety')!, workspaceId })
+  hydrateFlowerBouquetRows(built)
   const app = buildFlowerV2App(built, {
     id: 'app_flower',
     workspaceId,
@@ -56,16 +57,24 @@ describe('flower template v2 installation', () => {
     const sklad = app.screens.find(screen => screen.name === 'Склад цветка')
     const priemka = app.screens.find(screen => screen.name === 'Приёмка')
     const writeoffs = app.screens.find(screen => screen.name === 'Списания')
+    const bouquets = app.screens.find(screen => screen.name === 'Букеты')
     expect(sklad).toBeTruthy()
     expect(priemka).toBeTruthy()
     expect(writeoffs).toBeTruthy()
+    expect(bouquets).toBeTruthy()
     expect(app.homeScreenId).toBe(sklad!.id)
     expect(sklad!.navigation).toBe(true)
     expect(priemka!.navigation).toBe(true)
     expect(writeoffs!.navigation).toBe(true)
+    expect(bouquets!.navigation).toBe(true)
     expect(writeoffs!.menuLabel).toBe('Списания')
     expect(writeoffs!.icon).toBe('trash')
+    expect(bouquets!.menuLabel).toBe('Букеты')
+    expect(bouquets!.icon).toBe('heart')
     expect(app.flower?.writeOffsScreenId).toBe(writeoffs!.id)
+    expect(app.flower?.bouquetsScreenId).toBe(bouquets!.id)
+    expect(app.flower?.bouquetsTableId).toBe(built.tables.find(t => t.name === 'Букеты')!.id)
+    expect(app.flower?.defaultMarkupPercent).toBe(100)
     expect(app.flower?.flowerFreshMaxDays).toBe(7)
     expect(app.flower?.greenSoonMaxDays).toBe(10)
 
@@ -78,12 +87,22 @@ describe('flower template v2 installation', () => {
     expect(writeoffs!.rootIds).toContain(writeOffButton!.id)
     expect(sklad!.rootIds).not.toContain(app.flower!.writeOffFormId)
     expect(writeoffs!.rootIds).toContain(app.flower!.writeOffFormId)
+    const bouquetButton = app.nodes.find(node => node.type === 'button' && node.label === 'Новый букет')
+    expect(bouquetButton).toMatchObject({ variant: 'primary' })
+    expect(bouquets!.rootIds).toContain(bouquetButton!.id)
+    expect(bouquets!.rootIds).toContain(app.flower!.bouquetFormId)
 
     const writeOffForm = app.nodes.find(node => node.type === 'form' && node.name === 'Списание')
     expect(writeOffForm).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Списать', tableId: app.flower!.movementsTableId })
     expect(writeOffForm && writeOffForm.type === 'form' ? builderV2SaveFormAction(app, writeOffForm) : null).toBeTruthy()
     const saveWriteOff = app.workflows.find(flow => flow.id === (writeOffForm && writeOffForm.type === 'form' ? writeOffForm.events.submit : null))
     expect(saveWriteOff?.steps.some(step => step.type === 'create_flower_writeoff')).toBe(true)
+
+    const bouquetForm = app.nodes.find(node => node.type === 'form' && node.name === 'Букет')
+    expect(bouquetForm).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Сохранить букет', tableId: app.flower!.bouquetsTableId })
+    expect(bouquetForm && bouquetForm.type === 'form' ? builderV2SaveFormAction(app, bouquetForm) : null).toBeTruthy()
+    const saveBouquet = app.workflows.find(flow => flow.id === (bouquetForm && bouquetForm.type === 'form' ? bouquetForm.events.submit : null))
+    expect(saveBouquet?.steps.some(step => step.type === 'create_flower_bouquet' && step.tableId === app.flower!.bouquetsTableId)).toBe(true)
 
     const itemsTable = built.tables.find(t => t.name === 'Номенклатура')!
     const freshness = built.fields.find(field => field.tableId === itemsTable.id && field.name === 'Свежесть')!
@@ -118,9 +137,15 @@ describe('flower template v2 installation', () => {
     expect(save?.steps.some(step => step.type === 'notify')).toBe(true)
     expect(save?.steps.some(step => step.type === 'open_screen' && step.screenId === sklad!.id)).toBe(true)
 
-    expect(built.tables.map(table => table.name)).toEqual(['Номенклатура', 'Партии', 'Движения', 'Приёмки'])
+    expect(built.tables.map(table => table.name)).toEqual(['Номенклатура', 'Партии', 'Движения', 'Приёмки', 'Букеты'])
     expect(built.rows.filter(row => row.tableId === itemsTable.id).length).toBe(6)
     expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Партии')!.id).length).toBe(7)
     expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Приёмки')!.id).length).toBe(0)
+    const bouquetsTable = built.tables.find(t => t.name === 'Букеты')!
+    const bouquetRows = built.rows.filter(row => row.tableId === bouquetsTable.id)
+    expect(bouquetRows.length).toBe(5)
+    const compositionField = built.fields.find(field => field.tableId === bouquetsTable.id && field.name === 'Состав JSON')!
+    const sample = JSON.parse(String(bouquetRows[0]!.data[compositionField.id])) as { lines: { itemId?: string; name?: string; qty: number }[] }
+    expect(sample.lines.every(line => Boolean(line.itemId))).toBe(true)
   })
 })

@@ -59,7 +59,22 @@ export function FlowerWriteoffEditor({ initialItemId }: { initialItemId?: string
   }
 
   useEffect(() => {
-    if (!published || !flower || !initialItemId || item) return
+    // Header «Списать» opens without itemId (dialog key `new`) — wipe form fields once.
+    if (initialItemId) return
+    setItem(null)
+    setQty('1')
+    setReason('')
+    setNote('')
+    setStockError('')
+    if (!context || !flower) return
+    context.change(flower.movementItemFieldId, [])
+    context.change(flower.movementQtyFieldId, 1)
+    context.change(flower.movementReasonFieldId, null)
+    context.change(flower.movementNoteFieldId, '')
+  }, [initialItemId])
+
+  useEffect(() => {
+    if (!initialItemId || !published || !flower || item) return
     const itemsNode = context?.app.nodes.find(node => {
       if (node.type !== 'collection') return false
       const source = context.app.sources.find(entry => entry.id === node.sourceId)

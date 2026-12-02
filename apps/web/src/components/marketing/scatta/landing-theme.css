@@ -3,6 +3,13 @@
  * Keep landing.css untouched legacy; overrides live here.
  */
 
+/* Legacy landing.css pins a light paper fill on html/body — follow the theme page token. */
+html:has(.scatta-land),
+body:has(.scatta-land) {
+  background: var(--sc-bg-page);
+  overflow-x: clip;
+}
+
 .scatta-land .btn {
   justify-content: center;
   background: var(--acc);

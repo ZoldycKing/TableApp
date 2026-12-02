@@ -18,6 +18,11 @@
 .closing > div { padding: 48px; border-radius: 24px; background: var(--sc-accent-soft); }
 .closing h2 { max-width: 680px; font-size: 36px; line-height: 40px; letter-spacing: -.04em; }
 .closing p { max-width: 600px; margin-top: 16px; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
+/* Kit secondary uses --sc-border (~1:1 on accent-soft). Text-3 keeps ≥3:1 in light and dark. */
+.closing .actions :global([data-variant='secondary']) {
+  box-shadow: inset 0 0 0 1px var(--sc-text-3);
+}
+.faqRail { max-width: 720px; }
 .solutionGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
 .solutionCard { display: flex; align-items: start; gap: 24px; padding: 32px; background: var(--sc-bg-elevated); border: 1px solid var(--sc-border); border-radius: 16px; height: 100%; transition: background .3s cubic-bezier(.32,.72,0,1), transform .3s cubic-bezier(.32,.72,0,1); }
 .solutionCard:hover { background: var(--sc-bg-surface); transform: translateY(-2px); }

@@ -26,7 +26,8 @@
 .shell p, .footer p { text-wrap: pretty; }
 .shell :is(a,button,input,summary):focus-visible, .navigation :is(a,button):focus-visible, .menuOverlay a:focus-visible, .footer a:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 4px; }
 .headerSpace { height: 96px; }
-.navigation { position: fixed; z-index: 70; top: 24px; left: 50%; transform: translateX(-50%); width: min(1120px, calc(100% - 48px)); height: 64px; padding: 8px 16px; border: 1px solid var(--sc-border); border-radius: 9999px; background: color-mix(in srgb, var(--sc-bg-elevated) 88%, transparent); backdrop-filter: blur(24px); display: flex; align-items: center; justify-content: space-between; gap: 24px; box-shadow: 0 4px 24px color-mix(in srgb, var(--sc-text) 3%, transparent); transition: background .7s var(--elaya-ease); }
+/* Mix elevated with page (not `transparent`) — srgb+transparent lightens dark fills to near-white. */
+.navigation { position: fixed; z-index: 70; top: 24px; left: 50%; transform: translateX(-50%); width: min(1120px, calc(100% - 48px)); height: 64px; padding: 8px 16px; border: 1px solid var(--sc-border); border-radius: 9999px; background: color-mix(in srgb, var(--sc-bg-elevated) 92%, var(--sc-bg-page)); backdrop-filter: blur(24px); display: flex; align-items: center; justify-content: space-between; gap: 24px; box-shadow: 0 4px 24px color-mix(in srgb, var(--sc-text) 3%, transparent); transition: background .7s var(--elaya-ease); }
 .brand { display: inline-flex; align-items: center; flex-shrink: 0; line-height: 0; align-self: center; }
 /* Lockup SVG has vertical padding in the viewBox; ~34px box ≈ 24–26px of painted mark/word. */
 .brand img { --logo-h: 34px; height: var(--logo-h); width: auto; max-height: var(--logo-h); display: block; }

@@ -5,6 +5,7 @@ import {
   PageHero,
   Section,
 } from '@/components/marketing/blocks'
+import content from '@/components/marketing/elaya/content-pages.module.css'
 import { Pricing } from '@/components/marketing/pricing'
 import { pageMetadata } from '@/lib/seo'
 import { currentMember } from '@/lib/session'
@@ -100,8 +101,10 @@ export default async function PricingPage() {
         </div>
       </Section>
 
-      <Section title="Частые вопросы" tone="sand" width="narrow">
-        <FaqList items={QUESTIONS} />
+      <Section title="Частые вопросы" tone="sand">
+        <div className={content.faqRail}>
+          <FaqList items={QUESTIONS} />
+        </div>
       </Section>
 
       <CtaSection

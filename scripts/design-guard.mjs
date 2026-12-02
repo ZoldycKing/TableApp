@@ -239,10 +239,12 @@ function scanFiles(targets) {
     } catch {
       continue
     }
-    const lines = meta?.lines ?? meta
+    // `lines: null` means "new file — scan whole file". Do not fall back to `meta`
+    // itself (`null ?? meta` would make `.has` throw on the entry object).
+    const lines = meta && typeof meta === 'object' && 'lines' in meta ? meta.lines : meta
     const carry = meta?.carry instanceof Map ? meta.carry : new Map()
     const hits = collectFromText(fileRel, source).filter(hit => {
-      if (lines && !lines.has(hit.line)) return false
+      if (lines instanceof Set && !lines.has(hit.line)) return false
       if (LEGACY_CI_RULES.has(hit.rule) && carry.get(hit.line)?.has(hit.rule)) return false
       return true
     })

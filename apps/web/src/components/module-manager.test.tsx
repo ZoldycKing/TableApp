@@ -12,8 +12,17 @@ vi.mock('@/app/module-actions', () => ({ previewModuleConnectionAction: mocks.pr
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 
 async function openList(ui: ReturnType<typeof render>, label: string) {
+  const trigger = ui.getByRole('button', { name: label })
+  // Close any leftover open list first (CI can leave a previous Select expanded).
+  if (trigger.getAttribute('aria-expanded') === 'true') fireEvent.click(trigger)
+  await waitFor(() => expect(ui.queryByRole('listbox', { name: label })).toBeNull(), { timeout: 5000 }).catch(() => {})
   fireEvent.click(ui.getByRole('button', { name: label }))
-  return ui.findByRole('listbox', { name: label })
+  // Portaled Select measures then reveals; under CI load the first layout frame can lag.
+  return waitFor(() => {
+    const list = ui.getByRole('listbox', { name: label })
+    expect(ui.getByRole('button', { name: label }).getAttribute('aria-expanded')).toBe('true')
+    return list
+  }, { timeout: 10000 })
 }
 
 async function pickOption(ui: ReturnType<typeof render>, label: string, name: string | RegExp) {

@@ -25,9 +25,19 @@ export function useDismiss(
         close()
       }
     }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', escape)
+    // Attach after the opening pointer/click finishes so the same event that
+    // opened the panel cannot immediately dismiss a freshly portaled list.
+    // Two frames: under CI load a single rAF can still land in the same turn as click.
+    let frame2 = 0
+    const frame1 = window.requestAnimationFrame(() => {
+      frame2 = window.requestAnimationFrame(() => {
+        document.addEventListener('pointerdown', outside)
+        document.addEventListener('keydown', escape)
+      })
+    })
     return () => {
+      window.cancelAnimationFrame(frame1)
+      window.cancelAnimationFrame(frame2)
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }

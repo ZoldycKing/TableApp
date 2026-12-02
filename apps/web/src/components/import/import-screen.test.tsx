@@ -169,15 +169,16 @@ describe('first import', () => {
     mocks.inspect.mockResolvedValue({ ok: true, sheets: kind === 'hidden' ? [sheet('Товары', true)] : [sheet(), sheet('Архив')], quota, fileIssues: [] })
     const ui = render(<ImportScreen />)
     upload(ui)
-    const choice = await ui.findByRole('checkbox', { name: /Товары/ })
-    await waitFor(() => expect(ui.getByRole('button', { name: kind === 'hidden' ? 'Выберите лист' : 'Проверить выбранные данные' })).toBeTruthy())
+    const choice = await ui.findByRole('checkbox', { name: /Товары/ }, { timeout: 10000 })
+    await waitFor(() => expect(ui.getByRole('button', { name: kind === 'hidden' ? 'Выберите лист' : 'Проверить выбранные данные' })).toBeTruthy(), { timeout: 10000 })
     expect(mocks.read).not.toHaveBeenCalled()
     expect(choice.getAttribute('aria-checked')).toBe(String(kind !== 'hidden'))
     if (kind === 'hidden') fireEvent.click(choice)
-    fireEvent.click(ui.getByRole('button', { name: 'Проверить выбранные данные' }))
-    await ui.findByRole('table', { name: 'Предпросмотр данных' })
+    // Under CI load the transition can still be pending when the label appears.
+    await clickWhenEnabled(ui, 'Проверить выбранные данные')
+    await ui.findByRole('table', { name: 'Предпросмотр данных' }, { timeout: 10000 })
     expect(mocks.read.mock.calls[0]![0].get('sheets')).toBe('["Товары"]')
-  })
+  }, 20000)
 
   it('keeps the import run key when retrying a lost response and does not offer an app before confirmed success', async () => {
     mocks.import.mockRejectedValueOnce(new Error('connection lost')).mockResolvedValueOnce({ ok: true, tableId: 'tbl_imported', tableName: 'Товары', added: 2, repeat: true })

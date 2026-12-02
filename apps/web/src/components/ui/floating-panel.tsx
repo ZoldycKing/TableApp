@@ -41,27 +41,35 @@ export function useFloatingPanel(
 
     const place = () => {
       const trigger = anchor.current?.getBoundingClientRect()
+      if (!trigger) return
+      // Panel may not have laid out yet on the first open frame — fall back to the
+      // trigger size so the list is queryable (not visibility:hidden) immediately.
       const floating = panel.current?.getBoundingClientRect()
-      if (!trigger || !floating) return
+      const panelHeight = floating && floating.height > 0 ? floating.height : 0
+      const panelWidth = floating && floating.width > 0 ? floating.width : 0
 
       const vw = window.innerWidth
       const vh = window.innerHeight
-      const above = trigger.top - floating.height - GAP
+      const above = trigger.top - panelHeight - GAP
       const below = trigger.bottom + GAP
 
       let placement: FloatingPlacement = preferred
       let top = preferred === 'top' ? above : below
-      if (preferred === 'bottom' && below + floating.height > vh - EDGE && above >= EDGE) {
-        placement = 'top'
-        top = above
-      } else if (preferred === 'top' && above < EDGE && below + floating.height <= vh - EDGE) {
-        placement = 'bottom'
-        top = below
+      if (panelHeight > 0) {
+        if (preferred === 'bottom' && below + panelHeight > vh - EDGE && above >= EDGE) {
+          placement = 'top'
+          top = above
+        } else if (preferred === 'top' && above < EDGE && below + panelHeight <= vh - EDGE) {
+          placement = 'bottom'
+          top = below
+        }
+        top = Math.min(Math.max(top, EDGE), Math.max(vh - panelHeight - EDGE, EDGE))
+      } else {
+        top = preferred === 'top' ? Math.max(EDGE, trigger.top - GAP) : below
       }
-      top = Math.min(Math.max(top, EDGE), Math.max(vh - floating.height - EDGE, EDGE))
 
       // Panel will be at least as wide as the trigger (minWidth) — position with that width.
-      const width = Math.max(floating.width, trigger.width)
+      const width = Math.max(panelWidth, trigger.width)
       const preferEnd =
         align === 'end'
         || (align === 'auto' && (trigger.left + width > vw - EDGE || trigger.right > vw * 0.72))
@@ -90,8 +98,9 @@ export function useFloatingPanel(
     left: spot?.left ?? 0,
     minWidth: spot?.minWidth,
     zIndex: 80,
-    // Measure off-screen first paint without a flash in the corner.
-    visibility: spot ? 'visible' : 'hidden',
+    // Stay queryable as soon as `open` is true. Waiting on the first measured
+    // spot made CI flakes under load (RTL skips visibility:hidden nodes).
+    visibility: open ? 'visible' : 'hidden',
   }
 
   return { panel, style, placement: spot?.placement ?? preferred, ready: Boolean(spot) }

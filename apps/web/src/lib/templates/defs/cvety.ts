@@ -17,23 +17,24 @@ import { inDays } from '../types'
  *
  * Остаток позиции в PR1 = сумма remaining по партиям (партии меняются движениями).
  * Возраст и свежесть денормализованы (дата старейшей партии + формула / выбор).
- * Пороги: цветок ≤7 / 8–14 / ≥15; зелень ≤5 / 6–10 / ≥11; упаковка без свежести.
+ * Пороги (настраиваются в app.flower): цветок ≤7 / 8–14 / ≥15; зелень ≤5 / 6–10 / ≥11; упаковка без свежести.
+ * PR2: списание с FIFO по партиям, журнал списаний, баннер «пора списать» на складе.
  */
 export const cvety: TemplateDef = {
   id: 'cvety',
   name: 'Цветочный магазин',
-  tagline: 'Склад цветка и приёмка партий: остатки, свежесть и движение',
+  tagline: 'Склад цветка, приёмка и списание партий: остатки, свежесть и движение',
   audience: 'Небольшой цветочный магазин: владелец и сотрудники на смене',
   emoji: '🌸',
   kin: ['sklad', 'zakazy', 'katalog'],
   gives: [
     'Склад цветка: номенклатура с остатком из партий и пометкой свежести',
-    'Многострочная приёмка: несколько позиций, количество, цена, дата и опциональный поставщик',
-    'Цены в ₽ и понятные русские примеры: роза, хризантема, тюльпан, зелень, упаковка',
+    'Многострочная приёмка и списание с FIFO по старейшим партиям',
+    'Журнал списаний с причинами и суммой потерь в ₽',
   ],
   limits: [
-    'Продажа букетов, витрина с фото и списание при «Собирается» — в следующих PR; здесь склад и приёмка',
-    'Состав букета, FIFO и возврат при отмене пока в подсказках; онлайн-оплата — платный модуль позже',
+    'Продажа букетов, витрина с фото и списание при «Собирается» — в следующих PR',
+    'Состав букета и возврат при отмене пока в подсказках; онлайн-оплата — платный модуль позже',
   ],
   appTable: 'items',
   appName: 'Цветочный магазин',
@@ -154,7 +155,7 @@ export const cvety: TemplateDef = {
             cost: 55,
             oldestAt: inDays(-16),
             freshness: 'Списать',
-            line: '18 шт · Цветок · 55 ₽ · 16 дн.',
+            line: '13 шт · Цветок · 55 ₽ · 16 дн.',
             batches: { rowKeys: ['b3'] },
           },
         },
@@ -268,7 +269,7 @@ export const cvety: TemplateDef = {
         { key: 'b1', values: { name: 'Роза · 27.11', item: { rowKey: 'i1' }, qty: 80, remaining: 50, purchasePrice: 82, receivedAt: inDays(-5), supplier: 'ФлораОпт', note: 'Накладная ЦВ-2711' } },
         { key: 'b1b', values: { name: 'Роза · 30.11', item: { rowKey: 'i1' }, qty: 40, remaining: 40, purchasePrice: 88, receivedAt: inDays(-2), supplier: 'ФлораОпт', note: 'Довоз' } },
         { key: 'b2', values: { name: 'Хризантема · 22.11', item: { rowKey: 'i2' }, qty: 60, remaining: 35, purchasePrice: 42, receivedAt: inDays(-10), supplier: 'ЦветыЮг' } },
-        { key: 'b3', values: { name: 'Тюльпан · 16.11', item: { rowKey: 'i3' }, qty: 50, remaining: 18, purchasePrice: 52, receivedAt: inDays(-16), supplier: 'ЦветыЮг', note: 'Партия с опта' } },
+        { key: 'b3', values: { name: 'Тюльпан · 16.11', item: { rowKey: 'i3' }, qty: 50, remaining: 13, purchasePrice: 52, receivedAt: inDays(-16), supplier: 'ЦветыЮг', note: 'Партия с опта' } },
         { key: 'b4', values: { name: 'Эвкалипт · 28.11', item: { rowKey: 'i4' }, qty: 30, remaining: 22, purchasePrice: 28, receivedAt: inDays(-4), supplier: 'ФлораОпт' } },
         { key: 'b5', values: { name: 'Лента · 12.11', item: { rowKey: 'i5' }, qty: 100, remaining: 74, purchasePrice: 12, receivedAt: inDays(-20), supplier: 'Упаковка+', note: 'Рулоны' } },
         { key: 'b6', values: { name: 'Крафт · 22.11', item: { rowKey: 'i6' }, qty: 40, remaining: 31, purchasePrice: 18, receivedAt: inDays(-10), supplier: 'Упаковка+' } },
@@ -337,21 +338,41 @@ export const cvety: TemplateDef = {
         {
           key: 'reason',
           name: 'Причина',
+          type: 'single_select',
+          choices: [
+            { name: 'Увял', color: 'orange' },
+            { name: 'Брак', color: 'red' },
+            { name: 'Витрина', color: 'purple' },
+            { name: 'Прочее', color: 'gray' },
+          ],
+          help: 'Причина списания: Увял / Брак / Витрина / Прочее. Для «Прочее» укажите комментарий.',
+        },
+        {
+          key: 'cost',
+          name: 'Сумма потерь',
+          type: 'number',
+          options: { format: 'currency', precision: 2, currency: 'RUB' },
+          help: 'Себестоимость списанных единиц (кол-во × цена партии). Заполняет сервер при списании.',
+        },
+        {
+          key: 'author',
+          name: 'Кто списал',
           type: 'text',
-          help: 'Для списания: увядшие стебли, брак, порча. Для продажи позже — ссылка на букет.',
+          help: 'Сотрудник, оформивший списание. Заполняет сервер.',
         },
       ],
       views: [{ name: 'Вся история', type: 'grid' }],
       rows: [
         { key: 'm1', values: { name: 'Приход · Роза красная, 60 см', kind: 'Приход', item: { rowKey: 'i1' }, batch: { rowKey: 'b1' }, qty: 80, date: inDays(-5), note: 'Накладная ЦВ-2711' } },
-        { key: 'm1b', values: { name: 'Продажа · Роза красная, 60 см', kind: 'Продажа', item: { rowKey: 'i1' }, batch: { rowKey: 'b1' }, qty: -30, date: inDays(-3), note: 'Букеты выходного дня', reason: 'Сборка букетов' } },
+        { key: 'm1b', values: { name: 'Продажа · Роза красная, 60 см', kind: 'Продажа', item: { rowKey: 'i1' }, batch: { rowKey: 'b1' }, qty: -30, date: inDays(-3), note: 'Букеты выходного дня' } },
         { key: 'm1c', values: { name: 'Приход · Роза красная, 60 см', kind: 'Приход', item: { rowKey: 'i1' }, batch: { rowKey: 'b1b' }, qty: 40, date: inDays(-2), note: 'Довоз «ФлораОпт»' } },
         { key: 'm2', values: { name: 'Приход · Хризантема белая', kind: 'Приход', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: 60, date: inDays(-10), note: '' } },
-        { key: 'm2b', values: { name: 'Списание · Хризантема белая', kind: 'Списание', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: -25, date: inDays(-2), note: '', reason: 'Увядшие стебли' } },
+        { key: 'm2b', values: { name: 'Списание · Хризантема белая', kind: 'Списание', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: -25, date: inDays(-2), note: '', reason: 'Увял', cost: 1050, author: 'Анна' } },
         { key: 'm3', values: { name: 'Приход · Тюльпан розовый', kind: 'Приход', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: 50, date: inDays(-16), note: 'Партия с опта' } },
-        { key: 'm3b', values: { name: 'Продажа · Тюльпан розовый', kind: 'Продажа', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: -32, date: inDays(-6), note: 'Витрина', reason: 'Сборка букетов' } },
+        { key: 'm3b', values: { name: 'Продажа · Тюльпан розовый', kind: 'Продажа', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: -32, date: inDays(-6), note: 'Витрина' } },
+        { key: 'm3c', values: { name: 'Списание · Тюльпан розовый', kind: 'Списание', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: -5, date: inDays(-1), note: 'Витрина перестояла', reason: 'Витрина', cost: 260, author: 'Ольга' } },
         { key: 'm4', values: { name: 'Приход · Эвкалипт', kind: 'Приход', item: { rowKey: 'i4' }, batch: { rowKey: 'b4' }, qty: 30, date: inDays(-4), note: '' } },
-        { key: 'm4b', values: { name: 'Продажа · Эвкалипт', kind: 'Продажа', item: { rowKey: 'i4' }, batch: { rowKey: 'b4' }, qty: -8, date: inDays(-1), note: '', reason: 'В букеты' } },
+        { key: 'm4b', values: { name: 'Продажа · Эвкалипт', kind: 'Продажа', item: { rowKey: 'i4' }, batch: { rowKey: 'b4' }, qty: -8, date: inDays(-1), note: '' } },
         { key: 'm5', values: { name: 'Приход · Лента атласная бордо', kind: 'Приход', item: { rowKey: 'i5' }, batch: { rowKey: 'b5' }, qty: 100, date: inDays(-20), note: 'Рулоны' } },
         { key: 'm5b', values: { name: 'Продажа · Лента атласная бордо', kind: 'Продажа', item: { rowKey: 'i5' }, batch: { rowKey: 'b5' }, qty: -26, date: inDays(-7), note: 'Упаковка букетов' } },
         { key: 'm6', values: { name: 'Приход · Бумага крафт', kind: 'Приход', item: { rowKey: 'i6' }, batch: { rowKey: 'b6' }, qty: 40, date: inDays(-10), note: '' } },

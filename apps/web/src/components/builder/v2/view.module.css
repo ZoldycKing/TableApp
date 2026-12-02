@@ -248,7 +248,8 @@
   }
   .orderActionFooter[data-purchase-total] > .orderActionFooterActions > button { width: 100%; }
 }
-.orderActionPanel[data-dialog] .orderActionBody form > button[type="submit"] { display: none; }
+/* Form actions live in the dialog footer; keep an in-form submit for requestSubmit/click. */
+.orderActionPanel[data-dialog] .orderActionBody form button[type="submit"] { display: none; }
 .orderActionPanel[data-dialog] .orderActionBody form { border: 0; box-shadow: none; background: transparent; padding: 0; border-radius: 0; }
 @media (max-width: 640px) {
   /* Bottom sheet sized to content; long forms scroll up to ~90vh above the dimmed app. */
@@ -2835,6 +2836,43 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .plainList[data-flower-stock] {
   --flower-stock-cols: 44px minmax(12rem, 1.5fr) 7rem 6.5rem 8.5rem 7rem 8rem;
 }
+.row[data-flower-row] {
+  position: relative;
+}
+.flowerRowWriteOff {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 80%, transparent);
+  border-radius: 10px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 8%, transparent);
+}
+.flowerRowWriteOff:hover {
+  border-color: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 35%, var(--v2-line, var(--sc-border)));
+  color: var(--sc-accent, var(--v2-accent));
+}
+@media (min-width: 900px) {
+  .row[data-flower-row]:has(.recordButton[data-flower-stock]) .flowerRowWriteOff {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .row[data-flower-row]:has(.recordButton[data-flower-stock]):hover .flowerRowWriteOff,
+  .row[data-flower-row]:has(.recordButton[data-flower-stock]):focus-within .flowerRowWriteOff {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .flowerStockListHeader { display: none; }
 .flowerStockListHeader > span,
 .recordStockColDash {
@@ -3159,4 +3197,192 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   .flowerStickyBar {
     display: none !important;
   }
+}
+
+/* —— Flower write-off modal + journal —— */
+.flowerWriteoffEditor {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.flowerWriteoffBlock {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.flowerWriteoffLabel {
+  color: var(--v2-muted, var(--sc-text-3));
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.flowerWriteoffMeta {
+  color: var(--v2-muted, var(--sc-text-3));
+  font-size: 12.5px;
+}
+.flowerItemPick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.flowerItemPick > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.flowerWriteoffQty,
+.flowerWriteoffNote {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: inherit;
+  font: inherit;
+}
+.flowerReasonChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flowerReasonChip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 999px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flowerReasonChip[data-active] {
+  border-color: var(--sc-accent, var(--v2-accent));
+  background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 16%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--sc-accent, var(--v2-accent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 35%, transparent);
+}
+@media (min-width: 420px) {
+  .flowerReasonChips {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .flowerReasonChip { width: 100%; }
+}
+
+.plainList[data-flower-writeoff] {
+  --flower-writeoff-cols: 7rem minmax(12rem, 1.6fr) 5.5rem 7rem 7rem minmax(6.5rem, 0.9fr);
+}
+.flowerWriteoffListHeader { display: none; }
+.flowerWriteoffItem {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.flowerWriteoffCopy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.flowerWriteoffCopy > strong {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+.recordButton[data-compact][data-flower-writeoff] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.recordButton[data-compact][data-flower-writeoff] > .recordStockCol { display: none; }
+.recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='author'] {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .plainList[data-flower-writeoff] .flowerWriteoffListHeader {
+    display: grid;
+    grid-template-columns: var(--flower-writeoff-cols);
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+    color: var(--v2-muted);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    background: color-mix(in srgb, var(--v2-bg) 88%, var(--v2-surface));
+  }
+  .flowerWriteoffListHeader > span:nth-child(3),
+  .flowerWriteoffListHeader > span:nth-child(5) {
+    text-align: end;
+  }
+  .recordButton[data-compact][data-flower-writeoff] {
+    grid-template-columns: var(--flower-writeoff-cols);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .recordButton[data-compact][data-flower-writeoff] > .flowerWriteoffItem > .flowerWriteoffCopy > .recordStockMobileMeta { display: none; }
+  .recordButton[data-compact][data-flower-writeoff] > .recordStockCol {
+    display: block;
+    align-self: center;
+    padding-top: 0;
+  }
+  .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='qty'],
+  .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='cost'] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    color: var(--v2-ink, var(--sc-text));
+  }
+  .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='reason'] {
+    display: flex;
+    justify-content: flex-start;
+  }
+}
+
+.form[data-flower-writeoff] .purchaseFields {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.form[data-flower-writeoff] .purchaseFields > * {
+  grid-column: 1 / -1 !important;
+}
+.form[data-flower-writeoff] .input[data-flower-field='date'] {
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  padding: 8px 12px;
+}
+.form[data-flower-writeoff] .input[data-flower-field='date'] input,
+.form[data-flower-writeoff] .input[data-flower-field='date'] :global(input) {
+  min-height: 28px;
+  color: var(--v2-ink, var(--sc-text)) !important;
+  -webkit-text-fill-color: var(--v2-ink, var(--sc-text));
+  caret-color: var(--v2-ink, var(--sc-text));
+}
+.orderActionPanel[data-dialog]:has([data-flower-writeoff]) {
+  width: min(calc(100% - 32px), 480px);
+}
+.headerActions :global(button.primary):focus:not(:focus-visible),
+.purchaseToolbarEnd :global(button.primary):focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }

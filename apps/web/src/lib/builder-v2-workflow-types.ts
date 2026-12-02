@@ -9,7 +9,7 @@ export type BuilderV2WorkflowConfirmation = {
   message?: string
   records: { tableName: string; recordLabel: string; productId?: string; qty?: number; systemQty?: number; actualQty?: number; amount?: number }[]
 }
-export const BUILDER_V2_WORKFLOW_STEPS = new Set<AppV2Step['type']>(['require', 'branch', 'create_row', 'place_shop_order', 'record_inventory_movement', 'create_purchase_order', 'update_purchase_order', 'order_purchase_order', 'receive_purchase_order', 'cancel_purchase_order', 'create_inventory_count', 'update_inventory_count', 'post_inventory_count', 'cancel_inventory_count', 'create_reorder_orders', 'create_flower_receipt', 'update_row', 'delete_row', 'notify', 'open_screen', 'go_back', 'open_url', 'copy_value'])
+export const BUILDER_V2_WORKFLOW_STEPS = new Set<AppV2Step['type']>(['require', 'branch', 'create_row', 'place_shop_order', 'record_inventory_movement', 'create_purchase_order', 'update_purchase_order', 'order_purchase_order', 'receive_purchase_order', 'cancel_purchase_order', 'create_inventory_count', 'update_inventory_count', 'post_inventory_count', 'cancel_inventory_count', 'create_reorder_orders', 'create_flower_receipt', 'create_flower_writeoff', 'update_row', 'delete_row', 'notify', 'open_screen', 'go_back', 'open_url', 'copy_value'])
 export function builderV2WorkflowSteps(steps: readonly AppV2Step[]): AppV2Step[] { return steps.flatMap(step => [step, ...(step.type === 'branch' ? [...builderV2WorkflowSteps(step.then), ...builderV2WorkflowSteps(step.else)] : [])]) }
 export function builderV2ExecutableWorkflow(flow: BuilderV2Workflow) { return builderV2WorkflowSteps(flow.steps).every(step => BUILDER_V2_WORKFLOW_STEPS.has(step.type)&&(step.type!=='delete_row'||step.confirm===true)) }
 export function builderV2StepLabel(step: AppV2Step, tables: readonly { id: string; name: string }[], screens: readonly { id: string; name: string }[]) {
@@ -25,6 +25,7 @@ export function builderV2StepLabel(step: AppV2Step, tables: readonly { id: strin
   if (step.type === 'cancel_inventory_count') return 'Отменить инвентаризацию'
   if (step.type === 'create_reorder_orders') return 'Создать заказы из «Что заказать»'
   if (step.type === 'create_flower_receipt') return 'Провести приёмку цветка'
+  if (step.type === 'create_flower_writeoff') return 'Списать позицию'
   if (step.type === 'create_row' || step.type === 'place_shop_order') return `Добавить запись: ${tables.find(table => table.id === step.tableId)?.name ?? 'Таблица'}`
   if (step.type === 'update_row') return `Изменить запись: ${tables.find(table => table.id === step.tableId)?.name ?? 'Таблица'}`
   if (step.type === 'open_screen') return `Открыть экран: ${screens.find(screen => screen.id === step.screenId)?.name ?? 'Экран'}`

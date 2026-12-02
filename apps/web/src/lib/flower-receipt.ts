@@ -66,17 +66,29 @@ export function flowerAgeDays(receivedAt: string, asOf = new Date()): number {
   return Math.max(0, Math.round((end - start) / 86_400_000))
 }
 
+/** Default freshness thresholds (inclusive max days for fresh / soon). Packaging has none. */
+export const FLOWER_FRESHNESS_DEFAULTS = {
+  flowerFreshMaxDays: 7,
+  flowerSoonMaxDays: 14,
+  greenFreshMaxDays: 5,
+  greenSoonMaxDays: 10,
+} as const
+
 /** Freshness choice id from item type + age; packaging clears freshness. */
 export function flowerFreshnessChoiceId(cfg: FlowerConfig, typeId: string | null | undefined, ageDays: number): string | null {
   if (!typeId || typeId === cfg.typePack) return null
+  const flowerFresh = cfg.flowerFreshMaxDays ?? FLOWER_FRESHNESS_DEFAULTS.flowerFreshMaxDays
+  const flowerSoon = cfg.flowerSoonMaxDays ?? FLOWER_FRESHNESS_DEFAULTS.flowerSoonMaxDays
+  const greenFresh = cfg.greenFreshMaxDays ?? FLOWER_FRESHNESS_DEFAULTS.greenFreshMaxDays
+  const greenSoon = cfg.greenSoonMaxDays ?? FLOWER_FRESHNESS_DEFAULTS.greenSoonMaxDays
   if (typeId === cfg.typeFlower) {
-    if (ageDays <= 7) return cfg.freshnessFresh
-    if (ageDays <= 14) return cfg.freshnessSoon
+    if (ageDays <= flowerFresh) return cfg.freshnessFresh
+    if (ageDays <= flowerSoon) return cfg.freshnessSoon
     return cfg.freshnessSpoil
   }
   if (typeId === cfg.typeGreen) {
-    if (ageDays <= 5) return cfg.freshnessFresh
-    if (ageDays <= 10) return cfg.freshnessSoon
+    if (ageDays <= greenFresh) return cfg.freshnessFresh
+    if (ageDays <= greenSoon) return cfg.freshnessSoon
     return cfg.freshnessSpoil
   }
   return null

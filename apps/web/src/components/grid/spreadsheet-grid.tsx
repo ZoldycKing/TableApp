@@ -6,7 +6,7 @@ import { ArrowSquareOutIcon, CaretDownIcon, LinkSimpleIcon, LockKeyIcon, PlusIco
 import { groupLabel } from '@/lib/apply-view'
 import type { TableRow } from '@/lib/table-store'
 import type { TitleIndex } from '@/lib/table-export'
-import { clipboardText, parseTsv, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
+import { clipboardText, groupEditorCells, parseTsv, planGridPaste, toTsv, EditorInputError, type EditorCell, type EditorResult, type EditorLeaveGuard, type EditorRowWrite, type GridBookmark, type GridPoint } from '@/lib/table-editor-values'
 import { useUnsaved } from '@/lib/unsaved'
 import { FIELD_LABELS } from '@/lib/field-labels'
 import { Button, useToast } from '@/components/ui'
@@ -24,7 +24,7 @@ type Props = {
   onSelectRow?: (id: string) => void; fields: Field[]; groups: RowGroup<TableRow>[]; isGrouped: boolean; groupField?: Field
   relatedTitles?: TitleIndex; onEditField?: (field: Field) => void; onAddField?: () => void
   onSetCell: (rowId: string, fieldId: string, value: unknown, base?: unknown) => void | Promise<EditorResult | void>
-  onBatchChange?: (cells: EditorCell[]) => Promise<EditorResult>
+  onBatchChange?: (cells: EditorCell[], creates?: EditorRowWrite[]) => Promise<EditorResult>
   onAddRow: (afterRowId?: string) => void; onDeleteRow: (id: string) => void; onRenameField: (id: string, name: string) => void; onOpenRow?: (id: string) => void
   draftRow?: TableRow | null; draftError?: Exclude<EditorResult,{ok:true}> | null; savingDraft?: boolean
   stagedCellCount?:number
@@ -65,6 +65,7 @@ export function SpreadsheetGrid(props: Props) {
   const current = useRef({anchor,focus,editing,paste}); current.current={anchor,focus,editing,paste}
   const commitPromise = useRef<Promise<boolean>|null>(null), committing = useRef(false)
   const pasteRef = useRef(paste); pasteRef.current=paste
+  const pasteCreatesRef = useRef<EditorRowWrite[]|null>(null)
   const pasteLock = useRef(false)
   const pasteRequest=useRef<Promise<EditorResult>|null>(null)
   const dirty=!!editing||!!paste||writing
@@ -109,14 +110,14 @@ export function SpreadsheetGrid(props: Props) {
     const point={rowId:rows[row]!.id,fieldId:fields[column]!.id};choose(point,extend)
     requestAnimationFrame(() => document.getElementById(cellId(point))?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'}))
   }
-  const applyPaste=async(cells:EditorCell[]):Promise<boolean>=>{
+  const applyPaste=async(cells:EditorCell[],creates?:EditorRowWrite[]):Promise<boolean>=>{
     if(readOnly||pasteLock.current||!props.onBatchChange)return false
     pasteLock.current=true;setWriting(true);setError(null)
     try{
-      const request=props.onBatchChange(cells);pasteRequest.current=request
+      const request=props.onBatchChange(cells,creates??pasteCreatesRef.current??undefined);pasteRequest.current=request
       const result=await request
       if(!result.ok){setError(result);return false}
-      setPaste(null);pasteRef.current=null;return true
+      setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;return true
     }catch{setError({ok:false,error:'Не удалось сохранить вставку. Данные остались на экране — повторите попытку.'});return false}
     finally{pasteLock.current=false;pasteRequest.current=null;setWriting(false)}
   }
@@ -126,11 +127,11 @@ export function SpreadsheetGrid(props: Props) {
     if(active instanceof HTMLElement&&root.current?.contains(active)&&active!==root.current)active.blur()
     if(commitPromise.current&&!await commitPromise.current)return false
     if(pasteLock.current&&pasteRequest.current)await pasteRequest.current.catch(()=>{})
-    if(pasteRef.current)return applyPaste(pasteRef.current)
+    if(pasteRef.current)return applyPaste(pasteRef.current,pasteCreatesRef.current??undefined)
     return !current.current.editing&&!committing.current
   }
   useEffect(()=>{
-    props.registerLeaveGuard?.({save:()=>flush.current(),discard:()=>{setEditing(null);current.current.editing=null;setPaste(null);pasteRef.current=null;setError(null)}})
+    props.registerLeaveGuard?.({save:()=>flush.current(),discard:()=>{setEditing(null);current.current.editing=null;setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}})
     return()=>props.registerLeaveGuard?.(null)
   },[props.registerLeaveGuard])
 
@@ -217,8 +218,15 @@ export function SpreadsheetGrid(props: Props) {
     event.preventDefault()
     try{
       const matrix=parseTsv(event.clipboardData.getData('text/plain'))
-      const cells=planGridPaste(matrix,rows,fields,bounds.top,bounds.left,relatedTitles,{rows:bounds.bottom-bounds.top+1,columns:bounds.right-bounds.left+1})
-      setPaste(cells);pasteRef.current=cells;void applyPaste(cells)
+      const plan=planGridPaste(matrix,rows,fields,bounds.top,bounds.left,relatedTitles,{rows:bounds.bottom-bounds.top+1,columns:bounds.right-bounds.left+1},people)
+      if(plan.errors.length){
+        const issue=plan.errors[0]!
+        setError({ok:false,error:issue.message,rowId:issue.rowId,fieldId:issue.fieldId})
+        return
+      }
+      const creates=groupEditorCells(plan.cells,plan.creates).filter(write=>write.create)
+      setPaste(plan.cells);pasteRef.current=plan.cells;pasteCreatesRef.current=creates.length?creates:null
+      void applyPaste(plan.cells,creates.length?creates:undefined)
     }catch(cause){setError({ok:false,error:cause instanceof Error?cause.message:'Проверьте вставляемые значения.',...(cause instanceof EditorInputError?{rowId:cause.rowId,fieldId:cause.fieldId}:{})})}
   }
   const handleKey=(event:KeyboardEvent)=>{
@@ -229,7 +237,7 @@ export function SpreadsheetGrid(props: Props) {
     if(event.key==='Tab'){event.preventDefault();move(0,event.shiftKey?-1:1);return}
     if(event.key==='Enter'||event.key==='F2'){event.preventDefault();begin(focus);return}
     if(event.key===' '&&fields.find(field=>field.id===focus.fieldId)?.type==='checkbox'){event.preventDefault();begin(focus);return}
-    if(event.key==='Escape'){if(paste){setPaste(null);pasteRef.current=null;setError(null)}else{setAnchor(focus);current.current.anchor=focus}return}
+    if(event.key==='Escape'){if(paste){setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}else{setAnchor(focus);current.current.anchor=focus}return}
     if(!readOnly&&!paste&&(event.key==='Delete'||event.key==='Backspace')){
       event.preventDefault()
       const cells:EditorCell[]=[]
@@ -237,9 +245,9 @@ export function SpreadsheetGrid(props: Props) {
         for(let r=bounds.top;r<=bounds.bottom;r++)for(let c=bounds.left;c<=bounds.right;c++){
           const row=rows[r]!,field=fields[c]!
           if(isComputed(field.type))throw new EditorInputError(`Поле «${field.name}» вычисляется автоматически.`,row.id,field.id)
-          cells.push({rowId:row.id,fieldId:field.id,value:field.type==='checkbox'?false:field.type==='relation'||field.type==='multi_select'?[]:null,base:row.data[field.id]??null})
+          cells.push({rowId:row.id,fieldId:field.id,value:field.type==='checkbox'?false:field.type==='relation'||field.type==='multi_select'||field.type==='member'?[]:null,base:row.data[field.id]??null})
         }
-        setPaste(cells);pasteRef.current=cells;void applyPaste(cells)
+        pasteCreatesRef.current=null;setPaste(cells);pasteRef.current=cells;void applyPaste(cells)
       }catch(cause){setError({ok:false,error:cause instanceof Error?cause.message:'Не удалось очистить диапазон.'})}
       return
     }
@@ -276,7 +284,7 @@ export function SpreadsheetGrid(props: Props) {
   const otherWidths=48+fields.slice(1).reduce((sum,field)=>sum+columnWidth(field),0)+(!readOnly&&props.onAddField?addFieldWidth:0)
   return <div>
     <div className={styles.sheet}>
-      {notice?<div className={styles.error} id="spreadsheet-error" role="alert"><p>{notice.error}</p>{paste?<div className="flex gap-2"><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>void applyPaste(paste)}>Повторить вставку</Button><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>{setPaste(null);pasteRef.current=null;setError(null)}}>Отменить вставку</Button></div>:null}</div>:null}
+      {notice?<div className={styles.error} id="spreadsheet-error" role="alert"><p>{notice.error}</p>{paste?<div className="flex gap-2"><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>void applyPaste(paste,pasteCreatesRef.current??undefined)}>Повторить вставку</Button><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>{setPaste(null);pasteRef.current=null;pasteCreatesRef.current=null;setError(null)}}>Отменить вставку</Button></div>:null}</div>:null}
       <div ref={root} role="grid" aria-label="Данные таблицы" aria-rowcount={rows.length+1} aria-colcount={fields.length+1} aria-activedescendant={focus?cellId(focus):undefined} aria-busy={writing||savingCell||savingDraft} tabIndex={0} onKeyDown={handleKey} onCopy={copy} onPaste={pasteCells} onScroll={event=>{virtual.onScroll();props.onBookmarkChange?.({anchor:current.current.anchor,focus:current.current.focus,scrollLeft:event.currentTarget.scrollLeft,scrollTop:event.currentTarget.scrollTop})}} className={styles.viewport}>
         <table role="presentation" className={styles.table} style={{width:`calc(${otherWidths}px + ${firstWidth})`}}>
           <colgroup><col style={{width:48}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:columnWidth(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:addFieldWidth}}/>:null}</colgroup>

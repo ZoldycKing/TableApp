@@ -46,7 +46,7 @@ import { Button, Modal, Segmented, ToastProvider } from '@/components/ui'
 import workspaceCss from '@/components/apps-workspace.module.css'
 import gridCss from '@/components/grid/spreadsheet-grid.module.css'
 import { loadTablePageAction, saveTableRowsAction } from '@/app/table-editor-actions'
-import { groupEditorCells, parseEditorValue, type EditorCell, type EditorLeaveGuard, type EditorResult, type GridBookmark } from '@/lib/table-editor-values'
+import { groupEditorCells, parseEditorValue, type EditorCell, type EditorLeaveGuard, type EditorResult, type EditorRowWrite, type GridBookmark } from '@/lib/table-editor-values'
 import { useUnsaved } from '@/lib/unsaved'
 import type { TableRow } from '@/lib/table-store'
 import { rememberTableEditorMode, rememberedTableEditorMode, tableEditorMode } from '@/lib/table-editor-mode'
@@ -354,7 +354,7 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
     if(result.ok){store.setCell(rowId,fieldId,parsed);setError(null)}else if(mode!=='grid'||activeView?.type!=='grid')setError(result.error)
     return result
   }
-  const setRange=async(cells:EditorCell[]):Promise<EditorResult>=>{
+  const setRange=async(cells:EditorCell[],creates?:EditorRowWrite[]):Promise<EditorResult>=>{
     if(readOnly)return {ok:false,error:'Таблица открыта только для просмотра.'}
     if(draftRowRef.current){
       const draft=draftRowRef.current
@@ -363,8 +363,16 @@ export function TableScreen({ table: initialTable, member, initialRowId = null, 
       if(own.length){const next={...draft,data:{...draft.data,...Object.fromEntries(own.map(cell=>[cell.fieldId,cell.value]))}};draftRowRef.current=next;setDraftRow(next)}
       setDraftError(null);return {ok:true}
     }
-    const result=await saveTableRowsAction(table.id,groupEditorCells(cells))
-    if(result.ok){for(const cell of cells)store.setCell(cell.rowId,cell.fieldId,cell.value);setError(null);router.refresh()}
+    const createWrites=(creates??[]).filter(write=>write.create)
+    const writes=groupEditorCells(cells,createWrites.map(write=>({id:write.id,afterRowId:write.afterRowId,data:write.data})))
+    const result=await saveTableRowsAction(table.id,writes)
+    if(result.ok){
+      for(const write of writes){
+        if(write.create)store.addRow(write.afterRowId,write.id)
+        for(const [fieldId,value] of Object.entries(write.data))store.setCell(write.id,fieldId,value)
+      }
+      setError(null);router.refresh()
+    }
     return result
   }
 

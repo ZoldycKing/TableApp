@@ -242,6 +242,43 @@ export async function deleteRow(context: RowTransaction, tableId: string, rowId:
   return removed
 }
 
+/** Bring a soft-deleted row back; counts against the workspace row quota again. */
+export async function restoreRow(context: RowTransaction, tableId: string, rowId: string, actor: RowActor,
+  options: { data?: Record<string, unknown>; position?: string } = {}) {
+  await lockRowUsage(context)
+  const fields = await mutationFields(context, tableId)
+  await assertMemberRowWrite(context, tableId, fields, options.data ? Object.keys(options.data) : [], actor)
+  const current = await lockedRow(context, tableId, rowId)
+  if (!current) throw new RowWriteError('missing', 'Строка не найдена')
+  if (current.deletedAt === null) throw new RowWriteError('conflict', 'Строка уже восстановлена')
+  await assertCanIncreaseUsage({ workspaceId: context.workspaceId, resource: 'rows', origin: 'manual', tx: context.tx })
+  let after = current.data as Record<string, unknown>
+  let op: 'create' | 'update' = 'create'
+  if (options.data) {
+    const patch = parsePatch(fields, options.data)
+    after = stripDerived(computeRow(
+      await initialValues(context, fields, { ...after, ...patch }),
+      compileTableFormulas(fields),
+    ), fields)
+    op = 'update'
+  }
+  const values: Record<string, unknown> = {
+    deletedAt: null,
+    data: after,
+    updatedAt: new Date(),
+    updatedBy: actor.id,
+    version: sql`${rows.version} + 1`,
+    syncRevision: sql`nextval('row_sync_revision_seq')`,
+    sample: false,
+  }
+  if (options.position !== undefined) values.position = options.position
+  await context.tx.update(rows).set(values)
+    .where(and(eq(rows.id, rowId), eq(rows.tableId, tableId)))
+  await history(context, tableId, rowId, op, actor, op === 'create' ? null : current.data as Record<string, unknown>, after)
+  await recountWorkspace(context.workspaceId, context.tx)
+  return after
+}
+
 /** Recheck live membership inside the transaction, including imported and offline writes. */
 async function assertMemberRowWrite(context:RowTransaction,tableId:string,fields:Field[],fieldIds:string[],actor:RowActor){
   if(actor.kind!=='member')return

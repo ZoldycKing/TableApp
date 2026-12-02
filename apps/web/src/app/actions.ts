@@ -16,7 +16,7 @@ import { assertCanIncreaseUsage, isPlanLimitError, noteRemoved } from '@/lib/lim
 import type { LimitReachedFailure } from '@/lib/limit-result'
 import { asActionLimitFailure } from '@/lib/limit-result-server'
 import { authorizeTable,authorizeTableStructure, authorizeWorkspace } from '@/lib/authorize'
-import { createRow, deleteRow, lockRowUsage, mutationFields, RowWriteError, updateRow, writeRows } from '@/lib/row-mutations'
+import { createRow, deleteRow, lockRowUsage, mutationFields, restoreRow, RowWriteError, updateRow, writeRows } from '@/lib/row-mutations'
 import { renameInFormulas } from '@/lib/formula-rename'
 
 async function loadFields(tableId: string): Promise<Field[]> {
@@ -103,6 +103,25 @@ export async function deleteRowAction(tableId: string, rowId: string, baseVersio
       { id: auth.member.userId, kind: 'member' }, { baseVersion }))
   } catch (error) {
     if (error instanceof RowWriteError) return { ok: false, error: error.message }
+    throw error
+  }
+  revalidatePath('/t/[tableId]', 'page')
+  return { ok: true }
+}
+
+export async function restoreRowAction(
+  tableId: string,
+  rowId: string,
+  data?: Record<string, unknown>,
+  position?: string,
+): Promise<ActionResult> {
+  const auth = await authorizeTable(tableId)
+  if (!auth.ok) return auth
+  try {
+    await writeRows(auth.member.workspaceId, (context) => restoreRow(context, tableId, rowId,
+      { id: auth.member.userId, kind: 'member' }, { data, position }))
+  } catch (error) {
+    if (error instanceof RowWriteError || isPlanLimitError(error)) return { ok: false, error: error.message }
     throw error
   }
   revalidatePath('/t/[tableId]', 'page')

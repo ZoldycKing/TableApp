@@ -51,8 +51,8 @@
   border:1px solid var(--sc-border);
 }
 .paidDot[data-on='true']{
-  background:color-mix(in srgb, var(--sc-success, #16a34a) 16%, transparent);
-  color:var(--sc-success-text, #15803d);
+  background:var(--sc-success-soft);
+  color:var(--sc-success-text);
   border-color:transparent;
 }
 .panel{

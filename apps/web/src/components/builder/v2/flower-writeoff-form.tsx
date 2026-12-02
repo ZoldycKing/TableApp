@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useId, useState } from 'react'
-import { FLOWER_WRITEOFF_REASONS, type FlowerWriteoffReason } from '@/lib/flower-writeoff'
+import { FLOWER_WRITEOFF_REASONS, type FlowerWriteoffReason } from '@/lib/flower-writeoff-shared'
 import { useBuilderV2FormContext } from './form-preview'
 import { usePublishedV2 } from './published-context'
 import { ProtoIcon } from '../prototype/icons'

@@ -5,17 +5,19 @@ import { rows } from '@tableapp/db'
 import { formatPurchaseDate } from './purchase-format'
 import { flowerAgeDays, flowerFreshnessChoiceId } from './flower-receipt'
 import { createRow, lockedRow, RowWriteError, updateRow, type RowTransaction } from './row-mutations'
+import {
+  flowerWriteoffReasonChoiceId,
+  parseFlowerWriteoff as parseShared,
+  type FlowerWriteoffInput,
+  type FlowerWriteoffReason,
+} from './flower-writeoff-shared'
 
-export const FLOWER_WRITEOFF_REASONS = ['Увял', 'Брак', 'Витрина', 'Прочее'] as const
-export type FlowerWriteoffReason = (typeof FLOWER_WRITEOFF_REASONS)[number]
-
-export type FlowerWriteoffInput = {
-  itemId: string
-  qty: number
-  reason: FlowerWriteoffReason
-  note: string
-  date: string
-}
+export {
+  FLOWER_WRITEOFF_REASONS,
+  flowerWriteoffReasonLabel,
+  type FlowerWriteoffInput,
+  type FlowerWriteoffReason,
+} from './flower-writeoff-shared'
 
 type FlowerConfig = NonNullable<AppV2['flower']>
 
@@ -35,14 +37,6 @@ function team(actor: AppV2Actor) {
 
 function money(value: number) {
   return Math.round(value * 100) / 100
-}
-
-function textOf(value: unknown, label: string, max = 2000) {
-  if (value == null || value === '') return ''
-  if (typeof value !== 'string') throw new RowWriteError('invalid', `${label} должен быть текстом`)
-  const text = value.trim()
-  if (text.length > max) throw new RowWriteError('invalid', `${label} не длиннее ${max} символов`)
-  return text
 }
 
 function relationIds(value: unknown): string[] {
@@ -66,55 +60,13 @@ function calendarDay(raw: string): string | null {
   return `${yyyy}-${mm}-${dd}`
 }
 
-function isReason(value: string): value is FlowerWriteoffReason {
-  return (FLOWER_WRITEOFF_REASONS as readonly string[]).includes(value)
-}
-
-function reasonChoiceId(cfg: FlowerConfig, reason: FlowerWriteoffReason): string {
-  switch (reason) {
-    case 'Увял': return cfg.reasonWilted
-    case 'Брак': return cfg.reasonDefect
-    case 'Витрина': return cfg.reasonDisplay
-    case 'Прочее': return cfg.reasonOther
-  }
-}
-
-/** Resolve a stored reason choice id or label back to the chip label. */
-export function flowerWriteoffReasonLabel(cfg: FlowerConfig, value: unknown): string {
-  const raw = typeof value === 'string' ? value.trim() : ''
-  if (!raw) return '—'
-  if (isReason(raw)) return raw
-  if (raw === cfg.reasonWilted) return 'Увял'
-  if (raw === cfg.reasonDefect) return 'Брак'
-  if (raw === cfg.reasonDisplay) return 'Витрина'
-  if (raw === cfg.reasonOther) return 'Прочее'
-  if (raw.startsWith('Прочее')) return 'Прочее'
-  return raw
-}
-
-/** Parse write-off form values (date / item / qty / reason / note). */
+/** Parse write-off form values; wraps shared parser with RowWriteError. */
 export function parseFlowerWriteoff(values: Record<string, AppV2Json>, cfg: FlowerConfig): FlowerWriteoffInput {
-  const date = textOf(values[cfg.movementDateFieldId], 'Дата', 80)
-  if (!date) throw new RowWriteError('invalid', 'Укажите дату списания')
-  if (!calendarDay(date)) throw new RowWriteError('invalid', 'Укажите дату списания')
-
-  const itemIds = relationIds(values[cfg.movementItemFieldId])
-  const itemId = itemIds[0] ?? ''
-  if (!itemId) throw new RowWriteError('invalid', 'Выберите позицию для списания')
-
-  const qtyRaw = Number(values[cfg.movementQtyFieldId])
-  const qty = Math.abs(Math.round(qtyRaw))
-  if (!Number.isSafeInteger(qty) || qty < 1 || qty > 1_000_000) {
-    throw new RowWriteError('invalid', 'Укажите целое количество от 1 до 1 000 000')
+  try {
+    return parseShared(values, cfg)
+  } catch (error) {
+    throw new RowWriteError('invalid', error instanceof Error ? error.message : 'Некорректные данные списания')
   }
-
-  const reasonField = textOf(values[cfg.movementReasonFieldId], 'Причина', 200)
-  const reasonRaw = flowerWriteoffReasonLabel(cfg, reasonField)
-  if (!isReason(reasonRaw)) throw new RowWriteError('invalid', 'Выберите причину списания')
-  const note = textOf(values[cfg.movementNoteFieldId], 'Комментарий')
-  if (reasonRaw === 'Прочее' && !note) throw new RowWriteError('invalid', 'Для «Прочее» укажите комментарий')
-
-  return { itemId, qty, reason: reasonRaw, note, date }
 }
 
 async function liveRows(write: RowTransaction, tableId: string, ids: string[]) {
@@ -158,7 +110,7 @@ export async function createFlowerWriteoff(write: RowTransaction, app: AppV2, ac
       [cfg.movementItemFieldId]: [input.itemId],
       [cfg.movementQtyFieldId]: -input.qty,
       [cfg.movementDateFieldId]: input.date,
-      [cfg.movementReasonFieldId]: reasonChoiceId(cfg, input.reason),
+      [cfg.movementReasonFieldId]: flowerWriteoffReasonChoiceId(cfg, input.reason),
       [cfg.movementNoteFieldId]: input.note,
       [cfg.movementNameFieldId]: 'Списание',
       [cfg.movementCostFieldId]: 0,
@@ -211,7 +163,7 @@ export async function createFlowerWriteoff(write: RowTransaction, app: AppV2, ac
       [cfg.movementQtyFieldId]: -take,
       [cfg.movementDateFieldId]: input.date,
       [cfg.movementNoteFieldId]: input.note,
-      [cfg.movementReasonFieldId]: reasonChoiceId(cfg, input.reason),
+      [cfg.movementReasonFieldId]: flowerWriteoffReasonChoiceId(cfg, input.reason),
       [cfg.movementCostFieldId]: cost,
       [cfg.movementAuthorFieldId]: author,
     }, actorKind(actor), { origin: 'runtime' })

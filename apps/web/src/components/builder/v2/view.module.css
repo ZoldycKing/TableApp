@@ -248,7 +248,8 @@
   }
   .orderActionFooter[data-purchase-total] > .orderActionFooterActions > button { width: 100%; }
 }
-.orderActionPanel[data-dialog] .orderActionBody form > button[type="submit"] { display: none; }
+/* Form actions live in the dialog footer; keep an in-form submit for requestSubmit/click. */
+.orderActionPanel[data-dialog] .orderActionBody form button[type="submit"] { display: none; }
 .orderActionPanel[data-dialog] .orderActionBody form { border: 0; box-shadow: none; background: transparent; padding: 0; border-radius: 0; }
 @media (max-width: 640px) {
   /* Bottom sheet sized to content; long forms scroll up to ~90vh above the dimmed app. */

@@ -616,7 +616,7 @@ import { BuilderV2OrderHero, BuilderV2RecordAvatar, InventoryProductThumb } from
 import { PurchaseLinesEditor } from './purchase-lines'
 import { FlowerReceiptLinesEditor } from './flower-receipt-lines'
 import { FlowerWriteoffEditor } from './flower-writeoff-form'
-import { flowerWriteoffReasonLabel } from '@/lib/flower-writeoff'
+import { flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
 import { CountLinesEditor } from './count-lines'
 import { ReorderPanel } from './reorder-panel'
 import { BuilderV2OrderActionPanel, BuilderV2OrderFacts, BuilderV2OrderIdentity, BuilderV2OrderSummaryCard, BuilderV2ShopOrderLines, OrderActionPanelContext, builderV2BlankFact, builderV2OrderStatusChoices, type BuilderV2OrderActionTrigger } from './order-detail'
@@ -703,7 +703,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
     : screen?.id === inventory?.suppliersScreenId ? inventory?.createSupplierFormId ?? null
     : screen?.id === inventory?.countsScreenId ? inventory?.createCountFormId ?? null
     : null
-  const flowerWriteOffFormId = !props.editing && flower
+  const flowerWriteOffFormId = !props.editing && flower?.writeOffFormId
     && (screen?.id === flower.skladScreenId || screen?.id === flower.writeOffsScreenId)
     ? flower.writeOffFormId
     : null
@@ -893,39 +893,48 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         }
       }
     }
-    if (flowerWriteOffFormId && flowerWriteOffButtonId && nodes.get(flowerWriteOffFormId)) {
-      const writeOffPrimary = Boolean(flower && screen?.id === flower.writeOffsScreenId)
-      parts.push(<Fragment key={flowerWriteOffButtonId}>
-        <button
-          type="button"
-          className={writeOffPrimary ? styles.primary : styles.secondary}
-          onClick={() => openFlowerWriteOff()}
-        >Списать</button>
-        <InventoryCreateDialog
-          key={`wo-dialog:${writeOffItemId ?? 'new'}`}
-          label="Списать"
-          title="Списание"
-          submitLabel="Списать"
-          hideTrigger
-          open={writeOffOpen}
-          onOpenChange={next => {
-            setWriteOffOpen(next)
-            if (!next) setWriteOffItemId(undefined)
-          }}
-          onDismiss={() => { setWriteOffOpen(false); setWriteOffItemId(undefined) }}
-        >{render([flowerWriteOffFormId])}</InventoryCreateDialog>
-      </Fragment>)
-    }
     if (!parts.length) return undefined
-    return parts.length === 1 ? <div className={ui.purchaseToolbarEnd}>{parts[0]}</div> : <div className={ui.purchaseToolbarEnd}>{parts}</div>
+    return <>{parts}</>
+  }
+  function buildFlowerWriteOffAction(): ReactNode | undefined {
+    if (props.editing || !flower || !flowerWriteOffFormId || !nodes.get(flowerWriteOffFormId)) return undefined
+    if (shellKind !== 'flower-items' && shellKind !== 'flower-writeoffs') return undefined
+    const writeOffPrimary = shellKind === 'flower-writeoffs'
+    return <Fragment key="flower-writeoff-action">
+      <button
+        type="button"
+        className={writeOffPrimary ? styles.primary : styles.secondary}
+        onClick={() => openFlowerWriteOff()}
+      >Списать</button>
+      {writeOffOpen ? <InventoryCreateDialog
+        key={`wo-dialog:${writeOffItemId ?? 'new'}`}
+        label="Списать"
+        title="Списание"
+        submitLabel="Списать"
+        hideTrigger
+        open={writeOffOpen}
+        onOpenChange={next => {
+          setWriteOffOpen(next)
+          if (!next) setWriteOffItemId(undefined)
+        }}
+        onDismiss={() => { setWriteOffOpen(false); setWriteOffItemId(undefined) }}
+      >{render([flowerWriteOffFormId])}</InventoryCreateDialog> : null}
+    </Fragment>
   }
   function buildShellRootActions(): ReactNode | undefined {
     if (!shellKind || props.editing) return undefined
+    const flowerWriteOff = buildFlowerWriteOffAction()
     const inventoryToolbar = buildInventoryListToolbar()
-    if (inventoryToolbar) return inventoryToolbar
+    if (flowerWriteOff || inventoryToolbar) {
+      return <div className={ui.purchaseToolbarEnd}>
+        {inventoryToolbar}
+        {flowerWriteOff}
+      </div>
+    }
     const parts = rootIds.flatMap(id => {
       const node = nodes.get(id)
       if (node?.type !== 'button' || !visible(node)) return []
+      if (flowerWriteOffButtonId && id === flowerWriteOffButtonId) return []
       const buttonStyle = node.variant === 'primary' ? styles.primary : node.variant === 'danger' ? styles.danger : styles.secondary
       return [published
         ? <PublishedV2Button key={node.id} node={node} screenId={props.screenId} recordId={props.record?.id} buttonClassName={buttonStyle} />
@@ -1043,7 +1052,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
           && !(inventory && screen?.id === inventory.supplierScreenId)
           && !(inventory && screen?.id === inventory.countScreenId)
         const shellCollectionTable = props.tables.find(table => table.id === props.app.sources.find(source => source.id === node.sourceId)?.tableId)
-        content = <BuilderV2DataNode app={props.app} node={node} live={Boolean(props.live)} allowWrites={Boolean(props.live&&!props.editing)} table={shellCollectionTable} heading={showCollectionHeading} toolbarEnd={useShell ? undefined : inventoryListToolbar} shell={useShell || undefined} searchValue={useShell ? shellSearch : undefined} onSearchChange={useShell ? setShellSearch : undefined} scope={{ screenId: props.screenId, ...(props.record ? { recordId: props.record.id } : {}) }} onPage={(page, pending) => {
+        content = <BuilderV2DataNode app={props.app} node={node} live={Boolean(props.live)} allowWrites={Boolean(props.live&&!props.editing)} table={shellCollectionTable} heading={showCollectionHeading} toolbarEnd={useShell ? undefined : inventoryListToolbar ? <div className={ui.purchaseToolbarEnd}>{inventoryListToolbar}</div> : undefined} shell={useShell || undefined} searchValue={useShell ? shellSearch : undefined} onSearchChange={useShell ? setShellSearch : undefined} scope={{ screenId: props.screenId, ...(props.record ? { recordId: props.record.id } : {}) }} onPage={(page, pending) => {
           if (useShell) setShellPage(page)
           if (id === lines?.id) receiveSummary(page, pending)
         }}>{page => {

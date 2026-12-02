@@ -88,9 +88,13 @@ export async function loadPublishedV2Page(slug:string,request:{screen?:string;ro
       const purchasesList = app.nodes.find(node => node.type === 'collection' && node.layout === 'list' && app.sources.some(source => source.id === node.sourceId && source.tableId === inventory.purchaseOrdersTableId && !source.screenTableId))
       if (purchasesList && !nodes.some(node => node.id === purchasesList.id)) await visit([purchasesList.id])
     }
-    // Flower receipt line picker looks up the nomenclature list by node id.
+    // Flower receipt / write-off pickers look up the nomenclature list by node id.
+    // Write-off form lives on Списания but opens from Склад toolbar/row action too.
     const flower = app.flower
-    if (flower && screen.id === flower.priemkaScreenId) {
+    if (flower && screen.id === flower.skladScreenId && flower.writeOffFormId) {
+      await visit([flower.writeOffFormId])
+    }
+    if (flower && (screen.id === flower.priemkaScreenId || screen.id === flower.writeOffsScreenId)) {
       const itemsList = app.nodes.find(node => node.type === 'collection' && node.layout === 'list'
         && app.sources.some(source => source.id === node.sourceId && source.tableId === flower.itemsTableId && !source.screenTableId))
       if (itemsList && !nodes.some(node => node.id === itemsList.id)) await visit([itemsList.id])

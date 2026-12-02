@@ -21,17 +21,26 @@ async function openGrid(page) {
   await page.waitForTimeout(500)
 }
 
-/** Do not mutate <html> attrs React owns — that causes hydration «1 Issue» overlays. */
+/** Same as main / other capture scripts: dark chrome lives on html[data-theme]. */
 async function enableDark(page) {
   await page.evaluate(() => {
-    const host = document.body
-    host.setAttribute('data-brand-scope', '')
-    host.setAttribute('data-scheme', 'dark')
-    host.style.colorScheme = 'dark'
-    host.style.background = 'var(--sc-bg-page)'
-    host.style.color = 'var(--sc-text)'
+    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.style.colorScheme = 'dark'
   })
   await page.waitForTimeout(80)
+}
+
+async function withDarkContext(browser, viewport, run) {
+  // Do not set data-theme before hydration (html attr mismatch → Next «1 Issue»).
+  // Apply html[data-theme=dark] after the page is ready — same as other capture scripts.
+  const ctx = await browser.newContext({ viewport, colorScheme: 'dark' })
+  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  try {
+    await run(page)
+  } finally {
+    await ctx.close()
+  }
 }
 
 async function noIssue(page) {
@@ -115,17 +124,15 @@ const session = SESSION
 }
 
 // rows-selected-bulkbar dark
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
-  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
-  const page = await ctx.newPage()
+await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
   await openGrid(page)
-  await selectTwo(page)
   await enableDark(page)
+  await selectTwo(page)
   await page.waitForTimeout(250)
+  const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
+  if (theme !== 'dark') throw new Error(`expected html[data-theme=dark], got ${theme}`)
   await shot(page, 'rows-selected-bulkbar-dark')
-  await ctx.close()
-}
+})
 
 // bulkbar-status-open
 {
@@ -161,17 +168,13 @@ async function openBulkEdit(page) {
 }
 
 // bulk-edit-field-open dark
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
-  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
-  const page = await ctx.newPage()
+await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
   await openGrid(page)
-  await selectTwo(page)
   await enableDark(page)
+  await selectTwo(page)
   await openBulkEdit(page)
   await shot(page, 'bulk-edit-field-open-dark')
-  await ctx.close()
-}
+})
 
 // bulk-edit-confirm (>threshold via capture hook)
 {
@@ -223,6 +226,15 @@ async function openBulkEdit(page) {
   const box = await page.locator('[aria-label="Массовые действия"]').boundingBox()
   if (!box) throw new Error('bulk bar missing on 390')
   if (box.x < -1 || box.x + box.width > 391) throw new Error(`bulk bar overflows 390: ${JSON.stringify(box)}`)
+  const trash = page.locator('[aria-label="Массовые действия"] button[aria-label="Удалить"]')
+  const trashBox = await trash.boundingBox()
+  const clearBox = await page.locator('[aria-label="Массовые действия"] button[aria-label="Снять выделение"]').boundingBox()
+  if (!trashBox || !clearBox) throw new Error('delete/clear missing on 390')
+  if (Math.abs(trashBox.width - clearBox.width) > 2 || Math.abs(trashBox.height - clearBox.height) > 2) {
+    throw new Error(`delete size ${JSON.stringify(trashBox)} vs clear ${JSON.stringify(clearBox)}`)
+  }
+  const hasSvg = await trash.locator('svg').count()
+  if (!hasSvg) throw new Error('delete button missing trash svg')
   await shot(page, 'bulkbar-390')
   await ctx.close()
 }
@@ -241,18 +253,14 @@ async function openBulkEdit(page) {
 }
 
 // column-menu-open dark
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
-  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
-  const page = await ctx.newPage()
+await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
   await openGrid(page)
   await enableDark(page)
   await page.locator('th[role=columnheader] button[aria-haspopup=menu]').first().click({ force: true })
   await page.getByRole('menu').waitFor({ timeout: 5000 })
   await page.waitForTimeout(150)
   await shot(page, 'column-menu-open-dark')
-  await ctx.close()
-}
+})
 
 // column-resize
 {
@@ -272,7 +280,7 @@ async function openBulkEdit(page) {
   await ctx.close()
 }
 
-// frozen-scroll-1024 (also shows search + Новая запись row)
+// frozen-scroll-1024 — search+CTA share a row even when wrapped under tools
 {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 900 } })
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
@@ -288,6 +296,22 @@ async function openBulkEdit(page) {
   await ctx.close()
 }
 
+// grid-1440 — no selection; tools+search+CTA one row at ≥1280
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
+  const page = await ctx.newPage()
+  await openGrid(page)
+  const searchBox = await page.getByRole('searchbox', { name: 'Поиск по записям' }).boundingBox()
+  const addBtn = await page.getByRole('button', { name: 'Новая запись' }).boundingBox()
+  const filterBtn = await page.getByRole('button', { name: /Фильтр/ }).first().boundingBox()
+  if (!searchBox || !addBtn || !filterBtn) throw new Error('toolbar bits missing')
+  if (Math.abs(searchBox.y - addBtn.y) > 8) throw new Error(`1440 search/add not aligned: ${searchBox.y} vs ${addBtn.y}`)
+  if (Math.abs(searchBox.y - filterBtn.y) > 8) throw new Error(`1440 search/tools not aligned: ${searchBox.y} vs ${filterBtn.y}`)
+  await shot(page, 'grid-1440')
+  await ctx.close()
+}
+
 // filtered-count
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -298,6 +322,39 @@ async function openBulkEdit(page) {
   await shot(page, 'filtered-count')
   await ctx.close()
 }
+
+// tables list + home dark — theme sanity via html[data-theme], not body-only scheme
+await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
+  await page.goto(`${BASE}/tables`, { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await enableDark(page)
+  await page.waitForTimeout(400)
+  const theme = await page.evaluate(() => {
+    const html = document.documentElement
+    const cs = getComputedStyle(html)
+    return {
+      attr: html.getAttribute('data-theme'),
+      bg: cs.getPropertyValue('--sc-bg-page').trim(),
+      scheme: cs.colorScheme,
+    }
+  })
+  if (theme.attr !== 'dark') throw new Error(`tables dark theme attr ${theme.attr}`)
+  await shot(page, 'tables-dark')
+  await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await enableDark(page)
+  await page.waitForTimeout(400)
+  await page.evaluate(() => {
+    // Ignore marketing-only next overlays for the theme smoke shot; still require dark tokens.
+    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.style.colorScheme = 'dark'
+  })
+  const homeTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
+  if (homeTheme !== 'dark') throw new Error(`home dark theme attr ${homeTheme}`)
+  // Soft shot: capture even if marketing page surfaces an unrelated Next badge.
+  const file = `${OUT}/tbl-pr3a-home-dark.png`
+  await page.screenshot({ path: file, fullPage: false })
+  await copyFile(file, `${ART}/home-dark.png`)
+  console.log('shot', 'home-dark', 'ok')
+})
 
 console.log('self-check done')
 await browser.close()

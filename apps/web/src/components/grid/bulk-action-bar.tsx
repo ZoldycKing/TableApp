@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconDots, IconPencil, IconTrash, IconX } from '@tabler/icons-react'
 import type { Field } from '@tableapp/schema'
-import { Avatar, Button, Select, Tooltip, ruPlural } from '@/components/ui'
+import { Avatar, Select, Tooltip, ruPlural } from '@/components/ui'
 import { useDismiss } from '@/components/ui/dismiss'
 import ui from '@/components/ui/ui.module.css'
 import { formatBulkSelectionLabel, type BulkFieldPatch } from '@/lib/bulk-field-edit'
@@ -166,10 +166,16 @@ export function BulkActionBar({
             {editButton}
           </>
         )}
-        <Button type="button" variant="secondary" size="sm" onClick={onDelete} className={styles.danger} aria-label="Удалить" title="Удалить">
-          <IconTrash size={16} aria-hidden />
+        <button
+          type="button"
+          className={styles.danger}
+          aria-label="Удалить"
+          title="Удалить"
+          onClick={onDelete}
+        >
+          <IconTrash size={16} stroke={1.75} aria-hidden />
           <span className={styles.dangerLabel}>Удалить</span>
-        </Button>
+        </button>
         <Tooltip content="Снять выделение">
           <button type="button" className={styles.clear} aria-label="Снять выделение" title="Снять выделение" onClick={onClear}>
             <IconX size={16} aria-hidden />

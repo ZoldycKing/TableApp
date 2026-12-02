@@ -99,9 +99,38 @@
 
 .danger {
   position: relative;
+  display: inline-flex;
   flex: none;
-  color: var(--sc-danger-text) !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-md, 10px);
+  background: var(--sc-bg-elevated);
+  color: var(--sc-danger-text);
+  font: inherit;
+  font-size: 14px;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.danger svg {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--sc-danger-text);
+}
+
+.danger:hover {
+  background: var(--sc-danger-soft);
+}
+
+.danger:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
 }
 
 .clear {
@@ -173,8 +202,9 @@
     width: 32px;
     min-width: 32px;
     height: 32px;
-    padding-inline: 0;
-    justify-content: center;
+    min-height: 32px;
+    padding: 0;
+    gap: 0;
   }
 
   .dangerLabel {

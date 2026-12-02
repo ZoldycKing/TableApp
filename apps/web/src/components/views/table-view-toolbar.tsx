@@ -194,6 +194,10 @@ export function TableViewToolbar({
 
   return (
     <div className="mb-4 flex min-w-0 flex-col gap-2" aria-label="Инструменты таблицы">
+      {/*
+        ≥1280 (xl): tools + search flex-1 + trailing on one row.
+        Narrower: search+trailing wrap together as a second row (basis-full), not a hanging CTA.
+      */}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <ViewSelect
           views={views}
@@ -254,23 +258,24 @@ export function TableViewToolbar({
             </Button>
           ) : null}
         </div>
+
+        <div className="flex min-w-0 flex-1 basis-full items-center gap-2 xl:basis-0 xl:min-w-[16rem]">
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">Поиск по записям</span>
+            <input
+              type="search"
+              aria-label="Поиск по записям"
+              value={search}
+              onChange={(event) => onSearch(event.target.value)}
+              placeholder="Найти запись"
+              className="min-h-9 w-full min-w-0 rounded-[var(--sc-radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none focus:border-accent-400"
+            />
+          </label>
+          {trailing ? <div className="hidden shrink-0 sm:block [&_button]:whitespace-nowrap">{trailing}</div> : null}
+        </div>
       </div>
 
-      <div className="flex min-w-0 items-center gap-2">
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Поиск по записям</span>
-          <input
-            type="search"
-            aria-label="Поиск по записям"
-            value={search}
-            onChange={(event) => onSearch(event.target.value)}
-            placeholder="Найти запись"
-            className="min-h-9 w-full min-w-0 rounded-[var(--sc-radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none focus:border-accent-400"
-          />
-        </label>
-        {trailing ? <div className="shrink-0 [&_button]:whitespace-nowrap">{trailing}</div> : null}
-      </div>
-
+      {trailing ? <div className="w-full sm:hidden [&_button]:w-full">{trailing}</div> : null}
       {hiddenCount > 0 ? <span className="text-xs text-ink-muted">Скрыто строк: {hiddenCount}</span> : null}
     </div>
   )

@@ -397,6 +397,9 @@ for (const viewport of VIEWPORTS) {
     await forceScheme(page, 'light')
     assertClean(`automations-list-${viewport.name}`, await measure(page, 'automations-list'), { allowPrimary: 2 })
     await shot(page, `automations-list-${viewport.name}`)
+    // Editor shot: keep schedule actions + empty history in frame
+    await page.getByRole('heading', { name: 'История проверок' }).scrollIntoViewIfNeeded().catch(() => {})
+    await page.waitForTimeout(200)
     assertClean(`automation-editor-${viewport.name}`, await measure(page, 'automation-editor'), { allowPrimary: 2 })
     await shot(page, `automation-editor-${viewport.name}`)
     report.notes.push(`automations-${viewport.name}=${kind}`)

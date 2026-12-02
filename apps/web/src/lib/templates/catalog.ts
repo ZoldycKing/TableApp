@@ -8,6 +8,7 @@ import { proizvodstvo } from './defs/proizvodstvo'
 import { salon } from './defs/salon'
 import { service } from './defs/service'
 import { prokat } from './defs/prokat'
+import { cvety } from './defs/cvety'
 import { sklad } from './defs/sklad'
 import { zakazy } from './defs/zakazy'
 import { podderzhka } from './defs/podderzhka'
@@ -39,6 +40,7 @@ const LEGACY_TEMPLATES: readonly TemplateDef[] = [
   portal,
   proizvodstvo,
   sklad,
+  cvety,
   service,
   prokat,
   salon,

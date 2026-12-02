@@ -606,6 +606,7 @@ import { builderV2ContactHref, builderV2StatusTone, isBuilderV2BusinessDetail, i
 import { RecordFieldLabel } from '@/components/runtime/record-field-label'
 import { BuilderV2OrderHero, BuilderV2RecordAvatar, InventoryProductThumb } from './record-visuals'
 import { PurchaseLinesEditor } from './purchase-lines'
+import { FlowerReceiptLinesEditor } from './flower-receipt-lines'
 import { CountLinesEditor } from './count-lines'
 import { ReorderPanel } from './reorder-panel'
 import { BuilderV2OrderActionPanel, BuilderV2OrderFacts, BuilderV2OrderIdentity, BuilderV2OrderSummaryCard, BuilderV2ShopOrderLines, OrderActionPanelContext, builderV2BlankFact, builderV2OrderStatusChoices, type BuilderV2OrderActionTrigger } from './order-detail'
@@ -620,6 +621,7 @@ import {
   buildListShellMetrics,
   buildListShellTabs,
   defaultListShellFilters,
+  flowerStockListFooter,
   formatShellCount,
   inventoryStockListFooter,
   listShellFiltersToTab,
@@ -644,6 +646,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
   const profile = isBuilderV2ContactProfile(props.app, props.screenId, props.tables)
   const orderGroup = (published ? builderV2RecordParent(props.app, props.screenId) : builderV2PreviewRecordParent(props.app, props.screenId, props.actor))?.queue?.recordGroup
   const inventory = props.app.inventory
+  const flower = props.app.flower
   const shop = props.app.shop
   const supplierStats = useSupplierOrderStats(props.app, inventory && (screen?.id === inventory.suppliersScreenId || screen?.id === inventory.supplierScreenId) ? inventory : null)
   const supplierProducts = useSupplierProducts(
@@ -656,12 +659,13 @@ export function AppV2Renderer(props: AppV2RendererProps) {
     return node?.type === 'button' && node.label === label
   }) ?? null
   // Fold the screen create button into the collection search toolbar (shop-like density).
-  const foldedCreateId = !props.editing && inventory && screen
-    ? screen.id === inventory.itemsScreenId ? rootButtonByLabel('Новый товар')
-      : screen.id === inventory.movementsScreenId ? rootButtonByLabel('Новая операция')
-      : screen.id === inventory.purchasesScreenId ? rootButtonByLabel('Новый заказ')
-      : screen.id === inventory.suppliersScreenId ? rootButtonByLabel('Новый поставщик')
-      : screen.id === inventory.countsScreenId ? rootButtonByLabel('Новая инвентаризация')
+  const foldedCreateId = !props.editing && screen
+    ? inventory && screen.id === inventory.itemsScreenId ? rootButtonByLabel('Новый товар')
+      : inventory && screen.id === inventory.movementsScreenId ? rootButtonByLabel('Новая операция')
+      : inventory && screen.id === inventory.purchasesScreenId ? rootButtonByLabel('Новый заказ')
+      : inventory && screen.id === inventory.suppliersScreenId ? rootButtonByLabel('Новый поставщик')
+      : inventory && screen.id === inventory.countsScreenId ? rootButtonByLabel('Новая инвентаризация')
+      : flower && screen.id === flower.skladScreenId ? rootButtonByLabel('Приёмка')
       : null
     : null
   const foldedExtraIds = new Set<string>()
@@ -775,7 +779,9 @@ export function AppV2Renderer(props: AppV2RendererProps) {
   }
   const raw=(value:AppV2Binding,record:AppV2Record|undefined)=>{const result=resolveAppV2Binding(value,{actor:props.actor,row:record,screenRow:props.record});return result.ok?result.value:null}
   function buildInventoryListToolbar(): ReactNode | undefined {
-    if (!inventory || props.editing || (!foldedCreateId && !suppliersLinkId && !reorderOnList)) return undefined
+    const flowerReceiptFold = Boolean(flower && shellKind === 'flower-items' && foldedCreateId)
+    if (props.editing || (!foldedCreateId && !suppliersLinkId && !reorderOnList)) return undefined
+    if (!inventory && !flowerReceiptFold) return undefined
     const parts: ReactNode[] = []
     if (suppliersLinkId) {
       const link = nodes.get(suppliersLinkId)
@@ -850,14 +856,15 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             }}
           >{render([inventoryCreateFormId])}</InventoryCreateDialog>)
         } else {
+          const buttonStyle = toolbarButton.variant === 'primary' ? styles.primary : toolbarButton.variant === 'danger' ? styles.danger : styles.secondary
           parts.push(published
-            ? <PublishedV2Button key={button.id} node={toolbarButton} screenId={props.screenId} recordId={props.record?.id} />
-            : <button key={button.id} type="button" className={button.variant === 'primary' ? styles.primary : button.variant === 'danger' ? styles.danger : styles.secondary} disabled>{createLabel}</button>)
+            ? <PublishedV2Button key={button.id} node={toolbarButton} screenId={props.screenId} recordId={props.record?.id} buttonClassName={buttonStyle} />
+            : <button key={button.id} type="button" className={buttonStyle} disabled>{createLabel}</button>)
         }
       }
     }
     if (!parts.length) return undefined
-    return parts.length === 1 ? parts[0] : <div className={ui.purchaseToolbarEnd}>{parts}</div>
+    return parts.length === 1 ? <div className={ui.purchaseToolbarEnd}>{parts[0]}</div> : <div className={ui.purchaseToolbarEnd}>{parts}</div>
   }
   function buildShellRootActions(): ReactNode | undefined {
     if (!shellKind || props.editing) return undefined
@@ -919,13 +926,16 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         const reorderPayload = Boolean(inventory && parentForm?.id === inventory.reorderFormId
           && (node.fieldId === inventory.reorderPayloadFieldId || node.fieldId === inventory.purchasePayloadFieldId))
         const purchasePayload = Boolean(inventory?.purchasePayloadFieldId && node.fieldId === inventory.purchasePayloadFieldId && !reorderPayload)
+        const flowerPayload = Boolean(flower?.receiptPayloadFieldId && node.fieldId === flower.receiptPayloadFieldId)
         content = !props.editing && countPayload
           ? <CountLinesEditor record={record} />
           : !props.editing && reorderPayload
             ? <ReorderPanel />
             : purchasePayload && !props.editing
               ? <PurchaseLinesEditor record={record} />
-              : <BuilderV2FormInput node={node} table={props.tables.find(table => table.id === formTableId)} />
+              : flowerPayload && !props.editing
+                ? <FlowerReceiptLinesEditor record={record} />
+                : <BuilderV2FormInput node={node} table={props.tables.find(table => table.id === formTableId)} />
       }
       else if (node.type === 'form') {
         const preview = <BuilderV2FormPreview app={props.app} form={node} screenId={props.screenId} recordId={props.record?.id} enabled={Boolean(props.live)} editing={Boolean(props.editing)} working={props.workingForm?.formId === node.id ? props.workingForm : undefined}>{render(node.childIds, record, node.tableId)}{props.editing && <button type="button" className={styles.addInside} onClick={() => props.onAdd?.(node.id)}><ProtoIcon name="plus" />Добавить поле</button>}</BuilderV2FormPreview>
@@ -970,6 +980,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         let rows = useShell && shellKind && loadedRows
           ? applyListShellFilters(shellKind, shellFilterValues, loadedRows, {
             inventory: inventory ?? undefined,
+            flower: flower ?? undefined,
             shop: props.app.shop ?? undefined,
             supplierOrderCounts,
             clientDealCounts,
@@ -1000,6 +1011,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
           const moneySubtitle = Boolean(subtitle && /[₽$€£₸]/u.test(subtitle))
           const time=(row?:AppV2Record)=>node.layout==='calendar'&&table?.fields.find(field=>field.id===node.dateFieldId)?.type==='datetime'?builderCalendarTime(row?.values[node.dateFieldId!],page?.calendar?.timeZone??table?.fields.find(field=>field.id===node.dateFieldId)?.timeZone):null
           const inventoryStockList = Boolean(inventory && node.cardDetailFieldId === inventory.itemStockFieldId)
+          const flowerStockList = Boolean(flower && node.cardDetailFieldId === flower.itemStockFieldId)
           const shopOrdersList = Boolean(props.app.shop && source?.tableId === props.app.shop.ordersTableId && node.layout === 'list' && screen?.id === props.app.shop.ordersScreenId)
           const clientList = Boolean(crm && screen?.id === crm.clientsScreenId && source?.tableId === crm.clientsTableId && node.layout === 'list')
           const inventoryJournalList = Boolean(inventory && screen?.id === inventory.movementsScreenId && node.layout === 'list')
@@ -1269,6 +1281,48 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 <span className={ui.purchaseListAmount}>{sum}</span>
               </>
             }
+            if (flowerStockList && flower && row) {
+              const typeLabel = cell(row, flower.itemTypeFieldId) || '—'
+              const typeId = String(row.values[flower.itemTypeFieldId] ?? '')
+              const stockNum = Number(row.values[flower.itemStockFieldId])
+              const costNum = Number(row.values[flower.itemCostFieldId])
+              const ageNum = Number(row.values[flower.itemAgeFieldId])
+              const stockLabel = Number.isFinite(stockNum) ? `${stockNum}` : cell(row, flower.itemStockFieldId) || '—'
+              const costLabel = Number.isFinite(costNum) ? purchaseMoney(costNum) : cell(row, flower.itemCostFieldId) || '—'
+              const ageLabel = Number.isFinite(ageNum) ? `${ageNum} дн.` : cell(row, flower.itemAgeFieldId) || '—'
+              const freshnessLabel = cell(row, flower.itemFreshnessFieldId)
+              const packaging = typeId === flower.typePack
+              const freshnessBadge = packaging || !freshnessLabel
+                ? null
+                : <span className={ui.statusBadge} data-tone={builderV2StatusTone(freshnessLabel)}>{freshnessLabel}</span>
+              const freshnessDesktop = freshnessBadge ?? <span className={ui.recordStockColDash}>—</span>
+              const metaLine = [typeLabel, stockLabel !== '—' ? `${stockLabel} шт.` : null, costLabel !== '—' ? costLabel : null]
+                .filter(Boolean)
+                .join(' · ')
+              const ageFreshParts = packaging
+                ? []
+                : [ageLabel !== '—' ? ageLabel : null, freshnessLabel || null].filter(Boolean)
+              const ageFreshLine = ageFreshParts.length ? ageFreshParts.join(' · ') : null
+              return <>
+                <BuilderV2RecordAvatar id={row.id} icon="box" forceIcon tone />
+                <div className={ui.recordStockCopy}>
+                  <strong>{label}</strong>
+                  <span className={ui.recordStockMobileMeta}>
+                    <span className={ui.recordStockMobileLine}>{metaLine}</span>
+                    {ageFreshLine ? <span className={ui.flowerStockMobileAgeFresh}>
+                      {ageLabel !== '—' ? <span>{ageLabel}</span> : null}
+                      {ageLabel !== '—' && freshnessBadge ? <span aria-hidden>·</span> : null}
+                      {freshnessBadge}
+                    </span> : null}
+                  </span>
+                </div>
+                <span className={ui.recordStockCol} data-col="type">{typeLabel}</span>
+                <span className={ui.recordStockCol} data-col="stock"><strong>{stockLabel}</strong></span>
+                <span className={ui.recordStockCol} data-col="cost">{costLabel}</span>
+                <span className={ui.recordStockCol} data-col="age">{packaging ? '—' : ageLabel}</span>
+                <span className={ui.recordStockCol} data-col="fresh">{freshnessDesktop}</span>
+              </>
+            }
             if (inventoryStockList && inventory && row) {
               const category = cell(row, inventory.itemCategoryFieldId) || '—'
               const warehouse = cell(row, inventory.itemWarehouseFieldId) || '—'
@@ -1408,16 +1462,16 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               : NaN
             const countLineMismatch = Number.isFinite(countLineDiff) && countLineDiff !== 0
             const body = rowAction ? actionRow(row, 'div') : <div key={row.id} className={catalog ? `${ui.row} ${presentation.catalogCard}` : ui.row} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined}>
-              {defaultCard ? <RecordControl className={ui.recordButton} data-compact={compact || undefined} data-status={(statusSubtitle && !inventoryStockList && !inventoryJournalList && !purchaseList && !countList && !supplierList && !shopOrdersList) || undefined} data-stock={inventoryStockList || undefined} data-journal={inventoryJournalList || undefined} data-purchase={purchaseList || shopOrdersList || undefined} data-purchase-line={purchaseLineList || undefined} data-count-line={countLineList || undefined} data-count={countList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} {...(cardScreen ? { type: 'button' as const, onClick: () => open(row) } : {})}>
-                {compact && !inventoryStockList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !supplierList && !shopOrdersList && !clientList && !(statusSubtitle) && <BuilderV2RecordAvatar id={row.id} name={orders || clientList ? undefined : contacts ? undefined : cell(row, node.titleFieldId)} icon={orders || shopOrdersList ? 'receipt' : clientList ? 'building' : contacts ? 'users' : inventory ? 'box' : 'list'} tone forceIcon={Boolean(orders || clientList || contacts)} />}
+              {defaultCard ? <RecordControl className={ui.recordButton} data-compact={compact || undefined} data-status={(statusSubtitle && !inventoryStockList && !flowerStockList && !inventoryJournalList && !purchaseList && !countList && !supplierList && !shopOrdersList) || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-journal={inventoryJournalList || undefined} data-purchase={purchaseList || shopOrdersList || undefined} data-purchase-line={purchaseLineList || undefined} data-count-line={countLineList || undefined} data-count={countList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} {...(cardScreen ? { type: 'button' as const, onClick: () => open(row) } : {})}>
+                {compact && !inventoryStockList && !flowerStockList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !supplierList && !shopOrdersList && !clientList && !(statusSubtitle) && <BuilderV2RecordAvatar id={row.id} name={orders || clientList ? undefined : contacts ? undefined : cell(row, node.titleFieldId)} icon={orders || shopOrdersList ? 'receipt' : clientList ? 'building' : contacts ? 'users' : inventory || flower ? 'box' : 'list'} tone forceIcon={Boolean(orders || clientList || contacts)} />}
                 {item(row)}
-                {!catalog && !inventoryStockList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !clientList && !supplierList && !shopOrdersList && (cardScreen || props.editing && cardTarget) && <ProtoIcon name="arrow" size={16} />}
+                {!catalog && !inventoryStockList && !flowerStockList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !clientList && !supplierList && !shopOrdersList && (cardScreen || props.editing && cardTarget) && <ProtoIcon name="arrow" size={16} />}
               </RecordControl> : <>{item(row)}{openRecord(row)}</>}
             </div>
             return node.layout === 'kanban' ? <BoardMoveRow key={row.id} row={row as BuilderV2DataRecord} label={cell(row, node.titleFieldId)}>{body}</BoardMoveRow> : body
           }
           const rowsClass = catalog ? `${ui.catalogRows} ${presentation.catalogGrid}` : cardLayout ? ui.cards : timeline ? ui.timelineList : node.layout === 'list' && !rowAction ? (node.recordGroup ? ui.groupedRecords : ui.plainList) : styles.collectionRows
-          const inventoryList = Boolean((inventoryStockList || inventoryJournalList || purchaseList || countList || supplierList || shopOrdersList || clientList) && !node.recordGroup)
+          const inventoryList = Boolean((inventoryStockList || flowerStockList || inventoryJournalList || purchaseList || countList || supplierList || shopOrdersList || clientList) && !node.recordGroup)
           const typeChoices = inventoryJournalList && inventory
             ? (table?.fields.find(field => field.id === inventory.movementTypeFieldId)?.choices ?? [])
               .filter(choice => ['Приход', 'Расход', 'Списание', 'Перемещение'].includes(choice.name))
@@ -1440,6 +1494,17 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 <span>Остаток</span>
                 <span className={ui.stockListMoney}>Себестоимость</span>
                 <span className={ui.stockListMoney}>Стоимость</span>
+              </div>
+              : null
+            const flowerStockHeader = flowerStockList && !node.recordGroup
+              ? <div className={ui.flowerStockListHeader} aria-hidden="true">
+                <span />
+                <span>Позиция</span>
+                <span>Тип</span>
+                <span>Остаток</span>
+                <span className={ui.stockListMoney}>Себестоимость/шт</span>
+                <span className={ui.stockListMoney}>Возраст партии</span>
+                <span>Свежесть</span>
               </div>
               : null
             const shopOrdersHeader = shopOrdersList && !node.recordGroup
@@ -1505,8 +1570,9 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               : null
             return [...buckets].map(([key, group]) => <div key={key} className={group.label ? ui.listGroup : undefined}>
               {group.label && <GroupHeading className={ui.listGroupHeading}>{group.label}</GroupHeading>}
-              <div className={rowsClass} data-inventory={inventoryList || countLineList || undefined} data-stock={inventoryStockList || undefined} data-purchase={purchaseList || undefined} data-count={countList || undefined} data-count-line={countLineList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined}>
+              <div className={rowsClass} data-inventory={inventoryList || countLineList || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-purchase={purchaseList || undefined} data-count={countList || undefined} data-count-line={countLineList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined}>
                 {stockHeader}
+                {flowerStockHeader}
                 {shopOrdersHeader}
                 {clientHeader}
                 {purchaseHeader}
@@ -1542,7 +1608,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             if (timeline) return inventoryHistory ? 'Операций по этому товару пока нет' : 'Записей в истории пока нет'
             if (node.layout === 'history') return 'Событий в истории пока нет'
             if (catalog) return 'В каталоге пока ничего нет'
-            if (inventoryStockList) return null
+            if (inventoryStockList || flowerStockList) return null
             if (inventoryJournalList) return null
             if (purchaseList) return null
             if (countList) return null
@@ -1556,6 +1622,12 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 setShellSearch('')
                 setShellFilters({})
               }}>Сбросить фильтры</button>
+            </div>
+            : flowerStockList ? <div className={ui.collectionEmpty} data-centered>
+              <ProtoIcon name="box" size={28} />
+              <strong>Позиций пока нет</strong>
+              <p>Оформите приёмку, чтобы наполнить склад цветка.</p>
+              {!useShell && inventoryListToolbar}
             </div>
             : inventoryStockList ? <div className={ui.collectionEmpty} data-centered>
               <ProtoIcon name="box" size={28} />
@@ -2509,7 +2581,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
     ? rootIds.filter(id => {
       const node = nodes.get(id)
       if (node?.type === 'button' && shellHiddenButtons.has(id)) return false
-      if (node?.type === 'button' && shellKind !== 'inventory-items') return false
+      if (node?.type === 'button' && shellKind !== 'inventory-items' && shellKind !== 'flower-items') return false
       return true
     })
     : rootIds
@@ -2558,6 +2630,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
     page: shellPage,
     rows: shellPage?.rows,
     inventory: inventory ?? undefined,
+    flower: flower ?? undefined,
     crm: crm ?? undefined,
     shop: props.app.shop ?? undefined,
     table: shellCollectionTable,
@@ -2587,25 +2660,39 @@ export function AppV2Renderer(props: AppV2RendererProps) {
     if (!shellKind || !shellPage?.rows) return []
     return applyListShellFilters(shellKind, shellFilterValues, shellPage.rows, {
       inventory: inventory ?? undefined,
+      flower: flower ?? undefined,
       shop: props.app.shop ?? undefined,
       supplierOrderCounts,
       clientDealCounts,
     })
-  }, [shellKind, shellPage?.rows, shellFilterValues, inventory, props.app.shop, supplierOrderCounts, clientDealCounts])
+  }, [shellKind, shellPage?.rows, shellFilterValues, inventory, flower, props.app.shop, supplierOrderCounts, clientDealCounts])
   const shellFooter = shellKind === 'inventory-items' && inventory && shellDisplayRows.length
     ? (() => {
       const footer = inventoryStockListFooter(shellDisplayRows, inventory)
       if (!footer) return undefined
       return <><span>{footer.label} · {footer.units}</span>{footer.total ? <span>{footer.total}</span> : null}</>
     })()
-    : undefined
+    : shellKind === 'flower-items' && flower && shellDisplayRows.length
+      ? (() => {
+        const footer = flowerStockListFooter(shellDisplayRows, flower)
+        if (!footer) return undefined
+        return <><span>{footer.label} · {footer.units}</span>{footer.total ? <span>{footer.total}</span> : null}</>
+      })()
+      : undefined
   const filtersActive = Object.values(shellFilterValues).some(value => value && value !== 'all')
   const shellMeta = shellKind
     ? (filtersActive || shellSearch.trim()
       ? listShellMetaForCount(shellKind, shellDisplayRows.length)
       : shellMetricsInput ? buildListShellMeta(shellMetricsInput) : undefined)
     : undefined
-  const shellBody = shellKind && shellCollectionId ? (
+  const shellBody = shellKind === 'flower-receipt' ? (
+    <ListScreenShell
+      title={listShellTitle(shellKind)}
+      meta={shellMeta ?? 'Партии и закупочные цены'}
+    >
+      {listCanvas}
+    </ListScreenShell>
+  ) : shellKind && shellCollectionId ? (
     <ListScreenShell
       title={listShellTitle(shellKind)}
       meta={shellMeta}
@@ -2620,8 +2707,10 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         tabs={shellTabsConfig?.tabs}
         activeTab={listShellFiltersToTab(shellKind, shellFilterValues)}
         onTabChange={id => setShellFilters(current => listShellTabToFilters(shellKind, id, { ...shellFilterValues, ...current }))}
+        tabsAlways={shellKind === 'flower-items'}
         countMatches={draft => applyListShellFilters(shellKind, draft, shellPage?.rows ?? [], {
           inventory: inventory ?? undefined,
+          flower: flower ?? undefined,
           shop: props.app.shop ?? undefined,
           supplierOrderCounts,
           clientDealCounts,

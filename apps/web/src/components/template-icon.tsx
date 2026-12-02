@@ -5,6 +5,7 @@ import {
   IconBuildingFactory2,
   IconBuildingWarehouse,
   IconClipboardList,
+  IconFlower,
   IconHeadset,
   IconIdBadge2,
   IconLayoutKanban,
@@ -29,6 +30,7 @@ const ICONS: Record<string, Glyph> = {
   projects: IconLayoutKanban,
   warehouse: IconBuildingWarehouse,
   production: IconBuildingFactory2,
+  flowers: IconFlower,
 }
 
 const ALIAS: Record<string, string> = {
@@ -44,6 +46,7 @@ const ALIAS: Record<string, string> = {
   crm: 'crm',
   proekty: 'projects',
   sklad: 'warehouse',
+  cvety: 'flowers',
   proizvodstvo: 'production',
   portal: 'crm',
 }

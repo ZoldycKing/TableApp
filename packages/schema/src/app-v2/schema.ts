@@ -43,6 +43,7 @@ export type AppV2Step = { id: string } & (
   | { type: 'post_inventory_count' }
   | { type: 'cancel_inventory_count' }
   | { type: 'create_reorder_orders'; tableId: string; values: Record<string, AppV2Binding> }
+  | { type: 'create_flower_receipt'; tableId: string; values: Record<string, AppV2Binding> }
   | { type: 'update_row'; tableId: string; target: AppV2Target; values: Record<string, AppV2Binding> }
   | { type: 'delete_row'; tableId: string; target: AppV2Target; confirm: boolean }
   | { type: 'require'; condition: AppV2Condition; message: string }
@@ -66,6 +67,7 @@ export const appV2StepSchema: z.ZodType<AppV2Step> = z.lazy(() => z.discriminate
   z.strictObject({ id, type: z.literal('post_inventory_count') }),
   z.strictObject({ id, type: z.literal('cancel_inventory_count') }),
   z.strictObject({ id, type: z.literal('create_reorder_orders'), tableId: id, values }),
+  z.strictObject({ id, type: z.literal('create_flower_receipt'), tableId: id, values }),
   z.strictObject({ id, type: z.literal('update_row'), tableId: id, target, values }),
   z.strictObject({ id, type: z.literal('delete_row'), tableId: id, target, confirm: z.boolean() }),
   z.strictObject({ id, type: z.literal('require'), condition: appV2ConditionSchema, message: z.string().min(1).max(500) }),
@@ -463,6 +465,51 @@ export const appV2Schema = z.strictObject({
     countStatusPosted: id.optional(),
     countStatusCancelled: id.optional(),
     reorderPayloadFieldId: id.optional(),
+  }).optional(),
+  /** Flower shop starter: stock from batches + multi-line receipt. Absent outside that install. */
+  flower: z.strictObject({
+    itemsTableId: id,
+    batchesTableId: id,
+    movementsTableId: id,
+    receiptsTableId: id,
+    skladScreenId: id,
+    priemkaScreenId: id,
+    itemScreenId: id,
+    receiptFormId: id,
+    itemNameFieldId: id,
+    itemTypeFieldId: id,
+    itemStockFieldId: id,
+    itemCostFieldId: id,
+    itemAgeFieldId: id,
+    itemFreshnessFieldId: id,
+    itemOldestFieldId: id,
+    typeFlower: id,
+    typeGreen: id,
+    typePack: id,
+    freshnessFresh: id,
+    freshnessSoon: id,
+    freshnessSpoil: id,
+    receiptDateFieldId: id,
+    receiptSupplierFieldId: id,
+    receiptNoteFieldId: id,
+    receiptPayloadFieldId: id,
+    receiptTotalFieldId: id,
+    batchItemFieldId: id,
+    batchQtyFieldId: id,
+    batchRemainingFieldId: id,
+    batchPriceFieldId: id,
+    batchReceivedAtFieldId: id,
+    batchSupplierFieldId: id,
+    batchNoteFieldId: id,
+    batchNameFieldId: id,
+    movementNameFieldId: id,
+    movementKindFieldId: id,
+    movementItemFieldId: id,
+    movementBatchFieldId: id,
+    movementQtyFieldId: id,
+    movementDateFieldId: id,
+    movementNoteFieldId: id,
+    typeReceipt: id,
   }).optional(),
 })
 export type AppV2 = z.infer<typeof appV2Schema>

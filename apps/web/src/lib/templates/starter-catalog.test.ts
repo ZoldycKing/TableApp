@@ -6,9 +6,10 @@ import { templateExample } from './presentation'
 describe('task-based starters and compatibility', () => {
   it('offers sales once and keeps the former definitions available without advertising a separate cabinet', () => {
     const ids = STARTER_TEMPLATES.map(template => template.id)
-    expect(ids).toHaveLength(12)
+    expect(ids).toHaveLength(13)
     expect(ids).toContain('podderzhka')
     expect(ids).toContain('prokat')
+    expect(ids).toContain('cvety')
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids).not.toContain('katalog')
     expect(ids).not.toContain('portal')
@@ -40,7 +41,8 @@ describe('task-based starters and compatibility', () => {
       const { app } = templateExample(id)
       expect(canEnter(app, ANONYMOUS), id).toBe(false)
       expect(canEnter(app, asRole('client', 'client@example.invalid')), id).toBe(false)
-      if (id === 'proekty') {
+      // Native V2 starters (projects, flower) use templateExample's V1 shell without modules.
+      if (id === 'proekty' || id === 'cvety') {
         expect(visibleScreensFor(app, asRole('manager')).length, id).toBeGreaterThan(0)
         continue
       }

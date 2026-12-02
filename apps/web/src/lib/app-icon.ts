@@ -15,7 +15,7 @@ export const APP_MARK_LABELS: Record<AppMark, string> = {
 const TEMPLATE_MARKS: Record<string, AppMarkKey> = {
   crm: 'clients', portal: 'clients', dostavka: 'delivery', katalog: 'shop', nedvizhimost: 'realestate',
   podderzhka: 'tasks', zayavki: 'tasks', proekty: 'projects', proizvodstvo: 'factory', prokat: 'rental',
-  salon: 'salon', service: 'car', sklad: 'warehouse', zakazy: 'orders',
+  salon: 'salon', service: 'car', sklad: 'warehouse', cvety: 'flowers', zakazy: 'orders',
 }
 
 /** Порядок важен: более узкие темы идут раньше широких («доставка заказов» — это доставка). */

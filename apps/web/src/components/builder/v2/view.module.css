@@ -2761,6 +2761,12 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .shellScreen[data-layout="list"] [data-in-shell] .collectionHeading {
   display: none;
 }
+.shellScreen[data-layout="list"] .form.purchaseForm[data-flower] {
+  padding: 16px var(--shell-pad-x, 16px) 20px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 
 .businessDetail[data-layout="detail"],
 .orderDetail[data-layout="detail"] {
@@ -2824,3 +2830,333 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .clientPreview { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--sc-bg-blue); }
 .clientPreview small { color: var(--sc-text-3, #6E7076); }
 .clientPreview span { justify-self: start; padding: 6px 12px; border-radius: 999px; color: #fff; }
+
+/* —— Flower stock list (Склад цветка) —— */
+.plainList[data-flower-stock] {
+  --flower-stock-cols: 44px minmax(12rem, 1.5fr) 7rem 6.5rem 8.5rem 7rem 8rem;
+}
+.flowerStockListHeader { display: none; }
+.flowerStockListHeader > span,
+.recordStockColDash {
+  white-space: nowrap;
+}
+.recordButton[data-compact][data-flower-stock] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: center;
+}
+.recordButton[data-compact][data-flower-stock] > .recordAvatar {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+}
+.recordButton[data-compact][data-flower-stock] > .recordStockCopy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.recordButton[data-compact][data-flower-stock] > .recordStockCopy > strong {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+  white-space: normal;
+}
+.recordButton[data-compact][data-flower-stock] > .recordStockCol { display: none; }
+.flowerStockMobileAgeFresh {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--v2-muted);
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.flowerStockMobileAgeFresh .statusBadge { margin: 0; }
+.recordStockColDash {
+  color: var(--v2-muted);
+}
+@container builder-app (min-width: 1024px) {
+  .flowerStockListHeader {
+    display: grid;
+    grid-template-columns: var(--flower-stock-cols);
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+    color: var(--v2-muted);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    background: color-mix(in srgb, var(--v2-bg) 88%, var(--v2-surface));
+  }
+  .flowerStockListHeader > span:nth-child(4),
+  .flowerStockListHeader > span:nth-child(5),
+  .flowerStockListHeader > span:nth-child(6) {
+    text-align: end;
+  }
+  .recordButton[data-compact][data-flower-stock] {
+    grid-template-columns: var(--flower-stock-cols);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCopy > .recordStockMobileMeta { display: none; }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol {
+    display: block;
+    align-self: center;
+    padding-top: 0;
+  }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='stock'],
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='cost'],
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='age'] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    color: var(--v2-ink, var(--sc-accent));
+  }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='fresh'] {
+    display: flex;
+    justify-content: flex-start;
+  }
+}
+
+/* Flower receipt lines: name+trash, then 50/50 qty|price, then sum. */
+.flowerReceiptLine {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-areas:
+    "copy remove"
+    "fields fields"
+    "total total";
+}
+.flowerReceiptLine > .purchaseEditorCopy { grid-area: copy; }
+.flowerReceiptLine > .flowerReceiptFields { grid-area: fields; }
+.flowerReceiptLine > .purchaseEditorTotal {
+  justify-self: start;
+  white-space: nowrap;
+  min-width: 0;
+}
+.flowerReceiptFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.flowerReceiptFields > .purchaseEditorField {
+  grid-area: auto;
+  min-width: 0;
+}
+.flowerReceiptFields > .purchaseEditorField > span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flowerReceiptFields > .purchaseEditorField input {
+  width: 100%;
+  min-width: 0;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.flowerReceiptFields > .purchaseEditorField input::-webkit-outer-spin-button,
+.flowerReceiptFields > .purchaseEditorField input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.flowerItemPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.flowerItemPick > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.flowerItemPick > svg {
+  flex: none;
+  color: var(--v2-muted);
+}
+.flowerItemPick:hover > strong,
+.flowerItemPick:focus-visible > strong {
+  color: var(--v2-accent);
+}
+.flowerItemPick:focus-visible {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.flowerPriceField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding-inline-end: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
+  background: var(--v2-surface);
+}
+.flowerPriceField:focus-within {
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 2px;
+}
+.flowerPriceField > input {
+  width: 100%;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  min-height: 38px;
+  padding-inline: 10px 0;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.flowerPriceField > input::-webkit-outer-spin-button,
+.flowerPriceField > input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.flowerPriceField > input:focus-visible {
+  outline: none !important;
+}
+.flowerPriceField > em {
+  flex: none;
+  color: var(--v2-muted);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.flowerReceiptTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  color: var(--v2-muted);
+  font-size: 14px;
+}
+.flowerReceiptTotal > strong {
+  color: var(--v2-ink, var(--sc-accent));
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.flowerReceiptHeadTotal {
+  color: var(--v2-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.flowerFormActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.flowerStickyBar {
+  display: none;
+}
+.flowerStickyTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--v2-muted);
+  font-size: 14px;
+}
+.flowerStickyTotal > strong {
+  color: var(--v2-ink, var(--sc-accent));
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Flower form: kill nested DateField border from `.input input` */
+.form[data-flower] .input[data-flower-field='date'] input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 40px;
+  padding: 0;
+}
+.form[data-flower] .purchaseFields > :has([data-flower-field='lines']),
+.form[data-flower] .purchaseFields > :has([data-flower-field='comment']) {
+  grid-column: 1 / -1;
+}
+.form[data-flower][data-shell-title] .formTitle {
+  display: none;
+}
+@media (max-width: 720px) {
+  .flowerStickyBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    /* Match phone bottom nav height (84px in app-frame). */
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    z-index: 8;
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--v2-line, var(--sc-border));
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+    background: color-mix(in srgb, var(--v2-surface) 94%, transparent);
+    backdrop-filter: blur(10px);
+    box-sizing: border-box;
+  }
+  .flowerStickyBar > :global(button.primary) {
+    width: 100%;
+  }
+  .flowerFormActionsDesktop {
+    display: none;
+  }
+  .flowerReceiptTotalDesktop {
+    display: none;
+  }
+  .form[data-flower] {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 721px) {
+  .flowerReceiptLine {
+    grid-template-columns: minmax(0, 1.2fr) auto auto 44px;
+    grid-template-areas: "copy fields total remove";
+    align-items: end;
+  }
+  .flowerReceiptFields {
+    grid-template-columns: 6.25rem 7.5rem;
+    justify-content: start;
+  }
+  .flowerReceiptLine > .purchaseEditorTotal {
+    justify-self: end;
+    align-self: center;
+    min-width: 5.5rem;
+    text-align: end;
+  }
+  .flowerStickyBar {
+    display: none !important;
+  }
+}

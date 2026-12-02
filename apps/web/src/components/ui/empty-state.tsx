@@ -10,14 +10,17 @@ export function EmptyState({
   hint,
   action,
   icon,
+  align = 'start',
 }: {
   title: string
   hint?: string
   action?: ReactNode
   icon?: ReactNode
+  /** `center` for modal/dialog empty bodies; lists stay start-aligned. */
+  align?: 'start' | 'center'
 }) {
   return (
-    <div className={css.empty} role="status">
+    <div className={css.empty} data-align={align === 'center' ? 'center' : undefined} role="status">
       {icon ? <div className={css.emptyIcon} aria-hidden>{icon}</div> : null}
       <p className={css.emptyTitle}>{title}</p>
       {hint ? <p className={css.emptyHint}>{hint}</p> : null}

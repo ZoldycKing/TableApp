@@ -204,7 +204,12 @@ export function StockAutomationPanel({
           </div>
           {runs.length === 0 ? (
             <div className="py-8">
-              <EmptyState icon={<HistoryIcon />} title="Проверок ещё не было" hint="Здесь появится результат первой проверки по расписанию или ручного запуска." />
+              <EmptyState
+                align="center"
+                icon={<HistoryIcon />}
+                title="Проверок ещё не было"
+                hint="Здесь появится результат первой проверки по расписанию или ручного запуска."
+              />
             </div>
           ) : (
             <ol className="mt-4 divide-y divide-sand-200">

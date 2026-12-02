@@ -132,6 +132,7 @@ export function BuilderV2WorkflowHistory({ appId, onClose, initialSource = 'auth
             {visible.data && !visible.data.runs.length ? (
               <div className={ui.historyEmpty}>
                 <EmptyState
+                  align="center"
                   icon={<ProtoIcon name="history" size={28} />}
                   title="Пока нет запусков"
                   hint={

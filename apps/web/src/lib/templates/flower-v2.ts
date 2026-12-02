@@ -187,7 +187,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         visibleTo: null,
         visibleWhen: null,
         sourceId: itemsSource,
-        layout: 'list',
+        layout: 'table',
         titleFieldId: itemName,
         subtitleFieldId: itemType,
         statusFieldId: itemFreshness,

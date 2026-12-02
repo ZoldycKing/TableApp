@@ -17,6 +17,7 @@ import { cancelInventoryCount, createInventoryCount, postInventoryCount, updateI
 import { createReorderOrders } from './inventory-reorder'
 import { createFlowerReceipt } from './flower-receipt'
 import { createFlowerWriteoff } from './flower-writeoff'
+import { createFlowerBouquet, updateFlowerBouquet } from './flower-bouquet'
 import { builderV2BookingWriteError } from './builder-v2-booking-policy'
 
 export class BuilderV2WorkflowError extends Error {
@@ -51,8 +52,8 @@ export async function executeBuilderV2Workflow(options: { write: RowTransaction;
     ...(app.inventory && all.some(step => step.type === 'record_inventory_movement' || step.type === 'receive_purchase_order' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'order_purchase_order' || step.type === 'cancel_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'post_inventory_count' || step.type === 'cancel_inventory_count' || step.type === 'create_reorder_orders')
       ? [app.inventory.itemsTableId, app.inventory.movementsTableId, app.inventory.warehousesTableId, ...(app.inventory.suppliersTableId ? [app.inventory.suppliersTableId] : []), ...(app.inventory.purchaseOrdersTableId ? [app.inventory.purchaseOrdersTableId] : []), ...(app.inventory.purchaseLinesTableId ? [app.inventory.purchaseLinesTableId] : []), ...(app.inventory.inventoryCountsTableId ? [app.inventory.inventoryCountsTableId] : []), ...(app.inventory.inventoryCountLinesTableId ? [app.inventory.inventoryCountLinesTableId] : [])]
       : []),
-    ...(app.flower && all.some(step => step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff')
-      ? [app.flower.itemsTableId, app.flower.batchesTableId, app.flower.movementsTableId, app.flower.receiptsTableId]
+    ...(app.flower && all.some(step => step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff' || step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet')
+      ? [app.flower.itemsTableId, app.flower.batchesTableId, app.flower.movementsTableId, app.flower.receiptsTableId, ...(app.flower.bouquetsTableId ? [app.flower.bouquetsTableId] : [])]
       : []),
   ])]
   const meta = await loadBuilderV2ReadMetadata(write.tx, app.workspaceId, roots), needed = new Map<string, Set<string>>()
@@ -113,6 +114,17 @@ export async function executeBuilderV2Workflow(options: { write: RowTransaction;
           const next = await record(await workingBuilderV2Record(write.tx, step.tableId, saved.id))
           results.set(step.id, next)
           created.set(saved.id, step.id)
+          if (context.row?.id === next.id && context.row.tableId === step.tableId) context.row = next
+          if (context.screenRow?.id === next.id && context.screenRow.tableId === step.tableId) context.screenRow = next
+        } else if (step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet') {
+          const values = await builderV2WorkflowValues(meta, step.tableId, Object.fromEntries(Object.entries(step.values).map(([id, value]) => [id, resolve(value)])), options.published ? { app, actor } : undefined)
+          const current = context.screenRow ?? context.row
+          const saved = step.type === 'create_flower_bouquet'
+            ? await createFlowerBouquet(write, app, actor, values)
+            : await updateFlowerBouquet(write, app, actor, values, current?.tableId === step.tableId ? current.id : undefined)
+          const next = await record(await workingBuilderV2Record(write.tx, step.tableId, saved.id))
+          results.set(step.id, next)
+          if (step.type === 'create_flower_bouquet') created.set(saved.id, step.id)
           if (context.row?.id === next.id && context.row.tableId === step.tableId) context.row = next
           if (context.screenRow?.id === next.id && context.screenRow.tableId === step.tableId) context.screenRow = next
         } else if (step.type === 'create_flower_receipt') {

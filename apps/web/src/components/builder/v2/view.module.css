@@ -2835,16 +2835,26 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 /* —— Flower stock list (Склад цветка) —— */
 .plainList[data-flower-stock] {
   --flower-stock-cols: 44px minmax(12rem, 1.5fr) 7rem 6.5rem 8.5rem 7rem 8rem;
+  --flower-stock-header-cols: var(--flower-stock-cols) 6.5rem;
 }
 .row[data-flower-row] {
   position: relative;
 }
+.row[data-flower-row]:has(> .recordButton[data-flower-stock]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+@container builder-app (min-width: 1024px) {
+  .row[data-flower-row]:has(> .recordButton[data-flower-stock]) {
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+    column-gap: 8px;
+    padding-inline-end: 4px;
+  }
+}
 .flowerRowWriteOff {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  z-index: 1;
-  transform: translateY(-50%);
+  justify-self: end;
+  align-self: center;
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 80%, transparent);
@@ -3366,17 +3376,22 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   grid-column: 1 / -1 !important;
 }
 .form[data-flower-writeoff] .input[data-flower-field='date'] {
-  border: 1px solid var(--v2-line, var(--sc-border));
-  border-radius: 12px;
-  background: var(--v2-surface, var(--sc-bg-elevated));
-  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
 }
 .form[data-flower-writeoff] .input[data-flower-field='date'] input,
 .form[data-flower-writeoff] .input[data-flower-field='date'] :global(input) {
-  min-height: 28px;
+  min-height: 40px;
   color: var(--v2-ink, var(--sc-text)) !important;
   -webkit-text-fill-color: var(--v2-ink, var(--sc-text));
   caret-color: var(--v2-ink, var(--sc-text));
+}
+.recordButton[data-compact][data-flower-writeoff] .statusBadge[data-tone='neutral'],
+.recordButton[data-compact][data-flower-writeoff] .statusBadge:not([data-tone]) {
+  color: light-dark(var(--v2-ink, var(--sc-text)), var(--sc-text));
+  background: light-dark(var(--v2-control, var(--sc-bg-blue)), color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 22%, var(--v2-surface, var(--sc-bg-elevated))));
 }
 .orderActionPanel[data-dialog]:has([data-flower-writeoff]) {
   width: min(calc(100% - 32px), 480px);

@@ -30,17 +30,6 @@ function flowerTypeChipLabel(name: string): string {
   return name === 'Цветок' ? 'Цветы' : name
 }
 
-function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
-  let attention = 0
-  for (const row of rows) {
-    const type = String(row.values[flower.itemTypeFieldId] ?? '')
-    if (type === flower.typePack) continue
-    const freshness = String(row.values[flower.itemFreshnessFieldId] ?? '')
-    if (freshness === flower.freshnessSoon || freshness === flower.freshnessSpoil) attention += 1
-  }
-  return attention
-}
-
 /** Rows marked «Списать» (red freshness), packaging excluded. */
 export function flowerSpoilCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
   let count = 0
@@ -50,6 +39,11 @@ export function flowerSpoilCount(rows: readonly AppV2Record[], flower: NonNullab
     if (String(row.values[flower.itemFreshnessFieldId] ?? '') === flower.freshnessSpoil) count += 1
   }
   return count
+}
+
+/** Same rule as the spoil KPI: packaging excluded, only «Списать» freshness. */
+function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
+  return flowerSpoilCount(rows, flower)
 }
 
 function flowerMovementDay(raw: unknown): string | null {
@@ -414,8 +408,10 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
     return formatShellCount(total, 'списание', 'списания', 'списаний')
   }
   if (kind === 'flower-items' && flower) {
-    const attention = flowerAttentionCount(rows, flower)
-    return `${formatShellCount(total, 'позиция', 'позиции', 'позиций')} · ${formatShellCount(attention, 'требует внимания', 'требуют внимания', 'требуют внимания')}`
+    const spoil = flowerAttentionCount(rows, flower)
+    return spoil > 0
+      ? `${formatShellCount(total, 'позиция', 'позиции', 'позиций')} · ${formatShellCount(spoil, 'позицию пора списать', 'позиции пора списать', 'позиций пора списать')}`
+      : formatShellCount(total, 'позиция', 'позиции', 'позиций')
   }
   if (kind === 'inventory-items' && inventory) {
     const warehouses = new Set<string>()

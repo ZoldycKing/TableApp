@@ -1386,7 +1386,13 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 </div>
                 <span className={ui.recordStockCol} data-col="qty"><strong>{qtyLabel}</strong></span>
                 <span className={ui.recordStockCol} data-col="reason">
-                  <span className={ui.statusBadge} data-tone={builderV2StatusTone(reasonLabel)}>{reasonLabel}</span>
+                  <span className={ui.statusBadge} data-tone={
+                    reasonLabel === 'Увял' ? 'amber'
+                      : reasonLabel === 'Брак' ? 'rose'
+                        : reasonLabel === 'Витрина' ? 'sky'
+                          : reasonLabel === 'Прочее' ? 'amber'
+                            : builderV2StatusTone(reasonLabel)
+                  }>{reasonLabel}</span>
                 </span>
                 <span className={ui.recordStockCol} data-col="cost">{costLabel}</span>
                 <span className={ui.recordStockCol} data-col="author">{author}</span>
@@ -1628,6 +1634,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 <span className={ui.stockListMoney}>Себестоимость/шт</span>
                 <span className={ui.stockListMoney}>Возраст партии</span>
                 <span>Свежесть</span>
+                <span aria-hidden="true" />
               </div>
               : null
             const flowerWriteoffHeader = flowerWriteoffList && !node.recordGroup

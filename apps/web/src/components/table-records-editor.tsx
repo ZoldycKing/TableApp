@@ -3,8 +3,8 @@
 import { dateInstant, fieldTimeZone, instantToWallClock, isComputed, parseCellValue, type Attachment, type Field } from '@tableapp/schema'
 import { formatPhone } from '@tableapp/import'
 import { QuestionIcon } from '@phosphor-icons/react'
-import { IconChevronDown, IconChevronUp, IconTrash } from '@tabler/icons-react'
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { IconCheck, IconChevronDown, IconChevronLeft, IconChevronUp, IconDots, IconPlus } from '@tabler/icons-react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import type { ActionResult } from '@/app/actions'
 import { FileUpload } from '@/components/file-upload'
 import { Avatar, Button, Checkbox, DateField, Modal, Select, TextField, TimeField } from '@/components/ui'
@@ -260,7 +260,7 @@ export function TableRecordsEditor({
             <p>Выберите запись, чтобы {readOnly ? 'посмотреть все поля' : 'посмотреть и изменить её поля'}.</p>
             {!readOnly ? (
               <Button type="button" variant="secondary" disabled={adding} onClick={onAdd} className="mt-4">
-                Добавить запись
+                Новая запись
               </Button>
             ) : null}
           </div>
@@ -287,7 +287,7 @@ function CrmCardBody({
       : undefined
   const deadline = crm.deadline ? cellText(crm.deadline, row.data[crm.deadline.id], relatedTitles) : ''
   const amount = crm.amount ? cellText(crm.amount, row.data[crm.amount.id], relatedTitles) : ''
-  const paid = crm.paid ? row.data[crm.paid.id] === true : null
+  const paid = crm.paid ? row.data[crm.paid.id] === true : false
   const metaParts = [deadline, amount].filter(Boolean)
 
   return (
@@ -296,7 +296,7 @@ function CrmCardBody({
         <span className={css.cardName}>{title}</span>
         {statusChoice ? <ChoiceChip name={statusChoice.name} color={statusChoice.color} /> : null}
       </span>
-      {(metaParts.length > 0 || paid !== null) ? (
+      {(metaParts.length > 0 || paid) ? (
         <span className={css.cardMeta}>
           {metaParts.map((part, index) => (
             <Fragment key={index}>
@@ -304,11 +304,12 @@ function CrmCardBody({
               <span>{part}</span>
             </Fragment>
           ))}
-          {paid !== null ? (
+          {paid ? (
             <>
               {metaParts.length ? <span aria-hidden>·</span> : null}
-              <span className={css.paidDot} data-on={paid ? 'true' : undefined} aria-label={paid ? 'Оплачено' : 'Не оплачено'}>
-                {paid ? '✓' : '·'}
+              <span className={css.paidBadge}>
+                <IconCheck size={12} stroke={2.5} aria-hidden />
+                Оплачено
               </span>
             </>
           ) : null}
@@ -373,14 +374,33 @@ function RecordForm({
 }) {
   const [draft, setDraft] = useState<Record<string, unknown>>(row.data)
   const [helpField, setHelpField] = useState<Field | null>(null)
+  const [moreOpen, setMoreOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
+  const moreRoot = useRef<HTMLDivElement>(null)
+  const moreMenuId = useId()
   useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
     if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1023px)').matches) {
       container.current?.scrollIntoView?.({ block: 'start' })
     }
   }, [row.id])
+  useEffect(() => {
+    if (!moreOpen) return
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !moreRoot.current?.contains(event.target)) setMoreOpen(false)
+    }
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMoreOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [moreOpen])
 
   useEffect(() => {
     if (!focusFieldId || !container.current) return
@@ -605,21 +625,22 @@ function RecordForm({
   const titleValue = titleField ? cellText(titleField, draft[titleField.id] ?? row.data[titleField.id], relatedTitles).trim() : ''
   const headingText = titleValue || (isNew ? 'Новая запись' : titleField ? 'Без названия' : 'Запись')
   const created = formatCreatedAt(row.createdAt)
-  const subtitle = tableName ? (created ? `${tableName} · создано ${created}` : tableName) : created ? `создано ${created}` : null
+  const statusSaved =
+    !readOnly && !creating && saving.size === 0 && !uploading && Object.keys(errors).length === 0 && changed.size === 0 && !isNew
+  const statusBusy = saving.size > 0 || uploading
   const statusText = readOnly
     ? 'Только просмотр'
     : creating
       ? 'Создание записи…'
-      : saving.size || uploading
+      : statusBusy
         ? 'Сохранение…'
-        : Object.keys(errors).length
+        : Object.keys(errors).length || changed.size || isNew
           ? 'Есть несохранённые изменения'
-          : changed.size || isNew
-            ? 'Есть несохранённые изменения'
-            : 'Сохранено'
+          : 'Сохранено'
   const canPrev = navIndex > 0
   const canNext = navIndex >= 0 && navIndex < navTotal - 1
   const showDirtyActions = !readOnly && (changed.size > 0 || isNew)
+  const showMore = !readOnly && onDelete && !isNew
   const formId = `record-form-${row.id}`
 
   const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -639,53 +660,88 @@ function RecordForm({
 
   return (
     <div ref={container} className={css.panelScroll} onKeyDown={onPanelKeyDown}>
-      <Button type="button" variant="secondary" onClick={onBack} className="mb-4 lg:hidden">
-        ← Назад
-      </Button>
       <header className={css.panelHead}>
-        <div className="min-w-0">
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className={`${css.panelTitle} scroll-mt-20 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-400`}
-          >
-            {headingText}
-          </h2>
-          {subtitle ? <p className={css.panelSub}>{subtitle}</p> : null}
-          <p role="status" aria-live="polite" className={css.statusLine}>
-            {statusText}
+        <div className={css.titleBlock}>
+          <div className={css.titleRow}>
+            <button type="button" className={css.backBtn} aria-label="Назад" onClick={onBack}>
+              <IconChevronLeft size={18} aria-hidden />
+            </button>
+            <h2 className={`${css.panelTitle} min-w-0 flex-1`}>{headingText}</h2>
+            {navTotal > 0 && navIndex >= 0 ? (
+              <div className={css.nav} aria-label="Навигация по записям">
+                <button type="button" className={css.navBtn} aria-label="Предыдущая запись" disabled={!canPrev} onClick={onNavPrev}>
+                  <IconChevronUp size={16} aria-hidden />
+                </button>
+                <span className={css.navCount}>
+                  {navIndex + 1} из {navTotal}
+                </span>
+                <button type="button" className={css.navBtn} aria-label="Следующая запись" disabled={!canNext} onClick={onNavNext}>
+                  <IconChevronDown size={16} aria-hidden />
+                </button>
+              </div>
+            ) : null}
+            {showMore ? (
+              <div ref={moreRoot} className={css.moreWrap}>
+                <button
+                  type="button"
+                  className={css.moreBtn}
+                  aria-label="Действия с записью"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  aria-controls={moreMenuId}
+                  onClick={() => setMoreOpen(open => !open)}
+                >
+                  <IconDots size={16} aria-hidden />
+                </button>
+                {moreOpen ? (
+                  <div id={moreMenuId} role="menu" className={css.moreMenu}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={css.danger}
+                      disabled={creating || busy}
+                      onClick={() => {
+                        setMoreOpen(false)
+                        onDelete?.(row.id)
+                      }}
+                    >
+                      Удалить запись
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          <p className={css.panelSub} role="status" aria-live="polite">
+            {tableName ? <span>{tableName}</span> : null}
+            {tableName && created ? <span aria-hidden> · </span> : null}
+            {created ? <span>создано {created}</span> : null}
+            {(tableName || created) && statusText ? <span aria-hidden> · </span> : null}
+            {statusSaved ? (
+              <span className={css.savedMark}>
+                <IconCheck size={12} stroke={2.5} aria-hidden />
+                Сохранено
+              </span>
+            ) : statusText ? (
+              <span>{statusText}</span>
+            ) : null}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {navTotal > 0 && navIndex >= 0 ? (
-            <div className={css.nav} aria-label="Навигация по записям">
-              <button type="button" className={css.navBtn} aria-label="Предыдущая запись" disabled={!canPrev} onClick={onNavPrev}>
-                <IconChevronUp size={16} aria-hidden />
-              </button>
-              <span className={css.navCount}>
-                {navIndex + 1} из {navTotal}
-              </span>
-              <button type="button" className={css.navBtn} aria-label="Следующая запись" disabled={!canNext} onClick={onNavNext}>
-                <IconChevronDown size={16} aria-hidden />
-              </button>
-            </div>
-          ) : null}
-          {showDirtyActions ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="submit"
-                form={formId}
-                variant="secondary"
-                disabled={unavailable || creating || uploading || (!!onSaveRow && saving.size > 0)}
-              >
-                {onSaveRow && saving.size ? 'Сохранение…' : 'Сохранить'}
-              </Button>
-              <Button type="button" variant="secondary" onClick={discard} disabled={creating || saving.size > 0 || uploading}>
-                Отменить изменения
-              </Button>
-            </div>
-          ) : null}
-        </div>
+        {showDirtyActions ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="submit"
+              form={formId}
+              variant="secondary"
+              disabled={unavailable || creating || uploading || (!!onSaveRow && saving.size > 0)}
+            >
+              {onSaveRow && saving.size ? 'Сохранение…' : 'Сохранить'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={discard} disabled={creating || saving.size > 0 || uploading}>
+              Отменить изменения
+            </Button>
+          </div>
+        ) : null}
       </header>
       {unavailable ? (
         <p role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -764,27 +820,13 @@ function RecordForm({
             )
           })}
         </div>
-      </form>
-      <div className={css.footerBar}>
-        {!readOnly && onDelete && !isNew ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label="Удалить"
-            disabled={creating || busy}
-            onClick={() => onDelete(row.id)}
-          >
-            <IconTrash size={16} aria-hidden />
-            <span>Удалить</span>
-          </Button>
-        ) : null}
         {!readOnly && onAddField ? (
           <button type="button" className={css.addField} onClick={() => onAddField()}>
-            + Добавить поле
+            <IconPlus size={16} aria-hidden />
+            Добавить поле
           </button>
         ) : null}
-      </div>
+      </form>
       <Modal
         open={!!helpField}
         title={helpField?.name ?? ''}

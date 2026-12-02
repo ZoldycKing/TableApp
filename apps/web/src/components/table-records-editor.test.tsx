@@ -83,7 +83,7 @@ describe('record editor shares real row and field identities', () => {
     expect((view.getByRole('textbox',{name:'Название'}) as HTMLInputElement).value).toBe('Моя запись')
     expect((view.getByRole('textbox',{name:'Количество'}) as HTMLInputElement).value).toBe('2000')
   })
-  it.each([false, true])('moves focus into the opened record and restores its list button (readonly=%s)', readOnly => {
+  it.each([false, true])('opens the record panel and restores its list button on back (readonly=%s)', readOnly => {
     function Harness() {
       const [selected, setSelected] = useState<string | null>(null)
       return <TableRecordsEditor {...props} readOnly={readOnly} selectedRowId={selected} onSelect={setSelected} />
@@ -91,8 +91,8 @@ describe('record editor shares real row and field identities', () => {
     const view = render(<Harness />)
     const recordButton = view.getByRole('button', { name: /Заказ 104/ })
     fireEvent.click(recordButton)
-    expect(document.activeElement).toBe(view.getByRole('heading', { name: 'Заказ 104' }))
-    fireEvent.click(view.getByRole('button', { name: /Назад/ }))
+    expect(view.getByRole('heading', { name: 'Заказ 104' })).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: 'Назад' }))
     expect(document.activeElement).toBe(recordButton)
     expect(props.onSave).not.toHaveBeenCalled()
   })
@@ -214,7 +214,7 @@ describe('record editor shares real row and field identities', () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith('r1', 'price', 1500, 1200))
     expect(save.mock.calls.filter(call => call[1] === 'name')).toHaveLength(1)
     release({ ok: true })
-    await waitFor(() => expect(view.getByRole('status').textContent).toBe('Сохранено'))
+    await waitFor(() => expect(view.getByRole('status').textContent).toMatch(/Сохранено/))
     await waitFor(() => expect(hasUnsaved()).toBe(false))
   })
 
@@ -226,13 +226,14 @@ describe('record editor shares real row and field identities', () => {
     expect(view.queryByText(/Эта запись удалена/)).toBeNull()
   })
 
-  it('opens add-field from the panel and deletes the current record', () => {
+  it('opens add-field from the panel and deletes the current record from the more menu', () => {
     const onAddField = vi.fn()
     const onDelete = vi.fn()
     const view = render(<TableRecordsEditor {...props} onAddField={onAddField} onDelete={onDelete} />)
-    fireEvent.click(view.getByRole('button', { name: '+ Добавить поле' }))
+    fireEvent.click(view.getByRole('button', { name: 'Добавить поле' }))
     expect(onAddField).toHaveBeenCalled()
-    fireEvent.click(view.getByRole('button', { name: 'Удалить' }))
+    fireEvent.click(view.getByRole('button', { name: 'Действия с записью' }))
+    fireEvent.click(view.getByRole('menuitem', { name: 'Удалить запись' }))
     expect(onDelete).toHaveBeenCalledWith('r1')
   })
 

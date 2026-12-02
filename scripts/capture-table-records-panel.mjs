@@ -118,7 +118,7 @@ await withPage(async page => {
 
 await withPage(async page => {
   await openMode(page, 'records')
-  await page.getByRole('button', { name: '+ Добавить поле' }).click()
+  await page.getByRole('button', { name: 'Добавить поле' }).click()
   await page.getByRole('heading', { name: 'Новое поле' }).waitFor()
   await page.getByText('Поле появится у всех записей').waitFor()
   await page.waitForTimeout(450)
@@ -128,13 +128,16 @@ await withPage(async page => {
 
 await withPage(async page => {
   await openMode(page, 'records')
-  await page.getByRole('button', { name: 'Удалить' }).click()
-  await page.getByRole('status').filter({ hasText: /Запись удалена/ }).waitFor({ timeout: 8000 })
-  await page.getByRole('button', { name: 'Отменить' }).waitFor()
-  await page.waitForTimeout(120)
+  await page.getByRole('button', { name: 'Действия с записью' }).click()
+  await page.getByRole('menuitem', { name: 'Удалить запись' }).click()
+  const toast = page.getByRole('status').filter({ hasText: /Запись удалена/ })
+  await toast.waitFor({ timeout: 8000 })
+  const undo = page.getByRole('button', { name: 'Отменить' })
+  await undo.waitFor({ timeout: 3000 })
+  await page.waitForTimeout(80)
   await shot(page, 'delete-undo-toast')
-  await page.getByRole('button', { name: 'Отменить' }).click()
-  await page.waitForTimeout(400)
+  if (await undo.count()) await undo.click({ timeout: 2000 }).catch(() => {})
+  await page.waitForTimeout(300)
 })
 
 await withPage(async page => {
@@ -154,7 +157,7 @@ await withPage(async page => {
 
 await withPage(async page => {
   await openMode(page, 'records', 390, 844)
-  const back = page.getByRole('button', { name: /← Назад/ })
+  const back = page.getByRole('button', { name: 'Назад' })
   if (await back.count()) await back.first().click()
   await page.getByRole('button', { name: /ООО|ИП|ЗАО/ }).first().waitFor({ timeout: 8000 })
   await shot(page, 'records-list-390')
@@ -162,10 +165,10 @@ await withPage(async page => {
 
 await withPage(async page => {
   await openMode(page, 'records', 390, 844)
-  const back = page.getByRole('button', { name: /← Назад/ })
+  const back = page.getByRole('button', { name: 'Назад' })
   if (await back.count()) await back.first().click()
   await page.getByRole('button', { name: /ООО|ИП|ЗАО/ }).first().click()
-  await page.getByRole('button', { name: /← Назад/ }).waitFor({ timeout: 5000 })
+  await page.getByRole('button', { name: 'Назад' }).waitFor({ timeout: 5000 })
   await page.waitForTimeout(200)
   await shot(page, 'record-open-390')
 }, { width: 390, height: 844 })

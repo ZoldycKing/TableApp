@@ -795,7 +795,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
     return edits.length?{...row,data:{...row.data,...Object.fromEntries(edits.map(cell=>[cell.fieldId,cell.value]))}}:row
   })})),[shown.groups,draftEdits])
   const selectGridRow=(id:string)=>{setSelectedRowId(id);writeEditorQuery('grid',id)}
-  const addTools=!readOnly?(draftHasContent?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:mode==='records'?<Button size="sm" disabled={pending||pageFailure} onClick={()=>void addRecord()}>Добавить запись</Button>:<Button size="sm" disabled={pending||pageFailure||creatingRecord} onClick={openCreatePanel}>Новая запись</Button>):null
+  const addTools=!readOnly?(draftHasContent?<div className="flex flex-wrap gap-2"><Button size="sm" disabled={savingDraft} onClick={()=>void saveGridDraft()}>{savingDraft?'Сохраняем…':'Сохранить строку'}</Button><Button variant="secondary" size="sm" disabled={savingDraft} onClick={discardDraft}>Отменить</Button></div>:<Button size="sm" disabled={pending||pageFailure||(mode==='grid'&&creatingRecord)} onClick={()=>{if(mode==='records')void addRecord();else openCreatePanel()}}>Новая запись</Button>):null
 
   const groupField = activeView?.config.groupBy[0]
     ? store.fieldIndex.get(activeView.config.groupBy[0].fieldId)
@@ -884,7 +884,7 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
                 />
               </div>
             ) : null}
-            {mode === 'grid' && activeView.type === 'grid' ? (
+            {activeView.type === 'grid' ? (
               <button type="button" className={`${workspaceCss.textLinkButton} whitespace-nowrap`} onClick={() => setHelpOpen(true)}>
                 Как работать с таблицей
               </button>

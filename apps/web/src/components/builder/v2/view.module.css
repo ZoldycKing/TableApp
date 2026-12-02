@@ -2849,18 +2849,18 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 80%, transparent);
   border-radius: 10px;
-  background: var(--v2-surface, #fff);
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 8%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 8%, transparent);
 }
 .flowerRowWriteOff:hover {
-  border-color: color-mix(in srgb, var(--sc-accent, #266DF0) 35%, var(--v2-line, var(--sc-border)));
-  color: var(--sc-accent, #266DF0);
+  border-color: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 35%, var(--v2-line, var(--sc-border)));
+  color: var(--sc-accent, var(--v2-accent));
 }
 @media (min-width: 900px) {
   .row[data-flower-row]:has(.recordButton[data-flower-stock]) .flowerRowWriteOff {
@@ -3211,12 +3211,12 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   min-width: 0;
 }
 .flowerWriteoffLabel {
-  color: var(--v2-muted, var(--sc-text-3, #6E7076));
+  color: var(--v2-muted, var(--sc-text-3));
   font-size: 12.5px;
   font-weight: 650;
 }
 .flowerWriteoffMeta {
-  color: var(--v2-muted, var(--sc-text-3, #6E7076));
+  color: var(--v2-muted, var(--sc-text-3));
   font-size: 12.5px;
 }
 .flowerItemPick {
@@ -3228,7 +3228,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   padding: 0 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
-  background: var(--v2-surface, #fff);
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: inherit;
   text-align: start;
   cursor: pointer;
@@ -3246,7 +3246,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   padding: 0 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
-  background: var(--v2-surface, #fff);
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: inherit;
   font: inherit;
 }
@@ -3260,7 +3260,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   padding: 0 14px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 999px;
-  background: var(--v2-surface, #fff);
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: inherit;
   font: inherit;
   font-size: 13px;
@@ -3269,9 +3269,9 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   cursor: pointer;
 }
 .flowerReasonChip[data-active] {
-  border-color: color-mix(in srgb, var(--sc-accent, #266DF0) 55%, var(--v2-line, var(--sc-border)));
-  background: color-mix(in srgb, var(--sc-accent, #266DF0) 12%, var(--v2-surface, #fff));
-  color: var(--sc-accent, #266DF0);
+  border-color: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 55%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--sc-accent, var(--v2-accent));
 }
 .flowerSpoilBanner {
   display: flex;
@@ -3281,10 +3281,10 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   margin: 0 0 12px;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, #e11d48 28%, var(--v2-line, var(--sc-border)));
+  border: 1px solid color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 28%, var(--v2-line, var(--sc-border)));
   border-radius: 12px;
-  background: color-mix(in srgb, #e11d48 8%, var(--v2-surface, #fff));
-  color: color-mix(in srgb, #9f1239 70%, var(--v2-ink, var(--sc-text)));
+  background: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 8%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 70%, var(--v2-ink, var(--sc-text)));
   font: inherit;
   font-size: 14px;
   font-weight: 650;
@@ -3293,12 +3293,12 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 .flowerSpoilBanner > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flowerSpoilBanner[data-active] {
-  border-color: color-mix(in srgb, #e11d48 45%, var(--v2-line, var(--sc-border)));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #e11d48 25%, transparent);
+  border-color: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 45%, var(--v2-line, var(--sc-border)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 25%, transparent);
 }
 :global(html[data-theme='dark']) .flowerSpoilBanner {
-  color: color-mix(in srgb, #fda4af 75%, #fff);
-  background: color-mix(in srgb, #e11d48 16%, var(--v2-surface, #1a1b1e));
+  color: color-mix(in srgb, var(--v2-danger-bg, var(--sc-danger-soft)) 75%, var(--v2-ink, var(--sc-text)));
+  background: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 16%, var(--v2-surface, var(--sc-bg-elevated)));
 }
 
 .plainList[data-flower-writeoff] {

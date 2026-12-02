@@ -195,6 +195,8 @@ async function measure(page, route) {
         if (!visible(el)) return false
         // Skip decorative mock UI inside landing stage cards — measured separately via page tokens.
         if (el.closest('.hb, .hc, .hk, .hn, .frame, .tc, .phone, .peek, .toast, .deco')) return false
+        // Floating translucent marketing chrome: solidBg walks through glass to the wrong plane.
+        if (el.closest('[data-elaya-header]')) return false
         const style = getComputedStyle(el)
         if (style.webkitTextFillColor === 'transparent') return false
         const text = (el.textContent || '').trim()

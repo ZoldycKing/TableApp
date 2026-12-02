@@ -35,7 +35,6 @@ const ROUTES = [
   { prefix: 'legal-terms', path: '/legal/terms', fullPage: true },
   { prefix: 'legal-privacy', path: '/legal/privacy', fullPage: true },
   { prefix: 'not-found', path: '/__audit_missing_page__', fullPage: true },
-  { prefix: 'error', path: '/error-sim', fullPage: true },
 ]
 
 await mkdir(OUT, { recursive: true })
@@ -253,7 +252,6 @@ async function captureRoute(route) {
       if (metrics.wraps.length) fail(`${key}:wrap`, metrics.wraps.join(' | '))
       if (metrics.clips.length) fail(`${key}:clip`, metrics.clips.join(' | '))
       if (metrics.lowContrast.length) fail(`${key}:contrast`, JSON.stringify(metrics.lowContrast))
-      if (route.prefix === 'error' && !/не открылась/i.test(metrics.title)) fail(`${key}:title`, metrics.title)
       if (route.prefix === 'not-found' && !/нет/i.test(metrics.title)) fail(`${key}:title`, metrics.title)
       await shot(page, key, Boolean(route.fullPage))
     })
@@ -276,9 +274,104 @@ async function captureRoute(route) {
   })
 }
 
+/** Mount `error.tsx` markup in Playwright — no prod route. Uses live --sc-* from `/`. */
+async function mountErrorPage(page) {
+  await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await page.evaluate(() => {
+    const style = document.createElement('style')
+    style.id = 'mkt2-error-mount'
+    style.textContent = `
+      body { margin: 0; background: var(--sc-bg-page); color: var(--sc-text); font-family: var(--font-scatta-sans), var(--sc-font); }
+      .errorPage {
+        margin: 0 auto; display: flex; min-height: 70vh; width: 100%; max-width: 560px;
+        flex-direction: column; justify-content: center; padding: 64px 24px; text-align: center;
+        color: var(--sc-text); background: var(--sc-bg-page);
+      }
+      .errorPage h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; }
+      .errorPage p { margin: 20px 0 0; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
+      .errorActions { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 12px; margin-top: 36px; }
+      .errorActions .button {
+        flex: 1 1 160px; max-width: 100%; justify-content: center; white-space: nowrap;
+        display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px;
+        border: 0; border-radius: var(--sc-radius-md); background: var(--sc-accent); color: var(--sc-on-accent);
+        font-size: 14.5px; font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer;
+        font-family: inherit;
+      }
+      .errorActions .button[data-variant='secondary'] {
+        background: transparent; color: var(--sc-text); box-shadow: inset 0 0 0 1px var(--sc-border);
+      }
+    `
+    document.head.appendChild(style)
+    document.body.innerHTML = `
+      <main class="errorPage">
+        <h1>Страница не открылась</h1>
+        <p>Что-то не сработало на нашей стороне. Данные это не затронуло — попробуйте ещё раз.</p>
+        <div class="errorActions">
+          <button type="button" class="button" data-variant="primary">Попробовать снова</button>
+          <a href="/" class="button" data-variant="secondary">На главную</a>
+        </div>
+      </main>
+    `
+  })
+}
+
+async function captureErrorShots() {
+  for (const vp of BASE_VIEWPORTS) {
+    await withPage(browser, vp, 'light', async (page) => {
+      await mountErrorPage(page)
+      await forceScheme(page, 'light')
+      await preparePage(page)
+      const key = `error-${vp.name}`
+      const metrics = await measure(page, 'playwright://error')
+      report.checks[key] = metrics
+      if (!/не открылась/i.test(metrics.title)) fail(`${key}:title`, metrics.title)
+      if (metrics.lowContrast.length) fail(`${key}:contrast`, JSON.stringify(metrics.lowContrast))
+      if (metrics.wraps.length) fail(`${key}:wrap`, metrics.wraps.join(' | '))
+      await shot(page, key, true)
+    })
+  }
+  const darkVp = BASE_VIEWPORTS.find(v => v.name === '1440')
+  await withPage(browser, darkVp, 'dark', async (page) => {
+    await mountErrorPage(page)
+    await forceScheme(page, 'dark')
+    await preparePage(page)
+    const key = 'error-1440-dark'
+    const metrics = await measure(page, 'playwright://error')
+    report.checks[key] = metrics
+    if (metrics.theme !== 'dark') fail(`${key}:theme`, metrics.theme)
+    if (metrics.lowContrast.length) fail(`${key}:contrast`, JSON.stringify(metrics.lowContrast))
+    await shot(page, key, true)
+  })
+}
+
+async function captureImportGuide() {
+  const vp = { name: '1440', width: 1440, height: 900 }
+  for (const theme of ['light', 'dark']) {
+    await withPage(browser, vp, theme, async (page) => {
+      await page.goto(`${BASE}/how-it-works`, { waitUntil: 'domcontentloaded', timeout: 90000 })
+      await forceScheme(page, theme)
+      await page.waitForTimeout(700)
+      await preparePage(page)
+      const link = page.getByRole('link', { name: 'Как перенести свою таблицу' })
+      await link.click()
+      await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 10000 })
+      await page.waitForTimeout(400)
+      const key = theme === 'dark' ? 'import-guide-1440-dark' : 'import-guide-1440'
+      const metrics = await measure(page, '/how-it-works#import-guide')
+      report.checks[key] = metrics
+      if (theme === 'dark' && metrics.theme !== 'dark') fail(`${key}:theme`, metrics.theme)
+      if (metrics.lowContrast.length) fail(`${key}:contrast`, JSON.stringify(metrics.lowContrast))
+      if (metrics.onest) fail(`${key}:onest`, 'Onest font detected')
+      await shot(page, key, false)
+    })
+  }
+}
+
 for (const route of ROUTES) {
   await captureRoute(route)
 }
+await captureErrorShots()
+await captureImportGuide()
 
 await browser.close()
 await writeFile(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2))

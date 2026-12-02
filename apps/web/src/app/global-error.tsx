@@ -71,7 +71,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           }
           .ge .actions {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             gap: 12px;
             width: 100%;
             max-width: 24rem;
@@ -83,6 +83,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
             align-items: center;
             justify-content: center;
             min-height: 42px;
+            min-width: 0;
             padding: 0 1.125rem;
             border: 0;
             border-radius: var(--sc-radius-md);

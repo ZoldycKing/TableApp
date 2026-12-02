@@ -360,11 +360,11 @@ async function mountErrorPage(page, theme, fontUrl) {
   .errorPage h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; }
   .errorPage p { margin: 20px 0 0; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
   .errorActions {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;
     width: 100%; max-width: 24rem; margin: 36px auto 0;
   }
   .errorActions .button {
-    width: 100%; justify-content: center; white-space: nowrap;
+    width: 100%; min-width: 0; justify-content: center; white-space: nowrap;
     display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px;
     border: 0; border-radius: var(--sc-radius-md); background: var(--sc-accent); color: var(--sc-on-accent);
     font-size: 14.5px; font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer;

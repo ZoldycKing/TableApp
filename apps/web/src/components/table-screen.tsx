@@ -789,17 +789,9 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
       ) : null}
 
       <header className="mb-4 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight">{store.table.name}</h1>
-              {mode === 'grid' && activeView.type === 'grid' ? (
-                <button type="button" className={`${workspaceCss.textLinkButton} shrink-0 whitespace-nowrap`} onClick={() => setHelpOpen(true)}>
-                  Как работать с таблицей
-                </button>
-              ) : null}
-              <div className="shrink-0">{actionsMenu}</div>
-            </div>
+        <div className="flex flex-nowrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">{store.table.name}</h1>
             <p className="text-sm text-[var(--color-ink-muted)]">
               {(() => {
                 const total = table.editorPage?.total ?? store.table.rows.length
@@ -810,19 +802,27 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
               })()}
             </p>
           </div>
-          {desktopModeSwitch ? (
-            <div data-guide="table-mode" className="shrink-0">
-              <Segmented
-                label="Способ работы с таблицей"
-                value={mode}
-                onValue={value => { if (!editorSaving && !savingDraft) void changeMode(value as 'grid' | 'records') }}
-                options={[
-                  { value: 'grid', label: 'Таблицей', disabled: editorSaving || savingDraft },
-                  { value: 'records', label: 'По записям', disabled: editorSaving || savingDraft },
-                ]}
-              />
-            </div>
-          ) : null}
+          <div className="flex shrink-0 flex-nowrap items-center justify-end gap-3">
+            {desktopModeSwitch ? (
+              <div data-guide="table-mode">
+                <Segmented
+                  label="Способ работы с таблицей"
+                  value={mode}
+                  onValue={value => { if (!editorSaving && !savingDraft) void changeMode(value as 'grid' | 'records') }}
+                  options={[
+                    { value: 'grid', label: 'Таблицей', disabled: editorSaving || savingDraft },
+                    { value: 'records', label: 'По записям', disabled: editorSaving || savingDraft },
+                  ]}
+                />
+              </div>
+            ) : null}
+            {mode === 'grid' && activeView.type === 'grid' ? (
+              <button type="button" className={`${workspaceCss.textLinkButton} whitespace-nowrap`} onClick={() => setHelpOpen(true)}>
+                Как работать с таблицей
+              </button>
+            ) : null}
+            {actionsMenu}
+          </div>
         </div>
         {desktopModeSwitch ? null : (
           <div data-guide="table-mode" className="w-full">

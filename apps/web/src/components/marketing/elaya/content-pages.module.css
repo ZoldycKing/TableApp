@@ -1,9 +1,9 @@
 .hero, .section, .closing { max-width: 1280px; margin: 0 auto; padding: 48px 32px; }
 .hero { padding-top: 48px; padding-bottom: 32px; }
 .heroIcon { margin-top: 24px; }
-.hero h1 { max-width: 880px; margin-top: 24px; font-size: 48px; line-height: 1; letter-spacing: -.05em; font-weight: 600; text-wrap: balance; hyphens: none; overflow-wrap: anywhere; color: var(--sc-text); background: linear-gradient(90deg, var(--sc-text), var(--sc-text-3)); background-clip: text; -webkit-text-fill-color: transparent; }
-.heroLead { max-width: 680px; margin-top: 24px; font-size: 18px; line-height: 28px; color: var(--sc-text-3); }
-.heroNote { max-width: 680px; margin-top: 16px; color: var(--sc-text-3); font-size: 14px; line-height: 20px; }
+.hero h1 { max-width: 880px; margin-top: 24px; font-size: 48px; line-height: 1; letter-spacing: -.05em; font-weight: 600; text-wrap: balance; hyphens: none; overflow-wrap: anywhere; color: var(--sc-text); }
+.heroLead { max-width: 680px; margin-top: 24px; font-size: 18px; line-height: 28px; color: var(--sc-text-2); }
+.heroNote { max-width: 680px; margin-top: 16px; color: var(--sc-text-2); font-size: 14px; line-height: 20px; }
 .actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin-top: 24px; }
 .actionBtn { flex: 1 1 180px; max-width: 100%; justify-content: center; white-space: nowrap; }
 .actions > .actionBtn { min-width: min(100%, 180px); }

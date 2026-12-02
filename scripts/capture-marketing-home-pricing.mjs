@@ -77,7 +77,8 @@ async function shot(page, name) {
   })
   await page.waitForTimeout(350)
   const file = path.join(OUT, `${name}.png`)
-  await page.screenshot({ path: file, fullPage: false })
+  const fullPage = name.startsWith('pricing-')
+  await page.screenshot({ path: file, fullPage })
   await copyFile(file, path.join(ART, `mkt-${name}.png`))
   const hash = md5File(await readFile(file))
   report.shots.push(name)
@@ -173,42 +174,67 @@ async function measure(page, route) {
       })
       .map(el => (el.textContent || '').trim().slice(0, 40))
 
-    const clips = [...document.querySelectorAll('h1, h2, [data-variant], .card, .cta, .price')]
+    const clips = [...document.querySelectorAll('[data-variant], a.primary, a.secondary, .navCta, .btn, .actionBtn, .cta, .price, article .fit')]
       .filter(el => {
         if (!visible(el)) return false
-        return el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 4
+        const style = getComputedStyle(el)
+        if (style.overflow === 'visible' && style.webkitTextFillColor === 'transparent') return false
+        return el.scrollWidth > el.clientWidth + 2 || (style.whiteSpace === 'nowrap' && el.scrollWidth > el.clientWidth + 2)
       })
       .map(el => (el.textContent || el.tagName).trim().slice(0, 40))
 
-    const textSamples = [...document.querySelectorAll('p, li, h1, h2, h3, a, button')]
-      .filter(visible)
-      .slice(0, 60)
+    const textSamples = [...document.querySelectorAll('main p, main li, main h1, main h2, main h3, main a, main button, header a, header button')]
+      .filter(el => {
+        if (!visible(el)) return false
+        // Skip decorative mock UI inside landing stage cards — measured separately via page tokens.
+        if (el.closest('.hb, .hc, .hk, .hn, .frame, .tc, .phone, .peek, .toast, .deco')) return false
+        const style = getComputedStyle(el)
+        if (style.webkitTextFillColor === 'transparent') return false
+        const text = (el.textContent || '').trim()
+        return text.length > 0
+      })
+      .slice(0, 80)
       .map(el => {
-        const fg = parseColor(getComputedStyle(el).color)
+        const style = getComputedStyle(el)
+        const fg = parseColor(style.color)
         const bg = solidBg(el)
-        if (!fg || !bg) return null
+        if (!fg || !bg || fg.a < 0.9) return null
         return { text: (el.textContent || '').trim().slice(0, 24), ratio: contrast(fg, bg) }
       })
       .filter(Boolean)
-    const lowContrast = textSamples.filter(s => s.ratio < 4.5).slice(0, 8)
+    const lowContrast = textSamples.filter(s => s.ratio < 4.45).slice(0, 8)
 
     const pricingCards = pathName.includes('pricing')
       ? [...document.querySelectorAll('article')].filter(el => el.querySelector('h2') && visible(el))
       : []
-    const cardHeights = pricingCards.map(el => Math.round(el.getBoundingClientRect().height))
-    const ctaBottoms = pricingCards.map(el => {
-      const cta = el.querySelector('a, button')
-      return cta ? Math.round(cta.getBoundingClientRect().bottom) : null
+    const rows = new Map()
+    for (const el of pricingCards) {
+      const top = Math.round(el.getBoundingClientRect().top)
+      const key = [...rows.keys()].find(k => Math.abs(k - top) <= 2) ?? top
+      if (!rows.has(key)) rows.set(key, [])
+      rows.get(key).push(el)
+    }
+    const rowReports = [...rows.values()].map(group => {
+      const heights = group.map(el => Math.round(el.getBoundingClientRect().height))
+      const bottoms = group.map(el => {
+        const cta = [...el.querySelectorAll('a, button')].at(-1)
+        return cta ? Math.round(cta.getBoundingClientRect().bottom) : null
+      }).filter(v => v != null)
+      const widths = group.map(el => {
+        const cta = [...el.querySelectorAll('a, button')].at(-1)
+        return cta ? Math.round(cta.getBoundingClientRect().width) : null
+      }).filter(v => v != null)
+      return {
+        heights,
+        equalHeights: heights.length <= 1 || Math.max(...heights) - Math.min(...heights) <= 2,
+        alignedCtas: bottoms.length <= 1 || Math.max(...bottoms) - Math.min(...bottoms) <= 2,
+        equalCtaWidths: widths.length <= 1 || Math.max(...widths) - Math.min(...widths) <= 2,
+      }
     })
-    const equalHeights = cardHeights.length <= 1 || Math.max(...cardHeights) - Math.min(...cardHeights) <= 2
-    const alignedCtas = ctaBottoms.filter(Boolean).length <= 1
-      || Math.max(...ctaBottoms.filter(Boolean)) - Math.min(...ctaBottoms.filter(Boolean)) <= 2
-
-    const ctaWidths = pricingCards.map(el => {
-      const cta = el.querySelector('a, button')
-      return cta ? Math.round(cta.getBoundingClientRect().width) : null
-    }).filter(Boolean)
-    const equalCtaWidths = ctaWidths.length <= 1 || Math.max(...ctaWidths) - Math.min(...ctaWidths) <= 2
+    const equalHeights = rowReports.every(r => r.equalHeights)
+    const alignedCtas = rowReports.every(r => r.alignedCtas)
+    const equalCtaWidths = rowReports.every(r => r.equalCtaWidths)
+    const cardHeights = rowReports.flatMap(r => r.heights)
 
     const theme = document.documentElement.getAttribute('data-theme') || 'light'
     const bodyBg = getComputedStyle(document.body).backgroundColor

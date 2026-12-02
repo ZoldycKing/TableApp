@@ -43,15 +43,16 @@
   white-space: nowrap;
 }
 .period {
-  color: var(--sc-text-3);
+  color: var(--sc-text-2);
   font-size: 12px;
   line-height: 16px;
   margin-top: 8px;
 }
 .fit {
   margin-top: 24px;
-  min-height: 60px;
-  color: var(--sc-text-3);
+  flex: 0 0 auto;
+  min-height: 3.75rem;
+  color: var(--sc-text-2);
   font-size: 14px;
   line-height: 20px;
 }
@@ -62,6 +63,7 @@
   font-size: 14px;
   line-height: 20px;
   flex: 1 1 auto;
+  align-content: start;
 }
 .card li {
   display: flex;

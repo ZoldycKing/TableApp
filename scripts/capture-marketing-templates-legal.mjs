@@ -274,52 +274,66 @@ async function captureRoute(route) {
   })
 }
 
-/** Mount `error.tsx` markup in Playwright — no prod route. Uses live --sc-* from `/`. */
-async function mountErrorPage(page) {
+/**
+ * Mount `error.tsx` markup in Playwright — no prod route.
+ * Load `/` for fonts + token CSS, then setContent so Next cannot rehydrate.
+ */
+async function mountErrorPage(page, theme) {
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 90000 })
-  await page.evaluate(() => {
-    const style = document.createElement('style')
-    style.id = 'mkt2-error-mount'
-    style.textContent = `
-      body { margin: 0; background: var(--sc-bg-page); color: var(--sc-text); font-family: var(--font-scatta-sans), var(--sc-font); }
-      .errorPage {
-        margin: 0 auto; display: flex; min-height: 70vh; width: 100%; max-width: 560px;
-        flex-direction: column; justify-content: center; padding: 64px 24px; text-align: center;
-        color: var(--sc-text); background: var(--sc-bg-page);
-      }
-      .errorPage h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; }
-      .errorPage p { margin: 20px 0 0; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
-      .errorActions { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 12px; margin-top: 36px; }
-      .errorActions .button {
-        flex: 1 1 160px; max-width: 100%; justify-content: center; white-space: nowrap;
-        display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px;
-        border: 0; border-radius: var(--sc-radius-md); background: var(--sc-accent); color: var(--sc-on-accent);
-        font-size: 14.5px; font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer;
-        font-family: inherit;
-      }
-      .errorActions .button[data-variant='secondary'] {
-        background: transparent; color: var(--sc-text); box-shadow: inset 0 0 0 1px var(--sc-border);
-      }
-    `
-    document.head.appendChild(style)
-    document.body.innerHTML = `
-      <main class="errorPage">
-        <h1>Страница не открылась</h1>
-        <p>Что-то не сработало на нашей стороне. Данные это не затронуло — попробуйте ещё раз.</p>
-        <div class="errorActions">
-          <button type="button" class="button" data-variant="primary">Попробовать снова</button>
-          <a href="/" class="button" data-variant="secondary">На главную</a>
-        </div>
-      </main>
-    `
+  const assets = await page.evaluate(() => {
+    const links = [...document.querySelectorAll('link[rel="stylesheet"]')].map(el => el.href).filter(Boolean)
+    const styles = [...document.querySelectorAll('style')].map(el => el.textContent || '').join('\n')
+    const htmlClass = document.documentElement.className
+    return { links, styles, htmlClass }
   })
+  const scheme = theme === 'dark' ? 'dark' : 'light'
+  const linkTags = assets.links.map(href => `<link rel="stylesheet" href="${href}">`).join('\n')
+  await page.setContent(`<!DOCTYPE html>
+<html lang="ru" class="${assets.htmlClass}" data-theme="${scheme}" style="color-scheme:${scheme}">
+<head>
+<meta charset="utf-8"/>
+${linkTags}
+<style>${assets.styles}</style>
+<style>
+  body { margin: 0; background: var(--sc-bg-page); color: var(--sc-text); font-family: var(--font-scatta-sans), var(--sc-font); }
+  .errorPage {
+    margin: 0 auto; display: flex; min-height: 70vh; width: 100%; max-width: 560px;
+    flex-direction: column; justify-content: center; padding: 64px 24px; text-align: center;
+    color: var(--sc-text); background: var(--sc-bg-page);
+  }
+  .errorPage h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; }
+  .errorPage p { margin: 20px 0 0; color: var(--sc-text-2); font-size: 16px; line-height: 24px; }
+  .errorActions { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 12px; margin-top: 36px; }
+  .errorActions .button {
+    flex: 1 1 160px; max-width: 100%; justify-content: center; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px;
+    border: 0; border-radius: var(--sc-radius-md); background: var(--sc-accent); color: var(--sc-on-accent);
+    font-size: 14.5px; font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer;
+    font-family: inherit;
+  }
+  .errorActions .button[data-variant='secondary'] {
+    background: transparent; color: var(--sc-text); box-shadow: inset 0 0 0 1px var(--sc-border);
+  }
+</style>
+</head>
+<body>
+  <main class="errorPage">
+    <h1>Страница не открылась</h1>
+    <p>Что-то не сработало на нашей стороне. Данные это не затронуло — попробуйте ещё раз.</p>
+    <div class="errorActions">
+      <button type="button" class="button" data-variant="primary">Попробовать снова</button>
+      <a href="/" class="button" data-variant="secondary">На главную</a>
+    </div>
+  </main>
+</body>
+</html>`, { waitUntil: 'load' })
+  await forceScheme(page, scheme)
 }
 
 async function captureErrorShots() {
   for (const vp of BASE_VIEWPORTS) {
     await withPage(browser, vp, 'light', async (page) => {
-      await mountErrorPage(page)
-      await forceScheme(page, 'light')
+      await mountErrorPage(page, 'light')
       await preparePage(page)
       const key = `error-${vp.name}`
       const metrics = await measure(page, 'playwright://error')
@@ -332,8 +346,7 @@ async function captureErrorShots() {
   }
   const darkVp = BASE_VIEWPORTS.find(v => v.name === '1440')
   await withPage(browser, darkVp, 'dark', async (page) => {
-    await mountErrorPage(page)
-    await forceScheme(page, 'dark')
+    await mountErrorPage(page, 'dark')
     await preparePage(page)
     const key = 'error-1440-dark'
     const metrics = await measure(page, 'playwright://error')

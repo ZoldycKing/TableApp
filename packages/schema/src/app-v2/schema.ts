@@ -47,6 +47,7 @@ export type AppV2Step = { id: string } & (
   | { type: 'create_flower_writeoff'; tableId: string; values: Record<string, AppV2Binding> }
   | { type: 'create_flower_bouquet'; tableId: string; values: Record<string, AppV2Binding> }
   | { type: 'update_flower_bouquet'; tableId: string; values: Record<string, AppV2Binding> }
+  | { type: 'create_flower_sale'; tableId: string; values: Record<string, AppV2Binding> }
   | { type: 'update_row'; tableId: string; target: AppV2Target; values: Record<string, AppV2Binding> }
   | { type: 'delete_row'; tableId: string; target: AppV2Target; confirm: boolean }
   | { type: 'require'; condition: AppV2Condition; message: string }
@@ -74,6 +75,7 @@ export const appV2StepSchema: z.ZodType<AppV2Step> = z.lazy(() => z.discriminate
   z.strictObject({ id, type: z.literal('create_flower_writeoff'), tableId: id, values }),
   z.strictObject({ id, type: z.literal('create_flower_bouquet'), tableId: id, values }),
   z.strictObject({ id, type: z.literal('update_flower_bouquet'), tableId: id, values }),
+  z.strictObject({ id, type: z.literal('create_flower_sale'), tableId: id, values }),
   z.strictObject({ id, type: z.literal('update_row'), tableId: id, target, values }),
   z.strictObject({ id, type: z.literal('delete_row'), tableId: id, target, confirm: z.boolean() }),
   z.strictObject({ id, type: z.literal('require'), condition: appV2ConditionSchema, message: z.string().min(1).max(500) }),
@@ -548,6 +550,26 @@ export const appV2Schema = z.strictObject({
     bouquetShortfallFieldId: id.optional(),
     /** Default markup % for new bouquets (e.g. 100 → price = 2× cost). */
     defaultMarkupPercent: z.number().min(0).max(1000).optional(),
+    /** Counter sales / Касса (PR4). Optional so older published flower apps stay valid. */
+    typeSale: id.optional(),
+    salesTableId: id.optional(),
+    salesScreenId: id.optional(),
+    kassaScreenId: id.optional(),
+    saleFormId: id.optional(),
+    saleNameFieldId: id.optional(),
+    saleCompositionFieldId: id.optional(),
+    saleCompositionTextFieldId: id.optional(),
+    saleCostFieldId: id.optional(),
+    saleMarkupFieldId: id.optional(),
+    salePriceFieldId: id.optional(),
+    saleManualPriceFieldId: id.optional(),
+    saleMarginFieldId: id.optional(),
+    salePaymentFieldId: id.optional(),
+    saleDateFieldId: id.optional(),
+    saleSellerFieldId: id.optional(),
+    paymentCash: id.optional(),
+    paymentCard: id.optional(),
+    paymentTransfer: id.optional(),
   }).optional(),
 })
 export type AppV2 = z.infer<typeof appV2Schema>

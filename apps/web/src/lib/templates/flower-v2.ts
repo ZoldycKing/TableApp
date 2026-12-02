@@ -12,17 +12,17 @@ export function isFlowerTemplate(templateId: string) {
 }
 
 /**
- * Demo bouquet rows ship composition as `{ name, qty }`. Rewrite to `{ itemId, name, qty }`
+ * Demo bouquet/sale rows ship composition as `{ name, qty }`. Rewrite to `{ itemId, name, qty }`
  * by matching «Номенклатура» names so create/update and UI pickers resolve stock.
  * Mutates `built.rows` in place before insert.
  */
 export function hydrateFlowerBouquetRows(built: BuiltTemplate) {
   const itemsTable = built.tables.find(table => table.name === 'Номенклатура')
   const bouquetsTable = built.tables.find(table => table.name === 'Букеты')
-  if (!itemsTable || !bouquetsTable) return
+  const salesTable = built.tables.find(table => table.name === 'Продажи')
+  if (!itemsTable) return
   const nameField = built.fields.find(field => field.tableId === itemsTable.id && field.name === 'Наименование')
-  const compositionField = built.fields.find(field => field.tableId === bouquetsTable.id && field.name === 'Состав JSON')
-  if (!nameField || !compositionField) return
+  if (!nameField) return
 
   const nameToId = new Map<string, string>()
   for (const row of built.rows) {
@@ -31,24 +31,32 @@ export function hydrateFlowerBouquetRows(built: BuiltTemplate) {
     if (name) nameToId.set(name, row.id)
   }
 
-  for (const row of built.rows) {
-    if (row.tableId !== bouquetsTable.id) continue
-    const raw = row.data[compositionField.id]
-    if (typeof raw !== 'string' || !raw.trim()) continue
-    try {
-      const parsed = JSON.parse(raw) as { lines?: { itemId?: string; name?: string; qty?: number }[] }
-      const lines = (parsed.lines ?? []).map(line => {
-        if (line.itemId?.trim()) return { ...line, itemId: line.itemId.trim() }
-        const name = line.name?.trim()
-        const itemId = name ? nameToId.get(name) : undefined
-        if (!itemId) return line
-        return { itemId, name, qty: line.qty }
-      })
-      row.data[compositionField.id] = JSON.stringify({ lines })
-    } catch {
-      // leave invalid sample JSON as-is; install still proceeds
+  const hydrateComposition = (tableId: string | undefined) => {
+    if (!tableId) return
+    const compositionField = built.fields.find(field => field.tableId === tableId && field.name === 'Состав JSON')
+    if (!compositionField) return
+    for (const row of built.rows) {
+      if (row.tableId !== tableId) continue
+      const raw = row.data[compositionField.id]
+      if (typeof raw !== 'string' || !raw.trim()) continue
+      try {
+        const parsed = JSON.parse(raw) as { lines?: { itemId?: string; name?: string; qty?: number }[] }
+        const lines = (parsed.lines ?? []).map(line => {
+          if (line.itemId?.trim()) return { ...line, itemId: line.itemId.trim() }
+          const name = line.name?.trim()
+          const itemId = name ? nameToId.get(name) : undefined
+          if (!itemId) return line
+          return { itemId, name, qty: line.qty }
+        })
+        row.data[compositionField.id] = JSON.stringify({ lines })
+      } catch {
+        // leave invalid sample JSON as-is; install still proceeds
+      }
     }
   }
+
+  hydrateComposition(bouquetsTable?.id)
+  hydrateComposition(salesTable?.id)
 }
 
 /**
@@ -57,6 +65,7 @@ export function hydrateFlowerBouquetRows(built: BuiltTemplate) {
  * `app.flower` binds tables/fields for create_flower_receipt. Остаток из rollup
  * партий; приёмка создаёт партии + движения «Приход» и обновляет свежесть.
  * Техкарты букетов — create_flower_bouquet. FIFO списания — create_flower_writeoff.
+ * Касса / продажи — create_flower_sale (FIFO списание kind «Продажа»).
  */
 export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; workspaceId: string; name: string; slug: string; email: string }): AppV2 {
   const itemsTable = built.tables.find(table => table.name === 'Номенклатура')
@@ -64,7 +73,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const movementsTable = built.tables.find(table => table.name === 'Движения')
   const receiptsTable = built.tables.find(table => table.name === 'Приёмки')
   const bouquetsTable = built.tables.find(table => table.name === 'Букеты')
-  if (!itemsTable || !batchesTable || !movementsTable || !receiptsTable || !bouquetsTable) {
+  const salesTable = built.tables.find(table => table.name === 'Продажи')
+  if (!itemsTable || !batchesTable || !movementsTable || !receiptsTable || !bouquetsTable || !salesTable) {
     throw new Error('В шаблоне цветов нет таблиц склада')
   }
 
@@ -73,6 +83,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const movementsTableId = movementsTable.id
   const receiptsTableId = receiptsTable.id
   const bouquetsTableId = bouquetsTable.id
+  const salesTableId = salesTable.id
 
   const fieldByName = (tableId: string, name: string) => {
     const found = built.fields.find(field => field.tableId === tableId && field.name === name)
@@ -126,6 +137,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const movementAuthor = fieldByName(movementsTableId, 'Кто списал')
   const typeReceipt = choice(movementsTableId, movementKind, 'Приход')
   const typeWriteOff = choice(movementsTableId, movementKind, 'Списание')
+  const typeSale = choice(movementsTableId, movementKind, 'Продажа')
   const reasonWilted = choice(movementsTableId, movementReason, 'Увял')
   const reasonDefect = choice(movementsTableId, movementReason, 'Брак')
   const reasonDisplay = choice(movementsTableId, movementReason, 'Витрина')
@@ -148,6 +160,21 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const bouquetMargin = fieldByName(bouquetsTableId, 'Маржа')
   const bouquetAvailable = fieldByName(bouquetsTableId, 'Доступно')
   const bouquetShortfall = fieldByName(bouquetsTableId, 'Нехватка')
+
+  const saleName = fieldByName(salesTableId, 'Букет')
+  const saleComposition = fieldByName(salesTableId, 'Состав JSON')
+  const saleCompositionText = fieldByName(salesTableId, 'Состав')
+  const saleCost = fieldByName(salesTableId, 'Себестоимость')
+  const saleMarkup = fieldByName(salesTableId, 'Наценка')
+  const salePrice = fieldByName(salesTableId, 'Цена')
+  const saleManualPrice = fieldByName(salesTableId, 'Ручная цена')
+  const saleMargin = fieldByName(salesTableId, 'Маржа')
+  const salePayment = fieldByName(salesTableId, 'Оплата')
+  const saleDate = fieldByName(salesTableId, 'Дата')
+  const saleSeller = fieldByName(salesTableId, 'Продавец')
+  const paymentCash = choice(salesTableId, salePayment, 'Наличные')
+  const paymentCard = choice(salesTableId, salePayment, 'Карта')
+  const paymentTransfer = choice(salesTableId, salePayment, 'Перевод')
 
   const typeFlower = choice(itemsTableId, itemType, 'Цветок')
   const typeGreen = choice(itemsTableId, itemType, 'Зелень')
@@ -183,6 +210,13 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const bouquetButton = newId('component')
   const saveBouquet = newId('action')
   const createBouquetStep = newId('action')
+  const kassaScreenId = newId('screen')
+  const saleFormId = newId('component')
+  const salesScreenId = newId('screen')
+  const salesNode = newId('component')
+  const salesSource = newId('component')
+  const saveSale = newId('action')
+  const createSaleStep = newId('action')
   const defaultMarkupPercent = 100
 
   const detailType = fact(itemType, 'Тип')
@@ -227,6 +261,23 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     bouquetMargin,
     bouquetAvailable,
     bouquetShortfall,
+  ]
+  const saleInputs = [
+    input(saleName, 'Букет', false, { kind: 'literal', value: 'Свой букет' }),
+    input(saleComposition, 'Состав', true, { kind: 'literal', value: '{"lines":[]}' }),
+    input(saleMarkup, 'Наценка', true, { kind: 'literal', value: defaultMarkupPercent }),
+    input(saleManualPrice, 'Ручная цена', false, { kind: 'literal', value: false }),
+    input(salePrice, 'Цена', false),
+    input(salePayment, 'Оплата', true, { kind: 'literal', value: paymentCash }),
+    input(saleDate, 'Дата', true, { kind: 'literal', value: '2026-12-03' }),
+  ]
+  const saleFormFields = [saleName, saleComposition, saleMarkup, saleManualPrice, salePrice, salePayment, saleDate]
+  const saleCreateFields = [
+    ...saleFormFields,
+    saleCompositionText,
+    saleCost,
+    saleMargin,
+    saleSeller,
   ]
   const batchCreateFields = [batchName, batchItem, batchQty, batchRemaining, batchPrice, batchReceivedAt, batchSupplier, batchNote]
   const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason, movementCost, movementAuthor]
@@ -292,6 +343,28 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         audience: team,
         contextTableId: null,
         rootIds: [bouquetButton, bouquetFormId, bouquetsNode],
+        events: { enter: null },
+      },
+      {
+        id: kassaScreenId,
+        name: 'Касса',
+        menuLabel: 'Касса',
+        icon: 'wallet',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [saleFormId],
+        events: { enter: null },
+      },
+      {
+        id: salesScreenId,
+        name: 'Продажи',
+        menuLabel: 'Продажи',
+        icon: 'receipt',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [salesNode],
         events: { enter: null },
       },
       {
@@ -444,6 +517,34 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         itemIds: [],
         events: { itemPress: null },
       },
+      {
+        id: saleFormId,
+        name: 'Касса',
+        type: 'form',
+        visibleTo: team,
+        visibleWhen: null,
+        tableId: salesTableId,
+        mode: 'create',
+        childIds: saleInputs.map(item => item.id),
+        events: { submit: saveSale },
+        submitLabel: 'Продать',
+      },
+      ...saleInputs,
+      {
+        id: salesNode,
+        name: 'Продажи',
+        type: 'collection',
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: salesSource,
+        layout: 'list',
+        titleFieldId: saleName,
+        subtitleFieldId: saleCompositionText,
+        statusFieldId: salePayment,
+        cardDetailFieldId: salePrice,
+        itemIds: [],
+        events: { itemPress: null },
+      },
     ],
     sources: [
       {
@@ -471,6 +572,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         filter: null,
         sorts: [{ fieldId: bouquetName, direction: 'asc' }],
         searchFieldIds: [bouquetName, bouquetCompositionText],
+        pageSize: 40,
+      },
+      {
+        id: salesSource,
+        tableId: salesTableId,
+        viewId: null,
+        filter: null,
+        sorts: [{ fieldId: saleDate, direction: 'desc' }],
+        searchFieldIds: [saleName, saleCompositionText, saleSeller],
         pageSize: 40,
       },
       {
@@ -540,6 +650,20 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
           { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Букет сохранён' } },
         ],
       },
+      {
+        id: saveSale,
+        name: 'Продать',
+        input: { rowTableId: null, formId: saleFormId, screenTableId: null },
+        steps: [
+          {
+            id: createSaleStep,
+            type: 'create_flower_sale',
+            tableId: salesTableId,
+            values: Object.fromEntries(saleFormFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: saleFormId, fieldId }])),
+          },
+          { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Продажа проведена' } },
+        ],
+      },
     ],
     policy: {
       tables: [
@@ -590,6 +714,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
             }),
           ],
         },
+        {
+          tableId: salesTableId,
+          grants: [
+            grant(team, {
+              read: { fieldIds: columns(salesTableId).map(item => item.id), rows: { kind: 'all' } },
+              create: { fieldIds: saleCreateFields },
+            }),
+          ],
+        },
       ],
       workflows: [
         { workflowId: openPriemka, audience: team },
@@ -597,6 +730,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         { workflowId: saveReceipt, audience: team },
         { workflowId: saveWriteOff, audience: team },
         { workflowId: saveBouquet, audience: team },
+        { workflowId: saveSale, audience: team },
       ],
     },
     flower: {
@@ -646,6 +780,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       movementAuthorFieldId: movementAuthor,
       typeReceipt,
       typeWriteOff,
+      typeSale,
       writeOffsScreenId,
       writeOffFormId,
       reasonWilted,
@@ -670,6 +805,24 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       bouquetAvailableFieldId: bouquetAvailable,
       bouquetShortfallFieldId: bouquetShortfall,
       defaultMarkupPercent,
+      salesTableId,
+      salesScreenId,
+      kassaScreenId,
+      saleFormId,
+      saleNameFieldId: saleName,
+      saleCompositionFieldId: saleComposition,
+      saleCompositionTextFieldId: saleCompositionText,
+      saleCostFieldId: saleCost,
+      saleMarkupFieldId: saleMarkup,
+      salePriceFieldId: salePrice,
+      saleManualPriceFieldId: saleManualPrice,
+      saleMarginFieldId: saleMargin,
+      salePaymentFieldId: salePayment,
+      saleDateFieldId: saleDate,
+      saleSellerFieldId: saleSeller,
+      paymentCash,
+      paymentCard,
+      paymentTransfer,
     },
   }
 }

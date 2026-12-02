@@ -294,7 +294,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
           if (!app.inventory || !countsId) issue('missing_inventory', ownPath, 'Инвентаризация доступна только в установленном складе')
           else if (current.rowTableId !== countsId) issue('missing_record_context', ownPath, 'Откройте инвентаризацию')
           else { table(countsId, ownPath); results.set(step.id, countsId) }
-        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff' || step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet') {
+        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff' || step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet' || step.type === 'create_flower_sale') {
           const writeTableId = step.type === 'record_inventory_movement' ? app.inventory?.movementsTableId : step.tableId
           if (step.type === 'record_inventory_movement') {
             if (!app.inventory) issue('missing_inventory', ownPath, 'Складское движение доступно только в установленном складе')
@@ -359,6 +359,21 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
               }
               if (step.type === 'update_flower_bouquet' && current.rowTableId !== step.tableId) {
                 issue('missing_record_context', ownPath, 'Откройте букет для редактирования')
+              }
+            }
+          }
+          if (step.type === 'create_flower_sale') {
+            const flower = app.flower
+            if (!flower?.salesTableId) issue('missing_flower_sales', ownPath, 'Продажи доступны только в установленном цветочном магазине')
+            else if (step.tableId !== flower.salesTableId) issue('flower_sale_table', ownPath, 'Продажа записывает таблицу продаж')
+            else {
+              const required = [flower.saleCompositionFieldId, flower.saleMarkupFieldId, flower.saleManualPriceFieldId, flower.salePriceFieldId, flower.salePaymentFieldId, flower.saleNameFieldId, flower.saleDateFieldId]
+              if (required.some(fieldId => !fieldId || step.values[fieldId!]?.kind !== 'form')) {
+                issue('flower_sale_form', ownPath, 'Состав, наценка, цена, оплата, название и дата берутся из формы')
+              }
+              const serverFields = [flower.saleCompositionTextFieldId, flower.saleCostFieldId, flower.saleMarginFieldId, flower.saleSellerFieldId]
+              if (serverFields.some(fieldId => fieldId && step.values[fieldId])) {
+                issue('flower_sale_server_field', ownPath, 'Текст состава, себестоимость, маржу и продавца заполняет сервер')
               }
             }
           }

@@ -216,13 +216,26 @@ export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
 
   if (kind === 'flower-writeoffs' && flower) {
     let losses = 0
+    let monthLosses = 0
+    const monthStart = flowerPeriodCutoff('month')
+    const today = flowerPeriodCutoff('today')
+    const byReason = new Map<string, number>()
     for (const row of rows) {
       const cost = Number(row.values[flower.movementCostFieldId])
-      if (Number.isFinite(cost) && cost > 0) losses += cost
+      const amount = Number.isFinite(cost) && cost > 0 ? cost : 0
+      losses += amount
+      const day = flowerMovementDay(row.values[flower.movementDateFieldId])
+      if (amount && monthStart && today && day && day >= monthStart && day <= today) monthLosses += amount
+      const reason = String(row.values[flower.movementReasonFieldId] ?? '')
+      if (reason) byReason.set(reason, (byReason.get(reason) ?? 0) + 1)
     }
+    const reasonField = table?.fields.find(field => field.id === flower.movementReasonFieldId)
+    const reasonLabels = new Map(reasonField?.choices?.map(choice => [choice.id, choice.name]) ?? [])
+    const top = [...byReason.entries()].sort((a, b) => b[1] - a[1])[0]
+    const topLabel = top ? (reasonLabels.get(top[0]) ?? top[0]) : '—'
     return [
-      { key: 'ops', value: formatShellCount(total, 'списание', 'списания', 'списаний'), caption: 'В журнале' },
-      { key: 'losses', value: formatShellMoney(losses), caption: 'Сумма потерь' },
+      { key: 'month_losses', value: formatShellMoney(monthLosses || losses), caption: 'За месяц' },
+      { key: 'top_reason', value: topLabel, caption: 'Топ причина' },
     ]
   }
 
@@ -240,9 +253,9 @@ export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
     }
     metrics.push({
       key: 'spoil',
-      value: String(spoil),
-      caption: spoil === 1 ? 'Позиция пора списать' : spoil >= 2 && spoil <= 4 ? 'Позиции пора списать' : 'Позиций пора списать',
-      ...(spoil > 0 ? { pill: 'Списать ›', tone: 'rose' as const } : {}),
+      value: formatShellCount(spoil, 'позицию пора списать', 'позиции пора списать', 'позиций пора списать'),
+      caption: 'Пора списать',
+      ...(spoil > 0 ? { pill: 'Открыть ›', tone: 'rose' as const } : {}),
     })
     return metrics
   }
@@ -471,22 +484,16 @@ export function buildListShellTabs(input: ShellMetricsInput & { activeTab: strin
   }
 
   if (kind === 'flower-writeoffs' && flower) {
-    const reasonField = table?.fields.find(field => field.id === flower.movementReasonFieldId)
-    const reasons = (reasonField?.choices ?? []).filter(choice => choice.name)
-    const byReason = new Map<string, number>()
-    for (const row of rows) {
-      const key = String(row.values[flower.movementReasonFieldId] ?? '')
-      if (key) byReason.set(key, (byReason.get(key) ?? 0) + 1)
-    }
+    const totalCount = page?.total ?? rows.length
+    const countFor = (period: string) => applyListShellFilters('flower-writeoffs', { reason: ALL, period }, rows, { flower }).length
     return {
       defaultTab: 'all',
       tabs: [
-        { id: 'all', label: 'Все', count: page?.total ?? rows.length },
-        ...reasons.map(choice => ({
-          id: choice.id,
-          label: choice.name,
-          count: byReason.get(choice.id) ?? 0,
-        })),
+        { id: 'all', label: 'Все', count: totalCount },
+        { id: 'today', label: 'Сегодня', count: countFor('today') },
+        { id: '7d', label: 'Неделя', count: countFor('7d') },
+        { id: 'month', label: 'Месяц', count: countFor('month') },
+        { id: '30d', label: 'Период', count: countFor('30d') },
       ],
     }
   }
@@ -727,9 +734,9 @@ export function buildListShellFilters(input: ShellMetricsInput & {
       options: [
         { id: ALL, label: 'Все даты' },
         { id: 'today', label: 'Сегодня' },
-        { id: '7d', label: '7 дней' },
-        { id: '30d', label: '30 дней' },
-        { id: 'month', label: 'Этот месяц' },
+        { id: '7d', label: 'Неделя' },
+        { id: 'month', label: 'Месяц' },
+        { id: '30d', label: 'Период' },
       ],
     })
     return defs
@@ -1033,7 +1040,7 @@ export function listShellTabToFilters(
     if (tab === ALL) return { ...current, type: ALL, freshness: ALL }
     return { ...current, type: tab, freshness: ALL }
   }
-  if (kind === 'flower-writeoffs') return { ...current, reason: tab }
+  if (kind === 'flower-writeoffs') return { ...current, period: tab }
   if (kind === 'inventory-items') {
     if (tab === ALL) return { ...current, stock: ALL, category: ALL }
     if (tab === 'low') return { ...current, stock: 'low', category: ALL }
@@ -1051,7 +1058,7 @@ export function listShellFiltersToTab(kind: ListShellKind, filters: Record<strin
     if ((filters.freshness ?? ALL) === 'spoil') return 'spoil'
     return filters.type ?? ALL
   }
-  if (kind === 'flower-writeoffs') return filters.reason ?? ALL
+  if (kind === 'flower-writeoffs') return filters.period ?? ALL
   if (kind === 'inventory-items') {
     if ((filters.stock ?? ALL) === 'low') return 'low'
     const category = filters.category ?? ALL

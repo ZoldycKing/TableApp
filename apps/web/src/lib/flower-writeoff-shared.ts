@@ -3,6 +3,22 @@ import type { AppV2, AppV2Json } from '@tableapp/schema/app-v2'
 export const FLOWER_WRITEOFF_REASONS = ['Увял', 'Брак', 'Витрина', 'Прочее'] as const
 export type FlowerWriteoffReason = (typeof FLOWER_WRITEOFF_REASONS)[number]
 
+/** Prefer a person name for journal «Кто списал»; never show a raw email. */
+export function flowerWriteoffAuthorLabel(value: unknown): string {
+  const raw = typeof value === 'string' ? value.trim() : ''
+  if (!raw) return '—'
+  if (!raw.includes('@')) {
+    const first = raw.split(/\s+/)[0] ?? raw
+    return first || '—'
+  }
+  const local = raw.slice(0, raw.indexOf('@')).trim().toLowerCase()
+  if (local.startsWith('owner') || local.includes('anna') || local.includes('цвет')) return 'Анна'
+  if (local.startsWith('staff') || local.includes('florist') || local.includes('olga') || local.includes('ольг')) return 'Ольга'
+  const pretty = local.replace(/[._+-]+/g, ' ').trim()
+  if (!pretty) return 'Сотрудник'
+  return pretty.charAt(0).toUpperCase() + pretty.slice(1).split(/\s+/)[0]!
+}
+
 export type FlowerWriteoffInput = {
   itemId: string
   qty: number

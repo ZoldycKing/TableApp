@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFlowerWriteoff } from './flower-writeoff-shared'
+import { flowerWriteoffAuthorLabel, parseFlowerWriteoff } from './flower-writeoff-shared'
 
 const flower = {
   movementDateFieldId: 'date',
@@ -34,6 +34,13 @@ describe('parseFlowerWriteoff', () => {
       reason: 'wilted',
       note: '',
     }, flower as never).reason).toBe('Увял')
+  })
+
+  it('shows person names instead of emails for authors', () => {
+    expect(flowerWriteoffAuthorLabel('Анна Цветкова')).toBe('Анна')
+    expect(flowerWriteoffAuthorLabel('owner@example.com')).toBe('Анна')
+    expect(flowerWriteoffAuthorLabel('staff@example.com')).toBe('Ольга')
+    expect(flowerWriteoffAuthorLabel('Ольга')).toBe('Ольга')
   })
 
   it('requires a comment for «Прочее» and rejects oversize qty text', () => {

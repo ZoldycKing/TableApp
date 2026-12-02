@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Flower PR2 screenshots:
- * write-off modal 1440, journal 1440 light+dark, stock banner 1440, journal 390, modal 390.
+ * Flower PR2 fix screenshots:
+ * journal 1440 light+dark, modal 1440 with item+reason, stock hover Списать, journal 390.
  */
 import { chromium } from 'playwright'
 import { mkdirSync, readFileSync, copyFileSync } from 'node:fs'
@@ -23,7 +23,12 @@ async function settle(page, ms = 700) {
   await page.waitForTimeout(ms)
 }
 
+async function blur(page) {
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+}
+
 async function shot(page, name) {
+  await blur(page)
   const file = `${name}.png`
   const path = join(outDir, file)
   await page.screenshot({ path, fullPage: false })
@@ -48,7 +53,7 @@ async function forceDark(page) {
 }
 
 async function openWriteOffModal(page) {
-  const trigger = page.getByRole('button', { name: /^Списать$/ }).first()
+  const trigger = page.locator('[class*="purchaseToolbarEnd"] button, [class*="headerActions"] button').filter({ hasText: /^Списать$/ }).first()
   await trigger.waitFor({ state: 'visible', timeout: 15000 })
   await trigger.click()
   await settle(page, 500)
@@ -69,7 +74,16 @@ await forceLight(page)
 await shot(page, 'journal-1440')
 
 await openWriteOffModal(page)
+await settle(page, 600)
+const dialog = page.getByRole('dialog', { name: /Списание/ })
+await dialog.getByRole('button', { name: /Найти позицию|Выбрать позицию/ }).click()
+await settle(page, 500)
+const pick = dialog.locator('button').filter({ hasText: /шт\./ }).first()
+await pick.waitFor({ state: 'visible', timeout: 10000 })
+await pick.click()
 await settle(page, 400)
+await dialog.getByRole('button', { name: 'Увял' }).click()
+await settle(page, 300)
 await shot(page, 'modal-1440')
 await page.keyboard.press('Escape')
 await settle(page, 300)
@@ -77,23 +91,24 @@ await settle(page, 300)
 await forceDark(page)
 await shot(page, 'journal-1440-dark')
 
-console.log('stock banner 1440', sklad)
+console.log('stock hover 1440', sklad)
 await page.setViewportSize({ width: 1440, height: 900 })
 await page.goto(sklad, { waitUntil: 'networkidle' })
 await settle(page)
 await forceLight(page)
-await page.locator('button', { hasText: /пора списать/i }).first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-await shot(page, 'stock-banner-1440')
+const spoilRow = page.locator('[data-flower-row]').filter({ hasText: /Тюльпан|Списать/ }).first()
+await spoilRow.waitFor({ state: 'visible', timeout: 10000 })
+await spoilRow.hover()
+await settle(page, 400)
+await spoilRow.locator('button', { hasText: 'Списать' }).first().waitFor({ state: 'visible', timeout: 5000 })
+await shot(page, 'stock-hover-1440')
 
-console.log('journal + modal 390')
+console.log('journal 390')
 await page.setViewportSize({ width: 390, height: 844 })
 await page.goto(writeoffs, { waitUntil: 'networkidle' })
 await settle(page)
 await forceLight(page)
 await shot(page, 'journal-390')
-await openWriteOffModal(page)
-await settle(page, 400)
-await shot(page, 'modal-390')
 
 await browser.close()
 console.log('done')

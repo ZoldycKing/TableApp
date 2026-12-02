@@ -139,7 +139,7 @@ export function FlowerWriteoffEditor({ initialItemId }: { initialItemId?: string
         <strong>{item ? item.name : 'Найти позицию'}</strong>
         <ProtoIcon name="down" size={16} />
       </button>
-      {item ? <span className={ui.flowerWriteoffMeta}>Остаток {item.stock} шт.</span> : null}
+      {item ? <span className={ui.flowerWriteoffMeta}>В наличии: {item.stock} шт.</span> : null}
     </div>
 
     {searchOpen ? <div className={ui.purchaseEditorSearchBlock}>

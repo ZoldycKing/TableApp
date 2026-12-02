@@ -67,6 +67,9 @@ export async function inspectBuilderV2Form(app: AppV2, member: Member, request: 
       if (app.inventory && form.mode === 'create' && input.fieldId === app.inventory.purchaseDateFieldId && blank(initial[field.id])) {
         initial[field.id] = now.toISOString()
       }
+      if (app.flower && form.mode === 'create' && input.fieldId === app.flower.movementDateFieldId && blank(initial[field.id])) {
+        initial[field.id] = now.toISOString()
+      }
       const screenRow = context.screenRow
       if (
         app.inventory?.purchaseSupplierFieldId

@@ -14,6 +14,7 @@ import {
 
 export {
   FLOWER_WRITEOFF_REASONS,
+  flowerWriteoffAuthorLabel,
   flowerWriteoffReasonLabel,
   type FlowerWriteoffInput,
   type FlowerWriteoffReason,
@@ -100,7 +101,7 @@ export async function createFlowerWriteoff(write: RowTransaction, app: AppV2, ac
   const cfg = flower(app)
   team(actor)
   const input = parseFlowerWriteoff(values, cfg)
-  const author = (actor.email || 'Сотрудник').trim().slice(0, 200)
+  const author = (actor.name?.trim() || actor.email?.split('@')[0]?.trim() || 'Сотрудник').slice(0, 200)
 
   const decision = authorizeAppV2Write(app, actor, {
     operation: 'create',

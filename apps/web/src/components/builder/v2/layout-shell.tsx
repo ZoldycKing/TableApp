@@ -14,6 +14,8 @@ export type ShellMetric = {
   pill?: ReactNode
   tone?: 'rose' | 'amber' | 'mint'
   wide?: boolean
+  onClick?: () => void
+  active?: boolean
 }
 
 export type ShellTab = {
@@ -66,17 +68,32 @@ export function ListScreenShell({
   const metricCount = visibleMetrics.length
   const cards = metricLayout === 'cards'
   const summary = metricCount ? <div className={shell.summary} data-count={metricCount} data-cards={cards || undefined} style={{ '--shell-metrics': metricCount } as CSSProperties}>
-    {visibleMetrics.map(metric => <div key={metric.key} className={shell.metric} data-tile={cards || undefined} data-wide={metric.wide || undefined}>
-      {cards ? <>
-        <p className={shell.metricCaption}>{metric.icon ? <span className={shell.metricIcon} aria-hidden="true">{metric.icon}</span> : null}{metric.caption}</p>
-        <p className={shell.metricValue}>{metric.value}</p>
-      </> : <>
-        <p className={shell.metricValue}>{metric.value}</p>
-        <p className={shell.metricCaption}>{metric.caption}</p>
-      </>}
-      {metric.note ? <p className={shell.metricNote}>{metric.note}</p> : null}
-      {metric.pill ? <span className={shell.metricPill} data-tone={metric.tone}>{metric.pill}</span> : null}
-    </div>)}
+    {visibleMetrics.map(metric => {
+      const body = <>
+        {cards ? <>
+          <p className={shell.metricCaption}>{metric.icon ? <span className={shell.metricIcon} aria-hidden="true">{metric.icon}</span> : null}{metric.caption}</p>
+          <p className={shell.metricValue}>{metric.value}</p>
+        </> : <>
+          <p className={shell.metricValue}>{metric.value}</p>
+          <p className={shell.metricCaption}>{metric.caption}</p>
+        </>}
+        {metric.note ? <p className={shell.metricNote}>{metric.note}</p> : null}
+        {metric.pill ? <span className={shell.metricPill} data-tone={metric.tone}>{metric.pill}</span> : null}
+      </>
+      return metric.onClick
+        ? <button
+          key={metric.key}
+          type="button"
+          className={shell.metric}
+          data-tile={cards || undefined}
+          data-wide={metric.wide || undefined}
+          data-clickable=""
+          data-active={metric.active || undefined}
+          aria-pressed={metric.active}
+          onClick={metric.onClick}
+        >{body}</button>
+        : <div key={metric.key} className={shell.metric} data-tile={cards || undefined} data-wide={metric.wide || undefined}>{body}</div>
+    })}
   </div> : null
   return <div className={shell.shell} data-layout="list">
     {!hideHeader && (title || actions) ? <header className={shell.header}>

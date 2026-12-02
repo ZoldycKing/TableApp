@@ -118,6 +118,21 @@
   border-right: 1px solid var(--shell-line);
   border-bottom: 1px solid var(--shell-line);
 }
+button.metric {
+  width: 100%;
+  margin: 0;
+  border-top: 0;
+  border-left: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+button.metric[data-clickable]:hover,
+button.metric[data-active] {
+  background: color-mix(in srgb, var(--v2-soft, var(--sc-accent-soft)) 70%, transparent);
+}
 
 .metric:nth-child(2n) { border-right: 0; }
 .summary[data-count='3'] .metric:nth-child(3) { border-right: 0; }

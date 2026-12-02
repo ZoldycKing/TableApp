@@ -141,7 +141,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   ]
   const receiptFormFields = [receiptDate, receiptSupplier, receiptNote, receiptPayload]
   const writeOffInputs = [
-    input(movementDate, 'Дата', true, { kind: 'literal', value: '2026-11-24' }),
+    input(movementDate, 'Дата', true),
     input(movementItem, 'Позиция', true),
     input(movementQty, 'Количество', true, { kind: 'literal', value: 1 }),
     input(movementReason, 'Причина', true),

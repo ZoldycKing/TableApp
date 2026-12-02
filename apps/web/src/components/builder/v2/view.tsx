@@ -616,7 +616,7 @@ import { BuilderV2OrderHero, BuilderV2RecordAvatar, InventoryProductThumb } from
 import { PurchaseLinesEditor } from './purchase-lines'
 import { FlowerReceiptLinesEditor } from './flower-receipt-lines'
 import { FlowerWriteoffEditor } from './flower-writeoff-form'
-import { flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
+import { flowerWriteoffAuthorLabel, flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
 import { CountLinesEditor } from './count-lines'
 import { ReorderPanel } from './reorder-panel'
 import { BuilderV2OrderActionPanel, BuilderV2OrderFacts, BuilderV2OrderIdentity, BuilderV2OrderSummaryCard, BuilderV2ShopOrderLines, OrderActionPanelContext, builderV2BlankFact, builderV2OrderStatusChoices, type BuilderV2OrderActionTrigger } from './order-detail'
@@ -631,7 +631,6 @@ import {
   buildListShellMetrics,
   buildListShellTabs,
   defaultListShellFilters,
-  flowerSpoilCount,
   flowerStockListFooter,
   flowerWriteoffListFooter,
   formatShellCount,
@@ -1372,20 +1371,23 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const reasonLabel = flowerWriteoffReasonLabel(flower, row.values[flower.movementReasonFieldId]) || cell(row, flower.movementReasonFieldId) || '—'
               const costNum = Number(row.values[flower.movementCostFieldId])
               const costLabel = Number.isFinite(costNum) ? purchaseMoney(costNum) : cell(row, flower.movementCostFieldId) || '—'
-              const author = cell(row, flower.movementAuthorFieldId) || '—'
+              const author = flowerWriteoffAuthorLabel(row.values[flower.movementAuthorFieldId] ?? cell(row, flower.movementAuthorFieldId))
               return <>
-                <BuilderV2RecordAvatar id={row.id} icon="trash" forceIcon tone />
-                <div className={ui.flowerWriteoffCopy}>
-                  <strong>{itemLabel}</strong>
-                  <span className={ui.recordStockMobileMeta}>
-                    <span className={ui.recordStockMobileLine}>{when} · {qtyLabel} · {reasonLabel}</span>
-                    <span className={ui.recordStockMobileLine}>{costLabel} · {author}</span>
-                  </span>
-                </div>
                 <span className={ui.recordStockCol} data-col="date">{when}</span>
-                <span className={ui.recordStockCol} data-col="item">{itemLabel}</span>
+                <div className={ui.flowerWriteoffItem}>
+                  <BuilderV2RecordAvatar id={row.id} icon="trash" forceIcon tone />
+                  <div className={ui.flowerWriteoffCopy}>
+                    <strong>{itemLabel}</strong>
+                    <span className={ui.recordStockMobileMeta}>
+                      <span className={ui.recordStockMobileLine}>{when} · {qtyLabel} · {reasonLabel}</span>
+                      <span className={ui.recordStockMobileLine}>{costLabel} · {author}</span>
+                    </span>
+                  </div>
+                </div>
                 <span className={ui.recordStockCol} data-col="qty"><strong>{qtyLabel}</strong></span>
-                <span className={ui.recordStockCol} data-col="reason">{reasonLabel}</span>
+                <span className={ui.recordStockCol} data-col="reason">
+                  <span className={ui.statusBadge} data-tone={builderV2StatusTone(reasonLabel)}>{reasonLabel}</span>
+                </span>
                 <span className={ui.recordStockCol} data-col="cost">{costLabel}</span>
                 <span className={ui.recordStockCol} data-col="author">{author}</span>
               </>
@@ -1630,7 +1632,6 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               : null
             const flowerWriteoffHeader = flowerWriteoffList && !node.recordGroup
               ? <div className={ui.flowerWriteoffListHeader} aria-hidden="true">
-                <span />
                 <span>Дата</span>
                 <span>Позиция</span>
                 <span>Кол-во</span>
@@ -1799,30 +1800,8 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             const content = { title: cell(row,node.titleFieldId) || 'Без названия', date: node.dateFieldId ? builderV2HistoryDate(row.values[node.dateFieldId],dateField?.type ?? 'datetime',dateField?.timeZone) : '', subtitle: node.subtitleFieldId ? cell(row,node.subtitleFieldId) : '', status: node.statusFieldId ? cell(row,node.statusFieldId) : '', amount: node.cardDetailFieldId ? cell(row,node.cardDetailFieldId) : '', note: node.historyNoteFieldId ? cell(row,node.historyNoteFieldId) : '' }
             return <li key={row.id}>{node.itemIds.length ? item(row) : rowAction ? <CollectionActionRow appId={props.app.id} nodeId={node.id} screenId={props.screenId} recordId={props.record?.id} itemId={row.id} title={content.title} actionName={rowAction.name} as="div" whole content={<RecordHistoryContent {...content}/>}>{control => control}</CollectionActionRow> : <RecordHistoryItem {...content} onOpen={cardScreen ? () => open(row) : undefined}/>}</li>
           })}</ol> : null
-          const spoilBanner = flowerStockList && flower && rows?.length
-            ? (() => {
-              const spoil = flowerSpoilCount(rows, flower)
-              if (spoil <= 0) return null
-              const active = (shellFilters.freshness ?? 'all') === 'spoil'
-              return <button
-                type="button"
-                className={ui.flowerSpoilBanner}
-                data-active={active || undefined}
-                aria-pressed={active}
-                onClick={() => setShellFilters(current => ({
-                  ...current,
-                  freshness: active ? 'all' : 'spoil',
-                  type: 'all',
-                }))}
-              >
-                <ProtoIcon name="warning" size={18} />
-                <span>{formatShellCount(spoil, 'позиция пора списать', 'позиции пора списать', 'позиций пора списать')}</span>
-              </button>
-            })()
-            : null
           body = <div className={`${styles.collection} ${catalog ? presentation.catalog : cardLayout ? ui.cardCollection : timeline ? `${presentation.panel} ${ui.timelineCollection}` : ''} ${id === lines?.id ? `${presentation.panel} ${ui.orderLines}` : ''}`} data-catalog={catalog || undefined} data-tiles={node.layout === 'tiles' || undefined} data-timeline={timeline || undefined} data-in-shell={useShell || undefined}>
             {showHeading && <div className={styles.collectionHeading}><h2 className={presentation.sectionTitle}>{node.name}</h2>{props.editing && table?.name !== node.name && <span>{table?.name ?? 'Таблица удалена'}</span>}</div>}
-            {spoilBanner}
             {emptyState ?? historyRows ?? collection}
             {props.editing && node.layout!=='kanban' && <button type="button" className={styles.addInside} onClick={() => props.onAdd?.(node.id)}><ProtoIcon name="plus" />{catalog?'Добавить элемент карточки':timeline?'Настроить запись ленты':'Настроить строку списка'}</button>}
           </div>
@@ -2864,7 +2843,19 @@ export function AppV2Renderer(props: AppV2RendererProps) {
       title={listShellTitle(shellKind)}
       meta={shellMeta}
       actions={buildShellRootActions()}
-      metrics={shellMetricsInput ? buildListShellMetrics(shellMetricsInput) : undefined}
+      metrics={shellMetricsInput ? buildListShellMetrics(shellMetricsInput).map(metric => {
+        if (shellKind !== 'flower-items' || metric.key !== 'spoil') return metric
+        const active = (shellFilterValues.freshness ?? 'all') === 'spoil'
+        return {
+          ...metric,
+          active,
+          onClick: () => setShellFilters(current => ({
+            ...current,
+            freshness: active ? 'all' : 'spoil',
+            type: 'all',
+          })),
+        }
+      }) : undefined}
       filterBar={shellCollectionSource?.searchFieldIds.length || shellFilterDefs.length ? <ListFilterToolbar
         search={shellSearch}
         onSearch={setShellSearch}

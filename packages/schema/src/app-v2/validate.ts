@@ -294,7 +294,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
           if (!app.inventory || !countsId) issue('missing_inventory', ownPath, 'Инвентаризация доступна только в установленном складе')
           else if (current.rowTableId !== countsId) issue('missing_record_context', ownPath, 'Откройте инвентаризацию')
           else { table(countsId, ownPath); results.set(step.id, countsId) }
-        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff') {
+        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff' || step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet') {
           const writeTableId = step.type === 'record_inventory_movement' ? app.inventory?.movementsTableId : step.tableId
           if (step.type === 'record_inventory_movement') {
             if (!app.inventory) issue('missing_inventory', ownPath, 'Складское движение доступно только в установленном складе')
@@ -341,6 +341,24 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
               if (required.some(fieldId => !fieldId || step.values[fieldId]?.kind !== 'form')) issue('flower_writeoff_form', ownPath, 'Дата, позиция, количество, причина и комментарий берутся из формы')
               if (step.values[flower.movementCostFieldId] || step.values[flower.movementAuthorFieldId] || step.values[flower.movementNameFieldId] || step.values[flower.movementKindFieldId] || step.values[flower.movementBatchFieldId]) {
                 issue('flower_writeoff_server_field', ownPath, 'Вид, партию, сумму и автора заполняет сервер')
+              }
+            }
+          }
+          if (step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet') {
+            const flower = app.flower
+            if (!flower?.bouquetsTableId) issue('missing_flower_bouquets', ownPath, 'Букеты доступны только в установленном цветочном магазине')
+            else if (step.tableId !== flower.bouquetsTableId) issue('flower_bouquet_table', ownPath, 'Букет записывает таблицу букетов')
+            else {
+              const required = [flower.bouquetNameFieldId, flower.bouquetCompositionFieldId, flower.bouquetMarkupFieldId, flower.bouquetManualPriceFieldId, flower.bouquetPriceFieldId]
+              if (required.some(fieldId => !fieldId || step.values[fieldId!]?.kind !== 'form')) {
+                issue('flower_bouquet_form', ownPath, 'Название, состав, наценка, ручная цена и цена берутся из формы')
+              }
+              const serverFields = [flower.bouquetCompositionTextFieldId, flower.bouquetCostFieldId, flower.bouquetMarginFieldId, flower.bouquetAvailableFieldId, flower.bouquetShortfallFieldId]
+              if (serverFields.some(fieldId => fieldId && step.values[fieldId])) {
+                issue('flower_bouquet_server_field', ownPath, 'Текст состава, себестоимость, маржу и доступность заполняет сервер')
+              }
+              if (step.type === 'update_flower_bouquet' && current.rowTableId !== step.tableId) {
+                issue('missing_record_context', ownPath, 'Откройте букет для редактирования')
               }
             }
           }
@@ -801,6 +819,24 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
     if (new Set(types).size !== types.length) issue('flower_type_ids', path, 'Типы позиций должны различаться')
     const freshness = [flower.freshnessFresh, flower.freshnessSoon, flower.freshnessSpoil]
     if (new Set(freshness).size !== freshness.length) issue('flower_freshness_ids', path, 'Метки свежести должны различаться')
+    if (flower.bouquetsTableId) {
+      table(flower.bouquetsTableId, path)
+      if (flower.bouquetsScreenId && !screens.has(flower.bouquetsScreenId)) issue('flower_bouquet_screen', path, 'Экран букетов удалён')
+      if (flower.bouquetFormId && nodes.get(flower.bouquetFormId)?.type !== 'form') issue('flower_bouquet_form_missing', path, 'Форма букета удалена')
+      const bouquetFields = [
+        flower.bouquetNameFieldId, flower.bouquetCompositionFieldId, flower.bouquetCompositionTextFieldId,
+        flower.bouquetCostFieldId, flower.bouquetMarkupFieldId, flower.bouquetPriceFieldId,
+        flower.bouquetManualPriceFieldId, flower.bouquetMarginFieldId, flower.bouquetAvailableFieldId, flower.bouquetShortfallFieldId,
+      ]
+      for (const fieldId of bouquetFields) {
+        if (fieldId) field(fieldId, flower.bouquetsTableId, path)
+      }
+      const composition = flower.bouquetCompositionFieldId ? catalog.fields.get(flower.bouquetCompositionFieldId) : undefined
+      if (composition && composition.type !== 'long_text') issue('flower_bouquet_payload_type', path, 'Состав букета должен быть длинным текстом')
+      if (flower.defaultMarkupPercent != null && (flower.defaultMarkupPercent < 0 || flower.defaultMarkupPercent > 1000)) {
+        issue('flower_markup', path, 'Наценка по умолчанию от 0 до 1000%')
+      }
+    }
   }
   for (const rule of app.policy.tables) {
     const path = `policy.tables.${rule.tableId}`

@@ -26,7 +26,7 @@ import { buildTemplate } from '@/lib/templates/build'
 import { findTemplate } from '@/lib/templates/catalog'
 import { templatePreset } from '@/lib/templates/presets'
 import { buildCrmV2App, isCrmTemplate } from '@/lib/templates/crm-v2'
-import { buildFlowerV2App, isFlowerTemplate } from '@/lib/templates/flower-v2'
+import { buildFlowerV2App, hydrateFlowerBouquetRows, isFlowerTemplate } from '@/lib/templates/flower-v2'
 import { buildInventoryV2App, isInventoryTemplate } from '@/lib/templates/inventory-v2'
 import { buildShopV2App, isShopTemplate } from '@/lib/templates/shop-v2'
 import { buildBookingV2App, isBookingTemplate } from '@/lib/templates/booking-v2'
@@ -80,6 +80,7 @@ export async function applyTemplateAction(
     .limit(1)
 
   const built = buildTemplate({ template, workspaceId, afterPosition: last?.position ?? null })
+  if (isFlowerTemplate(template.id)) hydrateFlowerBouquetRows(built)
 
   const appTable = built.tables.find((table) => table.id === built.appTableId)!
   const appFields = built.fields
@@ -198,6 +199,7 @@ export async function applyTemplateAction(
       await tx.insert(tables).values(built.tables)
       await tx.insert(fieldsTable).values(built.fields)
       await tx.insert(viewsTable).values(built.views)
+      if (isFlowerTemplate(template.id)) hydrateFlowerBouquetRows(built)
       if (built.rows.length > 0) {
         await assertCanIncreaseUsage({ workspaceId, resource: 'rows', amount: built.rows.length, tx })
         await tx.insert(rowsTable).values(built.rows.map((row) => ({ ...row, createdBy: auth.member.userId, updatedBy: auth.member.userId })))

@@ -100,41 +100,72 @@ function FlowerFreshnessSettings({ app, onChange }: { app: AppV2; onChange: (app
     { key: 'greenSoonMaxDays' as const, label: 'Зелень · скоро продать до, дн.' },
   ]
   const [values, setValues] = useState(() => Object.fromEntries(fields.map(field => [field.key, String(flower[field.key])])))
+  const [markup, setMarkup] = useState(String(flower.defaultMarkupPercent ?? 100))
   const [error, setError] = useState('')
+  const [markupError, setMarkupError] = useState('')
   useEffect(() => {
     setValues(Object.fromEntries(fields.map(field => [field.key, String(flower[field.key])])))
+    setMarkup(String(flower.defaultMarkupPercent ?? 100))
     setError('')
-  }, [flower.flowerFreshMaxDays, flower.flowerSoonMaxDays, flower.greenFreshMaxDays, flower.greenSoonMaxDays])
-  return <fieldset className={shell.logoField}>
-    <legend>Свежесть на складе</legend>
-    {fields.map(field => <label key={field.key}>{field.label}
-      <input
-        type="number"
-        min="0"
-        max="365"
-        step="1"
-        value={values[field.key] ?? ''}
-        aria-invalid={Boolean(error)}
-        onChange={event => {
-          const raw = event.target.value
-          setValues(current => ({ ...current, [field.key]: raw }))
-          const number = Number(raw)
-          if (raw === '' || !Number.isInteger(number) || number < 0 || number > 365) {
-            setError('Введите целое число от 0 до 365.')
-            return
-          }
-          const next = { ...flower, [field.key]: number }
-          if (next.flowerSoonMaxDays < next.flowerFreshMaxDays || next.greenSoonMaxDays < next.greenFreshMaxDays) {
-            setError('Порог «скоро» не меньше порога «свежий».')
-            return
-          }
-          setError('')
-          onChange({ ...app, flower: next })
-        }}
-      />
-    </label>)}
-    <p className={ui.hint}>{error || 'Упаковка без срока свежести. После порога «скоро» позиция помечается «Списать».'}</p>
-  </fieldset>
+    setMarkupError('')
+  }, [flower.flowerFreshMaxDays, flower.flowerSoonMaxDays, flower.greenFreshMaxDays, flower.greenSoonMaxDays, flower.defaultMarkupPercent])
+  return <>
+    <fieldset className={shell.logoField}>
+      <legend>Свежесть на складе</legend>
+      {fields.map(field => <label key={field.key}>{field.label}
+        <input
+          type="number"
+          min="0"
+          max="365"
+          step="1"
+          value={values[field.key] ?? ''}
+          aria-invalid={Boolean(error)}
+          onChange={event => {
+            const raw = event.target.value
+            setValues(current => ({ ...current, [field.key]: raw }))
+            const number = Number(raw)
+            if (raw === '' || !Number.isInteger(number) || number < 0 || number > 365) {
+              setError('Введите целое число от 0 до 365.')
+              return
+            }
+            const next = { ...flower, [field.key]: number }
+            if (next.flowerSoonMaxDays < next.flowerFreshMaxDays || next.greenSoonMaxDays < next.greenFreshMaxDays) {
+              setError('Порог «скоро» не меньше порога «свежий».')
+              return
+            }
+            setError('')
+            onChange({ ...app, flower: next })
+          }}
+        />
+      </label>)}
+      <p className={ui.hint}>{error || 'Упаковка без срока свежести. После порога «скоро» позиция помечается «Списать».'}</p>
+    </fieldset>
+    <fieldset className={shell.logoField}>
+      <legend>Букеты</legend>
+      <label>Наценка по умолчанию, %
+        <input
+          type="number"
+          min="0"
+          max="1000"
+          step="1"
+          value={markup}
+          aria-invalid={Boolean(markupError)}
+          onChange={event => {
+            const raw = event.target.value
+            setMarkup(raw)
+            const number = Number(raw)
+            if (raw === '' || !Number.isFinite(number) || number < 0 || number > 1000) {
+              setMarkupError('Введите число от 0 до 1000.')
+              return
+            }
+            setMarkupError('')
+            onChange({ ...app, flower: { ...flower, defaultMarkupPercent: number } })
+          }}
+        />
+      </label>
+      <p className={ui.hint}>{markupError || 'Новые букеты получают эту наценку. Цена = себестоимость × (1 + наценка/100), округление вверх до 10 ₽.'}</p>
+    </fieldset>
+  </>
 }
 
 export function BuilderV2IconPicker({value,onChange,label}:{value:string;onChange:(value:string)=>void;label:string}) {

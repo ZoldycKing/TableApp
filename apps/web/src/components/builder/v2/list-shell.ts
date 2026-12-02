@@ -14,6 +14,7 @@ export type ListShellKind =
   | 'flower-items'
   | 'flower-receipt'
   | 'flower-writeoffs'
+  | 'flower-bouquets'
   | 'crm-board'
   | 'crm-clients'
   | 'shop-orders'
@@ -30,17 +31,6 @@ function flowerTypeChipLabel(name: string): string {
   return name === 'Цветок' ? 'Цветы' : name
 }
 
-function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
-  let attention = 0
-  for (const row of rows) {
-    const type = String(row.values[flower.itemTypeFieldId] ?? '')
-    if (type === flower.typePack) continue
-    const freshness = String(row.values[flower.itemFreshnessFieldId] ?? '')
-    if (freshness === flower.freshnessSoon || freshness === flower.freshnessSpoil) attention += 1
-  }
-  return attention
-}
-
 /** Rows marked «Списать» (red freshness), packaging excluded. */
 export function flowerSpoilCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
   let count = 0
@@ -50,6 +40,11 @@ export function flowerSpoilCount(rows: readonly AppV2Record[], flower: NonNullab
     if (String(row.values[flower.itemFreshnessFieldId] ?? '') === flower.freshnessSpoil) count += 1
   }
   return count
+}
+
+/** Same rule as the spoil KPI: packaging excluded, only «Списать» freshness. */
+function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<AppV2['flower']>): number {
+  return flowerSpoilCount(rows, flower)
 }
 
 function flowerMovementDay(raw: unknown): string | null {
@@ -97,6 +92,7 @@ export function listShellScreen(app: AppV2, screenId: string): ListShellKind | n
   if (flower && screenId === flower.skladScreenId) return 'flower-items'
   if (flower && screenId === flower.priemkaScreenId) return 'flower-receipt'
   if (flower && screenId === flower.writeOffsScreenId) return 'flower-writeoffs'
+  if (flower && flower.bouquetsScreenId && screenId === flower.bouquetsScreenId) return 'flower-bouquets'
   const crm = app.crm
   if (crm) {
     if (screenId === crm.boardScreenId) return 'crm-board'
@@ -117,6 +113,7 @@ export function listShellTitle(kind: ListShellKind): string {
     case 'flower-items': return 'Склад цветка'
     case 'flower-receipt': return 'Приёмка'
     case 'flower-writeoffs': return 'Списания'
+    case 'flower-bouquets': return 'Букеты'
     case 'crm-board': return 'Сделки'
     case 'crm-clients': return 'Клиенты'
     case 'shop-orders': return 'Заказы'
@@ -236,6 +233,24 @@ export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
     return [
       { key: 'month_losses', value: formatShellMoney(monthLosses || losses), caption: 'За месяц' },
       { key: 'top_reason', value: topLabel, caption: 'Топ причина' },
+    ]
+  }
+
+  if (kind === 'flower-bouquets' && flower?.bouquetMarginFieldId) {
+    const marginId = flower.bouquetMarginFieldId
+    let marginSum = 0
+    let marginCount = 0
+    for (const row of rows) {
+      const margin = Number(row.values[marginId])
+      if (Number.isFinite(margin)) {
+        marginSum += margin
+        marginCount += 1
+      }
+    }
+    const avg = marginCount ? marginSum / marginCount : 0
+    return [
+      { key: 'count', value: formatShellCount(total, 'букет', 'букета', 'букетов'), caption: 'В каталоге' },
+      { key: 'avg_margin', value: formatShellMoney(avg), caption: 'Средняя маржа' },
     ]
   }
 
@@ -413,9 +428,14 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
   if (kind === 'flower-writeoffs') {
     return formatShellCount(total, 'списание', 'списания', 'списаний')
   }
+  if (kind === 'flower-bouquets') {
+    return formatShellCount(total, 'букет', 'букета', 'букетов')
+  }
   if (kind === 'flower-items' && flower) {
-    const attention = flowerAttentionCount(rows, flower)
-    return `${formatShellCount(total, 'позиция', 'позиции', 'позиций')} · ${formatShellCount(attention, 'требует внимания', 'требуют внимания', 'требуют внимания')}`
+    const spoil = flowerAttentionCount(rows, flower)
+    return spoil > 0
+      ? `${formatShellCount(total, 'позиция', 'позиции', 'позиций')} · ${formatShellCount(spoil, 'позицию пора списать', 'позиции пора списать', 'позиций пора списать')}`
+      : formatShellCount(total, 'позиция', 'позиции', 'позиций')
   }
   if (kind === 'inventory-items' && inventory) {
     const warehouses = new Set<string>()
@@ -495,6 +515,13 @@ export function buildListShellTabs(input: ShellMetricsInput & { activeTab: strin
         { id: 'month', label: 'Месяц', count: countFor('month') },
         { id: '30d', label: 'Период', count: countFor('30d') },
       ],
+    }
+  }
+
+  if (kind === 'flower-bouquets') {
+    return {
+      defaultTab: 'all',
+      tabs: [{ id: 'all', label: 'Все', count: page?.total ?? rows.length }],
     }
   }
 
@@ -1078,6 +1105,7 @@ export function listShellMetaForCount(kind: ListShellKind, count: number): strin
     case 'flower-items': return formatShellCount(count, 'позиция', 'позиции', 'позиций')
     case 'flower-receipt': return 'Партии и закупочные цены'
     case 'flower-writeoffs': return formatShellCount(count, 'списание', 'списания', 'списаний')
+    case 'flower-bouquets': return formatShellCount(count, 'букет', 'букета', 'букетов')
     case 'crm-clients': return formatShellCount(count, 'клиент', 'клиента', 'клиентов')
     case 'shop-orders':
     case 'inventory-purchases': return formatShellCount(count, 'заказ', 'заказа', 'заказов')

@@ -151,7 +151,13 @@ function TableScreenBody({ table: initialTable, member, initialRowId = null, ini
 
   const canLeaveRecord = async () => {
     if(editorSavingRef.current||draftSavingRef.current){setError('Дождитесь окончания сохранения.');return false}
-    if(draftRowRef.current&&draftIsEmpty(draftRowRef.current,store.table.fields)){discardDraft()}
+    // Empty quick-row drafts are discarded without a prompt — also clear the
+    // in-cell editor dirty flag synchronously so mode switches are not blocked.
+    if(draftRowRef.current&&draftIsEmpty(draftRowRef.current,store.table.fields)){
+      discardDraft()
+      gridDirtyRef.current=false
+      setGridDirty(false)
+    }
     if (!recordDirtyRef.current && !gridDirtyRef.current && !draftRowRef.current) return true
     if(leaveRequest.current)return leaveRequest.current.promise
     let resolve!:(allowed:boolean)=>void

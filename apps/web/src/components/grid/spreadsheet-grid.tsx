@@ -271,14 +271,15 @@ export function SpreadsheetGrid(props: Props) {
     </tr>
   }
   const notice=error??draftError
-  const firstWidth=`var(--grid-first-width,${fields[0]?columnWidth(fields[0]):208}px)`
-  const otherWidths=48+fields.slice(1).reduce((sum,field)=>sum+columnWidth(field),0)+(!readOnly&&props.onAddField?112:0)
+  const firstWidth=`var(--grid-first-width,${fields[0]?columnWidth(fields[0]):168}px)`
+  const addFieldWidth=96
+  const otherWidths=48+fields.slice(1).reduce((sum,field)=>sum+columnWidth(field),0)+(!readOnly&&props.onAddField?addFieldWidth:0)
   return <div>
     <div className={styles.sheet}>
       {notice?<div className={styles.error} id="spreadsheet-error" role="alert"><p>{notice.error}</p>{paste?<div className="flex gap-2"><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>void applyPaste(paste)}>Повторить вставку</Button><Button type="button" variant="secondary" size="sm" disabled={writing} onClick={()=>{setPaste(null);pasteRef.current=null;setError(null)}}>Отменить вставку</Button></div>:null}</div>:null}
       <div ref={root} role="grid" aria-label="Данные таблицы" aria-rowcount={rows.length+1} aria-colcount={fields.length+1} aria-activedescendant={focus?cellId(focus):undefined} aria-busy={writing||savingCell||savingDraft} tabIndex={0} onKeyDown={handleKey} onCopy={copy} onPaste={pasteCells} onScroll={event=>{virtual.onScroll();props.onBookmarkChange?.({anchor:current.current.anchor,focus:current.current.focus,scrollLeft:event.currentTarget.scrollLeft,scrollTop:event.currentTarget.scrollTop})}} className={styles.viewport}>
         <table role="presentation" className={styles.table} style={{width:`calc(${otherWidths}px + ${firstWidth})`}}>
-          <colgroup><col style={{width:48}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:columnWidth(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:112}}/>:null}</colgroup>
+          <colgroup><col style={{width:48}}/>{fields.map((field,index)=><col key={field.id} style={{width:index===0?firstWidth:columnWidth(field)}}/>)}{!readOnly&&props.onAddField?<col style={{width:addFieldWidth}}/>:null}</colgroup>
           <thead role="rowgroup"><tr role="row"><th role="columnheader" className={styles.number}>#</th>{fields.map((field,i)=><th key={field.id} role="columnheader" className={i===0?styles.first:''} title={`${field.name} · ${FIELD_LABELS[field.type]}${isComputed(field.type)?' · Только просмотр':''}`}>
             {!readOnly&&props.onEditField?<button type="button" className={styles.heading} onClick={()=>props.onEditField?.(field)} aria-label={`Настройки поля «${field.name}»`}><span>{field.name}</span>{isComputed(field.type)?<LockKeyIcon size={14} aria-hidden/>:field.type==='relation'?<LinkSimpleIcon size={14} aria-hidden/>:null}</button>:<span className={styles.heading}><span>{field.name}</span>{isComputed(field.type)?<LockKeyIcon size={14} aria-hidden/>:null}</span>}
           </th>)}{!readOnly&&props.onAddField?<th role="columnheader"><button className={styles.heading} type="button" onClick={props.onAddField}><PlusIcon size={14} aria-hidden/>Поле</button></th>:null}</tr></thead>
@@ -306,4 +307,11 @@ export function SpreadsheetGrid(props: Props) {
 }
 
 function cellId(point:GridPoint){return `gridcell-${point.rowId}-${point.fieldId}`}
-function columnWidth(field:Field){return field.type==='long_text'?280:field.type==='number'||field.type==='checkbox'?144:208}
+/** Compact enough that a 7-column «Заявки» grid fits 1440 with right margin for the editor frame. */
+function columnWidth(field:Field){
+  if(field.type==='long_text')return 260
+  if(field.type==='number'||field.type==='checkbox')return 120
+  if(field.type==='date'||field.type==='datetime'||field.type==='single_select')return 148
+  if(field.type==='member'||field.type==='email')return 200
+  return 168
+}

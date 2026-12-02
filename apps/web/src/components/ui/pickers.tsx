@@ -1,7 +1,7 @@
 'use client'
 
 import { IconCalendar, IconChevronDown, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
-import { useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useDismiss } from './dismiss'
 import { useFloatingPanel } from './floating-panel'
@@ -102,7 +102,8 @@ export function DateField({
   /** Fill a spreadsheet cell without a second border/chrome. */
   embedded?: boolean
 }) {
-  const [open, setOpen] = useState(defaultOpen)
+  const [mounted, setMounted] = useState(false)
+  const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const anchor = useRef<HTMLDivElement>(null)
@@ -110,6 +111,8 @@ export function DateField({
   const [cursor, setCursor] = useCursor(value)
   const { panel, style } = useFloatingPanel(open, anchor)
   useDismiss(open, [root, panel], () => setOpen(false))
+  useEffect(() => { setMounted(true) }, [])
+  useEffect(() => { if (mounted && defaultOpen) setOpen(true) }, [mounted, defaultOpen])
   const text = formatRuDate(value)
   const shown = draft ?? text
   const commit = (raw: string) => {
@@ -173,7 +176,7 @@ export function DateField({
           </button>
         </div>
         <input type="hidden" name={name} value={value} />
-        {open && typeof document !== 'undefined'
+        {open && mounted
           ? createPortal(
               <div
                 ref={panel as RefObject<HTMLDivElement>}
@@ -237,8 +240,10 @@ export function DateRangeField({
   const root = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const [cursor, setCursor] = useCursor(from || to)
+  const [mounted, setMounted] = useState(false)
   const { panel, style } = useFloatingPanel(open, host)
   useDismiss(open, [root, panel], () => { setOpen(false); setAnchor(null) })
+  useEffect(() => { setMounted(true) }, [])
   const text = from && to ? `${formatRuDate(from)} – ${formatRuDate(to)}` : from ? formatRuDate(from) : ''
   const pick = (iso: string) => {
     if (!anchor) {
@@ -259,7 +264,7 @@ export function DateRangeField({
           <span>{text || 'Даты'}</span>
           <IconChevronDown size={14} aria-hidden />
         </button>
-        {open && typeof document !== 'undefined'
+        {open && mounted
           ? createPortal(
               <div
                 ref={panel as RefObject<HTMLDivElement>}
@@ -294,11 +299,13 @@ export function TimeField({
   className?: string
   labelHidden?: boolean
 }) {
+  const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const { panel, style } = useFloatingPanel(open, host)
   useDismiss(open, [root, panel], () => setOpen(false))
+  useEffect(() => { setMounted(true) }, [])
   const text = formatRuTime(value)
   const [hour, minute] = text ? text.split(':') : ['12', '00']
   const choose = (nextHour: string, nextMinute: string) => onValue(`${nextHour}:${nextMinute}`)
@@ -335,7 +342,7 @@ export function TimeField({
             if (/^\d{2}:\d{2}$/.test(next)) onValue(next)
           }}
         />
-        {open && typeof document !== 'undefined'
+        {open && mounted
           ? createPortal(
               <div
                 ref={panel as RefObject<HTMLDivElement>}

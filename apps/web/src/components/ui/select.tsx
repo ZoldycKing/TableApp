@@ -1,7 +1,7 @@
 'use client'
 
 import { IconCheck, IconChevronDown } from '@tabler/icons-react'
-import { useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useDismiss } from './dismiss'
 import { useFloatingPanel } from './floating-panel'
@@ -30,12 +30,26 @@ export function Select({
   /** Open the list as soon as the control mounts (inline cell editors). */
   defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(defaultOpen)
+  const [mounted, setMounted] = useState(false)
+  const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const anchor = useRef<HTMLDivElement>(null)
   const listId = useId()
-  const { panel, style } = useFloatingPanel(open, anchor)
+  // Embedded cell editors in the last column need end-align so the menu
+  // shares the cell's right edge and stays on-screen.
+  const { panel, style } = useFloatingPanel(open, anchor, 'bottom', embedded ? 'end' : 'auto')
   useDismiss(open, [root, panel], () => setOpen(false))
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Open after mount so SSR/hydration never emit a portal tree the server skipped.
+  useEffect(() => {
+    if (!mounted || !defaultOpen) return
+    setOpen(true)
+  }, [mounted, defaultOpen])
+
   const current = options.find(option => option.value === value)
   const leadingIcon = leading ?? current?.icon
   return (
@@ -72,7 +86,7 @@ export function Select({
           <IconChevronDown size={14} aria-hidden />
         </button>
         {name ? <input type="hidden" name={name} value={value} /> : null}
-        {open && typeof document !== 'undefined'
+        {open && mounted
           ? createPortal(
               <ul
                 ref={panel as RefObject<HTMLUListElement>}

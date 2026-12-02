@@ -94,7 +94,7 @@ const DARK_EXPECTED: Record<string, string> = {
   '--sc-border-subtle': '#26272C', '--sc-border': '#2C2D33', '--sc-border-control': '#6E6D74',
   '--sc-accent': '#266DF0', '--sc-accent-hover': '#1B4DB3', '--sc-accent-pressed': '#1B4DB3',
   '--sc-accent-soft': '#1F2A3D', '--sc-accent-text': '#9DB8F4', '--sc-on-accent': '#FFFFFF', '--sc-focus': '#266DF0',
-  '--sc-danger': '#E5605F', '--sc-danger-hover': '#EE7A79', '--sc-danger-soft': '#2C1616', '--sc-danger-text': '#F28584',
+  '--sc-danger': '#C8402B', '--sc-danger-hover': '#A83422', '--sc-danger-soft': '#2C1616', '--sc-danger-text': '#F28584',
   '--sc-warning': '#E8B04C', '--sc-warning-soft': '#2B2212', '--sc-warning-text': '#EDBE68',
   '--sc-success': '#3CC17A', '--sc-success-soft': '#12261B', '--sc-success-text': '#5ED394',
   '--sc-info': '#6FA8E8', '--sc-info-soft': '#14233A', '--sc-info-text': '#8DBBF0',

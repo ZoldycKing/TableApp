@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { authorizeApp } from '@/lib/authorize'
 import { builderV2Enabled, loadBuilderV2Draft } from '@/lib/builder-v2'
@@ -14,6 +13,7 @@ import { PRIVATE_PAGE } from '@/lib/seo'
 import { RowWriteError } from '@/lib/row-mutations'
 import { BuilderV2WorkingDelete } from '@/components/builder/v2/working-delete'
 import type { BuilderV2DeleteInspection } from '@/lib/builder-v2-delete-types'
+import { Button } from '@/components/ui'
 import styles from '@/components/builder/prototype/prototype.module.css'
 import ui from '@/components/builder/v2/view.module.css'
 
@@ -31,7 +31,7 @@ export default async function WorkingActionPage({ params, searchParams }: { para
     let checked:BuilderV2ButtonInspection
     try{checked=await inspectBuilderV2Button(appId,auth.member,scope)}catch(cause){checked={ok:false,error:cause instanceof RowWriteError?cause.message:'Не удалось открыть действие. Попробуйте обновить страницу.'}}
     const editorHref=`/apps/${encodeURIComponent(appId)}?screen=${encodeURIComponent(scope.screenId)}${scope.recordId?`&row=${encodeURIComponent(scope.recordId)}`:''}`,returnHref=editorHref.replace('?screen=','/preview?screen=')
-    return <main className={ui.preview}><header><Link href={editorHref} className={styles.secondary}>← К редактору</Link><span>Рабочее действие</span></header><div className={`${ui.previewBody} ${ui.workingForm}`}><div className={styles.surface}><header className={styles.appHeader}><strong>{draft.app.name}</strong></header><div className={styles.appContent}>{checked.ok?<BuilderV2WorkingButton appId={appId} scope={scope} initial={checked.state} returnHref={returnHref}/>:<p role="alert" className={ui.dataError}>{checked.error}</p>}</div></div></div></main>
+    return <main className={ui.preview}><header><Button href={editorHref} variant="secondary" size="sm">← К редактору</Button><span>Рабочее действие</span></header><div className={`${ui.previewBody} ${ui.workingForm}`}><div className={styles.surface}><header className={styles.appHeader}><strong>{draft.app.name}</strong></header><div className={styles.appContent}>{checked.ok?<BuilderV2WorkingButton appId={appId} scope={scope} initial={checked.state} returnHref={returnHref}/>:<p role="alert" className={ui.dataError}>{checked.error}</p>}</div></div></div></main>
   }
   if(!action||!query.row)notFound()
   const scope = { screenId: query.screen, nodeId, recordId: query.row }
@@ -41,5 +41,5 @@ export default async function WorkingActionPage({ params, searchParams }: { para
   const tableId = action.step.tableId, sourceIds = new Set(draft.app.sources.filter(source => source.tableId === tableId).map(source => source.id))
   const list = draft.app.nodes.find(node => node.type === 'collection' && sourceIds.has(node.sourceId)), listScreen = list && draft.app.screens.find(screen => !screen.contextTableId && builderV2ScreenNodes(draft.app, screen.id).some(node => node.id === list.id))
   const listHref = listScreen ? `/apps/${encodeURIComponent(appId)}/preview?screen=${encodeURIComponent(listScreen.id)}` : `/t/${encodeURIComponent(tableId)}`
-  return <main className={ui.preview}><header><Link href={`/apps/${encodeURIComponent(appId)}?screen=${encodeURIComponent(scope.screenId)}&row=${encodeURIComponent(scope.recordId)}`} className={styles.secondary}>← К редактору</Link><span>Рабочее действие</span></header><div className={`${ui.previewBody} ${ui.workingForm}`}><div className={styles.surface}><header className={styles.appHeader}><strong>{draft.app.name}</strong></header><div className={styles.appContent}>{checked.ok ? <BuilderV2WorkingDelete appId={appId} scope={scope} initial={checked.state} listHref={listHref} /> : <p role="alert" className={ui.dataError}>{checked.error}</p>}</div></div></div></main>
+  return <main className={ui.preview}><header><Button href={`/apps/${encodeURIComponent(appId)}?screen=${encodeURIComponent(scope.screenId)}&row=${encodeURIComponent(scope.recordId)}`} variant="secondary" size="sm">← К редактору</Button><span>Рабочее действие</span></header><div className={`${ui.previewBody} ${ui.workingForm}`}><div className={styles.surface}><header className={styles.appHeader}><strong>{draft.app.name}</strong></header><div className={styles.appContent}>{checked.ok ? <BuilderV2WorkingDelete appId={appId} scope={scope} initial={checked.state} listHref={listHref} /> : <p role="alert" className={ui.dataError}>{checked.error}</p>}</div></div></div></main>
 }

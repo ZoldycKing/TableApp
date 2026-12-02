@@ -18,7 +18,7 @@ it('shows the app user, error and steps without offering to rerun a failed actio
 it('discards a late response from the previous source when the author switches tabs',async()=>{
  let finish!:(value:Result)=>void;vi.mocked(readBuilderV2WorkflowRunsAction).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve})).mockResolvedValueOnce({ok:true,runs:[run],next:null})
  await act(async()=>render(<BuilderV2WorkflowHistory appId="app_one" onClose={()=>{}}/>))
- await act(async()=>fireEvent.click(screen.getByRole('tab',{name:'В приложении'})))
+ await act(async()=>fireEvent.click(screen.getByRole('radio',{name:'В приложении'})))
  await act(async()=>finish({ok:true,runs:[{...run,id:'old',workflowName:'Устаревшая проверка'}],next:null}))
  expect(screen.getByText('Сохранить проект')).toBeTruthy();expect(screen.queryByText('Устаревшая проверка')).toBeNull()
 })

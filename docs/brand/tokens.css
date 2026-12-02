@@ -233,8 +233,9 @@
   /* Solid brand blue primary → white label (same as light). */
   --sc-on-accent: var(--sc-p-paper-0);
   --sc-focus: var(--sc-brand-focus);
-  --sc-danger: var(--sc-p-red-400);
-  --sc-danger-hover: var(--sc-p-red-300);
+  /* Solid danger buttons use white label — keep fill dark enough for ≥4.5 contrast. */
+  --sc-danger: var(--sc-p-red-500);
+  --sc-danger-hover: var(--sc-p-red-700);
   --sc-danger-soft: var(--sc-p-red-900);
   --sc-danger-text: var(--sc-p-red-200);
   --sc-warning: var(--sc-p-amber-400);

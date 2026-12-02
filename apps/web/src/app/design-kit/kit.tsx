@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs } from '@/components/ui/tabs'
 import { ToastDemoButton } from '@/components/ui/toast'
 import { Tooltip } from '@/components/ui/tooltip'
+import { StockAutomationPanel } from '@/components/stock-automation-panel'
 
 const PEOPLE = [
   { id: 'olga', name: 'Ольга' },
@@ -292,6 +293,22 @@ export function DesignKit() {
           <IconSetSheet scheme="dark" />
         </div>
       </Section>
+
+      <div id="stock-automation">
+        <Section title="Автоматизация склада">
+          <p style={{ margin: 0, color: 'var(--sc-text-2)', fontSize: 14, lineHeight: 1.5 }}>
+            Ежедневная проверка остатков: поле минимума, время и часовой пояс. По расписанию Scatta создаёт задачи на закупку.
+          </p>
+          <StockAutomationPanel
+            appId="app_design_kit"
+            itemTableId="tbl_items"
+            columns={[{ id: 'fld_min', name: 'Минимальный остаток' }, { id: 'fld_qty', name: 'Остаток' }]}
+            settings={{ minimumFieldId: 'fld_min', localTime: '09:00', timeZone: 'Europe/Moscow', nextRunAt: '02.12.2026, 09:00' }}
+            taskTable={{ id: 'tbl_tasks', name: 'Задачи на закупку' }}
+            runs={[]}
+          />
+        </Section>
+      </div>
     </main>
   )
 }

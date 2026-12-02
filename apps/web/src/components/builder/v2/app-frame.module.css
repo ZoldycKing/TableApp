@@ -37,7 +37,6 @@
   color-scheme: light; color: var(--v2-ink); font-size: 14px; line-height: 20px; min-width: 0;
 }
 .theme[data-scheme="dark"] {
-  /* Semantic dark palette comes from [data-brand-scope][data-scheme="dark"] in tokens.css. */
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -45,7 +44,7 @@
     --sc-bg-page: var(--sc-p-night-0); --sc-bg-surface: var(--sc-p-night-1); --sc-bg-elevated: var(--sc-p-night-2); --sc-bg-hover: var(--sc-p-night-3);
     --sc-text: var(--sc-p-night-8); --sc-text-2: var(--sc-p-night-7); --sc-text-3: var(--sc-p-night-6);
     --sc-border-subtle: var(--sc-p-night-3); --sc-border: var(--sc-p-night-4); --sc-border-control: var(--sc-p-night-5);
-    --sc-danger: var(--sc-p-red-500); --sc-danger-hover: var(--sc-p-red-700); --sc-danger-soft: var(--sc-p-red-900); --sc-danger-text: var(--sc-p-red-200);
+    --sc-danger: var(--sc-p-red-400); --sc-danger-soft: var(--sc-p-red-900);
     --sc-warning: #E8B04C; --sc-warning-soft: #2B2212;
     --sc-success: #3CC17A; --sc-success-soft: #12261B;
     --sc-logo-sage: #7FAE97;

@@ -623,6 +623,7 @@ import { FlowerBouquetEditor } from './flower-bouquet-form'
 import { FlowerKassaEditor } from './flower-kassa-form'
 import { FlowerCheckoutEditor, FlowerOrderSuccess } from './flower-checkout'
 import { FlowerStorefrontLive } from './flower-storefront'
+import { FlowerCatalogEditor, FlowerCatalogProductEditor } from './flower-catalog-editor'
 import { FLOWER_SALE_DEFAULT_NAME, flowerSalePaymentLabel } from '@/lib/flower-sale-shared'
 import { flowerGlyphForComposition, flowerGlyphForItem, flowerPersonFirstName } from '@/lib/flower-glyph'
 import { flowerWriteoffAuthorLabel, flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
@@ -727,7 +728,11 @@ export function AppV2Renderer(props: AppV2RendererProps) {
     && flower.bouquetsScreenId && screen?.id === flower.bouquetsScreenId
     ? flower.bouquetFormId
     : null
-  const rootIds = (props.rootNodeIds ?? screen?.rootIds ?? []).filter(id => id !== inventoryCreateFormId && id !== flowerWriteOffFormId && id !== flowerBouquetFormId)
+  const flowerCatalogCreateFormId = !props.editing && flower?.catalogCreateFormId
+    && flower.catalogScreenId && screen?.id === flower.catalogScreenId
+    ? flower.catalogCreateFormId
+    : null
+  const rootIds = (props.rootNodeIds ?? screen?.rootIds ?? []).filter(id => id !== inventoryCreateFormId && id !== flowerWriteOffFormId && id !== flowerBouquetFormId && id !== flowerCatalogCreateFormId)
   const [writeOffOpen, setWriteOffOpen] = useState(false)
   const [writeOffItemId, setWriteOffItemId] = useState<string | undefined>()
   const [bouquetOpen, setBouquetOpen] = useState(false)
@@ -1069,7 +1074,13 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             || node.fieldId === flower.orderPaymentFieldId
             || node.fieldId === flower.orderCartFieldId
             || node.fieldId === flower.orderSubmissionFieldId))
-        if (writeOffBody && flower && parentForm?.type === 'form') {
+        const catalogBody = Boolean(flower && !props.editing
+          && (parentForm?.id === flower.catalogCreateFormId || parentForm?.id === flower.catalogEditFormId)
+          && flower.itemCatalogCategoryFieldId)
+        if (catalogBody && parentForm?.type === 'form') {
+          if (node.id !== parentForm.childIds[0]) return null
+          content = <FlowerCatalogProductEditor />
+        } else if (writeOffBody && flower && parentForm?.type === 'form') {
           // Render the custom editor once, on the first write-off body field.
           const firstBody = parentForm.childIds.find(childId => {
             const child = nodes.get(childId)
@@ -2475,6 +2486,24 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             if (published) published.navigate(shop.detailScreenId, row.id)
             else props.onNavigate?.(shop.detailScreenId, row.id)
           }}
+        />
+      </div>
+    }
+  }
+  if (!props.editing && flower?.catalogScreenId && screen?.id === flower.catalogScreenId) {
+    const catalogNode = rootIds.map(id => nodes.get(id)).find((node): node is Extract<AppV2Node, { type: 'collection' }> => node?.type === 'collection')
+    const createForm = flower.catalogCreateFormId ? nodes.get(flower.catalogCreateFormId) : undefined
+    if (catalogNode) {
+      return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-catalog-screen>
+        <FlowerCatalogEditor
+          app={props.app}
+          screenId={props.screenId}
+          nodeId={catalogNode.id}
+          addAction={createForm?.type === 'form' && visible(createForm) ? <InventoryCreateDialog
+            label="Добавить товар"
+            title="Новый товар"
+            submitLabel="Сохранить товар"
+          >{render([createForm.id])}</InventoryCreateDialog> : undefined}
         />
       </div>
     }

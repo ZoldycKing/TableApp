@@ -9,9 +9,11 @@ import {
 import { builderCalendarDate } from './builder-v2-calendar'
 import {
   FLOWER_CARD_TEXT_MAX,
-  FLOWER_ORDER_SLOTS,
   flowerCartTotal,
+  flowerDeliverySlotByLabel,
   flowerOrderNumber,
+  flowerOrderSlotsForDay,
+  normalizeFlowerDelivery,
   parseFlowerCart,
   type FlowerCartLine,
 } from './flower-order-shared'
@@ -179,7 +181,7 @@ export async function createFlowerOrder(
   const cfg = requireOrders(flower(app))
   const zeroMode = cfg.zeroAvailableMode === 'hide' ? 'hide' : 'preorder'
   const cart = parseFlowerCart(values[cfg.orderCartFieldId])
-  if (!cart.items.length) throw new RowWriteError('invalid', 'Добавьте букет в корзину')
+  if (!cart.items.length) throw new RowWriteError('invalid', 'Добавьте товары в корзину')
 
   const clientName = textOf(values[cfg.orderClientNameFieldId], 'имя', 120)
   const clientPhone = textOf(values[cfg.orderClientPhoneFieldId], 'телефон', 40)
@@ -194,9 +196,13 @@ export async function createFlowerOrder(
   const day = calendarDay(String(values[cfg.orderDateFieldId] ?? ''))
   if (!day) throw new RowWriteError('invalid', 'Укажите дату')
   const slot = String(values[cfg.orderSlotFieldId] ?? '').trim()
-  if (!(FLOWER_ORDER_SLOTS as readonly string[]).includes(slot)) {
-    throw new RowWriteError('invalid', 'Выберите интервал времени')
+  const delivery = normalizeFlowerDelivery(cfg.delivery)
+  const slotState = flowerOrderSlotsForDay(day, new Date(), delivery).find(entry => entry.slot === slot)
+  if (!slot || !slotState || slotState.disabled) {
+    throw new RowWriteError('invalid', slotState?.reason || 'Выберите интервал времени')
   }
+  const slotMeta = flowerDeliverySlotByLabel(delivery, slot)
+  const deliveryFee = fulfillment === cfg.orderFulfillmentDelivery ? (slotMeta?.price ?? 0) : 0
 
   const recipientOther = asBool(values[cfg.orderRecipientOtherFieldId])
   const recipientName = recipientOther ? textOf(values[cfg.orderRecipientNameFieldId], 'имя получателя', 120) : ''
@@ -230,7 +236,44 @@ export async function createFlowerOrder(
   const priced: FlowerCartLine[] = []
   const reserves: { bouquetId: string; qty: number; version: number; available: number }[] = []
   for (const item of cart.items) {
-    const bouquet = await loadBouquet(write, cfg, item.bouquetId)
+    const kind = item.kind === 'flower' || item.kind === 'goods' ? item.kind : 'bouquet'
+    const productId = item.productId || item.bouquetId || ''
+    if (kind !== 'bouquet') {
+      // Goods / single stems: soft-reserve against nomenclature stock when configured.
+      if (cfg.itemsTableId && cfg.itemStockFieldId && cfg.itemNameFieldId) {
+        const row = await lockedRow(write, cfg.itemsTableId, productId)
+        if (!row) throw new RowWriteError('invalid', 'Товар не найден')
+        const data = row.data as Record<string, unknown>
+        const name = String(data[cfg.itemNameFieldId] ?? item.name ?? 'Товар')
+        const stock = Number(data[cfg.itemStockFieldId])
+        const retail = cfg.itemRetailPriceFieldId ? Number(data[cfg.itemRetailPriceFieldId]) : Number(item.price)
+        const available = Number.isFinite(stock) ? Math.max(0, Math.trunc(stock)) : 0
+        if (available < item.qty) {
+          throw new RowWriteError('invalid', `Недостаточно «${name}»: доступно ${available}`)
+        }
+        // Soft-reserve by writing a lower stock display value is deferred to «Собирается»;
+        // here we only validate availability for goods/flowers.
+        priced.push({
+          productId,
+          kind,
+          name,
+          qty: item.qty,
+          price: Number.isFinite(retail) && retail >= 0 ? money(retail) : money(item.price),
+          compositionText: item.compositionText || '',
+        })
+        continue
+      }
+      priced.push({
+        productId,
+        kind,
+        name: item.name,
+        qty: item.qty,
+        price: money(item.price),
+        compositionText: item.compositionText || '',
+      })
+      continue
+    }
+    const bouquet = await loadBouquet(write, cfg, productId)
     if (bouquet.available <= 0) {
       if (zeroMode === 'hide') {
         throw new RowWriteError('invalid', `«${bouquet.name}» сейчас недоступен`)
@@ -240,14 +283,16 @@ export async function createFlowerOrder(
       throw new RowWriteError('invalid', `Недостаточно «${bouquet.name}»: доступно ${bouquet.available}`)
     } else {
       reserves.push({
-        bouquetId: item.bouquetId,
+        bouquetId: productId,
         qty: item.qty,
         version: bouquet.row.version,
         available: bouquet.available,
       })
     }
     priced.push({
-      bouquetId: item.bouquetId,
+      productId,
+      kind: 'bouquet',
+      bouquetId: productId,
       name: bouquet.name,
       qty: item.qty,
       price: bouquet.price,
@@ -268,13 +313,13 @@ export async function createFlowerOrder(
     )
   }
 
-  const total = money(flowerCartTotal(priced))
+  const total = money(flowerCartTotal(priced) + deliveryFee)
   const seq = await countOrders(write, cfg.ordersTableId)
   const number = flowerOrderNumber(seq)
-  const compositionSnapshot = priced
-    .map(item => `${item.qty}× ${item.name}${item.compositionText ? ` (${item.compositionText})` : ''}`)
-    .join('; ')
-    .slice(0, 500)
+  const compositionSnapshot = [
+    ...priced.map(item => `${item.qty}× ${item.name}${item.compositionText ? ` (${item.compositionText})` : ''}`),
+    ...(deliveryFee > 0 ? [`Доставка ${deliveryFee} ₽`] : []),
+  ].join('; ').slice(0, 500)
 
   const orderData: Record<string, AppV2Json> = {
     [cfg.orderNumberFieldId]: number,
@@ -295,6 +340,7 @@ export async function createFlowerOrder(
     [cfg.orderCompositionFieldId]: compositionSnapshot,
     [cfg.orderTotalFieldId]: total,
     [cfg.orderSubmissionFieldId]: submission,
+    ...(cfg.orderDeliveryFeeFieldId ? { [cfg.orderDeliveryFeeFieldId]: deliveryFee } : {}),
   }
 
   const preferredId = `row_${createHash('sha256').update(`flower-order:${app.id}:${submission}`).digest('hex').slice(0, 22)}`

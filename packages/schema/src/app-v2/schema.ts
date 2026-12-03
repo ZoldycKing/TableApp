@@ -617,6 +617,43 @@ export const appV2Schema = z.strictObject({
     zeroAvailableMode: z.enum(['preorder', 'hide']).optional(),
     shopName: z.string().min(1).max(120).optional(),
     shopTagline: z.string().min(1).max(200).optional(),
+    /** Storefront retail fields on Номенклатура (single stems + goods). */
+    itemRetailPriceFieldId: id.optional(),
+    itemStorefrontVisibleFieldId: id.optional(),
+    itemDescriptionFieldId: id.optional(),
+    itemArtKeyFieldId: id.optional(),
+    itemCatalogCategoryFieldId: id.optional(),
+    /** Owner-managed storefront categories (Букеты/Цветы/Свечи/…). */
+    catalogCategories: z.array(z.strictObject({
+      id: z.string().min(1).max(40),
+      name: z.string().min(1).max(80),
+      kind: z.enum(['bouquets', 'flowers', 'goods']),
+      sort: z.number().int().min(0).max(10_000),
+      hidden: z.boolean(),
+    })).max(40).optional(),
+    catalogScreenId: id.optional(),
+    /** Owner «Товары»: product edit screen + create/edit forms over Номенклатура. */
+    catalogProductScreenId: id.optional(),
+    catalogCreateFormId: id.optional(),
+    catalogEditFormId: id.optional(),
+    /** Delivery slots configured by the business (checkout). */
+    delivery: z.strictObject({
+      minLeadMinutes: z.number().int().min(0).max(10_080),
+      pickupStart: z.string().min(4).max(5),
+      pickupEnd: z.string().min(4).max(5),
+      slots: z.array(z.strictObject({
+        id: z.string().min(1).max(40),
+        label: z.string().min(1).max(80),
+        start: z.string().min(4).max(5),
+        end: z.string().min(4).max(5),
+        price: z.number().min(0).max(1_000_000),
+        maxOrders: z.number().int().min(0).max(10_000).nullable(),
+        days: z.array(z.number().int().min(0).max(6)).max(7),
+        enabled: z.boolean(),
+        express: z.boolean().optional(),
+      })).max(20),
+    }).optional(),
+    orderDeliveryFeeFieldId: id.optional(),
   }).optional(),
 })
 export type AppV2 = z.infer<typeof appV2Schema>

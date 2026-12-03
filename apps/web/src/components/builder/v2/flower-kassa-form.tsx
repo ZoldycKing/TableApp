@@ -17,12 +17,16 @@ import {
 } from '@/lib/flower-sale-shared'
 import {
   flowerSaleBarcodeMatch,
+  flowerSaleGoodsCategory,
+  flowerSaleHallChips,
   flowerSaleMatchesQuery,
+  flowerSaleTileInCategory,
   readFlowerSalePins,
   toggleFlowerSalePin,
   type FlowerSaleHallCategory,
   type FlowerSaleHallSort,
 } from '@/lib/flower-sale-hall'
+import { normalizeFlowerCatalogCategories } from '@/lib/flower-catalog-shared'
 import { flowerGlyphForItem, type FlowerGlyphKind } from '@/lib/flower-glyph'
 import { useVirtualRows } from '@/lib/use-virtual-rows'
 import { Switch } from '@/components/ui'
@@ -46,6 +50,8 @@ type StockTile = {
   barcode: string
   photoUrl: string
   sold7d: number
+  catalogCategory: string
+  artKey: string
 }
 
 type BouquetRow = {
@@ -348,6 +354,13 @@ export function FlowerKassaEditor() {
           const barcode = barcodeField ? String(row.values[barcodeField] ?? row.display[barcodeField] ?? '').trim() : ''
           const photoRaw = photoField ? row.values[photoField] : null
           const photoUrl = typeof photoRaw === 'string' && /^https?:\/\//.test(photoRaw) ? photoRaw : ''
+          const textField = (fieldId: string | undefined) => {
+            if (!fieldId) return ''
+            const shown = row.display[fieldId]
+            if (shown && shown.trim()) return shown.trim()
+            const raw = row.values[fieldId]
+            return raw == null ? '' : String(raw).trim()
+          }
           return {
             itemId: row.id,
             name: row.display[flower.itemNameFieldId] || 'Позиция',
@@ -359,6 +372,8 @@ export function FlowerKassaEditor() {
             barcode,
             photoUrl,
             sold7d: soldByItem.get(row.id) ?? 0,
+            catalogCategory: textField(flower.itemCatalogCategoryFieldId),
+            artKey: textField(flower.itemArtKeyFieldId),
           } satisfies StockTile
         })
         setTiles(loaded)
@@ -409,19 +424,14 @@ export function FlowerKassaEditor() {
     })
   }, [techOpen, published?.revision, published?.dataVersion, flower?.bouquetsScreenId, Boolean(context)])
 
-  const categoryTypeId = flower
-    ? (category === 'flower'
-      ? flower.typeFlower
-      : category === 'green'
-        ? flower.typeGreen
-        : category === 'pack'
-          ? flower.typePack
-          : null)
-    : null
+  const catalogCategories = useMemo(
+    () => normalizeFlowerCatalogCategories(flower?.catalogCategories),
+    [flower?.catalogCategories],
+  )
   const filteredTiles = useMemo(() => {
     let list = tiles.filter(tile => {
       if (!showOos && tile.stock <= 0) return false
-      if (categoryTypeId && tile.typeId !== categoryTypeId) return false
+      if (!flowerSaleTileInCategory(tile, category, catalogCategories)) return false
       return flowerSaleMatchesQuery(tile.name, tile.barcode, query)
     })
     list = [...list].sort((a, b) => {
@@ -430,7 +440,7 @@ export function FlowerKassaEditor() {
       return b.sold7d - a.sold7d || a.name.localeCompare(b.name, 'ru')
     })
     return list
-  }, [tiles, showOos, categoryTypeId, query, sort])
+  }, [tiles, showOos, category, catalogCategories, query, sort])
   const highlightIndex = Math.min(highlight, Math.max(0, filteredTiles.length - 1))
   const virtualKeys = useMemo(() => filteredTiles.map(tile => tile.itemId), [filteredTiles])
   const virtual = useVirtualRows(listRoot, virtualKeys, 44, [highlightIndex])
@@ -478,12 +488,6 @@ export function FlowerKassaEditor() {
     priceOverride: manualPrice && Number.isFinite(priceNum) ? priceNum : null,
   })
 
-  const categoryCounts = {
-    all: tiles.length,
-    flower: tiles.filter(tile => tile.typeId === flower.typeFlower).length,
-    green: tiles.filter(tile => tile.typeId === flower.typeGreen).length,
-    pack: tiles.filter(tile => tile.typeId === flower.typePack).length,
-  }
   const tileById = new Map(tiles.map(tile => [tile.itemId, tile]))
   const qtyByItem = new Map(lines.map(line => [line.itemId, line.qty]))
   const empty = lines.length === 0
@@ -843,12 +847,9 @@ export function FlowerKassaEditor() {
     frame ?? document.body,
   ) : null
 
-  const categoryChips: { id: CategoryFilter; label: string; count: number }[] = [
-    { id: 'all', label: 'Все', count: categoryCounts.all },
-    { id: 'flower', label: 'Цветы', count: categoryCounts.flower },
-    { id: 'green', label: 'Зелень', count: categoryCounts.green },
-    { id: 'pack', label: 'Упаковка', count: categoryCounts.pack },
-  ]
+  const categoryChips = flowerSaleHallChips(tiles, catalogCategories, { showOutOfStock: showOos })
+  const activeCategory = categoryChips.some(chip => chip.id === category) ? category : 'all'
+  if (activeCategory !== category) setCategory('all')
 
   const commitSearch = () => {
     const barcodeHit = flowerSaleBarcodeMatch(tiles, query)
@@ -891,6 +892,7 @@ export function FlowerKassaEditor() {
     const selectedQty = qtyByItem.get(tile.itemId) ?? 0
     const pinned = pins.includes(tile.itemId)
     const oos = tile.stock <= 0
+    const goodsLabel = flowerSaleGoodsCategory(tile, catalogCategories)?.name ?? ''
     return <div
       key={tile.itemId}
       className={ui.flowerSaleRow}
@@ -915,6 +917,7 @@ export function FlowerKassaEditor() {
             {tile.freshnessLabel
               ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(tile.freshnessLabel)}>{tile.freshnessLabel}</span>
               : null}
+            {goodsLabel ? <span>{goodsLabel}</span> : null}
             <span>{tile.stock} шт</span>
             <span>{purchaseMoney(stem)}/шт</span>
           </span>

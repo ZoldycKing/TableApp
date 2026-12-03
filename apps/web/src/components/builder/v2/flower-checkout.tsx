@@ -4,11 +4,13 @@ import { useEffect, useId, useState } from 'react'
 import type { AppV2, AppV2Record } from '@tableapp/schema/app-v2'
 import {
   FLOWER_CARD_TEXT_MAX,
-  FLOWER_ORDER_SLOTS,
   FLOWER_STOREFRONT_TODAY,
+  flowerCartLineKey,
   flowerCartPositionsWord,
   flowerCartTotal,
+  flowerDeliverySlotByLabel,
   flowerOrderSlotsForDay,
+  normalizeFlowerDelivery,
   type FlowerCartLine,
   parseFlowerCart,
 } from '@/lib/flower-order-shared'
@@ -72,7 +74,7 @@ function ChipGroup({
 }: {
   label: string
   value: string
-  options: { id: string; label: string; disabled?: boolean }[]
+  options: { id: string; label: string; disabled?: boolean; title?: string }[]
   onChange: (id: string) => void
   disabled?: boolean
   error?: string
@@ -89,6 +91,7 @@ function ChipGroup({
             role="radio"
             aria-checked={value === option.id}
             disabled={disabled || option.disabled}
+            title={option.disabled ? (option.title || 'Недоступно') : option.title}
             className={ui.flowerCheckoutChip}
             data-active={value === option.id || undefined}
             onClick={() => onChange(option.id)}
@@ -185,7 +188,8 @@ export function FlowerCheckoutEditor() {
     if (flower.orderDateFieldId && day !== context.values[flower.orderDateFieldId!]) {
       context.change(flower.orderDateFieldId, day)
     }
-    const slots = flowerOrderSlotsForDay(day || FLOWER_STOREFRONT_TODAY, DEMO_NOW)
+    const delivery = normalizeFlowerDelivery(flower.delivery)
+    const slots = flowerOrderSlotsForDay(day || FLOWER_STOREFRONT_TODAY, DEMO_NOW, delivery)
     const currentSlot = String(context.values[flower.orderSlotFieldId!] ?? '')
     const firstOpen = slots.find(entry => !entry.disabled)?.slot
     if (flower.orderSlotFieldId && firstOpen && (!currentSlot || slots.find(entry => entry.slot === currentSlot)?.disabled)) {
@@ -200,6 +204,7 @@ export function FlowerCheckoutEditor() {
     context.change(fieldId, value as never)
   }
 
+  const deliveryConfig = normalizeFlowerDelivery(flower.delivery)
   const fulfillment = String(context.values[flower.orderFulfillmentFieldId!] ?? flower.orderFulfillmentDelivery ?? '')
   const day = flowerCheckoutDay(context.values[flower.orderDateFieldId!])
   const slot = String(context.values[flower.orderSlotFieldId!] ?? '')
@@ -213,17 +218,21 @@ export function FlowerCheckoutEditor() {
   const cardText = String(context.values[flower.orderCardTextFieldId!] ?? '')
   const payment = String(context.values[flower.orderPaymentFieldId!] ?? flower.orderPaymentOnReceive ?? '')
 
-  const slotOptions = flowerOrderSlotsForDay(day, DEMO_NOW).map(entry => ({
+  const slotOptions = flowerOrderSlotsForDay(day, DEMO_NOW, deliveryConfig).map(entry => ({
     id: entry.slot,
-    label: entry.slot,
+    label: entry.price > 0 ? `${entry.slot} · ${flowerMoney(entry.price)}` : entry.slot,
     disabled: entry.disabled,
+    title: entry.disabled ? (entry.reason || 'Недоступно') : (entry.price > 0 ? `Доставка ${flowerMoney(entry.price)}` : 'Доставка бесплатно'),
   }))
 
   const lines = basket.items
-  const total = flowerCartTotal(lines)
+  const goodsTotal = flowerCartTotal(lines)
+  const selectedSlot = flowerDeliverySlotByLabel(deliveryConfig, slot)
+  const isDelivery = fulfillment === flower.orderFulfillmentDelivery
+  const deliveryFee = isDelivery ? (selectedSlot?.price ?? 0) : 0
+  const total = goodsTotal + deliveryFee
   const positions = lines.reduce((sum, item) => sum + item.qty, 0)
-  const deliveryFree = fulfillment === flower.orderFulfillmentDelivery
-  const addressRequired = fulfillment === flower.orderFulfillmentDelivery || recipientOther
+  const addressRequired = isDelivery || recipientOther
 
   const submitLabel = context.disabled
     ? 'Сохраняем…'
@@ -242,7 +251,7 @@ export function FlowerCheckoutEditor() {
       ) : (
         <ul className={ui.flowerCheckoutSummaryList}>
           {lines.map(item => (
-            <li key={item.bouquetId} className={ui.flowerCheckoutSummaryLine}>
+            <li key={flowerCartLineKey(item)} className={ui.flowerCheckoutSummaryLine}>
               <LineThumb name={item.name} composition={item.compositionText} />
               <div className={ui.flowerCheckoutSummaryCopy}>
                 <strong title={item.name}>{item.name}</strong>
@@ -255,10 +264,10 @@ export function FlowerCheckoutEditor() {
         </ul>
       )}
       <div className={ui.flowerCheckoutSummaryTotals}>
-        <p><span>Букеты</span><strong>{flowerMoney(total)}</strong></p>
+        <p><span>Товары</span><strong>{flowerMoney(goodsTotal)}</strong></p>
         <p>
           <span>Доставка</span>
-          <strong>{deliveryFree ? 'бесплатно' : flowerMoney(0)}</strong>
+          <strong>{!isDelivery ? '—' : deliveryFee > 0 ? flowerMoney(deliveryFee) : 'бесплатно'}</strong>
         </p>
         <p data-total>
           <span>Итого</span>
@@ -308,7 +317,7 @@ export function FlowerCheckoutEditor() {
               onValue={next => {
                 const nextDay = next || FLOWER_STOREFRONT_TODAY
                 set(flower.orderDateFieldId, nextDay)
-                const nextSlots = flowerOrderSlotsForDay(nextDay, DEMO_NOW)
+                const nextSlots = flowerOrderSlotsForDay(nextDay, DEMO_NOW, deliveryConfig)
                 const stillOk = nextSlots.find(entry => entry.slot === slot && !entry.disabled)
                 if (!stillOk) {
                   const open = nextSlots.find(entry => !entry.disabled)?.slot
@@ -326,7 +335,7 @@ export function FlowerCheckoutEditor() {
             value={slot}
             disabled={context.disabled}
             error={errorForField(context, flower.orderSlotFieldId)}
-            options={slotOptions.length ? slotOptions : FLOWER_ORDER_SLOTS.map(id => ({ id, label: id }))}
+            options={slotOptions}
             onChange={id => set(flower.orderSlotFieldId, id)}
           />
 
@@ -515,6 +524,6 @@ export function flowerCheckoutDemoDay() {
   return FLOWER_STOREFRONT_TODAY
 }
 
-export function flowerCheckoutSlotOptions(day = FLOWER_STOREFRONT_TODAY) {
-  return flowerOrderSlotsForDay(day, DEMO_NOW)
+export function flowerCheckoutSlotOptions(day = FLOWER_STOREFRONT_TODAY, delivery?: Parameters<typeof flowerOrderSlotsForDay>[2]) {
+  return flowerOrderSlotsForDay(day, DEMO_NOW, delivery)
 }

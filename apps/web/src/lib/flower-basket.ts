@@ -1,5 +1,10 @@
-import type { FlowerCartLine, FlowerCartPayload } from './flower-order-shared'
-import { serializeFlowerCart } from './flower-order-shared'
+import {
+  flowerCartLineKey,
+  serializeFlowerCart,
+  type FlowerCartLine,
+  type FlowerCartLineKind,
+  type FlowerCartPayload,
+} from './flower-order-shared'
 
 export type FlowerBasket = FlowerCartPayload
 
@@ -14,96 +19,129 @@ export function flowerBasketPayload(basket: FlowerBasket) {
   return serializeFlowerCart(basket)
 }
 
-export function addFlowerBasketItem(
-  basket: FlowerBasket,
-  line: Omit<FlowerCartLine, 'qty'> & { qty?: number },
-  maxQty = 1000,
-): FlowerBasket {
-  if (!line.bouquetId || line.bouquetId.length > 100) return basket
-  const ceiling = Math.max(0, Math.min(1000, Math.trunc(maxQty) || 0))
-  // Preorder (available 0) still allows qty up to a soft cap.
-  const softCeiling = ceiling < 1 ? 20 : ceiling
-  const add = Math.max(1, Math.trunc(line.qty ?? 1) || 1)
-  const current = basket.items.find(item => item.bouquetId === line.bouquetId)
-  const items = current
-    ? basket.items.map(item => item.bouquetId === line.bouquetId
-      ? {
-        ...item,
-        name: line.name || item.name,
-        price: line.price,
-        compositionText: line.compositionText || item.compositionText,
-        qty: Math.min(softCeiling, item.qty + add),
-      }
-      : item)
-    : [...basket.items, {
-      bouquetId: line.bouquetId,
-      name: line.name,
-      qty: Math.min(softCeiling, add),
-      price: line.price,
-      compositionText: line.compositionText,
-    }].slice(0, 100)
-  return { ...basket, items }
-}
-
-export function changeFlowerBasketQty(basket: FlowerBasket, bouquetId: string, qty: number, maxQty = 1000): FlowerBasket {
-  const ceiling = Math.max(0, Math.min(1000, Math.trunc(maxQty) || 0))
-  const softCeiling = ceiling < 1 ? 20 : ceiling
-  if (softCeiling < 1) return { ...basket, items: basket.items.filter(item => item.bouquetId !== bouquetId) }
-  const next = Math.max(1, Math.min(softCeiling, Math.trunc(qty) || 1))
+function asLine(
+  line: Omit<FlowerCartLine, 'qty'> & { qty?: number; bouquetId?: string },
+): FlowerCartLine | null {
+  const productId = String(line.productId || line.bouquetId || '').trim()
+  if (!productId || productId.length > 100) return null
+  const kind: FlowerCartLineKind = line.kind === 'flower' || line.kind === 'goods' || line.kind === 'bouquet'
+    ? line.kind
+    : 'bouquet'
+  const price = Number(line.price)
+  if (!Number.isFinite(price) || price < 0) return null
   return {
-    ...basket,
-    items: basket.items.map(item => item.bouquetId === bouquetId ? { ...item, qty: next } : item),
+    productId,
+    kind,
+    name: String(line.name || (kind === 'bouquet' ? 'Букет' : 'Товар')).slice(0, 200),
+    qty: Math.max(1, Math.trunc(line.qty ?? 1) || 1),
+    price,
+    compositionText: String(line.compositionText || '').slice(0, 400),
+    bouquetId: kind === 'bouquet' ? productId : undefined,
   }
 }
 
-export function removeFlowerBasketItem(basket: FlowerBasket, bouquetId: string): FlowerBasket {
-  return { ...basket, items: basket.items.filter(item => item.bouquetId !== bouquetId) }
+export function addFlowerBasketItem(
+  basket: FlowerBasket,
+  line: Omit<FlowerCartLine, 'qty'> & { qty?: number; bouquetId?: string },
+  maxQty = 1000,
+): FlowerBasket {
+  const nextLine = asLine(line)
+  if (!nextLine) return basket
+  const ceiling = Math.max(0, Math.min(1000, Math.trunc(maxQty) || 0))
+  const softCeiling = ceiling < 1 ? 20 : ceiling
+  const add = Math.max(1, Math.trunc(line.qty ?? 1) || 1)
+  const matchKey = flowerCartLineKey(nextLine)
+  const current = basket.items.find(item => flowerCartLineKey(item) === matchKey)
+  const items = current
+    ? basket.items.map(item => flowerCartLineKey(item) === matchKey
+      ? {
+        ...item,
+        name: nextLine.name || item.name,
+        price: nextLine.price,
+        compositionText: nextLine.compositionText || item.compositionText,
+        qty: Math.min(softCeiling, item.qty + add),
+      }
+      : item)
+    : [...basket.items, { ...nextLine, qty: Math.min(softCeiling, add) }].slice(0, 100)
+  return { ...basket, items }
+}
+
+export function changeFlowerBasketQty(
+  basket: FlowerBasket,
+  productId: string,
+  qty: number,
+  maxQty = 1000,
+  kind: FlowerCartLineKind = 'bouquet',
+): FlowerBasket {
+  const ceiling = Math.max(0, Math.min(1000, Math.trunc(maxQty) || 0))
+  const softCeiling = ceiling < 1 ? 20 : ceiling
+  const matchKey = flowerCartLineKey({ productId, kind })
+  if (softCeiling < 1) return { ...basket, items: basket.items.filter(item => flowerCartLineKey(item) !== matchKey) }
+  const next = Math.max(1, Math.min(softCeiling, Math.trunc(qty) || 1))
+  return {
+    ...basket,
+    items: basket.items.map(item => flowerCartLineKey(item) === matchKey ? { ...item, qty: next } : item),
+  }
+}
+
+export function removeFlowerBasketItem(
+  basket: FlowerBasket,
+  productId: string,
+  kind: FlowerCartLineKind = 'bouquet',
+): FlowerBasket {
+  const matchKey = flowerCartLineKey({ productId, kind })
+  return { ...basket, items: basket.items.filter(item => flowerCartLineKey(item) !== matchKey) }
 }
 
 function accept(value: Partial<FlowerBasket> | null): FlowerBasket | null {
   if (!value || typeof value.requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(value.requestId) || !Array.isArray(value.items)) return null
   const items = value.items.flatMap(item => {
-    if (!item || typeof item.bouquetId !== 'string' || !Number.isSafeInteger(item.qty) || item.qty < 1 || item.qty > 1000) return []
-    const price = Number(item.price)
-    if (!Number.isFinite(price) || price < 0) return []
-    return [{
-      bouquetId: item.bouquetId,
-      name: String(item.name || 'Букет').slice(0, 200),
-      qty: item.qty,
-      price,
-      compositionText: String(item.compositionText || '').slice(0, 400),
-    }]
+    const parsed = asLine(item as FlowerCartLine)
+    if (!parsed || !Number.isSafeInteger(parsed.qty) || parsed.qty < 1 || parsed.qty > 1000) return []
+    return [parsed]
   })
   return { requestId: value.requestId, items: items.slice(0, 100) }
 }
 
 export function readFlowerBasket(appId: string): FlowerBasket {
-  if (typeof sessionStorage === 'undefined') return emptyFlowerBasket('pending')
-  const stored = sessionStorage.getItem(key(appId))
+  if (typeof window === 'undefined') return emptyFlowerBasket('00000000-0000-4000-8000-000000000000')
   try {
-    const parsed = accept(stored ? JSON.parse(stored) as Partial<FlowerBasket> : null)
-    if (parsed) return parsed
-  } catch { /* replace */ }
-  const basket = emptyFlowerBasket()
-  sessionStorage.setItem(key(appId), JSON.stringify(basket))
-  return basket
+    const raw = window.sessionStorage.getItem(key(appId))
+    if (!raw) return emptyFlowerBasket()
+    const parsed = accept(JSON.parse(raw) as Partial<FlowerBasket>)
+    return parsed ?? emptyFlowerBasket()
+  } catch {
+    return emptyFlowerBasket()
+  }
 }
 
 export function writeFlowerBasket(appId: string, basket: FlowerBasket) {
-  if (typeof sessionStorage === 'undefined') return
-  sessionStorage.setItem(key(appId), JSON.stringify(basket))
-  window.dispatchEvent(new CustomEvent(eventName, { detail: appId }))
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.setItem(key(appId), serializeFlowerCart(basket))
+    window.dispatchEvent(new CustomEvent(eventName, { detail: { appId } }))
+  } catch {
+    /* ignore quota */
+  }
 }
 
 export function clearFlowerBasket(appId: string) {
   writeFlowerBasket(appId, emptyFlowerBasket())
 }
 
-export function subscribeFlowerBasket(appId: string, listener: () => void) {
-  if (typeof window === 'undefined') return () => undefined
-  const onCustom = (event: Event) => { if ((event as CustomEvent<string>).detail === appId) listener() }
-  const onStorage = (event: StorageEvent) => { if (event.key === key(appId)) listener() }
-  window.addEventListener(eventName, onCustom)
-  window.addEventListener('storage', onStorage)
-  return () => { window.removeEventListener(eventName, onCustom); window.removeEventListener('storage', onStorage) }
+export function subscribeFlowerBasket(appId: string, onChange: () => void) {
+  if (typeof window === 'undefined') return () => {}
+  const handler = (event: Event) => {
+    if (event instanceof CustomEvent && event.detail?.appId && event.detail.appId !== appId) return
+    onChange()
+  }
+  const storage = (event: StorageEvent) => {
+    if (event.key === key(appId)) onChange()
+  }
+  window.addEventListener(eventName, handler)
+  window.addEventListener('storage', storage)
+  return () => {
+    window.removeEventListener(eventName, handler)
+    window.removeEventListener('storage', storage)
+  }
 }

@@ -875,6 +875,11 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
         issue('flower_markup', path, 'Наценка по умолчанию от 0 до 1000%')
       }
     }
+    if (flower.catalogScreenId && !screens.has(flower.catalogScreenId)) issue('flower_catalog_screen', path, 'Экран товаров удалён')
+    if (flower.catalogProductScreenId && !screens.has(flower.catalogProductScreenId)) issue('flower_catalog_product_screen', path, 'Экран товара удалён')
+    for (const formId of [flower.catalogCreateFormId, flower.catalogEditFormId]) {
+      if (formId && nodes.get(formId)?.type !== 'form') issue('flower_catalog_form_missing', path, 'Форма товара удалена')
+    }
     if (flower.ordersTableId) {
       table(flower.ordersTableId, path)
       if (flower.storefrontScreenId && !screens.has(flower.storefrontScreenId)) issue('flower_storefront_screen', path, 'Экран витрины удалён')

@@ -1,11 +1,8 @@
 #!/usr/bin/env node
 /**
- * Flower PR4 review screenshots:
- * kassa 1440 empty / filled / dark,
- * kassa 390 bar + sheet,
- * success state,
- * sales 1440 light+dark, sales 390,
- * stock 1440 after a sale.
+ * Flower PR4 review screenshots.
+ * Sales/stock seed shots run BEFORE any sell so capture never pollutes the journal.
+ * Success 1440 + 390 and stock-after-sale run after a single disposable sell.
  */
 import { chromium } from 'playwright'
 import { mkdirSync, readFileSync, copyFileSync } from 'node:fs'
@@ -58,7 +55,6 @@ async function forceDark(page) {
 }
 
 async function addTiles(page, count = 3) {
-  // Prefer data attribute; fall back to button tiles in the stock grid.
   let tiles = page.locator('button[data-flower-kassa-tile]:not([disabled])')
   if (await tiles.count() === 0) {
     tiles = page.locator('button[class*="flowerKassaTile"]:not([disabled])')
@@ -71,64 +67,28 @@ async function addTiles(page, count = 3) {
   }
 }
 
+async function sellOnce(page) {
+  await addTiles(page, 3)
+  await settle(page, 400)
+  await page.getByRole('button', { name: /^Продать/ }).first().click()
+  await page.locator('[class*="flowerKassaSuccess"]').first().waitFor({ state: 'visible', timeout: 25000 })
+  await page.getByText(/Продажа оформлена/i).first().waitFor({ state: 'visible', timeout: 10000 })
+  const err = await page.getByText(/Не удалось выполнить шаг|Изменения отменены/).first().isVisible().catch(() => false)
+  if (err) throw new Error('Sale success UI shown with rolled-back error')
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const [name, value] = cookie.split('=')
 await context.addCookies([{ name, value, url: BASE }])
 const page = await context.newPage()
 
-console.log('kassa 1440 empty', kassa)
-await page.setViewportSize({ width: 1440, height: 900 })
-await page.goto(kassa, { waitUntil: 'networkidle' })
-await settle(page)
-await forceLight(page)
-await page.getByText(/Нажмите на цветок слева|Букет/).first().waitFor({ state: 'visible', timeout: 15000 })
-await shot(page, 'kassa-1440-empty')
-
-await addTiles(page, 3)
-await settle(page, 400)
-await shot(page, 'kassa-1440-filled')
-
-await forceDark(page)
-await shot(page, 'kassa-1440-dark')
-await forceLight(page)
-
-console.log('kassa 390 bar')
-await page.setViewportSize({ width: 390, height: 844 })
-await page.goto(kassa, { waitUntil: 'networkidle' })
-await settle(page)
-await forceLight(page)
-await addTiles(page, 3)
-await settle(page, 400)
-await shot(page, 'kassa-390-bar')
-
-const bar = page.locator('[class*="flowerKassaMobileBar"]').first()
-await bar.waitFor({ state: 'visible', timeout: 10000 })
-await bar.click()
-await settle(page, 500)
-await page.locator('[class*="flowerKassaSheet"]').first().waitFor({ state: 'visible', timeout: 10000 })
-await shot(page, 'kassa-390-sheet')
-
-console.log('sell for success + stock')
-// Sell from desktop for a clean success surface
-await page.setViewportSize({ width: 1440, height: 900 })
-await page.goto(kassa, { waitUntil: 'networkidle' })
-await settle(page)
-await forceLight(page)
-await addTiles(page, 3)
-await settle(page, 400)
-await page.getByRole('button', { name: /Продать/ }).first().click()
-await page.locator('[class*="flowerKassaSuccess"]').first().waitFor({ state: 'visible', timeout: 25000 })
-await page.getByText(/Продажа оформлена|Проведено|оформлен/i).first().waitFor({ state: 'visible', timeout: 10000 })
-const err = await page.getByText(/Не удалось выполнить шаг|Изменения отменены/).first().isVisible().catch(() => false)
-if (err) throw new Error('Sale success UI shown with rolled-back error')
-await shot(page, 'kassa-success')
-
-console.log('sales journal')
+console.log('sales journal (clean seed, before sell)')
 await page.setViewportSize({ width: 1440, height: 900 })
 await page.goto(sales, { waitUntil: 'networkidle' })
 await settle(page)
 await forceLight(page)
+await page.getByText(/Выручка за день|Маржа за день|Продажи/).first().waitFor({ state: 'visible', timeout: 15000 })
 await shot(page, 'sales-1440')
 await forceDark(page)
 await shot(page, 'sales-1440-dark')
@@ -139,6 +99,62 @@ await page.goto(sales, { waitUntil: 'networkidle' })
 await settle(page)
 await forceLight(page)
 await shot(page, 'sales-390')
+
+console.log('stock baseline (before sell)')
+await page.setViewportSize({ width: 1440, height: 900 })
+await page.goto(sklad, { waitUntil: 'networkidle' })
+await settle(page)
+await forceLight(page)
+await shot(page, 'stock-1440')
+
+console.log('kassa 1440 empty')
+await page.goto(kassa, { waitUntil: 'networkidle' })
+await settle(page)
+await forceLight(page)
+await page.getByText(/Нажмите на цветок слева|Букет/).first().waitFor({ state: 'visible', timeout: 15000 })
+await shot(page, 'kassa-1440-empty')
+
+await addTiles(page, 3)
+await settle(page, 400)
+await page.locator('[data-selected]').first().waitFor({ state: 'visible', timeout: 10000 })
+await shot(page, 'kassa-1440-filled')
+
+await forceDark(page)
+await shot(page, 'kassa-1440-dark')
+await forceLight(page)
+
+console.log('kassa 390 bar + sheet')
+await page.setViewportSize({ width: 390, height: 844 })
+await page.goto(kassa, { waitUntil: 'networkidle' })
+await settle(page)
+await forceLight(page)
+await addTiles(page, 3)
+await settle(page, 400)
+await shot(page, 'kassa-390-bar')
+
+const barMain = page.locator('[class*="flowerKassaMobileBarMain"]').first()
+await barMain.waitFor({ state: 'visible', timeout: 10000 })
+await barMain.click()
+await settle(page, 500)
+await page.locator('[class*="flowerKassaSheet"]').first().waitFor({ state: 'visible', timeout: 10000 })
+await shot(page, 'kassa-390-sheet')
+
+console.log('success 1440')
+await page.setViewportSize({ width: 1440, height: 900 })
+await page.goto(kassa, { waitUntil: 'networkidle' })
+await settle(page)
+await forceLight(page)
+await sellOnce(page)
+await shot(page, 'kassa-success-1440')
+await shot(page, 'kassa-success')
+
+console.log('success 390 (fresh fill + sell)')
+await page.setViewportSize({ width: 390, height: 844 })
+await page.goto(kassa, { waitUntil: 'networkidle' })
+await settle(page)
+await forceLight(page)
+await sellOnce(page)
+await shot(page, 'kassa-success-390')
 
 console.log('stock after sale')
 await page.setViewportSize({ width: 1440, height: 900 })

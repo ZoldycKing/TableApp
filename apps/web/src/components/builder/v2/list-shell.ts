@@ -258,27 +258,24 @@ export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
     const today = flowerPeriodCutoff('today')
     let dayRevenue = 0
     let dayCount = 0
-    let marginSum = 0
-    let marginCount = 0
+    let dayMargin = 0
     for (const row of rows) {
       const price = Number(row.values[flower.salePriceFieldId])
       const margin = Number(row.values[flower.saleMarginFieldId])
       const day = flowerMovementDay(row.values[flower.saleDateFieldId])
-      if (Number.isFinite(margin)) {
-        marginSum += margin
-        marginCount += 1
-      }
-      if (today && day === today && Number.isFinite(price)) {
-        dayRevenue += price
-        dayCount += 1
+      if (today && day === today) {
+        if (Number.isFinite(price)) {
+          dayRevenue += price
+          dayCount += 1
+        }
+        if (Number.isFinite(margin)) dayMargin += margin
       }
     }
     const avgCheck = dayCount ? dayRevenue / dayCount : 0
-    const avgMargin = marginCount ? marginSum / marginCount : 0
     return [
       { key: 'day_revenue', value: formatShellMoney(dayRevenue), caption: 'Выручка за день' },
       { key: 'avg_check', value: formatShellMoney(avgCheck), caption: 'Средний чек' },
-      { key: 'avg_margin', value: formatShellMoney(avgMargin), caption: 'Маржа' },
+      { key: 'day_margin', value: formatShellMoney(dayMargin), caption: 'Маржа за день' },
     ]
   }
 

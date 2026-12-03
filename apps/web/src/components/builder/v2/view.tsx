@@ -619,6 +619,7 @@ import { FlowerWriteoffEditor } from './flower-writeoff-form'
 import { FlowerBouquetEditor } from './flower-bouquet-form'
 import { FlowerKassaEditor } from './flower-kassa-form'
 import { FLOWER_SALE_DEFAULT_NAME, flowerSalePaymentLabel } from '@/lib/flower-sale-shared'
+import { flowerGlyphForComposition, flowerGlyphForItem, flowerPersonFirstName } from '@/lib/flower-glyph'
 import { flowerWriteoffAuthorLabel, flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
 import { CountLinesEditor } from './count-lines'
 import { ReorderPanel } from './reorder-panel'
@@ -1503,26 +1504,14 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const priceLabel = Number.isFinite(priceNum) ? purchaseMoney(priceNum) : '—'
               const availableLabel = Number.isFinite(availableNum) ? String(availableNum) : '—'
               const shortage = Boolean(shortfall) || (Number.isFinite(availableNum) && availableNum <= 0)
-              const thumbKey = (() => {
-                const hay = `${bouquetName} ${composition}`.toLocaleLowerCase('ru-RU')
-                if (/роз/.test(hay) && !/тюльпан|хризантем|микс/.test(hay)) return 'rose'
-                if (/тюльпан/.test(hay) && !/микс|роз|хризантем/.test(hay)) return 'tulip'
-                if (/хризантем/.test(hay)) return 'chrys'
-                if (/микс/.test(hay) || (/роз/.test(hay) && /тюльпан/.test(hay))) return 'mix'
-                return 'bloom'
-              })()
-              const thumbIcon = thumbKey === 'rose' ? 'flower'
-                : thumbKey === 'tulip' ? 'flower'
-                  : thumbKey === 'chrys' ? 'leaf'
-                    : thumbKey === 'mix' ? 'plant'
-                      : 'plant'
+              const glyph = flowerGlyphForComposition(bouquetName, composition)
               const shortageChip = (withHint: boolean) => <span className={ui.flowerBouquetShortage}>
                 <span className={ui.statusBadge} data-tone="rose" title={shortfallItem || shortfall || 'Не хватает'}>Не хватает</span>
                 {withHint && shortfallItem ? <span className={ui.flowerBouquetShortageHint}>{shortfallItem}</span> : null}
               </span>
               return <>
-                <span className={ui.flowerBouquetThumb} data-flower={thumbKey} aria-hidden="true">
-                  <ProtoIcon name={thumbIcon} size={18} />
+                <span className={ui.flowerBouquetThumb} data-flower={glyph.key} aria-hidden="true">
+                  <ProtoIcon name={glyph.icon} size={18} />
                 </span>
                 <div className={ui.flowerBouquetCopy}>
                   <strong>{bouquetName}</strong>
@@ -1569,11 +1558,15 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const costLabel = Number.isFinite(costNum) ? purchaseMoney(costNum) : '—'
               const priceLabel = Number.isFinite(priceNum) ? purchaseMoney(priceNum) : '—'
               const marginLabel = Number.isFinite(marginNum) ? purchaseMoney(marginNum) : '—'
-              const seller = flower.saleSellerFieldId ? cell(row, flower.saleSellerFieldId) || '—' : '—'
+              const sellerRaw = flower.saleSellerFieldId ? cell(row, flower.saleSellerFieldId) || '' : ''
+              const seller = sellerRaw ? flowerPersonFirstName(sellerRaw) : '—'
+              const saleGlyph = flowerGlyphForComposition(bouquetName, composition)
               return <>
                 <span className={ui.recordStockCol} data-col="date">{when}</span>
                 <div className={ui.flowerSaleItem}>
-                  <BuilderV2RecordAvatar id={row.id} icon="receipt" forceIcon tone />
+                  <span className={ui.flowerBouquetThumb} data-flower={saleGlyph.key} aria-hidden="true">
+                    <ProtoIcon name={saleGlyph.icon} size={18} />
+                  </span>
                   <div className={ui.flowerSaleCopy}>
                     <strong>{bouquetName}</strong>
                     {composition ? <span className={ui.flowerSaleComposition}>{composition}</span> : null}
@@ -1614,8 +1607,12 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 ? []
                 : [ageLabel !== '—' ? ageLabel : null, freshnessLabel || null].filter(Boolean)
               const ageFreshLine = ageFreshParts.length ? ageFreshParts.join(' · ') : null
+              const stockKind = packaging ? 'pack' as const : typeId === flower.typeGreen ? 'green' as const : typeId === flower.typeFlower ? 'flower' as const : 'unknown' as const
+              const stockGlyph = flowerGlyphForItem(label, stockKind)
               return <>
-                <BuilderV2RecordAvatar id={row.id} icon="box" forceIcon tone />
+                <span className={ui.flowerBouquetThumb} data-flower={stockGlyph.key} aria-hidden="true">
+                  <ProtoIcon name={stockGlyph.icon} size={18} />
+                </span>
                 <div className={ui.recordStockCopy}>
                   <strong>{label}</strong>
                   <span className={ui.recordStockMobileMeta}>

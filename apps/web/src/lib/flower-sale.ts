@@ -143,7 +143,10 @@ export async function createFlowerSale(write: RowTransaction, app: AppV2, actor:
 
   const date = normalizeDate(values[cfg.saleDateFieldId] ?? '2026-12-03')
   const paymentId = paymentChoiceId(cfg, values[cfg.salePaymentFieldId])
-  const seller = (actor.name || actor.email || 'Сотрудник').trim() || 'Сотрудник'
+  const sellerRaw = (actor.name || '').trim()
+  const seller = sellerRaw.includes('@')
+    ? 'Сотрудник'
+    : (sellerRaw.split(/\s+/u)[0] || 'Сотрудник')
 
   const stockById = await stockMap(write, cfg, lines.map(line => line.itemId))
   for (const line of lines) {

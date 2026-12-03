@@ -44,9 +44,16 @@ export type FlowerCartLine = {
   bouquetId?: string
 }
 
+export type FlowerCartOccasion = {
+  title: string
+  date: string
+}
+
 export type FlowerCartPayload = {
   requestId: string
   items: FlowerCartLine[]
+  /** Optional memorable date from checkout «Запомнить повод». */
+  occasion?: FlowerCartOccasion
 }
 
 export const FLOWER_CARD_TEXT_MAX = 200
@@ -88,7 +95,11 @@ export const FLOWER_STOREFRONT_TODAY = '2026-12-03'
 export function parseFlowerCart(raw: unknown): FlowerCartPayload {
   if (typeof raw !== 'string' || !raw.trim()) return { requestId: '', items: [] }
   try {
-    const parsed = JSON.parse(raw) as { requestId?: string; items?: Array<Partial<FlowerCartLine> & { bouquetId?: string }> }
+    const parsed = JSON.parse(raw) as {
+      requestId?: string
+      items?: Array<Partial<FlowerCartLine> & { bouquetId?: string }>
+      occasion?: { title?: string; date?: string }
+    }
     const items = (parsed.items ?? []).flatMap(item => {
       const id = lineId(item)
       if (!id) return []
@@ -106,7 +117,13 @@ export function parseFlowerCart(raw: unknown): FlowerCartPayload {
         bouquetId: kind === 'bouquet' ? id.slice(0, 100) : undefined,
       }]
     })
-    return { requestId: String(parsed.requestId || '').slice(0, 120), items }
+    const occasionTitle = String(parsed.occasion?.title || '').trim()
+    const occasionDate = String(parsed.occasion?.date || '').trim()
+    return {
+      requestId: String(parsed.requestId || '').slice(0, 120),
+      items,
+      ...(occasionTitle && occasionDate ? { occasion: { title: occasionTitle.slice(0, 120), date: occasionDate.slice(0, 10) } } : {}),
+    }
   } catch {
     return { requestId: '', items: [] }
   }
@@ -124,6 +141,7 @@ export function serializeFlowerCart(cart: FlowerCartPayload) {
       compositionText: item.compositionText,
       ...(item.kind === 'bouquet' ? { bouquetId: item.productId } : {}),
     })),
+    ...(cart.occasion ? { occasion: cart.occasion } : {}),
   })
 }
 

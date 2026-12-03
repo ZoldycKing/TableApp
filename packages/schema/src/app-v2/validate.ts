@@ -888,7 +888,18 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
       if (flower.orderSuccessScreenId && !screens.has(flower.orderSuccessScreenId)) issue('flower_order_success_screen', path, 'Экран успешного заказа удалён')
       if (flower.ordersScreenId && !screens.has(flower.ordersScreenId)) issue('flower_orders_screen', path, 'Экран заказов удалён')
       if (flower.todayScreenId && !screens.has(flower.todayScreenId)) issue('flower_today_screen', path, 'Экран «Сегодня» удалён')
+      if (flower.clientsScreenId && !screens.has(flower.clientsScreenId)) issue('flower_clients_screen', path, 'Экран клиентов удалён')
+      if (flower.clientScreenId && !screens.has(flower.clientScreenId)) issue('flower_client_screen', path, 'Карточка клиента удалена')
       if (flower.checkoutFormId && nodes.get(flower.checkoutFormId)?.type !== 'form') issue('flower_checkout_form_missing', path, 'Форма оформления заказа удалена')
+      if (flower.clientsTableId) {
+        table(flower.clientsTableId, path)
+        for (const fieldId of [
+          flower.clientNameFieldId, flower.clientPhoneFieldId, flower.clientNoteFieldId,
+          flower.clientDatesFieldId, flower.clientRecipientsFieldId, flower.clientRemindersFieldId,
+        ]) {
+          if (fieldId) field(fieldId, flower.clientsTableId, path)
+        }
+      }
       const orderFields = [
         flower.orderNumberFieldId, flower.orderCreatedAtFieldId, flower.orderFulfillmentFieldId,
         flower.orderDateFieldId, flower.orderSlotFieldId, flower.orderClientNameFieldId, flower.orderClientPhoneFieldId,

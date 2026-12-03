@@ -10,6 +10,7 @@ import {
   type FlowerBouquetStockItem,
 } from './flower-bouquet-shared'
 import { consumeFlowerBatchesFifo, openFlowerBatchesForItem } from './flower-fifo'
+import { upsertFlowerClient } from './flower-clients'
 import { FLOWER_SALE_DEFAULT_NAME } from './flower-sale-shared'
 import { createRow, lockedRow, RowWriteError, type RowTransaction } from './row-mutations'
 
@@ -168,6 +169,10 @@ export async function createFlowerSale(write: RowTransaction, app: AppV2, actor:
     priceOverride,
   })
 
+  const flowerCfg = flower(app)
+  const walkInName = flowerCfg.saleClientNameFieldId ? String(values[flowerCfg.saleClientNameFieldId] ?? '').trim() : ''
+  const walkInPhone = flowerCfg.saleClientPhoneFieldId ? String(values[flowerCfg.saleClientPhoneFieldId] ?? '').trim() : ''
+
   const saleData: Record<string, AppV2Json> = {
     [cfg.saleNameFieldId]: name.slice(0, 200),
     [cfg.saleCompositionFieldId]: serializeFlowerBouquetLines(lines),
@@ -180,6 +185,8 @@ export async function createFlowerSale(write: RowTransaction, app: AppV2, actor:
     [cfg.salePaymentFieldId]: paymentId,
     [cfg.saleDateFieldId]: date,
     [cfg.saleSellerFieldId]: seller,
+    ...(flowerCfg.saleClientNameFieldId ? { [flowerCfg.saleClientNameFieldId]: walkInName.slice(0, 120) } : {}),
+    ...(flowerCfg.saleClientPhoneFieldId ? { [flowerCfg.saleClientPhoneFieldId]: walkInPhone.slice(0, 40) } : {}),
   }
 
   const auth = authorizeAppV2Write(app, actor, { operation: 'create', tableId: cfg.salesTableId, values: saleData })
@@ -221,6 +228,13 @@ export async function createFlowerSale(write: RowTransaction, app: AppV2, actor:
       note: name,
       reasonChoiceId: null,
       author: seller,
+    })
+  }
+
+  if (walkInPhone && flowerCfg.clientsTableId) {
+    await upsertFlowerClient(write, app, actor, {
+      name: walkInName || 'Клиент',
+      phone: walkInPhone,
     })
   }
 

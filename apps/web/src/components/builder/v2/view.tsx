@@ -627,6 +627,7 @@ import { FlowerCatalogEditor, FlowerCatalogProductEditor } from './flower-catalo
 import { FlowerDeliveryEditor } from './flower-delivery-editor'
 import { FlowerTodayScreen } from './flower-today'
 import { FlowerOrdersBoard } from './flower-orders-board'
+import { FlowerClientsScreen } from './flower-clients'
 import { FLOWER_SALE_DEFAULT_NAME, flowerSalePaymentLabel } from '@/lib/flower-sale-shared'
 import { flowerGlyphForComposition, flowerGlyphForItem, flowerPersonFirstName } from '@/lib/flower-glyph'
 import { flowerWriteoffAuthorLabel, flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
@@ -2523,6 +2524,17 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         <FlowerOrdersBoard app={props.app} ordersNodeId={ordersNode.id} screenId={props.screenId} />
       </div>
     }
+  }
+  if (!props.editing && flower?.clientsScreenId && screen?.id === flower.clientsScreenId) {
+    return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-clients-screen>
+      <FlowerClientsScreen app={props.app} />
+    </div>
+  }
+  if (!props.editing && flower?.clientScreenId && screen?.id === flower.clientScreenId) {
+    // Card opens as a drawer from the list; deep links still land on Клиенты.
+    return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-clients-screen>
+      <FlowerClientsScreen app={props.app} />
+    </div>
   }
   if (flower?.deliveryScreenId && screen?.id === flower.deliveryScreenId) {
     return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-delivery-screen>

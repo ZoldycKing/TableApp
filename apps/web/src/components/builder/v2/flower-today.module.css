@@ -12,9 +12,16 @@
 /* Align shell header with panel content (same as Товары). */
 .root :global([data-layout='list'] > header) {
   padding-inline: var(--flower-pad-x) !important;
+  padding-bottom: 2px !important;
+}
+.root :global([data-layout='list']) {
+  gap: 4px;
 }
 .root :global([data-shell-panel]) {
-  padding: 16px var(--flower-pad-x) 24px !important;
+  padding: 4px var(--flower-pad-x) 24px !important;
+}
+/* Sections live inside .body — space them 24–32px so titles aren't glued. */
+.root :global([data-shell-panel] > div:first-child) {
   display: grid;
   gap: 28px;
 }

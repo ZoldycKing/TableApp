@@ -13,6 +13,7 @@ import {
   normalizeFlowerDelivery,
   type FlowerCartLine,
   parseFlowerCart,
+  serializeFlowerCart,
 } from '@/lib/flower-order-shared'
 import {
   flowerBasketPayload,
@@ -169,7 +170,9 @@ export function FlowerCheckoutSync() {
     if (!context || !flower?.checkoutFormId || !flower.orderCartFieldId || !flower.orderSubmissionFieldId) return
     if (context.scope.formId !== flower.checkoutFormId || !context.state || context.disabled) return
     const basket = readFlowerBasket(context.app.id)
-    const payload = flowerBasketPayload(basket)
+    const base = parseFlowerCart(flowerBasketPayload(basket))
+    const occasion = parseFlowerCart(cart).occasion
+    const payload = serializeFlowerCart({ ...base, ...(occasion ? { occasion } : {}) })
     if (cart !== payload) context.change(flower.orderCartFieldId, payload)
     if (token !== basket.requestId) context.change(flower.orderSubmissionFieldId, basket.requestId)
   }, [context, flower, cart, token])
@@ -182,6 +185,9 @@ export function FlowerCheckoutEditor() {
   const flower = context?.app.flower
   const { basket } = useFlowerBasket(context?.app.id ?? '')
   const [hydrated, setHydrated] = useState(false)
+  const [rememberOccasion, setRememberOccasion] = useState(false)
+  const [occasionTitle, setOccasionTitle] = useState('')
+  const [occasionDate, setOccasionDate] = useState(FLOWER_STOREFRONT_TODAY)
 
   useEffect(() => {
     if (!context || !flower || hydrated) return
@@ -210,6 +216,20 @@ export function FlowerCheckoutEditor() {
       context.change(flower.orderSlotFieldId, firstOpen)
     }
   }, [context, flower, hydrated])
+
+  useEffect(() => {
+    if (!context || !flower?.orderCartFieldId || !context.state || context.disabled) return
+    const base = parseFlowerCart(flowerBasketPayload(basket))
+    const next = serializeFlowerCart({
+      ...base,
+      ...(rememberOccasion && occasionTitle.trim()
+        ? { occasion: { title: occasionTitle.trim(), date: occasionDate || FLOWER_STOREFRONT_TODAY } }
+        : {}),
+    })
+    if (String(context.values[flower.orderCartFieldId] ?? '') !== next) {
+      context.change(flower.orderCartFieldId, next)
+    }
+  }, [basket, context, flower, rememberOccasion, occasionTitle, occasionDate])
 
   if (!context || !flower) return null
 
@@ -442,6 +462,35 @@ export function FlowerCheckoutEditor() {
             ]}
             onChange={id => set(flower.orderPaymentFieldId, id)}
           />
+
+          <div className={ui.flowerCheckoutSwitch} data-flower-checkout-occasion>
+            <Switch
+              label="Запомнить повод"
+              checked={rememberOccasion}
+              disabled={context.disabled}
+              onChecked={setRememberOccasion}
+            />
+          </div>
+          {rememberOccasion ? (
+            <>
+              <TextField
+                label="Повод"
+                required
+                disabled={context.disabled}
+                value={occasionTitle}
+                onChange={setOccasionTitle}
+              />
+              <div className={ui.flowerCheckoutField} data-flower-checkout-occasion-date>
+                <DateField
+                  label="Дата повода"
+                  value={occasionDate}
+                  onValue={setOccasionDate}
+                  disabled={context.disabled}
+                  mask="day-month"
+                />
+              </div>
+            </>
+          ) : null}
         </div>
         {summary}
       </div>

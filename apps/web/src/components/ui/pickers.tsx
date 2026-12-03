@@ -83,7 +83,7 @@ function useCursor(value: string) {
 }
 
 export function DateField({
-  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false, defaultOpen = false, embedded = false,
+  label, value, onValue, min, max, disabled = false, id, name, required = false, placeholder = 'Дата', className, labelHidden = false, defaultOpen = false, embedded = false, mask = 'full',
 }: {
   label: string
   value: string
@@ -101,6 +101,8 @@ export function DateField({
   defaultOpen?: boolean
   /** Fill a spreadsheet cell without a second border/chrome. */
   embedded?: boolean
+  /** `day-month` shows/accepts дд.мм; stored value stays YYYY-MM-DD. */
+  mask?: 'full' | 'day-month'
 }) {
   const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
@@ -113,7 +115,12 @@ export function DateField({
   useDismiss(open, [root, panel], () => setOpen(false))
   useEffect(() => { setMounted(true) }, [])
   useEffect(() => { if (mounted && defaultOpen) setOpen(true) }, [mounted, defaultOpen])
-  const text = formatRuDate(value)
+  const dayMonth = mask === 'day-month'
+  const text = (() => {
+    if (!dayMonth) return formatRuDate(value)
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+    return match ? `${match[3]}.${match[2]}` : ''
+  })()
   const shown = draft ?? text
   const commit = (raw: string) => {
     const trimmed = raw.trim()
@@ -126,6 +133,18 @@ export function DateField({
       setDraft(null)
       if (iso !== value) onValue(iso)
       return true
+    }
+    if (dayMonth) {
+      const dm = /^(\d{2})\.(\d{2})$/.exec(trimmed)
+      if (dm) {
+        const year = /^(\d{4})-/.exec(value)?.[1] || String(new Date().getFullYear())
+        const iso = `${year}-${dm[2]}-${dm[1]}`
+        const parsed = parseIsoDate(iso)
+        if (!parsed || toIsoDate(parsed) !== iso) return false
+        setDraft(null)
+        if (iso !== value) onValue(iso)
+        return true
+      }
     }
     const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(trimmed)
     if (!match) return false
@@ -151,7 +170,7 @@ export function DateField({
             aria-label={labelHidden ? label : undefined}
             aria-required={required || undefined}
             disabled={disabled}
-            placeholder={placeholder === 'Дата' ? 'дд.мм.гггг' : placeholder}
+            placeholder={placeholder === 'Дата' ? (dayMonth ? 'дд.мм' : 'дд.мм.гггг') : placeholder}
             value={shown}
             onChange={event => {
               const raw = event.target.value

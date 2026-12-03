@@ -14,6 +14,7 @@ import { AppIcon, type AppIconSize } from '@/components/ui/app-icon'
 import type { AppMark } from '@tableapp/schema/app-marks'
 import { BuilderV2RecordAvatar } from './record-visuals'
 import { BookingJourneyProvider } from './booking-journey'
+import { FlowerNotificationsBell } from './flower-notifications'
 import { PhoneMockup } from '@/components/phone-mockup'
 
 /** Desktop and phone toggles in the builder override width. Published apps measure themselves. */
@@ -175,7 +176,7 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
             <h1 className={presentation.pageTitle}>{title.replaceAll('-', '\u2011')}</h1>
           </div> : calendarScreen || (compact && title) ? <h1 className="sr-only">{screenTitle || title}</h1> : null}
         {navigation === 'sidebar' && !compact ? null : compact ? null : account}
-        {compact ? <span className={css.mobileTools}>{account}<button type="button" className={css.iconBtn} aria-label="Поиск" onClick={()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}><ProtoIcon name="search" size={16}/></button><button type="button" className={css.iconBtn} aria-label="Уведомления"><ProtoIcon name="bell" size={16}/></button></span> : null}
+        {compact ? <span className={css.mobileTools}>{account}<button type="button" className={css.iconBtn} aria-label="Поиск" onClick={()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}><ProtoIcon name="search" size={16}/></button>{app.flower?.clientsTableId ? <FlowerNotificationsBell app={app} /> : <button type="button" className={css.iconBtn} aria-label="Уведомления"><ProtoIcon name="bell" size={16}/></button>}</span> : null}
       </div>
     </header> : null}
     <div ref={body} className={css.body} role={contained ? 'region' : undefined} aria-label={contained ? 'Содержимое экрана' : undefined} tabIndex={contained ? 0 : undefined}><AppFrameDeviceContext.Provider value={resolvedDevice}><div ref={contents} className={`${styles.appContent} ${css.content} ${presentation.contentWidth}`}>{notice}{children}</div></AppFrameDeviceContext.Provider></div>

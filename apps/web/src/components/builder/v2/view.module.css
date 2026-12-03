@@ -5085,76 +5085,77 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 .flowerArtShadow { fill: var(--v2-ink, var(--sc-text)); opacity: 0.1; }
 .flowerArtStem { stroke: var(--sc-success-text); fill: none; }
 .flowerArtLeaf { stroke: var(--sc-success-text); fill: none; }
-.flowerArtLeafFill { fill: color-mix(in srgb, var(--sc-success-text) 78%, #8fbc8f); }
-.flowerArtLeafDeep { fill: color-mix(in srgb, var(--sc-success-text) 88%, #2f4f3a); }
-.flowerArtEuca { stroke: #7a9a84; fill: none; }
-.flowerArtEucaFill { fill: #8eae96; }
-.flowerArtEucaDeepFill { fill: #6f9078; }
-.flowerArtEucaDisc { fill: #9bb0a0; }
-.flowerArtKraft { fill: #c4a574; }
-.flowerArtKraftFold { fill: none; stroke: #a88858; stroke-width: 1.4; stroke-linecap: round; }
-.flowerArtRibbon { fill: #d9c4a0; }
-.flowerArtRibbonTail { fill: #cbb892; }
+.flowerArtLeafFill { fill: color-mix(in srgb, var(--sc-success-text) 78%, var(--v2-surface)); }
+.flowerArtLeafDeep { fill: color-mix(in srgb, var(--sc-success-text) 88%, var(--v2-ink)); }
+.flowerArtEuca { stroke: color-mix(in srgb, var(--sc-success-text) 70%, var(--v2-muted, var(--sc-text-muted))); fill: none; }
+.flowerArtEucaFill { fill: color-mix(in srgb, var(--sc-success-text) 65%, var(--v2-surface)); }
+.flowerArtEucaDeepFill { fill: color-mix(in srgb, var(--sc-success-text) 82%, var(--v2-ink)); }
+.flowerArtEucaDisc { fill: color-mix(in srgb, var(--sc-success-text) 48%, var(--v2-muted, var(--sc-text-muted))); }
+/* Kraft + ribbon — warm amber/gold mixes (stay brown in both schemes) */
+.flowerArtKraft { fill: color-mix(in srgb, var(--sc-warning-text) 58%, var(--sc-st-review-text)); }
+.flowerArtKraftFold { fill: none; stroke: color-mix(in srgb, var(--sc-warning-text) 72%, var(--v2-ink)); stroke-width: 1.4; stroke-linecap: round; }
+.flowerArtRibbon { fill: color-mix(in srgb, var(--sc-warning-text) 38%, var(--sc-on-accent, var(--v2-surface))); }
+.flowerArtRibbonTail { fill: color-mix(in srgb, var(--sc-warning-text) 48%, var(--sc-st-review-text)); }
 .flowerArtRose { fill: var(--sc-st-overdue-text); }
-.flowerArtRoseDeep { fill: color-mix(in srgb, var(--sc-st-overdue-text) 88%, #4a1018); }
-.flowerArtRoseLight { fill: color-mix(in srgb, var(--sc-st-overdue-text) 52%, #fff4f2); }
-.flowerArtRoseDeepStroke { stroke: color-mix(in srgb, var(--sc-st-overdue-text) 88%, #4a1018); fill: none; }
-/* Pink cups — match «тюльпан розовый», not overdue red */
-.flowerArtTulip { fill: #e39ab4; }
-.flowerArtTulipDeep { fill: #d07a9a; }
-.flowerArtTulipLight { fill: #f0bfd0; }
-.flowerArtTulipDeepStroke { stroke: #c86f90; fill: none; }
-/* White chrys — layered petals + pale yellow centre; never a dark pupil */
-.flowerArtChrys { fill: #f6f2ea; }
-.flowerArtChrysPetal { fill: #efe9df; }
-.flowerArtChrysCenter { fill: #f0df9a; }
-.flowerArtChrysCore { fill: #f0df9a; }
+.flowerArtRoseDeep { fill: color-mix(in srgb, var(--sc-st-overdue-text) 88%, var(--v2-ink)); }
+.flowerArtRoseLight { fill: color-mix(in srgb, var(--sc-st-overdue-text) 52%, var(--v2-surface)); }
+.flowerArtRoseDeepStroke { stroke: color-mix(in srgb, var(--sc-st-overdue-text) 88%, var(--v2-ink)); fill: none; }
+/* Pink cups — softer overdue mix (Касса тюльпан), not full rose red */
+.flowerArtTulip { fill: color-mix(in srgb, var(--sc-st-overdue-text) 58%, var(--v2-surface)); }
+.flowerArtTulipDeep { fill: color-mix(in srgb, var(--sc-st-overdue-text) 72%, var(--v2-surface)); }
+.flowerArtTulipLight { fill: color-mix(in srgb, var(--sc-st-overdue-text) 38%, var(--v2-surface)); }
+.flowerArtTulipDeepStroke { stroke: color-mix(in srgb, var(--sc-st-overdue-text) 70%, var(--v2-ink)); fill: none; }
+/* White chrys — paper fill + pale gold centre; never a dark pupil */
+.flowerArtChrys { fill: var(--sc-on-accent); }
+.flowerArtChrysPetal { fill: color-mix(in srgb, var(--sc-on-accent) 86%, var(--v2-muted, var(--sc-text-muted))); }
+.flowerArtChrysCenter { fill: color-mix(in srgb, var(--sc-st-review-text) 38%, var(--sc-on-accent)); }
+.flowerArtChrysCore { fill: color-mix(in srgb, var(--sc-st-review-text) 38%, var(--sc-on-accent)); }
 .flowerArtChrysStroke {
-  fill: #f6f2ea;
-  stroke: color-mix(in srgb, #efe9df 55%, #8a8578);
+  fill: var(--sc-on-accent);
+  stroke: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 55%, var(--v2-ink));
   stroke-width: 1.2;
 }
 :global([data-scheme="dark"]) .flowerArtKraft,
 :global([data-theme="dark"]) .flowerArtKraft {
-  fill: #b8956a;
+  fill: color-mix(in srgb, var(--sc-warning-text) 62%, var(--sc-st-review-text));
 }
 :global([data-scheme="dark"]) .flowerArtKraftFold,
 :global([data-theme="dark"]) .flowerArtKraftFold {
-  stroke: #8f7048;
+  stroke: color-mix(in srgb, var(--sc-warning-text) 55%, var(--v2-ink));
 }
 :global([data-scheme="dark"]) .flowerArtRibbon,
 :global([data-theme="dark"]) .flowerArtRibbon {
-  fill: #c9b089;
+  fill: color-mix(in srgb, var(--sc-warning-text) 42%, var(--sc-on-accent));
 }
 :global([data-scheme="dark"]) .flowerArtRibbonTail,
 :global([data-theme="dark"]) .flowerArtRibbonTail {
-  fill: #b89c74;
+  fill: color-mix(in srgb, var(--sc-warning-text) 52%, var(--sc-st-review-text));
 }
 :global([data-scheme="dark"]) .flowerArtChrys,
 :global([data-theme="dark"]) .flowerArtChrys {
-  fill: #e4ddd0;
-  stroke: color-mix(in srgb, #e4ddd0 55%, #1c1c1c);
+  fill: color-mix(in srgb, var(--sc-on-accent) 92%, var(--v2-muted, var(--sc-text-muted)));
+  stroke: color-mix(in srgb, var(--sc-on-accent) 55%, var(--v2-ink));
   stroke-width: 0.9;
 }
 :global([data-scheme="dark"]) .flowerArtChrysPetal,
 :global([data-theme="dark"]) .flowerArtChrysPetal {
-  fill: #d8d0c2;
-  stroke: color-mix(in srgb, #d8d0c2 48%, #1c1c1c);
+  fill: color-mix(in srgb, var(--sc-on-accent) 78%, var(--v2-muted, var(--sc-text-muted)));
+  stroke: color-mix(in srgb, var(--sc-on-accent) 48%, var(--v2-ink));
   stroke-width: 0.75;
 }
 :global([data-scheme="dark"]) .flowerArtChrysCenter,
 :global([data-scheme="dark"]) .flowerArtChrysCore,
 :global([data-theme="dark"]) .flowerArtChrysCenter,
 :global([data-theme="dark"]) .flowerArtChrysCore {
-  fill: #e4d08a;
+  fill: color-mix(in srgb, var(--sc-st-review-text) 48%, var(--sc-on-accent));
 }
 :global([data-scheme="dark"]) .flowerArtEucaDisc,
 :global([data-theme="dark"]) .flowerArtEucaDisc {
-  fill: #7f9586;
+  fill: color-mix(in srgb, var(--sc-success-text) 55%, var(--v2-muted, var(--sc-text-muted)));
 }
 :global([data-scheme="dark"]) .flowerArtTulip,
 :global([data-theme="dark"]) .flowerArtTulip {
-  fill: #d989a8;
+  fill: color-mix(in srgb, var(--sc-st-overdue-text) 64%, var(--v2-surface));
 }
 .flowerStorefrontThumbGlyph {
   display: grid;
@@ -5441,13 +5442,13 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   padding: 10px 12px;
   border: 1px solid var(--v2-line, var(--sc-border-control, var(--sc-border)));
   border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
-  background: var(--v2-surface, #fff);
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
   resize: vertical;
 }
 .flowerCheckoutField[data-invalid] textarea {
-  border-color: var(--sc-danger, #c0392b);
+  border-color: var(--sc-danger, var(--sc-st-overdue-text));
 }
 .flowerCheckoutForm {
   position: relative;

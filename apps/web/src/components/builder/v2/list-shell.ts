@@ -1,4 +1,5 @@
 import type { AppV2, AppV2Record } from '@tableapp/schema/app-v2'
+import { APP_TIME_ZONE, calendarDay } from '@tableapp/schema'
 import type { BuilderV2DataPage, BuilderV2DataRecord } from '@/lib/builder-v2-data-types'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import { purchaseMoney } from '@/lib/purchase-format'
@@ -50,32 +51,25 @@ function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<
 }
 
 function flowerMovementDay(raw: unknown): string | null {
-  if (typeof raw !== 'string' && typeof raw !== 'number') return null
-  const text = String(raw).trim()
-  const ymd = text.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`
-  const dmy = text.match(/^(\d{2})\.(\d{2})\.(\d{4})/)
-  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
-  const ms = Date.parse(text)
-  if (!Number.isFinite(ms)) return null
-  const date = new Date(ms)
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+  if (typeof raw !== 'string' && typeof raw !== 'number' && !(raw instanceof Date)) return null
+  if (typeof raw === 'number') return calendarDay(new Date(raw), APP_TIME_ZONE)
+  return calendarDay(raw, APP_TIME_ZONE)
 }
 
 function flowerPeriodCutoff(period: string): string | null {
   if (!period || period === 'all') return null
-  const now = new Date()
-  const yyyy = now.getFullYear()
-  const mm = String(now.getMonth() + 1).padStart(2, '0')
-  const dd = String(now.getDate()).padStart(2, '0')
-  const today = `${yyyy}-${mm}-${dd}`
+  const today = calendarDay(new Date(), APP_TIME_ZONE)
+  if (!today) return null
   if (period === '7d' || period === '30d') {
     const days = period === '7d' ? 7 : 30
-    const from = new Date(now)
-    from.setDate(from.getDate() - (days - 1))
-    return `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`
+    const from = new Date()
+    // Civil day in Moscow: step back from «today» midnight in that zone.
+    const todayInstant = Date.parse(`${today}T12:00:00+03:00`)
+    const fromDay = new Date(Number.isFinite(todayInstant) ? todayInstant : Date.now())
+    fromDay.setUTCDate(fromDay.getUTCDate() - (days - 1))
+    return calendarDay(fromDay, APP_TIME_ZONE)
   }
-  if (period === 'month') return `${yyyy}-${mm}-01`
+  if (period === 'month') return `${today.slice(0, 7)}-01`
   if (period === 'today') return today
   return null
 }

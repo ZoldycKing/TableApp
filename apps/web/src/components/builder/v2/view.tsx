@@ -1545,7 +1545,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             }
             if (flowerSalesList && flower && row && flower.saleNameFieldId) {
               const when = flower.saleDateFieldId
-                ? formatPurchaseDate(String(row.values[flower.saleDateFieldId] ?? '')) || cell(row, flower.saleDateFieldId) || '—'
+                ? (cell(row, flower.saleDateFieldId) || formatPurchaseDate(String(row.values[flower.saleDateFieldId] ?? '')) || '—')
                 : '—'
               const nameCell = cell(row, flower.saleNameFieldId) || label
               const bouquetName = nameCell && nameCell !== '—' ? nameCell : FLOWER_SALE_DEFAULT_NAME

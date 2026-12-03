@@ -9,7 +9,7 @@ import {
   type FlowerBouquetLine,
   type FlowerBouquetStockItem,
 } from './flower-bouquet-shared'
-import { consumeFlowerBatchesFifo } from './flower-fifo'
+import { consumeFlowerBatchesFifo, openFlowerBatchesForItem } from './flower-fifo'
 import { FLOWER_SALE_DEFAULT_NAME } from './flower-sale-shared'
 import { createRow, lockedRow, RowWriteError, type RowTransaction } from './row-mutations'
 
@@ -101,10 +101,16 @@ async function stockMap(write: RowTransaction, cfg: FlowerConfig, itemIds: strin
   const map = new Map<string, FlowerBouquetStockItem>()
   if (!unique.length) return map
   const found = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.itemsTableId), inArray(rows.id, unique), isNull(rows.deletedAt)))
+  const onHand = new Map<string, number>()
+  for (const itemId of unique) {
+    const batches = await openFlowerBatchesForItem(write, cfg, itemId)
+    const sum = batches.reduce((total, row) => total + Number((row.data as Record<string, unknown>)[cfg.batchRemainingFieldId] || 0), 0)
+    onHand.set(itemId, Number.isFinite(sum) && sum > 0 ? sum : 0)
+  }
   for (const row of found) {
     const data = row.data as Record<string, unknown>
     const cost = asNumber(data[cfg.itemCostFieldId], 0)
-    const stock = asNumber(data[cfg.itemStockFieldId], 0)
+    const stock = onHand.get(row.id) ?? 0
     map.set(row.id, {
       id: row.id,
       name: String(data[cfg.itemNameFieldId] ?? 'Позиция'),
@@ -121,7 +127,6 @@ async function stockMap(write: RowTransaction, cfg: FlowerConfig, itemIds: strin
  */
 export async function createFlowerSale(write: RowTransaction, app: AppV2, actor: AppV2Actor, values: Record<string, AppV2Json>) {
   team(actor)
-  authorizeAppV2Write(app, actor)
   const cfg = requireSales(flower(app))
 
   const nameRaw = String(values[cfg.saleNameFieldId] ?? '').trim()
@@ -183,6 +188,25 @@ export async function createFlowerSale(write: RowTransaction, app: AppV2, actor:
     ...line,
     name: stockById.get(line.itemId)?.name || line.name,
   }))
+
+  const first = namedLines[0]!
+  const movementAuth = authorizeAppV2Write(app, actor, {
+    operation: 'create',
+    tableId: cfg.movementsTableId,
+    values: {
+      [cfg.movementNameFieldId]: `Продажа · ${first.name || 'Позиция'}`,
+      [cfg.movementKindFieldId]: cfg.typeSale,
+      [cfg.movementItemFieldId]: [first.itemId],
+      [cfg.movementBatchFieldId]: [],
+      [cfg.movementQtyFieldId]: -first.qty,
+      [cfg.movementDateFieldId]: date,
+      [cfg.movementNoteFieldId]: name,
+      [cfg.movementReasonFieldId]: null,
+      [cfg.movementCostFieldId]: 0,
+      [cfg.movementAuthorFieldId]: seller,
+    },
+  })
+  if (!movementAuth.ok) throw new RowWriteError('denied', movementAuth.error)
 
   for (const line of namedLines) {
     await consumeFlowerBatchesFifo(write, cfg, actor, {

@@ -17,6 +17,7 @@ import {
 import { Switch } from '@/components/ui'
 import { useBuilderV2FormContext } from './form-preview'
 import { usePublishedV2 } from './published-context'
+import { builderV2StatusTone } from './record-presentation'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import ui from './view.module.css'
@@ -29,6 +30,7 @@ type StockTile = {
   cost: number
   stock: number
   typeId: string
+  freshnessLabel: string
 }
 
 type BouquetRow = {
@@ -205,10 +207,10 @@ export function FlowerKassaEditor() {
   }, [])
 
   useEffect(() => {
-    if (context?.disabled && submitPriceRef.current != null) {
+    if (context?.success && submitPriceRef.current != null) {
       setSoldPrice(submitPriceRef.current)
     }
-  }, [context?.disabled])
+  }, [context?.success])
 
   useEffect(() => {
     if (!published || !flower) return
@@ -232,12 +234,17 @@ export function FlowerKassaEditor() {
         const loaded = result.page.rows.map(row => {
           const cost = Number(row.values[flower.itemCostFieldId])
           const stock = Number(row.values[flower.itemStockFieldId])
+          const packaging = String(row.values[flower.itemTypeFieldId] ?? '') === flower.typePack
+          const freshnessLabel = packaging
+            ? ''
+            : String(row.display[flower.itemFreshnessFieldId] || '').trim()
           return {
             itemId: row.id,
             name: row.display[flower.itemNameFieldId] || 'Позиция',
             cost: Number.isFinite(cost) && cost >= 0 ? cost : 0,
             stock: Number.isFinite(stock) ? stock : 0,
             typeId: String(row.values[flower.itemTypeFieldId] ?? ''),
+            freshnessLabel,
           }
         }).filter(tile => tile.stock > 0)
         setTiles(loaded)
@@ -522,9 +529,8 @@ export function FlowerKassaEditor() {
     <div className={ui.flowerKassaBouquetActions}>
       <button
         type="submit"
-        className={styles.primary}
+        className={`${styles.primary} ${ui.flowerKassaSellBtn}`}
         disabled={!lines.length || context.disabled}
-        data-flower-kassa-sell
         onClick={() => { submitPriceRef.current = priced.price }}
       >
         Продать · {purchaseMoney(priced.price)}
@@ -653,6 +659,7 @@ export function FlowerKassaEditor() {
                 key={tile.itemId}
                 type="button"
                 className={ui.flowerKassaTile}
+                data-flower-kassa-tile={tile.itemId}
                 data-tint={tint}
                 aria-label={`Добавить: ${tile.name}`}
                 onClick={() => addTile(tile)}
@@ -662,6 +669,9 @@ export function FlowerKassaEditor() {
                 </span>
                 <strong>{tile.name}</strong>
                 <small>{tile.stock} шт · {purchaseMoney(stem)}</small>
+                {tile.freshnessLabel
+                  ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(tile.freshnessLabel)}>{tile.freshnessLabel}</span>
+                  : null}
               </button>
             })}
           </div> : <p className={ui.hint}>

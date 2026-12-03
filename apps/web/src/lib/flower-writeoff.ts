@@ -2,7 +2,7 @@ import type { AppV2, AppV2Actor, AppV2Json } from '@tableapp/schema/app-v2'
 import { authorizeAppV2Write } from '@tableapp/schema/app-v2'
 import { and, eq, isNull } from 'drizzle-orm'
 import { rows } from '@tableapp/db'
-import { consumeFlowerBatchesFifo } from './flower-fifo'
+import { consumeFlowerBatchesFifo, openFlowerBatchesForItem } from './flower-fifo'
 import { lockedRow, RowWriteError, type RowTransaction } from './row-mutations'
 
 type FlowerConfig = NonNullable<AppV2['flower']>
@@ -74,7 +74,6 @@ function reasonLabel(cfg: FlowerConfig, reasonId: string) {
 
 export async function createFlowerWriteoff(write: RowTransaction, app: AppV2, actor: AppV2Actor, values: Record<string, AppV2Json>) {
   team(actor)
-  authorizeAppV2Write(app, actor)
   const cfg = requireWriteoff(flower(app))
 
   const itemId = typeof values[cfg.movementItemFieldId] === 'string'
@@ -94,16 +93,35 @@ export async function createFlowerWriteoff(write: RowTransaction, app: AppV2, ac
     throw new RowWriteError('invalid', 'Для причины «Прочее» укажите комментарий')
   }
 
+  const author = (actor.name || actor.email || 'Сотрудник').trim() || 'Сотрудник'
+  const decision = authorizeAppV2Write(app, actor, {
+    operation: 'create',
+    tableId: cfg.movementsTableId,
+    values: {
+      [cfg.movementKindFieldId]: cfg.typeWriteOff,
+      [cfg.movementItemFieldId]: [itemId],
+      [cfg.movementQtyFieldId]: -qty,
+      [cfg.movementDateFieldId]: date,
+      [cfg.movementReasonFieldId]: reasonId,
+      [cfg.movementNoteFieldId]: note,
+      [cfg.movementNameFieldId]: 'Списание',
+      [cfg.movementCostFieldId]: 0,
+      [cfg.movementAuthorFieldId]: author,
+      [cfg.movementBatchFieldId]: [],
+    },
+  })
+  if (!decision.ok) throw new RowWriteError('denied', decision.error)
+
   const lockedItem = await lockedRow(write, cfg.itemsTableId, itemId)
   if (!lockedItem || lockedItem.deletedAt) throw new RowWriteError('missing', 'Позиция недоступна')
   const itemData = lockedItem.data as Record<string, unknown>
   const itemName = String(itemData[cfg.itemNameFieldId] ?? 'Позиция')
-  const stock = Number(itemData[cfg.itemStockFieldId])
+  const batches = await openFlowerBatchesForItem(write, cfg, itemId)
+  const stock = batches.reduce((sum, row) => sum + Number((row.data as Record<string, unknown>)[cfg.batchRemainingFieldId] || 0), 0)
   if (!Number.isFinite(stock) || qty > stock) {
     throw new RowWriteError('invalid', `Нельзя списать больше остатка (${Number.isFinite(stock) ? stock : 0} шт.)`)
   }
 
-  const author = (actor.name || actor.email || 'Сотрудник').trim() || 'Сотрудник'
   const result = await consumeFlowerBatchesFifo(write, cfg, actor, {
     itemId,
     qty,

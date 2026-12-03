@@ -3914,6 +3914,10 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.flowerKassaTile > .statusBadge {
+  margin-top: 2px;
+  font-size: 11px;
+}
 .flowerKassaTileGlyph {
   display: inline-grid;
   place-items: center;
@@ -4006,8 +4010,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 14%, var(--v2-surface, var(--sc-bg-elevated)));
   color: var(--sc-accent, var(--v2-accent));
 }
-.flowerKassaBouquetActions .primary,
-button[data-flower-kassa-sell] {
+.flowerKassaSellBtn {
   white-space: nowrap;
 }
 .flowerKassaMobileBar {

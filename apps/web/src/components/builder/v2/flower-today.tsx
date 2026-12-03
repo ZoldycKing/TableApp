@@ -6,6 +6,7 @@ import { formatRuDate, ruCount } from '@/components/ui'
 import {
   dismissFlowerReminderAction,
   loadFlowerClientHolidaysAction,
+  repeatFlowerOrderAction,
   type FlowerClientHolidayDto,
 } from '@/app/flower-client-actions'
 import {
@@ -102,30 +103,6 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
           <span className={css.kpi}><small>В работе</small><strong>{data.inProgress}</strong></span>
         </div>
 
-        {holidays.length ? (
-          <FlowerClientHolidaysBlock
-            holidays={holidays}
-            onOpenClient={id => {
-              if (!published || !flower?.clientScreenId) return
-              published.navigate(flower.clientScreenId, id)
-            }}
-            onRepeat={id => {
-              if (!published || !flower?.clientScreenId) return
-              published.navigate(flower.clientScreenId, id)
-            }}
-            onDismiss={item => {
-              if (!published?.slug) return
-              void dismissFlowerReminderAction(published.slug, {
-                clientId: item.clientId,
-                dateId: item.dateId,
-                year: item.year,
-              }).then(result => {
-                if (result.ok) void reload()
-              })
-            }}
-          />
-        ) : null}
-
         <section className={css.section} aria-labelledby="flower-assemble-heading">
           <h2 id="flower-assemble-heading">Собрать в ближайшие 2 часа</h2>
           {!data.assembleSoon.length ? <p className={css.empty}>Нет срочных заказов на сборку.</p> : (
@@ -152,6 +129,36 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
             </ul>
           )}
         </section>
+
+        {holidays.length ? (
+          <FlowerClientHolidaysBlock
+            holidays={holidays}
+            onOpenClient={id => {
+              if (!published || !flower?.clientsScreenId) return
+              published.navigate(flower.clientsScreenId, id)
+            }}
+            onRepeat={item => {
+              if (!published?.slug) return
+              if (item.lastOrderId) {
+                void repeatFlowerOrderAction(published.slug, item.lastOrderId).then(result => {
+                  if (result.ok) published.refresh('Заказ создан')
+                })
+                return
+              }
+              if (flower?.clientsScreenId) published.navigate(flower.clientsScreenId, item.clientId)
+            }}
+            onDismiss={item => {
+              if (!published?.slug) return
+              void dismissFlowerReminderAction(published.slug, {
+                clientId: item.clientId,
+                dateId: item.dateId,
+                year: item.year,
+              }).then(result => {
+                if (result.ok) void reload()
+              })
+            }}
+          />
+        ) : null}
 
         <section className={css.section} aria-labelledby="flower-slots-heading">
           <h2 id="flower-slots-heading">Доставки по часам</h2>

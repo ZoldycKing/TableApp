@@ -9,14 +9,24 @@
   color: var(--v2-ink, var(--sc-text));
 }
 
+/* Same compact header gap as Товары / Сегодня. */
 .root :global([data-layout='list'] > header) {
   padding-inline: var(--flower-pad-x) !important;
+  padding-bottom: 2px !important;
+}
+.root :global([data-layout='list']) {
+  gap: 4px;
 }
 .root :global([data-shell-panel]) {
-  padding: 16px var(--flower-pad-x) 24px !important;
+  padding: 4px var(--flower-pad-x) 24px !important;
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
+
+.root :global([data-layout='list'] > header [data-add-icon]) {
+  display: none;
+}
+
 @container (max-width: 759px) {
   .root :global([data-layout='list'] > header) {
     padding-inline: 0 !important;
@@ -24,17 +34,22 @@
   .root :global([data-shell-panel]) {
     padding-inline: 0 !important;
   }
+  .root :global([data-layout='list'] > header [data-add-full]) {
+    display: none;
+  }
+  .root :global([data-layout='list'] > header [data-add-icon]) {
+    display: inline-flex;
+  }
 }
 
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 
 .search {
-  flex: 1 1 14rem;
+  width: 100%;
   min-width: 0;
   min-height: 36px;
   padding: 0 12px;
@@ -44,15 +59,27 @@
   color: inherit;
   font: inherit;
   font-size: 14px;
+  box-sizing: border-box;
 }
 
-.filters {
+.filters,
+.chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.filters::-webkit-scrollbar,
+.chips::-webkit-scrollbar {
+  display: none;
 }
 
 .chip {
+  flex: 0 0 auto;
   min-height: 32px;
   padding: 0 12px;
   border-radius: 999px;
@@ -69,9 +96,9 @@
   color: var(--v2-accent, var(--sc-accent));
 }
 
-.primary {
+.primary,
+.primaryIcon {
   min-height: 36px;
-  padding: 0 14px;
   border: 0;
   border-radius: 10px;
   background: var(--v2-accent, var(--sc-accent));
@@ -81,6 +108,18 @@
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.primary {
+  padding: 0 14px;
+}
+
+.primaryIcon {
+  width: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tableWrap {
@@ -141,6 +180,12 @@
   font-size: 13px;
 }
 
+.emptyInline {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13px;
+}
+
 .error {
   margin: 0;
   color: var(--v2-danger, var(--sc-danger));
@@ -153,11 +198,19 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  width: 100%;
+}
+
+.cards > li {
+  width: 100%;
+  min-width: 0;
 }
 
 .card {
   display: grid;
   gap: 4px;
+  width: 100%;
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
@@ -170,49 +223,134 @@
 
 @container (max-width: 700px) {
   .tableWrap { display: none; }
-  .cards { display: grid; }
+  .cards { display: grid; width: 100%; }
 }
 
-.backdrop {
+.backdrop,
+.backdropCentered {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: 16px;
   background: color-mix(in srgb, var(--v2-ink, var(--sc-text)) 35%, transparent);
 }
 
-.drawer {
-  width: min(100%, 560px);
-  max-height: min(92vh, 760px);
-  overflow: auto;
-  display: grid;
-  gap: 16px;
-  padding: 18px 16px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-surface, var(--sc-bg-elevated));
-  box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
+.backdrop {
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
 }
 
-.drawer h2,
-.modal h2,
-.modal h3 {
+.backdropCentered {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.drawer {
+  width: min(100%, 440px);
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-left: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 0;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: -12px 0 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 16%, transparent);
+  box-sizing: border-box;
+}
+
+@container (max-width: 700px) {
+  .drawer {
+    width: 100%;
+    border-left: 0;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .drawer {
+    width: 100%;
+    border-left: 0;
+    box-shadow: none;
+  }
+}
+
+.drawerHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.drawerHeadCopy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.drawerHead h2,
+.modal h2 {
   margin: 0;
   font-size: 17px;
   font-weight: 650;
 }
 
+.drawerBody {
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.drawerFooter,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab[data-active] {
+  color: var(--v2-ink, var(--sc-text));
+  border-bottom-color: var(--v2-accent, var(--sc-accent));
+}
+
 .section {
   display: grid;
   gap: 8px;
-}
-
-.section h3 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 650;
 }
 
 .field {
@@ -227,7 +365,7 @@
 }
 
 .field input,
-.field textarea {
+.autoTextarea {
   min-height: 36px;
   padding: 8px 10px;
   border-radius: 10px;
@@ -236,34 +374,114 @@
   color: inherit;
   font: inherit;
   font-size: 14px;
+  box-sizing: border-box;
+  width: 100%;
 }
 
-.field textarea {
+.autoTextarea {
   min-height: 72px;
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
 }
 
-.list {
+.dateRows,
+.orderRows {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 8px;
-}
-
-.list li {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 0;
   border: 1px solid var(--v2-line, var(--sc-border));
-  border-radius: 10px;
-  background: var(--v2-bg, var(--sc-bg));
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--v2-surface, var(--sc-bg-elevated));
 }
 
-.listActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.dateRows li,
+.orderRows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+}
+
+.dateRows li:first-child,
+.orderRows li:first-child {
+  border-top: 0;
+}
+
+.dateCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dateCopy strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.rowIcons,
+.holidayActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.iconBtn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.menuWrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 14%, transparent);
+  display: grid;
+}
+
+.menu button,
+.menuItemDanger {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.menuItemDanger {
+  color: var(--v2-danger, var(--sc-danger));
 }
 
 .ghost,
@@ -275,7 +493,7 @@
   border: 1px solid var(--v2-line, var(--sc-border));
   background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -285,13 +503,6 @@
 .danger {
   color: var(--v2-danger, var(--sc-danger));
   border-color: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 35%, var(--v2-line, var(--sc-border)));
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
 }
 
 .modal {
@@ -305,13 +516,12 @@
   border: 1px solid var(--v2-line, var(--sc-border));
   background: var(--v2-surface, var(--sc-bg-elevated));
   box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
+  box-sizing: border-box;
 }
 
 .yearToggle {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
 }
 
 .holidays {
@@ -325,4 +535,72 @@
   font-size: 15px;
   font-weight: 650;
   line-height: 1.3;
+}
+
+.holidayRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+
+.holidayRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  min-width: 0;
+}
+
+.holidayRow:first-child {
+  border-top: 0;
+}
+
+.holidayCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.holidayCopy strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.relativeBadge {
+  justify-self: end;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: var(--v2-bg, var(--sc-bg));
+  color: var(--v2-muted, var(--sc-text-muted));
+  border: 1px solid var(--v2-line, var(--sc-border));
+}
+
+@media (max-width: 640px) {
+  .holidayRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "copy badge"
+      "copy actions";
+  }
+  .holidayCopy { grid-area: copy; }
+  .relativeBadge { grid-area: badge; }
+  .holidayActions { grid-area: actions; justify-self: end; }
 }

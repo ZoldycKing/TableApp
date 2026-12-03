@@ -123,15 +123,48 @@ export function flowerReminderDismissalKey(dateId: string, year: number) {
   return `${dateId}:${year}`
 }
 
-export function flowerMemorableDateLabel(item: FlowerMemorableDate): string {
-  const dd = String(item.day).padStart(2, '0')
-  const mm = String(item.month).padStart(2, '0')
-  if (item.year != null) return `${dd}.${mm}.${item.year}`
-  return `${dd}.${mm}`
+export function flowerMemorableDayMonth(item: Pick<FlowerMemorableDate, 'day' | 'month'>): string {
+  return `${String(item.day).padStart(2, '0')}.${String(item.month).padStart(2, '0')}`
 }
 
-export function flowerMemorableDateSummary(item: FlowerMemorableDate): string {
-  return `${item.title} · ${flowerMemorableDateLabel(item)}`
+/** Relative label for days until next occurrence. */
+export function flowerRelativeDayLabel(days: number): string {
+  const n = Math.trunc(days)
+  if (n <= 0) return 'сегодня'
+  if (n === 1) return 'завтра'
+  const abs = Math.abs(n)
+  const mod100 = abs % 100
+  const mod10 = abs % 10
+  const unit = mod100 >= 11 && mod100 <= 14 ? 'дней'
+    : mod10 === 1 ? 'день'
+      : mod10 >= 2 && mod10 <= 4 ? 'дня'
+        : 'дней'
+  return `через ${abs} ${unit}`
+}
+
+/** Age on the next occurrence when birth/event year is known. */
+export function flowerMemorableAgeHint(item: FlowerMemorableDate, fromDay = FLOWER_TODAY_DAY): string | null {
+  if (item.year == null) return null
+  const next = flowerNextMemorableOccurrence(item, fromDay)
+  const nextYear = Number(next.slice(0, 4))
+  if (!Number.isFinite(nextYear)) return null
+  const age = nextYear - item.year
+  if (age < 1 || age > 130) return null
+  return `исполнится ${age}`
+}
+
+/** Day.month · relative (+ optional age). Never shows «05.12.1988» as the next date. */
+export function flowerMemorableDateLabel(item: FlowerMemorableDate, fromDay = FLOWER_TODAY_DAY): string {
+  const next = flowerNextMemorableOccurrence(item, fromDay)
+  const days = flowerDaysUntil(next, fromDay)
+  const parts = [flowerMemorableDayMonth(item), flowerRelativeDayLabel(days)]
+  const age = flowerMemorableAgeHint(item, fromDay)
+  if (age) parts.push(age)
+  return parts.join(' · ')
+}
+
+export function flowerMemorableDateSummary(item: FlowerMemorableDate, fromDay = FLOWER_TODAY_DAY): string {
+  return `${item.title} · ${flowerMemorableDateLabel(item, fromDay)}`
 }
 
 /** Next occurrence on/after `fromDay` (YYYY-MM-DD), using local calendar. */

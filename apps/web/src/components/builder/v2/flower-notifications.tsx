@@ -61,7 +61,7 @@ export function FlowerNotificationsBell({ app }: { app: AppV2 }) {
             <ul className={css.list}>
               {items.map(item => (
                 <li key={`${item.clientId}-${item.dateId}`}>
-                  <span><b>{item.clientName}</b> · {item.occasion} · {item.dateLabel}</span>
+                  <span><b>{item.clientName}</b> · {item.occasion} · {item.relativeLabel}</span>
                   <button
                     type="button"
                     className={css.dismiss}

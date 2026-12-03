@@ -21,6 +21,7 @@ import {
   flowerNearestMemorable,
   flowerNextMemorableOccurrence,
   flowerNormalizePhone,
+  flowerRelativeDayLabel,
   flowerReminderDismissalKey,
   parseFlowerClientRecipients,
   parseFlowerMemorableDates,
@@ -56,9 +57,11 @@ export type FlowerClientHolidayDto = {
   phoneHref: string
   occasion: string
   dateLabel: string
+  relativeLabel: string
   dateId: string
   year: number
   lastBouquet: string
+  lastOrderId: string
   daysUntil: number
 }
 
@@ -86,6 +89,7 @@ export type FlowerClientCardDto = {
   orders: FlowerClientOrderDto[]
   orderCount: number
   totalSpentLabel: string
+  lastOrderId: string
 }
 
 function requireFlowerAccess(app: AppV2, actor: Awaited<ReturnType<typeof publishedV2Context>>['actor']) {
@@ -120,16 +124,18 @@ type SoftTable = {
 
 function collectSpendByPhone(app: AppV2, tables: SoftTable[]) {
   const flower = app.flower!
-  const map = new Map<string, { count: number; total: number; lastDay: string; lastBouquet: string }>()
-  const bump = (phone: string, day: string, total: number, bouquet: string) => {
+  const map = new Map<string, { count: number; total: number; lastDay: string; lastBouquet: string; lastOrderId: string }>()
+  const bump = (phone: string, day: string, total: number, bouquet: string, orderId = '') => {
     const key = flowerNormalizePhone(phone)
     if (!key) return
-    const prev = map.get(key) || { count: 0, total: 0, lastDay: '', lastBouquet: '' }
+    const prev = map.get(key) || { count: 0, total: 0, lastDay: '', lastBouquet: '', lastOrderId: '' }
+    const newer = !prev.lastDay || day > prev.lastDay
     const next = {
       count: prev.count + 1,
       total: prev.total + (Number.isFinite(total) ? total : 0),
-      lastDay: !prev.lastDay || day > prev.lastDay ? day : prev.lastDay,
-      lastBouquet: !prev.lastDay || day > prev.lastDay ? bouquet : prev.lastBouquet,
+      lastDay: newer ? day : prev.lastDay,
+      lastBouquet: newer ? bouquet : prev.lastBouquet,
+      lastOrderId: newer && orderId ? orderId : prev.lastOrderId,
     }
     map.set(key, next)
   }
@@ -143,7 +149,7 @@ function collectSpendByPhone(app: AppV2, tables: SoftTable[]) {
       const composition = String(row.values[flower.orderCompositionFieldId!] ?? '')
       const status = String(row.values[flower.orderStatusFieldId!] ?? '')
       if (flower.orderStatusCancelled && status === flower.orderStatusCancelled) continue
-      bump(phone, day, total, composition)
+      bump(phone, day, total, composition, row.id)
     }
   }
   if (flower.salesTableId && flower.saleClientPhoneFieldId) {
@@ -188,11 +194,11 @@ export async function loadFlowerClientsAction(slug: string): Promise<
         const name = String(row.values[flower.clientNameFieldId!] ?? '') || '—'
         const phone = String(row.values[flower.clientPhoneFieldId!] ?? '')
         const key = flowerNormalizePhone(phone)
-        const stats = spend.get(key) || { count: 0, total: 0, lastDay: '', lastBouquet: '' }
+        const stats = spend.get(key) || { count: 0, total: 0, lastDay: '', lastBouquet: '', lastOrderId: '' }
         const dates = parseFlowerMemorableDates(row.values[flower.clientDatesFieldId!])
         const nearest = flowerNearestMemorable(dates)
         const nearestNext = nearest ? flowerNextMemorableOccurrence(nearest) : ''
-        const soonHoliday = dates.some(item => flowerDaysUntil(flowerNextMemorableOccurrence(item)) <= 14)
+        const soonHoliday = Boolean(nearest && flowerDaysUntil(nearestNext) <= 14)
         const dormant = !stats.lastDay || flowerDaysUntil(FLOWER_TODAY_DAY, stats.lastDay) >= 30
         return {
           id: row.id,
@@ -201,7 +207,7 @@ export async function loadFlowerClientsAction(slug: string): Promise<
           phoneDisplay: flowerFormatPhoneDisplay(phone),
           orderCount: stats.count,
           totalSpent: stats.total,
-          totalSpentLabel: flowerMoney(stats.total),
+          totalSpentLabel: stats.count > 0 ? flowerMoney(stats.total) : '—',
           lastOrderDay: stats.lastDay,
           lastOrderLabel: stats.lastDay ? dayLabel(stats.lastDay) : '—',
           nearestDate: nearestNext,
@@ -234,7 +240,7 @@ export async function loadFlowerClientCardAction(slug: string, clientId: string)
       if (!row) throw new RowWriteError('missing', 'Клиент не найден')
       const phone = String(row.values[flower.clientPhoneFieldId!] ?? '')
       const key = flowerNormalizePhone(phone)
-      const spend = collectSpendByPhone(current.app, tables).get(key) || { count: 0, total: 0, lastDay: '', lastBouquet: '' }
+      const spend = collectSpendByPhone(current.app, tables).get(key) || { count: 0, total: 0, lastDay: '', lastBouquet: '', lastOrderId: '' }
       const ordersTable = tables.find(item => item.id === flower.ordersTableId)
       const orders: FlowerClientOrderDto[] = (ordersTable?.rows ?? [])
         .filter(item => flowerNormalizePhone(String(item.values[flower.orderClientPhoneFieldId!] ?? '')) === key)
@@ -263,7 +269,8 @@ export async function loadFlowerClientCardAction(slug: string, clientId: string)
           recipients: parseFlowerClientRecipients(row.values[flower.clientRecipientsFieldId!]),
           orders,
           orderCount: spend.count,
-          totalSpentLabel: flowerMoney(spend.total),
+          totalSpentLabel: spend.count > 0 ? flowerMoney(spend.total) : '—',
+          lastOrderId: spend.lastOrderId,
         },
       }
     })
@@ -296,6 +303,7 @@ export async function loadFlowerClientHolidaysAction(slug: string): Promise<
           if (!flowerMemorableInReminderWindow(item)) continue
           if (dismissed[flowerReminderDismissalKey(item.id, year)]) continue
           const next = flowerNextMemorableOccurrence(item)
+          const daysUntil = flowerDaysUntil(next)
           out.push({
             clientId: row.id,
             clientName: String(row.values[flower.clientNameFieldId!] ?? '—'),
@@ -303,10 +311,12 @@ export async function loadFlowerClientHolidaysAction(slug: string): Promise<
             phoneHref: `tel:${phone.replace(/[^\d+]/g, '')}`,
             occasion: item.title,
             dateLabel: flowerMemorableDateLabel(item),
+            relativeLabel: flowerRelativeDayLabel(daysUntil),
             dateId: item.id,
             year,
-            lastBouquet: stats?.lastBouquet || '—',
-            daysUntil: flowerDaysUntil(next),
+            lastBouquet: stats?.lastBouquet || '',
+            lastOrderId: stats?.lastOrderId || '',
+            daysUntil,
           })
         }
       }

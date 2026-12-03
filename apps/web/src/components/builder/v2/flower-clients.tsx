@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import {
@@ -14,14 +14,22 @@ import {
   type FlowerClientListItem,
 } from '@/app/flower-client-actions'
 import { flowerDeliverySlotLabel, normalizeFlowerDelivery } from '@/lib/flower-delivery'
-import { flowerNewId, type FlowerMemorableDate } from '@/lib/flower-clients-shared'
+import {
+  flowerMemorableDateLabel,
+  flowerNewId,
+  type FlowerMemorableDate,
+} from '@/lib/flower-clients-shared'
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
-import { DateField, ruCount } from '@/components/ui'
+import { DateField, Switch, ruCount } from '@/components/ui'
+import { ProtoIcon } from '../prototype/icons'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
 import css from './flower-clients.module.css'
 
 type Filter = 'all' | 'soon' | 'regular' | 'dormant'
+type CardTab = 'contacts' | 'dates' | 'orders' | 'recipients'
+
+const OCCASION_CHIPS = ['День рождения', 'Годовщина', '8 марта', 'День матери'] as const
 
 function DateModal(props: {
   initial: FlowerMemorableDate | null
@@ -41,28 +49,40 @@ function DateModal(props: {
 
   if (typeof document === 'undefined') return null
   return createPortal(
-    <div className={css.backdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
+    <div className={css.backdropCentered} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
       <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-date-modal-title" data-flower-date-modal>
         <h2 id="flower-date-modal-title">{props.initial ? 'Изменить дату' : 'Памятная дата'}</h2>
         <div className={css.field}>
           <label htmlFor="flower-md-title">Повод</label>
           <input id="flower-md-title" value={title} onChange={event => setTitle(event.target.value)} />
+          <div className={css.chips} role="group" aria-label="Быстрый повод">
+            {OCCASION_CHIPS.map(chip => (
+              <button
+                key={chip}
+                type="button"
+                className={css.chip}
+                data-active={title === chip || undefined}
+                onClick={() => setTitle(chip)}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
           {submitted && !title.trim() ? <span className={css.error}>Укажите повод</span> : null}
         </div>
         <div className={css.field}>
           <label htmlFor="flower-md-for">Для кого</label>
           <input id="flower-md-for" value={forWhom} onChange={event => setForWhom(event.target.value)} placeholder="мама, коллега…" />
         </div>
-        <DateField label="Дата" value={iso} onValue={setIso} />
-        <button
-          type="button"
-          className={css.chip}
-          data-active={withYear || undefined}
-          aria-pressed={withYear}
-          onClick={() => setWithYear(value => !value)}
-        >
-          {withYear ? 'С годом' : 'Без года'}
-        </button>
+        <DateField
+          label="Дата"
+          value={iso}
+          onValue={setIso}
+          mask={withYear ? 'full' : 'day-month'}
+        />
+        <div className={css.yearToggle}>
+          <Switch label="Указать год" checked={withYear} onChecked={setWithYear} />
+        </div>
         {error ? <p className={css.error}>{error}</p> : null}
         <div className={css.actions}>
           <button type="button" className={css.secondary} onClick={props.onClose}>Отмена</button>
@@ -115,14 +135,14 @@ function RepeatScheduleModal(props: {
 
   if (typeof document === 'undefined') return null
   return createPortal(
-    <div className={css.backdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
+    <div className={css.backdropCentered} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
       <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-repeat-title" data-flower-repeat-modal>
         <h2 id="flower-repeat-title">Заказ {props.number}</h2>
         <p className={css.muted}>Выберите дату и интервал для повторного заказа.</p>
         <DateField label="Дата" value={date} onValue={setDate} />
         <div className={css.field}>
-          <span>Интервал</span>
-          <div className={css.filters} role="radiogroup" aria-label="Интервал">
+          <label>Интервал</label>
+          <div className={css.chips} role="radiogroup" aria-label="Интервал">
             {slots.map(item => (
               <button
                 key={item}
@@ -168,6 +188,30 @@ function RepeatScheduleModal(props: {
   )
 }
 
+function AutoTextarea(props: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = '0px'
+    el.style.height = `${Math.max(72, el.scrollHeight)}px`
+  }, [props.value])
+  return (
+    <textarea
+      ref={ref}
+      id={props.id}
+      className={css.autoTextarea}
+      value={props.value}
+      rows={3}
+      onChange={event => props.onChange(event.target.value)}
+    />
+  )
+}
+
 function ClientCard(props: {
   app: AppV2
   clientId: string | 'new'
@@ -180,6 +224,8 @@ function ClientCard(props: {
   const [phone, setPhone] = useState('')
   const [note, setNote] = useState('')
   const [dates, setDates] = useState<FlowerMemorableDate[]>([])
+  const [tab, setTab] = useState<CardTab>('contacts')
+  const [menuId, setMenuId] = useState<string | null>(null)
   const [editingDate, setEditingDate] = useState<FlowerMemorableDate | null | 'new'>(null)
   const [repeat, setRepeat] = useState<{ id: string; number: string } | null>(null)
   const [error, setError] = useState('')
@@ -193,6 +239,7 @@ function ClientCard(props: {
       setPhone('')
       setNote('')
       setDates([])
+      setTab('contacts')
       return
     }
     void loadFlowerClientCardAction(published.slug, props.clientId).then(result => {
@@ -208,104 +255,185 @@ function ClientCard(props: {
     })
   }, [published?.slug, props.clientId])
 
+  const repeatOrder = (orderId: string) => {
+    if (!published?.slug) return
+    setPending(true)
+    void repeatFlowerOrderAction(published.slug, orderId).then(result => {
+      setPending(false)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      setRepeat({ id: result.id, number: result.number })
+    })
+  }
+
   if (typeof document === 'undefined') return null
+  const title = props.clientId === 'new' ? 'Новый клиент' : (data?.name || name || 'Клиент')
+  const kpi = data
+    ? `${ruCount(data.orderCount, 'заказ', 'заказа', 'заказов')} · ${data.totalSpentLabel}`
+    : null
+
   return createPortal(
     <div className={css.backdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
       <div className={css.drawer} role="dialog" aria-modal="true" aria-labelledby="flower-client-card-title" data-flower-client-card>
-        <h2 id="flower-client-card-title">{props.clientId === 'new' ? 'Новый клиент' : (data?.name || 'Клиент')}</h2>
-        {data ? <p className={css.muted}>{ruCount(data.orderCount, 'заказ', 'заказа', 'заказов')} · {data.totalSpentLabel}</p> : null}
+        <header className={css.drawerHead}>
+          <div className={css.drawerHeadCopy}>
+            <h2 id="flower-client-card-title">{title}</h2>
+            {kpi ? <p className={css.muted}>{kpi}</p> : null}
+          </div>
+          <button type="button" className={css.iconBtn} aria-label="Закрыть" onClick={props.onClose}>
+            <ProtoIcon name="close" size={18} />
+          </button>
+        </header>
 
-        <div className={css.section}>
-          <h3>Контакты</h3>
-          <div className={css.field}>
-            <label htmlFor="flower-client-name">Имя</label>
-            <input id="flower-client-name" value={name} onChange={event => setName(event.target.value)} />
-            {submitted && !name.trim() ? <span className={css.error}>Укажите имя</span> : null}
-          </div>
-          <div className={css.field}>
-            <label htmlFor="flower-client-phone">Телефон</label>
-            <input id="flower-client-phone" value={phone} onChange={event => setPhone(event.target.value)} />
-            {submitted && !phone.trim() ? <span className={css.error}>Укажите телефон</span> : null}
-          </div>
-          <div className={css.field}>
-            <label htmlFor="flower-client-note">Заметка</label>
-            <textarea id="flower-client-note" value={note} onChange={event => setNote(event.target.value)} />
-          </div>
-        </div>
-
-        <div className={css.section}>
-          <h3>Памятные даты</h3>
-          <ul className={css.list}>
-            {dates.map(item => (
-              <li key={item.id}>
-                <strong>{item.title}</strong>
-                <span className={css.muted}>
-                  {String(item.day).padStart(2, '0')}.{String(item.month).padStart(2, '0')}
-                  {item.year != null ? `.${item.year}` : ''}
-                  {item.forWhom ? ` · ${item.forWhom}` : ''}
-                </span>
-                <div className={css.listActions}>
-                  <button type="button" className={css.ghost} onClick={() => setEditingDate(item)}>Изменить</button>
-                  <button type="button" className={css.danger} onClick={() => setDates(list => list.filter(entry => entry.id !== item.id))}>Удалить</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className={css.secondary} onClick={() => setEditingDate('new')}>Добавить дату</button>
-        </div>
-
-        {data?.recipients.length ? (
-          <div className={css.section}>
-            <h3>Получатели</h3>
-            <ul className={css.list}>
-              {data.recipients.map(item => (
-                <li key={item.id}>
-                  <strong>{item.name}</strong>
-                  <span className={css.muted}>{[item.phone, item.address].filter(Boolean).join(' · ') || '—'}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {data?.lastOrderId || data?.orders[0] ? (
+          <button
+            type="button"
+            className={css.primary}
+            disabled={!published?.slug || pending}
+            onClick={() => repeatOrder(data.lastOrderId || data.orders[0]!.id)}
+          >
+            Повторить последний заказ
+          </button>
         ) : null}
 
-        {data?.orders.length ? (
-          <div className={css.section}>
-            <h3>История заказов</h3>
-            <ul className={css.list}>
-              {data.orders.map(order => (
-                <li key={order.id}>
-                  <strong>{order.number}</strong>
-                  <span className={css.muted}>{order.dayLabel} · {order.totalLabel}</span>
-                  <span className={css.muted}>{order.composition || '—'}</span>
-                  <div className={css.listActions}>
+        <div className={css.tabs} role="tablist" aria-label="Разделы карточки">
+          {([
+            ['contacts', 'Контакты'],
+            ['dates', 'Даты'],
+            ['orders', 'Заказы'],
+            ['recipients', 'Получатели'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              className={css.tab}
+              aria-selected={tab === id}
+              data-active={tab === id || undefined}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className={css.drawerBody}>
+          {tab === 'contacts' ? (
+            <div className={css.section}>
+              <div className={css.field}>
+                <label htmlFor="flower-client-name">Имя</label>
+                <input id="flower-client-name" value={name} onChange={event => setName(event.target.value)} />
+                {submitted && !name.trim() ? <span className={css.error}>Укажите имя</span> : null}
+              </div>
+              <div className={css.field}>
+                <label htmlFor="flower-client-phone">Телефон</label>
+                <input id="flower-client-phone" value={phone} onChange={event => setPhone(event.target.value)} />
+                {submitted && !phone.trim() ? <span className={css.error}>Укажите телефон</span> : null}
+              </div>
+              <div className={css.field}>
+                <label htmlFor="flower-client-note">Заметка</label>
+                <AutoTextarea id="flower-client-note" value={note} onChange={setNote} />
+              </div>
+            </div>
+          ) : null}
+
+          {tab === 'dates' ? (
+            <div className={css.section}>
+              <ul className={css.dateRows}>
+                {dates.map(item => (
+                  <li key={item.id}>
+                    <div className={css.dateCopy}>
+                      <strong>{item.title}</strong>
+                      <span className={css.muted}>
+                        {flowerMemorableDateLabel(item)}
+                        {item.forWhom ? ` · ${item.forWhom}` : ''}
+                      </span>
+                    </div>
+                    <div className={css.rowIcons}>
+                      <button type="button" className={css.iconBtn} aria-label="Изменить" onClick={() => setEditingDate(item)}>
+                        <ProtoIcon name="edit" size={16} />
+                      </button>
+                      <div className={css.menuWrap}>
+                        <button
+                          type="button"
+                          className={css.iconBtn}
+                          aria-label="Ещё"
+                          aria-expanded={menuId === item.id}
+                          onClick={() => setMenuId(current => current === item.id ? null : item.id)}
+                        >
+                          <ProtoIcon name="more" size={16} />
+                        </button>
+                        {menuId === item.id ? (
+                          <div className={css.menu} role="menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className={css.menuItemDanger}
+                              onClick={() => {
+                                setDates(list => list.filter(entry => entry.id !== item.id))
+                                setMenuId(null)
+                              }}
+                            >
+                              Удалить
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {!dates.length ? <p className={css.emptyInline}>Памятных дат нет</p> : null}
+              <button type="button" className={css.secondary} onClick={() => setEditingDate('new')}>Добавить дату</button>
+            </div>
+          ) : null}
+
+          {tab === 'orders' ? (
+            <div className={css.section}>
+              <ul className={css.orderRows}>
+                {(data?.orders ?? []).map(order => (
+                  <li key={order.id}>
+                    <div className={css.dateCopy}>
+                      <strong>{order.number}</strong>
+                      <span className={css.muted}>{order.dayLabel} · {order.totalLabel}</span>
+                      <span className={css.muted}>{order.composition || 'Без состава'}</span>
+                    </div>
                     <button
                       type="button"
                       className={css.ghost}
                       disabled={!published?.slug || pending}
-                      onClick={() => {
-                        if (!published?.slug) return
-                        setPending(true)
-                        void repeatFlowerOrderAction(published.slug, order.id).then(result => {
-                          setPending(false)
-                          if (!result.ok) {
-                            setError(result.error)
-                            return
-                          }
-                          setRepeat({ id: result.id, number: result.number })
-                        })
-                      }}
+                      onClick={() => repeatOrder(order.id)}
                     >
-                      Повторить заказ
+                      Повторить
                     </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+                  </li>
+                ))}
+              </ul>
+              {!data?.orders.length ? <p className={css.emptyInline}>Заказов пока нет</p> : null}
+            </div>
+          ) : null}
+
+          {tab === 'recipients' ? (
+            <div className={css.section}>
+              <ul className={css.dateRows}>
+                {(data?.recipients ?? []).map(item => (
+                  <li key={item.id}>
+                    <div className={css.dateCopy}>
+                      <strong>{item.name}</strong>
+                      <span className={css.muted}>{[item.phone, item.address].filter(Boolean).join(' · ') || '—'}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {!data?.recipients.length ? <p className={css.emptyInline}>Получателей нет</p> : null}
+            </div>
+          ) : null}
+        </div>
 
         {error ? <p className={css.error} role="alert">{error}</p> : null}
-        <div className={css.actions}>
+        <div className={css.drawerFooter}>
           <button type="button" className={css.secondary} onClick={props.onClose}>Закрыть</button>
           <button
             type="button"
@@ -400,13 +528,21 @@ export function FlowerClientsScreen({ app }: { app: AppV2 }) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return items.filter(item => {
+    const list = items.filter(item => {
       if (filter === 'soon' && !item.soonHoliday) return false
       if (filter === 'regular' && !item.regular) return false
       if (filter === 'dormant' && !item.dormant) return false
       if (!q) return true
       return item.name.toLowerCase().includes(q) || item.phone.toLowerCase().includes(q) || item.phoneDisplay.toLowerCase().includes(q)
     })
+    if (filter === 'soon') {
+      return [...list].sort((a, b) => {
+        if (!a.nearestDate) return 1
+        if (!b.nearestDate) return -1
+        return a.nearestDate.localeCompare(b.nearestDate) || a.name.localeCompare(b.name, 'ru')
+      })
+    }
+    return list
   }, [items, query, filter])
 
   return (
@@ -414,6 +550,16 @@ export function FlowerClientsScreen({ app }: { app: AppV2 }) {
       <ListScreenShell
         title="Клиенты"
         meta={loading ? 'Загружаем…' : ruCount(filtered.length, 'клиент', 'клиента', 'клиентов')}
+        actions={(
+          <>
+            <button type="button" className={css.primary} data-add-full onClick={() => setOpenId('new')}>
+              Добавить клиента
+            </button>
+            <button type="button" className={css.primaryIcon} data-add-icon aria-label="Добавить клиента" onClick={() => setOpenId('new')}>
+              <ProtoIcon name="plus" size={18} />
+            </button>
+          </>
+        )}
         footer={error ? <p role="alert" className={css.error}>{error}</p> : null}
       >
         <div className={css.toolbar}>
@@ -443,7 +589,6 @@ export function FlowerClientsScreen({ app }: { app: AppV2 }) {
               </button>
             ))}
           </div>
-          <button type="button" className={css.primary} onClick={() => setOpenId('new')}>Добавить</button>
         </div>
 
         <div className={css.tableWrap}>
@@ -504,28 +649,59 @@ export function FlowerClientsScreen({ app }: { app: AppV2 }) {
 export function FlowerClientHolidaysBlock(props: {
   holidays: import('@/app/flower-client-actions').FlowerClientHolidayDto[]
   onOpenClient: (id: string) => void
-  onRepeat: (clientId: string) => void
+  onRepeat: (item: import('@/app/flower-client-actions').FlowerClientHolidayDto) => void
   onDismiss: (item: import('@/app/flower-client-actions').FlowerClientHolidayDto) => void
 }) {
+  const [menuKey, setMenuKey] = useState<string | null>(null)
   if (!props.holidays.length) return null
   return (
     <section className={css.holidays} aria-labelledby="flower-holidays-heading" data-flower-client-holidays>
       <h2 id="flower-holidays-heading">Праздники клиентов</h2>
-      <ul className={css.list}>
-        {props.holidays.map(item => (
-          <li key={`${item.clientId}-${item.dateId}`}>
-            <button type="button" className={css.ghost} style={{ justifySelf: 'start', paddingInline: 0, border: 0 }} onClick={() => props.onOpenClient(item.clientId)}>
-              <strong>{item.clientName}</strong>
-            </button>
-            <span className={css.muted}>{item.occasion} · {item.dateLabel}</span>
-            <span className={css.muted}>Последний букет: {item.lastBouquet}</span>
-            <div className={css.listActions}>
-              <a className={css.ghost} href={item.phoneHref}>Позвонить</a>
-              <button type="button" className={css.ghost} onClick={() => props.onRepeat(item.clientId)}>Повторить заказ</button>
-              <button type="button" className={css.secondary} onClick={() => props.onDismiss(item)}>Скрыть</button>
-            </div>
-          </li>
-        ))}
+      <ul className={css.holidayRows}>
+        {props.holidays.map(item => {
+          const key = `${item.clientId}-${item.dateId}`
+          return (
+            <li key={key} className={css.holidayRow}>
+              <button type="button" className={css.holidayCopy} onClick={() => props.onOpenClient(item.clientId)}>
+                <strong>{item.clientName}</strong>
+                <span className={css.muted}>{item.occasion}</span>
+                {item.lastBouquet ? <span className={css.muted}>{item.lastBouquet}</span> : null}
+              </button>
+              <span className={css.relativeBadge}>{item.relativeLabel}</span>
+              <div className={css.holidayActions}>
+                <a className={css.iconBtn} href={item.phoneHref} aria-label="Позвонить">
+                  <ProtoIcon name="call" size={16} />
+                </a>
+                <button type="button" className={css.ghost} onClick={() => props.onRepeat(item)}>Повторить заказ</button>
+                <div className={css.menuWrap}>
+                  <button
+                    type="button"
+                    className={css.iconBtn}
+                    aria-label="Ещё"
+                    aria-expanded={menuKey === key}
+                    onClick={() => setMenuKey(current => current === key ? null : key)}
+                  >
+                    <ProtoIcon name="more" size={16} />
+                  </button>
+                  {menuKey === key ? (
+                    <div className={css.menu} role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuKey(null)
+                          props.onDismiss(item)
+                        }}
+                      >
+                        Скрыть
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

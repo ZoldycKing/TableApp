@@ -480,12 +480,13 @@ export function FlowerCheckoutEditor() {
                 value={occasionTitle}
                 onChange={setOccasionTitle}
               />
-              <div className={ui.input}>
+              <div className={ui.flowerCheckoutField} data-flower-checkout-occasion-date>
                 <DateField
                   label="Дата повода"
                   value={occasionDate}
                   onValue={setOccasionDate}
                   disabled={context.disabled}
+                  mask="day-month"
                 />
               </div>
             </>

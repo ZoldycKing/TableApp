@@ -499,6 +499,11 @@
 .recordButton[data-shop-orders][data-compact][data-purchase] {
   --inv-shop-order-cols: 52px minmax(10rem, 1.4fr) minmax(8rem, 1fr) 7rem 7rem 7.5rem;
 }
+.plainList[data-flower-orders],
+.recordButton[data-flower-orders][data-compact][data-purchase],
+.shopOrdersListHeader[data-flower-orders] {
+  --inv-shop-order-cols: 52px minmax(8rem, 1.1fr) minmax(7rem, 0.9fr) minmax(7rem, 0.9fr) 7.5rem 6.5rem 7.5rem;
+}
 .plainList[data-shop-orders] .purchaseListDate,
 .plainList[data-shop-orders] .purchaseListCol[data-col='date'] {
   color: var(--v2-muted, #687568);
@@ -3501,10 +3506,10 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
     linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 80%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='tulip'] {
-  color: color-mix(in srgb, var(--sc-st-overdue-text) 72%, var(--sc-st-progress-text));
+  color: var(--sc-st-overdue-text);
   background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 28%, transparent), transparent 58%),
-    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 70%, var(--v2-surface)), var(--v2-surface));
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 30%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 72%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='chrys'] {
   color: var(--sc-success-text);
@@ -4016,8 +4021,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 .flowerKassaTileGlyph[data-tint='tulip'],
 .flowerKassaTile[data-tint='tulip'] .flowerKassaTileGlyph {
-  color: color-mix(in srgb, var(--sc-st-overdue-text) 72%, var(--sc-st-progress-text));
-  background: color-mix(in srgb, var(--sc-st-overdue-bg) 70%, var(--v2-surface));
+  color: var(--sc-st-overdue-text);
+  background: color-mix(in srgb, var(--sc-st-overdue-bg) 72%, var(--v2-surface));
 }
 .flowerKassaTileGlyph[data-tint='chrys'],
 .flowerKassaTile[data-tint='chrys'] .flowerKassaTileGlyph,
@@ -4584,6 +4589,19 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   padding: 8px 0 4px;
   min-width: 0;
 }
+.flowerStorefrontHeroRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.flowerStorefrontHeroCopy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
 .flowerStorefrontBrand {
   margin: 0;
   color: var(--v2-ink, var(--sc-text));
@@ -4598,6 +4616,28 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   font-size: 15px;
   line-height: 1.45;
   max-width: 36rem;
+}
+.flowerStorefrontCartPill {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flowerStorefrontCartPill:hover {
+  border-color: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 45%, var(--v2-line, var(--sc-border)));
+}
+@media (min-width: 900px) {
+  .flowerStorefrontCartPill { display: inline-flex; }
 }
 .flowerStorefrontChips {
   display: flex;
@@ -4689,10 +4729,10 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 }
 .flowerStorefrontThumb[data-flower='tulip'],
 .flowerStorefrontThumb[data-tint='tulip'] {
-  color: color-mix(in srgb, var(--sc-st-overdue-text) 72%, var(--sc-st-progress-text));
+  color: var(--sc-st-overdue-text);
   background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 28%, transparent), transparent 58%),
-    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 70%, var(--v2-surface)), var(--v2-surface));
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 30%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 72%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerStorefrontThumb[data-flower='chrys'],
 .flowerStorefrontThumb[data-tint='chrys'],
@@ -4982,17 +5022,9 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   gap: 20px;
   min-width: 0;
 }
-@media (min-width: 960px) {
-  .flowerCheckout { padding-bottom: 24px; }
-  .flowerCheckoutLayout {
-    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
-    align-items: start;
-    gap: 28px;
-  }
-  .flowerCheckoutStickyBar { display: none; }
-  .flowerCheckoutSubmitDesktop { display: inline-flex !important; }
-}
 .flowerCheckoutForm {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -5055,8 +5087,8 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   font-variant-numeric: tabular-nums;
 }
 .flowerCheckoutSummary {
-  position: sticky;
-  top: 12px;
+  position: relative;
+  z-index: 0;
   display: grid;
   gap: 14px;
   padding: 16px;
@@ -5139,6 +5171,21 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   width: 100%;
   min-height: 48px;
   white-space: nowrap;
+}
+@media (min-width: 960px) {
+  .flowerCheckout { padding-bottom: 24px; }
+  .flowerCheckoutLayout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
+    align-items: start;
+    gap: 28px;
+  }
+  .flowerCheckoutSummary {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+  }
+  .flowerCheckoutStickyBar { display: none; }
+  .flowerCheckoutSubmitDesktop { display: inline-flex; }
 }
 
 .flowerOrderSuccess {
@@ -5227,7 +5274,17 @@ html[data-theme='dark'] .flowerCheckoutStickyBar {
   background: color-mix(in srgb, var(--v2-surface) 96%, transparent);
 }
 
-form[data-flower-checkout] .formTitle,
-form[data-flower-checkout] :global(.formTitle) {
+.form[data-flower-checkout] .formTitle,
+.form[data-flower-checkout] :global(.formTitle) {
   display: none;
+}
+.form[data-flower-checkout] .purchaseFields {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.form[data-flower-checkout] .purchaseFields > * {
+  grid-column: 1 / -1 !important;
+}
+.form[data-flower-checkout] {
+  max-width: none;
+  width: 100%;
 }

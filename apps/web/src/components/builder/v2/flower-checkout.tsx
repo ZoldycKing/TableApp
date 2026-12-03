@@ -21,9 +21,11 @@ import {
   writeFlowerBasket,
   type FlowerBasket,
 } from '@/lib/flower-basket'
+import { builderCalendarDate } from '@/lib/builder-v2-calendar'
 import { flowerGlyphForComposition } from '@/lib/flower-glyph'
-import { formatPurchaseDate, purchaseMoney } from '@/lib/purchase-format'
+import { purchaseMoney } from '@/lib/purchase-format'
 import { DateField, Switch } from '@/components/ui'
+import { formatRuDate } from '@/components/ui/format'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import { useBuilderV2FormContext } from './form-preview'
@@ -31,6 +33,15 @@ import { ShopQtyStepper } from './shop-storefront'
 import ui from './view.module.css'
 
 const DEMO_NOW = new Date(`${FLOWER_STOREFRONT_TODAY}T12:00:00`)
+
+/** Form date fields store Moscow midnight as UTC ISO — normalize to YYYY-MM-DD for pickers/slots. */
+function flowerCheckoutDay(raw: unknown): string {
+  const normalized = builderCalendarDate(raw, 'date')
+  if (normalized) return normalized
+  const text = String(raw ?? '').trim()
+  const ymd = /^(\d{4}-\d{2}-\d{2})/.exec(text)
+  return ymd?.[1] || FLOWER_STOREFRONT_TODAY
+}
 
 function useFlowerBasket(appId: string) {
   const [basket, setBasket] = useState<FlowerBasket>({ requestId: '', items: [] })
@@ -171,7 +182,10 @@ export function FlowerCheckoutEditor() {
       const current = context.values[fieldId]
       if (current == null || current === '') context.change(fieldId, value as never)
     }
-    const day = String(context.values[flower.orderDateFieldId!] ?? FLOWER_STOREFRONT_TODAY)
+    const day = flowerCheckoutDay(context.values[flower.orderDateFieldId!])
+    if (flower.orderDateFieldId && day !== context.values[flower.orderDateFieldId!]) {
+      context.change(flower.orderDateFieldId, day)
+    }
     const slots = flowerOrderSlotsForDay(day || FLOWER_STOREFRONT_TODAY, DEMO_NOW)
     const currentSlot = String(context.values[flower.orderSlotFieldId!] ?? '')
     const firstOpen = slots.find(entry => !entry.disabled)?.slot
@@ -188,7 +202,7 @@ export function FlowerCheckoutEditor() {
   }
 
   const fulfillment = String(context.values[flower.orderFulfillmentFieldId!] ?? flower.orderFulfillmentDelivery ?? '')
-  const day = String(context.values[flower.orderDateFieldId!] ?? FLOWER_STOREFRONT_TODAY) || FLOWER_STOREFRONT_TODAY
+  const day = flowerCheckoutDay(context.values[flower.orderDateFieldId!])
   const slot = String(context.values[flower.orderSlotFieldId!] ?? '')
   const clientName = String(context.values[flower.orderClientNameFieldId!] ?? '')
   const clientPhone = String(context.values[flower.orderClientPhoneFieldId!] ?? '')
@@ -288,10 +302,8 @@ export function FlowerCheckoutEditor() {
           />
 
           <div className={ui.flowerCheckoutField} data-invalid={Boolean(errorForField(context, flower.orderDateFieldId)) || undefined}>
-            <span className={ui.flowerCheckoutLabel}>Дата</span>
             <DateField
               label="Дата"
-              labelHidden
               disabled={context.disabled}
               min={FLOWER_STOREFRONT_TODAY}
               value={day}
@@ -476,7 +488,7 @@ export function FlowerOrderSuccess({
         <p className={ui.flowerOrderSuccessEyebrow}>Заказ принят</p>
         <h1>{number || 'Заказ'}</h1>
         <p className={ui.flowerOrderSuccessLead}>
-          {formatPurchaseDate(day) || day || '—'}
+          {formatRuDate(flowerCheckoutDay(day)) || '—'}
           {slot ? ` · ${slot}` : ''}
           {fulfillment ? ` · ${fulfillmentLabel(flower, fulfillment)}` : ''}
         </p>

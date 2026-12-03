@@ -6,6 +6,7 @@ import {
   flowerBouquetClientCompositionText,
   parseFlowerBouquetLines,
 } from './flower-bouquet-shared'
+import { builderCalendarDate } from './builder-v2-calendar'
 import {
   FLOWER_CARD_TEXT_MAX,
   FLOWER_ORDER_SLOTS,
@@ -117,8 +118,11 @@ function asBool(raw: unknown) {
 
 function calendarDay(raw: string): string | null {
   const text = raw.trim()
-  const ymd = text.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`
+  if (!text) return null
+  // Prefer app timezone so Moscow-midnight UTC ISO maps to the civil date.
+  const normalized = builderCalendarDate(text, 'date')
+  if (normalized) return normalized
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text
   const dmy = text.match(/^(\d{2})\.(\d{2})\.(\d{4})/)
   if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
   return null
@@ -130,7 +134,7 @@ function money(value: number) {
 
 async function countOrders(write: RowTransaction, tableId: string) {
   const found = await write.tx.select({ id: rows.id }).from(rows)
-    .where(and(eq(rows.tableId, tableId), eq(rows.workspaceId, write.workspaceId), isNull(rows.deletedAt)))
+    .where(and(eq(rows.tableId, tableId), isNull(rows.deletedAt)))
   return found.length
 }
 
@@ -214,7 +218,7 @@ export async function createFlowerOrder(
 
   // Idempotent replay by submission key.
   const existing = await write.tx.select().from(rows)
-    .where(and(eq(rows.tableId, cfg.ordersTableId), eq(rows.workspaceId, write.workspaceId), isNull(rows.deletedAt)))
+    .where(and(eq(rows.tableId, cfg.ordersTableId), isNull(rows.deletedAt)))
   for (const row of existing) {
     const data = row.data as Record<string, unknown>
     if (String(data[cfg.orderSubmissionFieldId] ?? '') === submission) {

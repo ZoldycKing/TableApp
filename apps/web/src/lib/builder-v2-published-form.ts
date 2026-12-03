@@ -19,18 +19,28 @@ import {ownerCalendarServiceField} from './team-calendar-prefill'
 import type {Transaction} from './db-transaction'
 import type {RuntimeSourceRow} from './runtime-project'
 
+function isGuestFlowerCheckout(app: Parameters<typeof canInvokeAppV2Workflow>[0], action: NonNullable<ReturnType<typeof builderV2SaveFormAction>>) {
+  return action.step.type === 'place_flower_order'
+}
+
 export async function inspectPublishedV2Form(current:Pick<Awaited<ReturnType<typeof publishedV2Context>>,'app'|'actor'|'revision'>,tx:Transaction,request:BuilderV2FormRequest){
   const {app,actor,revision}=current,screen=publishedV2Screen(app,actor,request.screenId),form=app.nodes.find(node=>node.id===request.formId)
-  if(!actor.authenticated||form?.type!=='form')throw new RowWriteError('denied','Для сохранения формы нужно войти с разрешённой почтой')
+  if(form?.type!=='form')throw new RowWriteError('denied','Для сохранения формы нужно войти с разрешённой почтой')
   const action=builderV2SaveFormAction(app,form)
   if(!action||!canInvokeAppV2Workflow(app,actor,action.flow.id)||form.mode==='edit'&&screen.contextTableId!==form.tableId)throw new RowWriteError('denied','Сохранение формы недоступно')
+  const guestCheckout = isGuestFlowerCheckout(app, action)
+  if(!actor.authenticated&&!guestCheckout)throw new RowWriteError('denied','Для сохранения формы нужно войти с разрешённой почтой')
   const serviceField=ownerCalendarServiceField(app,form.id,request.recordId,actor.roleIds)
   const writable=(input:{fieldId:string;readOnly?:boolean})=>!input.readOnly||input.fieldId===serviceField
   if((Boolean(screen.contextTableId)!==Boolean(request.recordId))&&!serviceField)throw new RowWriteError('denied','Запись недоступна')
   const meta=await loadBuilderV2ReadMetadata(tx,app.workspaceId,[form.tableId,...(screen.contextTableId?[screen.contextTableId]:[])]),selected=screen.contextTableId&&request.recordId?await publishedV2Row(meta,app,actor,screen.contextTableId,request.recordId):undefined
   publishedV2Node(app,actor,screen.id,form.id,selected?.record)
-  const values=Object.fromEntries(Object.keys(action.step.values).map(id=>[id,null])),permission=authorizeAppV2Write(app,actor,form.mode==='edit'&&selected?{operation:'update',row:{...selected.record,values:selected.stored.data as Record<string,AppV2Json>},values}:{operation:'create',tableId:form.tableId,values})
-  if(!permission.ok)throw new RowWriteError('denied',permission.error)
+  const values=Object.fromEntries(Object.keys(action.step.values).map(id=>[id,null]))
+  // place_flower_order is a trusted specialized write: guests have no table create grant.
+  if(!guestCheckout){
+    const permission=authorizeAppV2Write(app,actor,form.mode==='edit'&&selected?{operation:'update',row:{...selected.record,values:selected.stored.data as Record<string,AppV2Json>},values}:{operation:'create',tableId:form.tableId,values})
+    if(!permission.ok)throw new RowWriteError('denied',permission.error)
+  }
   const inputs=builderV2FormInputs(app,form),fields=inputs.map(input=>meta.fieldsByTable.get(form.tableId)?.find(field=>field.id===input.fieldId)!)
   if(!inputs.length||fields.some(field=>!field||isComputed(field.type)||!BUILDER_V2_FORM_TYPES.includes(field.type)))throw new RowWriteError('invalid','Настройки формы требуют проверки владельцем')
   // Absent stored keys are empty values, not denials: only policy-readable fields may seed an edit form.

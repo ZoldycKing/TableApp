@@ -280,8 +280,26 @@ export function FlowerStorefrontShell({
   return (
     <div className={ui.flowerStorefront} data-flower-storefront>
       <header className={ui.flowerStorefrontHero}>
-        <p className={ui.flowerStorefrontBrand}>{flower.shopName || app.name || 'Цветочный магазин'}</p>
-        {flower.shopTagline ? <p className={ui.flowerStorefrontTagline}>{flower.shopTagline}</p> : null}
+        <div className={ui.flowerStorefrontHeroRow}>
+          <div className={ui.flowerStorefrontHeroCopy}>
+            <p className={ui.flowerStorefrontBrand}>{flower.shopName || app.name || 'Цветочный магазин'}</p>
+            {flower.shopTagline ? <p className={ui.flowerStorefrontTagline}>{flower.shopTagline}</p> : null}
+          </div>
+          {positions > 0 ? (
+            <button
+              type="button"
+              className={ui.flowerStorefrontCartPill}
+              data-flower-cart-open
+              aria-label="Открыть корзину"
+              onClick={openCart}
+            >
+              <ProtoIcon name="gift" size={18} />
+              <span>
+                {positions} · {purchaseMoney(total)}
+              </span>
+            </button>
+          ) : null}
+        </div>
       </header>
 
       <div className={ui.flowerStorefrontChips} role="tablist" aria-label="Категории">

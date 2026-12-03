@@ -1,7 +1,9 @@
 import {loadBuilderV2ButtonSelection,verifyBuilderV2ButtonSelection} from './builder-v2-button-selection'
 import {builderV2WorkingPath,builderV2ActionContext} from './builder-v2-working-scope'
-import {db} from '@tableapp/db'
+import {appUsers, db} from '@tableapp/db'
+import {newId} from '@tableapp/schema'
 import {canInvokeAppV2Workflow,matchesAppV2Audience} from '@tableapp/schema/app-v2'
+import {and, eq} from 'drizzle-orm'
 import {builderV2NodeAction} from './builder-v2-button-action'
 import {builderV2DeleteAction} from './builder-v2-delete-action'
 import {builderV2SaveFormAction} from './builder-v2-form-action'
@@ -18,6 +20,25 @@ import type {BuilderV2ButtonScope,BuilderV2ButtonRequest,BuilderV2ActionResult} 
 import type {BuilderV2SubmitRequest} from './builder-v2-submit-types'
 import type {BuilderV2FormRequest} from './builder-v2-form-types'
 import type {Transaction} from './db-transaction'
+
+const GUEST_APP_USER_EMAIL = 'guest@flower.local'
+
+/** app_action_runs FK requires an app_users row — ensure one anonymous user per app. */
+async function ensureGuestAppUser(tx: Transaction, appId: string) {
+  let [user] = await tx.select().from(appUsers).where(and(eq(appUsers.appId, appId), eq(appUsers.email, GUEST_APP_USER_EMAIL)))
+  if (!user) {
+    await tx.insert(appUsers).values({
+      id: newId('appUser'),
+      appId,
+      email: GUEST_APP_USER_EMAIL,
+      name: null,
+      joinedVia: 'signup',
+    }).onConflictDoNothing()
+    ;[user] = await tx.select().from(appUsers).where(and(eq(appUsers.appId, appId), eq(appUsers.email, GUEST_APP_USER_EMAIL)))
+  }
+  if (!user) throw new RowWriteError('invalid', 'Не удалось подготовить гостевой заказ')
+  return user.id
+}
 
 async function publicButton(current:Awaited<ReturnType<typeof publishedV2Context>>,tx:Transaction,scope:BuilderV2ButtonScope,lock=false){
   const {app,actor}=current,screen=publishedV2Screen(app,actor,scope.screenId),context=builderV2ActionContext(app,scope.screenId,scope.nodeId),node=app.nodes.find(node=>node.id===scope.nodeId),deletion=node&&builderV2DeleteAction(app,node),action=node&&(builderV2NodeAction(app,node)??deletion)
@@ -40,9 +61,9 @@ export async function submitPublishedV2(slug:string,kind:'form'|'button',request
   const definition=await publishedV2Definition(slug);if(!definition)throw new RowWriteError('missing','Приложение недоступно')
   return writeRows(definition.app.workspaceId,async context=>{
     const current=await publishedV2Context(slug,context.tx,true),{app,actor,revision}=current
-    if(!actor.authenticated||!actor.id)throw new RowWriteError('denied','Для сохранения нужно войти')
     if(revision!==request.revision)return {ok:false,stale:true,error:'Приложение обновлено. Обновите страницу.'}
     if(kind==='button'){
+      if(!actor.authenticated||!actor.id)throw new RowWriteError('denied','Для сохранения нужно войти')
       const buttonRequest=request as BuilderV2ButtonRequest,loaded=await publicButton(current,context.tx,buttonRequest,true)
       if(!builderV2NodeAction(app,loaded.node))throw new RowWriteError('denied','Подтвердите удаление отдельно')
       const ids=[...new Set([loaded.selection.context.rowTableId,loaded.screen.contextTableId,...builderV2WorkflowSteps(loaded.action.flow.steps).flatMap(step=>'tableId'in step?[step.tableId]:[])].filter((id):id is string=>Boolean(id)))].sort();for(const id of ids)await mutationFields(context,id)
@@ -54,12 +75,15 @@ export async function submitPublishedV2(slug:string,kind:'form'|'button',request
     }
     const nodeId='formId'in request?request.formId:request.nodeId,screen=publishedV2Screen(app,actor,request.screenId),node=app.nodes.find(node=>node.id===nodeId),action=node?.type==='form'?builderV2SaveFormAction(app,node):node?builderV2NodeAction(app,node):null
     if(!action||!canInvokeAppV2Workflow(app,actor,action.flow.id)||kind==='form'&&node?.type!=='form')throw new RowWriteError('denied','Действие недоступно')
+    const guestCheckout = Boolean(action && 'step' in action && action.step.type === 'place_flower_order')
+    if((!actor.authenticated||!actor.id)&&!guestCheckout)throw new RowWriteError('denied','Для сохранения нужно войти')
+    const userId = actor.id || await ensureGuestAppUser(context.tx, app.id)
     const ids=[...new Set([...(screen.contextTableId?[screen.contextTableId]:[]),...builderV2WorkflowSteps(action.flow.steps).flatMap(step=>'tableId'in step?[step.tableId]:[])])].sort();for(const id of ids)await mutationFields(context,id)
     const meta=await loadBuilderV2ReadMetadata(context.tx,app.workspaceId,ids),selected=screen.contextTableId?await publishedV2Row(meta,app,actor,screen.contextTableId,request.recordId,true,true):undefined
     if(Boolean(screen.contextTableId)!==Boolean(request.recordId))throw new RowWriteError('denied','Запись недоступна')
     const hostScreenId=publishedV2FormHostScreenId(app,screen.id,nodeId)
     const path=builderV2WorkingPath(app,hostScreenId,nodeId);if(!path||path.some(node=>node.visibleTo&&!matchesAppV2Audience(node.visibleTo,actor)))throw new RowWriteError('denied','Действие недоступно')
-    const hash=builderV2Revision(['published',kind,request]),receipt=await builderV2WorkflowReceipt(context,app.id,actor.id,request.requestId,hash,true)
+    const hash=builderV2Revision(['published',kind,request]),receipt=await builderV2WorkflowReceipt(context,app.id,userId,request.requestId,hash,true)
     if(receipt)return receipt
     if(selected?.stored.deletedAt)throw new RowWriteError('missing','Запись удалена или больше недоступна')
     publishedV2Node(app,actor,screen.id,nodeId,selected?.record)
@@ -67,6 +91,6 @@ export async function submitPublishedV2(slug:string,kind:'form'|'button',request
     if(!checked.ok)return checked
     if(!('state'in checked)||!checked.state||node?.type!=='form')throw new RowWriteError('invalid','Не удалось проверить форму')
     const save=builderV2SaveFormAction(app,node)!
-    return commitBuilderV2Workflow({context,app,actor,userId:actor.id,flow:save.flow,tables:current.tables,selected:selected?.stored,form:{id:node.id,tableId:node.tableId,values:checked.state.values},primaryStepId:save.step.id,nodeId,requestId:request.requestId,revision,hash,published:true,confirmation:request.confirmation})
+    return commitBuilderV2Workflow({context,app,actor,userId,flow:save.flow,tables:current.tables,selected:selected?.stored,form:{id:node.id,tableId:node.tableId,values:checked.state.values},primaryStepId:save.step.id,nodeId,requestId:request.requestId,revision,hash,published:true,confirmation:request.confirmation})
   })
 }

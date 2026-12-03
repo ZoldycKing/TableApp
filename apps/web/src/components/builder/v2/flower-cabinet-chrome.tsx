@@ -22,7 +22,7 @@ export function FlowerCabinetUser({
   email?: string | null
 }) {
   const router = useRouter()
-  const label = firstName(name || '') || (email ? email.split('@')[0] : 'Клиент')
+  const label = firstName(name || '') || (email ? email.split('@')[0] : undefined) || 'Клиент'
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)

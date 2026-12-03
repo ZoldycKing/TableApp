@@ -75,7 +75,7 @@ export function FlowerClientHeader({
         aria-label={shopName}
       >
         <BuilderV2AppMark logo={logo} mark={app.appearance?.mark} name={shopName} accent={app.theme?.accent} size="sm" />
-        <span>{shopName}</span>
+        <span className={ui.flowerClientBrandText}>{shopName}</span>
       </button>
       <div className={ui.flowerClientTools}>
         {authenticated && flower?.accountOrdersScreenId ? (
@@ -87,19 +87,25 @@ export function FlowerClientHeader({
             aria-label={`Кабинет, ${label}`}
             onClick={goCabinet}
           >
-            <Avatar id={session?.email || label} label={label} size={28} />
-            <span>{label}</span>
+            <Avatar
+              id={session?.email || label}
+              label={label}
+              size={40}
+              className={ui.flowerClientAvatar}
+            />
+            <span className={ui.flowerClientCabinetLabel}>{label}</span>
           </button>
         ) : (
           <button
             type="button"
             className={ui.flowerClientCabinet}
             data-flower-account-entry
-            aria-label="Кабинет"
-            onClick={flower?.accountOrdersScreenId && authenticated ? goCabinet : goLogin}
+            data-guest=""
+            aria-label="Войти"
+            onClick={goLogin}
           >
-            <ProtoIcon name="user" size={16} />
-            <span>Кабинет</span>
+            <ProtoIcon name="user" size={18} />
+            <span className={ui.flowerClientCabinetLabel}>Войти</span>
           </button>
         )}
         {onCart ? (
@@ -111,7 +117,7 @@ export function FlowerClientHeader({
             onClick={onCart}
           >
             <ProtoIcon name="gift" size={18} />
-            <span>Корзина</span>
+            <span className={ui.flowerClientCartLabel}>Корзина</span>
             {count > 0 ? <span className={ui.flowerClientCartBadge}>{count}</span> : null}
           </button>
         ) : null}

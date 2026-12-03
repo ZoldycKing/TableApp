@@ -142,6 +142,26 @@ try {
     await settle(page, 800)
     await shot(page, 'header-entry-390')
 
+    await setViewport(page, 360, 800)
+    await gotoReady(page, storefront)
+    await forceLight(page)
+    await page.waitForSelector('[data-flower-client-header]', { timeout: 20000 }).catch(() => {})
+    await settle(page, 800)
+    await shot(page, 'header-entry-360')
+
+    await context.close()
+  }
+
+  // Guest storefront header (logged out)
+  {
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    await setViewport(page, 390, 844)
+    await gotoReady(page, storefront)
+    await forceLight(page)
+    await page.waitForSelector('[data-flower-client-header]', { timeout: 20000 }).catch(() => {})
+    await settle(page, 800)
+    await shot(page, 'header-entry-390-guest')
     await context.close()
   }
 

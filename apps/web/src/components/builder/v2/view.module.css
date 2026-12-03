@@ -1366,20 +1366,50 @@
   gap: 8px;
   padding-inline: 8px 12px;
 }
+.flowerClientAvatar {
+  flex-shrink: 0;
+}
 @media (max-width: 480px) {
-  /* Initials-only chip; keep brand readable without truncating the shop name. */
-  .flowerClientCabinet[data-authenticated] {
-    padding-inline: 6px;
+  /* Keep the logo mark; hide brand text. Avatar stays visible (it is a span). */
+  .flowerClientBrandText,
+  .flowerClientCabinetLabel,
+  .flowerClientCartLabel {
+    display: none;
+  }
+  .flowerClientBrand {
+    flex: 0 0 auto;
+    min-width: 0;
     gap: 0;
   }
-  .flowerClientCabinet[data-authenticated] > span {
-    display: none;
+  .flowerClientCabinet[data-authenticated] {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    justify-content: center;
+    align-items: center;
   }
-  .flowerClientBrand > span {
-    display: none;
+  .flowerClientCabinet[data-guest] {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    border-radius: 999px;
+    justify-content: center;
   }
-  .flowerClientCart > span:not(.flowerClientCartBadge) {
-    display: none;
+  .flowerClientCart {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: 999px;
   }
 }
 .inspectorLabel { display: flex; align-items: center; gap: 8px; }
@@ -5290,11 +5320,6 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   white-space: nowrap;
   cursor: pointer;
 }
-.flowerClientCabinet > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .flowerCheckout > .flowerClientHeader {
   max-width: 1040px;
 }
@@ -5319,10 +5344,15 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   cursor: pointer;
   text-align: left;
 }
-.flowerClientBrand > span {
+.flowerClientBrandText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.flowerClientCabinetLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .flowerClientCart {
   position: relative;

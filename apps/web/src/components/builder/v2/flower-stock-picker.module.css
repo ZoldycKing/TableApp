@@ -153,6 +153,27 @@
   align-items: center;
 }
 
+.stepperSlot :global([class*="shopStepper"]) {
+  gap: 4px;
+}
+
+.stepperSlot :global([class*="shopQtyButton"]) {
+  min-width: 34px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 15px;
+}
+
+.stepperSlot :global([class*="shopQtyInput"]),
+.stepperSlot :global([class*="shopStepper"] > [class*="shopQtyInput"]) {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 34px;
+  line-height: 32px;
+  font-size: 14px;
+}
+
 .empty {
   padding: 18px 12px;
   text-align: center;

@@ -62,8 +62,7 @@
   box-sizing: border-box;
 }
 
-.filters,
-.chips {
+.filters {
   display: flex;
   flex-wrap: nowrap;
   gap: 6px;
@@ -73,9 +72,27 @@
   min-width: 0;
 }
 
-.filters::-webkit-scrollbar,
-.chips::-webkit-scrollbar {
+.filters::-webkit-scrollbar {
   display: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.modal .chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow: visible;
+}
+
+.modal .chip {
+  flex: 0 1 auto;
 }
 
 .chip {
@@ -253,7 +270,7 @@
   max-height: 100%;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: 12px;
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   border: 0;
@@ -262,6 +279,9 @@
   background: var(--v2-surface, var(--sc-bg-elevated));
   box-shadow: -12px 0 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 16%, transparent);
   box-sizing: border-box;
+}
+.drawer:has(.drawerFooter) {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
 }
 
 @container (max-width: 700px) {
@@ -309,7 +329,15 @@
   align-content: start;
 }
 
-.drawerFooter,
+.drawerFooter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -498,6 +526,15 @@
   cursor: pointer;
   white-space: nowrap;
   color: inherit;
+}
+
+.drawer > .secondary {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border-color: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-accent, var(--sc-accent));
+  font-weight: 650;
 }
 
 .danger {

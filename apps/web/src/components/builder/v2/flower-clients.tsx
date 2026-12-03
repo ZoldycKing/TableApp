@@ -231,6 +231,7 @@ function ClientCard(props: {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [baseline, setBaseline] = useState({ name: '', phone: '', note: '' })
 
   useEffect(() => {
     if (!published?.slug || props.clientId === 'new') {
@@ -239,6 +240,7 @@ function ClientCard(props: {
       setPhone('')
       setNote('')
       setDates([])
+      setBaseline({ name: '', phone: '', note: '' })
       setTab('contacts')
       return
     }
@@ -252,8 +254,36 @@ function ClientCard(props: {
       setPhone(result.data.phone)
       setNote(result.data.note)
       setDates(result.data.dates)
+      setBaseline({ name: result.data.name, phone: result.data.phone, note: result.data.note })
     })
   }, [published?.slug, props.clientId])
+
+  const contactsDirty = props.clientId === 'new'
+    || name !== baseline.name
+    || phone !== baseline.phone
+    || note !== baseline.note
+  const showSaveFooter = tab === 'contacts' && (props.clientId === 'new' || contactsDirty)
+
+  const persistCard = (nextDates: FlowerMemorableDate[]) => {
+    if (!published?.slug || props.clientId === 'new') return
+    setPending(true)
+    void saveFlowerClientAction(published.slug, {
+      clientId: props.clientId,
+      name: name || data?.name || '',
+      phone: phone || data?.phone || '',
+      note,
+      dates: nextDates,
+      recipients: data?.recipients ?? [],
+    }).then(result => {
+      setPending(false)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      setDates(nextDates)
+      props.onSaved()
+    })
+  }
 
   const repeatOrder = (orderId: string) => {
     if (!published?.slug) return
@@ -290,7 +320,7 @@ function ClientCard(props: {
         {data?.lastOrderId || data?.orders[0] ? (
           <button
             type="button"
-            className={css.primary}
+            className={css.secondary}
             disabled={!published?.slug || pending}
             onClick={() => repeatOrder(data.lastOrderId || data.orders[0]!.id)}
           >
@@ -372,8 +402,10 @@ function ClientCard(props: {
                               role="menuitem"
                               className={css.menuItemDanger}
                               onClick={() => {
-                                setDates(list => list.filter(entry => entry.id !== item.id))
+                                const next = dates.filter(entry => entry.id !== item.id)
                                 setMenuId(null)
+                                if (props.clientId === 'new') setDates(next)
+                                else persistCard(next)
                               }}
                             >
                               Удалить
@@ -433,37 +465,40 @@ function ClientCard(props: {
         </div>
 
         {error ? <p className={css.error} role="alert">{error}</p> : null}
-        <div className={css.drawerFooter}>
-          <button type="button" className={css.secondary} onClick={props.onClose}>Закрыть</button>
-          <button
-            type="button"
-            className={css.primary}
-            disabled={!published?.slug || pending}
-            onClick={() => {
-              setSubmitted(true)
-              if (!published?.slug || !name.trim() || !phone.trim()) return
-              setPending(true)
-              void saveFlowerClientAction(published.slug, {
-                clientId: props.clientId === 'new' ? undefined : props.clientId,
-                name,
-                phone,
-                note,
-                dates,
-                recipients: data?.recipients ?? [],
-              }).then(result => {
-                setPending(false)
-                if (!result.ok) {
-                  setError(result.error)
-                  return
-                }
-                props.onSaved()
-                props.onClose()
-              })
-            }}
-          >
-            {pending ? 'Сохраняем…' : 'Сохранить'}
-          </button>
-        </div>
+        {showSaveFooter ? (
+          <div className={css.drawerFooter}>
+            <button type="button" className={css.secondary} onClick={props.onClose}>Закрыть</button>
+            <button
+              type="button"
+              className={css.primary}
+              disabled={!published?.slug || pending}
+              onClick={() => {
+                setSubmitted(true)
+                if (!published?.slug || !name.trim() || !phone.trim()) return
+                setPending(true)
+                void saveFlowerClientAction(published.slug, {
+                  clientId: props.clientId === 'new' ? undefined : props.clientId,
+                  name,
+                  phone,
+                  note,
+                  dates,
+                  recipients: data?.recipients ?? [],
+                }).then(result => {
+                  setPending(false)
+                  if (!result.ok) {
+                    setError(result.error)
+                    return
+                  }
+                  setBaseline({ name, phone, note })
+                  props.onSaved()
+                  if (props.clientId === 'new') props.onClose()
+                })
+              }}
+            >
+              {pending ? 'Сохраняем…' : 'Сохранить'}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {editingDate ? (
@@ -471,11 +506,12 @@ function ClientCard(props: {
           initial={editingDate === 'new' ? null : editingDate}
           onClose={() => setEditingDate(null)}
           onSave={item => {
-            setDates(list => {
-              const exists = list.some(entry => entry.id === item.id)
-              return exists ? list.map(entry => entry.id === item.id ? item : entry) : [...list, item]
-            })
+            const next = dates.some(entry => entry.id === item.id)
+              ? dates.map(entry => entry.id === item.id ? item : entry)
+              : [...dates, item]
             setEditingDate(null)
+            if (props.clientId === 'new') setDates(next)
+            else persistCard(next)
           }}
         />
       ) : null}

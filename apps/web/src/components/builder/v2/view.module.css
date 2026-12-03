@@ -5923,22 +5923,6 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 .flowerCheckoutSwitch {
   padding: 4px 0;
 }
-/* Checkout DateFields: single chrome (shared UI tokens also paint an inset ring). */
-.form[data-flower-checkout] .flowerCheckoutField :global([class*='control']:not([class*='controlInput']):not([class*='controlAffix'])),
-.form[data-flower-checkout] [data-flower-checkout-occasion-date] :global([class*='control']:not([class*='controlInput']):not([class*='controlAffix'])) {
-  border: 1px solid var(--v2-line, var(--sc-border));
-  border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
-  background: var(--v2-surface, var(--sc-bg-elevated));
-  box-shadow: none !important;
-}
-.form[data-flower-checkout] .flowerCheckoutField :global(input),
-.form[data-flower-checkout] [data-flower-checkout-occasion-date] :global(input) {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  min-height: 40px;
-  padding: 0 4px;
-}
 .flowerCheckoutCounter {
   justify-self: end;
   color: var(--v2-muted, var(--sc-text-muted));

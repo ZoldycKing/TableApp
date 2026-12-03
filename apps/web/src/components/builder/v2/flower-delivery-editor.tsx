@@ -123,7 +123,7 @@ export function FlowerDeliveryEditor({ app }: { app: AppV2 }) {
       <div className={css.settings}>
         <div className={css.field}>
           <span className={css.fieldLabel}>Принимать заказ за, мин до начала</span>
-          <NumberInput label="Принимать заказ не позднее чем за, минут" value={config.minLeadMinutes} max={10_080} step={30} onValue={value => save({ minLeadMinutes: value ?? 0 })} />
+          <NumberInput label="Принимать заказ не позднее чем за, минут" value={config.minLeadMinutes} max={10_080} onValue={value => save({ minLeadMinutes: value ?? 0 })} />
         </div>
         <div className={css.field}>
           <span className={css.fieldLabel}>Самовывоз</span>

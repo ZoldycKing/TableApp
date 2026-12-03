@@ -61,8 +61,10 @@ function SlotCard({ slot, index, count, onPatch, onMove, onRemove }: {
       <DayToggles label={`${name}: дни недели`} days={slot.days} onChange={days => onPatch({ days })} />
     </div>
     <p className={ui.hint}>{allDays ? 'Интервал доступен каждый день.' : slot.days.length ? '' : 'Выберите хотя бы один день.'}</p>
-    <Switch label="Показывать покупателю" checked={slot.enabled} onChecked={enabled => onPatch({ enabled })} />
-    <Switch label="Срочная доставка («в течение нескольких часов»)" checked={Boolean(slot.express)} onChecked={express => onPatch({ express })} />
+    <div className={shell.deliveryRow}>
+      <Switch label="Вкл" checked={slot.enabled} onChecked={enabled => onPatch({ enabled })} />
+      <Switch label="Срочно" checked={Boolean(slot.express)} onChecked={express => onPatch({ express })} />
+    </div>
   </div>
 }
 
@@ -91,7 +93,7 @@ export function FlowerDeliverySettings({ app, onChange }: { app: AppV2; onChange
     <h3>Доставка</h3>
     <div className={fields.field}>
       <span className={fields.fieldLabel}>Принимать заказы не позднее чем за, минут</span>
-      <NumberInput label="Принимать заказы не позднее чем за, минут" value={config.minLeadMinutes} max={10_080} step={30} onValue={value => save({ minLeadMinutes: value ?? 0 })} />
+      <NumberInput label="Принимать заказы не позднее чем за, минут" value={config.minLeadMinutes} max={10_080} onValue={value => save({ minLeadMinutes: value ?? 0 })} />
     </div>
     <p className={ui.hint}>Сегодняшний интервал станет недоступен, когда до его начала останется меньше этого времени.</p>
     <div className={shell.deliveryRow}>

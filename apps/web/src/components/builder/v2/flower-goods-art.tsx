@@ -25,17 +25,21 @@ function Shadow({ cx = 80, rx = 38 }: { cx?: number; rx?: number }) {
 
 function CandleArt() {
   return <g {...G}>
-    <Shadow rx={34} />
-    <path className={ui.flowerArtChrysStroke} d="M48 82h64v36c0 8-6 14-14 14H62c-8 0-14-6-14-14V82z" />
-    <path className={ui.flowerArtRibbon} d="M53 90h54v28c0 6-4 10-10 10H63c-6 0-10-4-10-10V90z" />
-    <ellipse className={ui.flowerArtRibbonTail} cx="80" cy="90" rx="27" ry="4" />
-    <rect className={ui.flowerArtRoseLight} x="62" y="102" width="36" height="16" rx="4" />
-    <path className={ui.flowerArtRose} d="M80 115c-7-4-9-7-9-9 0-3 2-4 4-4 2 0 4 1 5 3 1-2 3-3 5-3 2 0 4 1 4 4 0 2-2 5-9 9z" />
-    <rect className={ui.flowerArtChrysStroke} x="46" y="76" width="68" height="8" rx="3" />
-    <path className={ui.flowerArtKraftFold} d="M56 98v18" strokeWidth="2" opacity="0.35" />
-    <path className={ui.flowerArtKraftFold} d="M80 90V76" strokeWidth="2.4" />
-    <path className={ui.flowerArtRibbonTail} d="M80 73c-11-6-13-17-1-35 2 8 14 16 13 25-1 6-5 9-12 10z" />
-    <path className={ui.flowerArtRibbon} d="M80 71c-6-3-7-9-2-17 4 5 9 8 8 13-1 3-3 4-6 4z" />
+    <Shadow rx={30} />
+    {/* Glass jar */}
+    <path className={ui.flowerArtChrysStroke} d="M52 78h56v40c0 10-8 18-18 18H70c-10 0-18-8-18-18V78z" strokeWidth="2.6" />
+    <path className={ui.flowerArtKraftFold} d="M56 86h48" strokeWidth="1.6" opacity="0.35" />
+    <path className={ui.flowerArtKraftFold} d="M58 118h44" strokeWidth="1.6" opacity="0.25" />
+    {/* Wax fill */}
+    <path className={ui.flowerArtRibbon} d="M58 96h44v22c0 6-5 10-10 10H68c-5 0-10-4-10-10V96z" />
+    <ellipse className={ui.flowerArtRibbonTail} cx="80" cy="96" rx="22" ry="5" />
+    {/* Lid / rim */}
+    <rect className={ui.flowerArtChrysStroke} x="48" y="70" width="64" height="10" rx="3" strokeWidth="2.4" />
+    <ellipse className={ui.flowerArtKraft} cx="80" cy="70" rx="32" ry="5" />
+    {/* Wick + flame */}
+    <path className={ui.flowerArtKraftFold} d="M80 96V62" strokeWidth="2.2" />
+    <ellipse className={ui.flowerArtRose} cx="80" cy="52" rx="9" ry="14" />
+    <ellipse className={ui.flowerArtRoseLight} cx="80" cy="48" rx="4" ry="7" />
   </g>
 }
 

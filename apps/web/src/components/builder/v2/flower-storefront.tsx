@@ -159,8 +159,10 @@ function itemRetailPrice(row: AppV2Record, flower: FlowerConfig) {
 
 function itemAvailable(row: AppV2Record, flower: FlowerConfig) {
   const value = row.values[flower.itemStockFieldId]
+  // Public ACL may omit computed stock (needs batches); missing ≠ sold out.
+  if (value == null || value === '') return DEFAULT_MAX_QTY
   const stock = Number(value)
-  return value == null || value === '' || !Number.isFinite(stock) ? 0 : Math.max(0, Math.trunc(stock))
+  return Number.isFinite(stock) ? Math.max(0, Math.trunc(stock)) : DEFAULT_MAX_QTY
 }
 
 function itemStorefrontVisible(row: AppV2Record, flower: FlowerConfig, price: number) {

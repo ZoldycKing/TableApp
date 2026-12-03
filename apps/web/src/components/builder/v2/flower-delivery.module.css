@@ -3,7 +3,8 @@
   display: grid;
   gap: 16px;
   min-width: 0;
-  max-width: 980px;
+  max-width: none;
+  width: 100%;
   padding: 4px 0 24px;
   color: var(--v2-ink, var(--sc-text));
 }
@@ -65,19 +66,28 @@
 .stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
 .stepper .number { text-align: center; }
 
-.days { display: flex; flex-wrap: nowrap; gap: 3px; }
+.days {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+}
 
 .days button {
   flex: none;
-  min-width: 34px;
-  height: 32px;
-  padding: 0 6px;
+  box-sizing: border-box;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 8px;
   background: transparent;
   color: var(--v2-muted, var(--sc-text-muted));
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -193,7 +203,7 @@
 @container (min-width: 820px) {
   .columns, .row {
     display: grid;
-    grid-template-columns: minmax(150px, 1.4fr) 100px 100px 92px 84px max-content 48px max-content;
+    grid-template-columns: minmax(140px, 1.3fr) 96px 96px 88px 80px 226px 44px max-content;
     grid-template-areas: none;
     gap: 8px;
     align-items: center;

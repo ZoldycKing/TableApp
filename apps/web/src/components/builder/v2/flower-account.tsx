@@ -365,7 +365,7 @@ function OrderCard(props: {
       <div className={css.thumb} aria-hidden data-empty={!realPhoto || undefined}>
         {realPhoto
           ? <img src={props.order.photoUrl!} alt="" loading="lazy" />
-          : <span className={css.thumbPlaceholder}><ProtoIcon name="flower" size={26} /></span>}
+          : <span className={css.thumbPlaceholder}><ProtoIcon name="flower2" size={26} /></span>}
       </div>
       <div className={css.body}>
         <div className={css.head}>
@@ -379,7 +379,14 @@ function OrderCard(props: {
           </span>
           {showRepeat ? repeatBtn('desktop') : null}
         </div>
-        <span className={css.meta}>{metaParts.join(' · ')}</span>
+        <span className={css.meta}>
+          {metaParts.map((part, index) => (
+            <span key={`${part}-${index}`}>
+              {index > 0 ? <span className={css.metaSep} aria-hidden> · </span> : null}
+              <span className={css.metaSeg}>{part}</span>
+            </span>
+          ))}
+        </span>
         <CompositionList order={props.order} />
         <div className={css.actions}>
           {photoActive && photoHref ? (
@@ -465,7 +472,7 @@ export function FlowerAccountOrdersScreen({ app }: { app: AppV2 }) {
             align="center"
             title="Пока нет заказов"
             hint="Выберите букет на витрине — здесь появится история."
-            icon={<span className={css.thumbPlaceholder}><ProtoIcon name="flower" size={28} /></span>}
+            icon={<span className={css.thumbPlaceholder}><ProtoIcon name="flower2" size={28} /></span>}
             action={(
               <button type="button" className={css.primary} onClick={() => goStorefront(app, published?.navigate)}>
                 В магазин

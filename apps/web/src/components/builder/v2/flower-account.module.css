@@ -203,6 +203,14 @@
   font-size: 13px;
 }
 
+.metaSeg {
+  white-space: nowrap;
+}
+
+.metaSep {
+  white-space: normal;
+}
+
 .compositionList ul {
   margin: 0;
   padding: 0;

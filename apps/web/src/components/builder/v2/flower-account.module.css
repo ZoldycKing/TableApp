@@ -115,6 +115,11 @@
   color: var(--v2-on-accent, var(--sc-on-accent));
 }
 
+.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .secondary {
   border: 1px solid var(--v2-line, var(--sc-border));
   background: var(--v2-surface, var(--sc-bg-elevated));

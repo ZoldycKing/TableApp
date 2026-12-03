@@ -6,7 +6,6 @@ import { readAppDefinition } from '@tableapp/schema/app-definition'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { addCalendarDays } from '../flower-reports-shared'
 import { FLOWER_TODAY_DAY } from '../flower-today-shared'
-import { flowerDemoBouquetPng } from './flower-demo-photo'
 
 const envCandidates = [
   resolve(import.meta.dirname, '../../../.env'),
@@ -106,25 +105,6 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     expect(accountDates?.menuLabel).toBe('Памятные даты')
     expect(accountProfile?.menuLabel).toBe('Профиль')
 
-    const { storeAttachment } = await import('../file-upload')
-    const png = await flowerDemoBouquetPng()
-    const stored = await storeAttachment(workspaceId, userId, 'manual', {
-      name: 'bouquet-account-demo.png',
-      type: 'image/png',
-      bytes: png,
-    })
-    expect(stored.scanStatus).not.toBe('infected')
-    const photoCell = [{
-      id: stored.id,
-      key: stored.key,
-      name: stored.name,
-      mime: stored.mime,
-      size: stored.size,
-      width: stored.width ?? null,
-      height: stored.height ?? null,
-      ...(stored.scanStatus ? { scanStatus: stored.scanStatus } : {}),
-    }]
-
     const orderRows = await database.db.select().from(database.rows).where(and(
       eq(database.rows.tableId, flower.ordersTableId!),
       isNull(database.rows.deletedAt),
@@ -145,8 +125,9 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     const slotCycle = ['10:00–12:00', '14:00–16:00', '12:00–14:00', '16:00–18:00', '10:00–12:00', '18:00–20:00']
     for (const [index, row] of pool.entries()) {
       const data = row.data as Record<string, unknown>
-      const withPhoto = index < 2
       const day = addCalendarDays(FLOWER_TODAY_DAY, dayOffsets[index] ?? -7)
+      // Clear seed catalogue media / demo art so cabinet thumbs never show clipart as a "photo".
+      // Real thumbs only appear when the photo-approval flow provides a token.
       await database.db.update(database.rows).set({
         data: {
           ...data,
@@ -155,25 +136,13 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
           [flower.orderStatusFieldId!]: statusCycle[index] || statusCycle[0],
           [flower.orderDateFieldId!]: day,
           ...(flower.orderSlotFieldId ? { [flower.orderSlotFieldId]: slotCycle[index] || slotCycle[0] } : {}),
-          ...(withPhoto ? {
-            [flower.orderPhotoFieldId!]: photoCell,
-            [flower.orderPhotoTokenFieldId!]: index === 0 ? 'demo_account_photo_sent' : 'demo_account_photo_confirmed',
-            [flower.orderPhotoStatusFieldId!]: index === 0
-              ? (flower.orderPhotoStatusSent || 'Фото отправлено')
-              : (flower.orderPhotoStatusConfirmed || 'Клиент одобрил'),
-            [flower.orderPhotoCommentFieldId!]: '',
-          } : {}),
+          [flower.orderPhotoFieldId!]: [],
+          [flower.orderPhotoTokenFieldId!]: '',
+          [flower.orderPhotoStatusFieldId!]: '',
+          [flower.orderPhotoCommentFieldId!]: '',
         },
       }).where(eq(database.rows.id, row.id))
     }
-    const collecting = pool[0]!
-
-    await database.db.update(database.attachments).set({
-      referenced: true,
-      tableId: flower.ordersTableId!,
-      rowId: collecting.id,
-      fieldId: flower.orderPhotoFieldId!,
-    }).where(eq(database.attachments.key, stored.key))
 
     // Enrich Алексей CRM card for dates + recipients shots.
     const clientRows = await database.db.select().from(database.rows).where(and(

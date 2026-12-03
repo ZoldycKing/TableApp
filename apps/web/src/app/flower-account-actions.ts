@@ -147,7 +147,12 @@ async function loadProfileForActor(
       if (flowerNormalizePhone(String(data[flower.orderClientPhoneFieldId] ?? '')) !== phoneKey) continue
       const day = flowerReportCalendarDay(data[flower.orderDateFieldId!] ?? data[flower.orderCreatedAtFieldId!] ?? '')
       const photoStatus = parseFlowerPhotoStatus(data[flower.orderPhotoStatusFieldId!])
-      const media = builderV2MediaItems(data[flower.orderPhotoFieldId!], slug).find(item => item.image)
+      const photoToken = String(data[flower.orderPhotoTokenFieldId!] ?? '').trim()
+      // Prefer the token photo route (same as the client confirm page) — /api/files
+      // needs a table grant the client cabinet does not use for ownership-by-phone.
+      const photoUrl = photoToken
+        ? `/api/flower-photo/${encodeURIComponent(slug)}/${encodeURIComponent(photoToken)}`
+        : (builderV2MediaItems(data[flower.orderPhotoFieldId!], slug).find(item => item.image)?.url ?? null)
       const statusRaw = String(data[flower.orderStatusFieldId!] ?? '').trim()
       orders.push({
         id: row.id,
@@ -156,7 +161,7 @@ async function loadProfileForActor(
         totalLabel: flowerMoney(Number(data[flower.orderTotalFieldId!] ?? 0)),
         composition: String(data[flower.orderCompositionFieldId!] ?? ''),
         statusLabel: statusRaw || '—',
-        photoUrl: media?.url ?? null,
+        photoUrl,
         photoStatus,
         photoStatusLabel: flowerPhotoStatusClientLabel(photoStatus),
         recipient: String(data[flower.orderRecipientNameFieldId!] ?? data[flower.orderClientNameFieldId!] ?? ''),

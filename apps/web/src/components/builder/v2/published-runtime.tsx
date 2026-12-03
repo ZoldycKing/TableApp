@@ -72,6 +72,9 @@ export function PublishedV2Runtime({data}:{data:Data}){
         profile={builderV2HeaderProfile(app, screenId, tables, record)}
         back={showBack ? () => { enterNavigation.current.prepare(); history.back(backTarget!) } : undefined}
         headerAction={<>{headerAccessory}<BuilderV2Account email={actor.email} authenticated={actor.authenticated} slug={slug} /></>}
+        accountProfile={actor.authenticated && actor.roleIds.includes('client') && !actor.roleIds.some(id => id === 'owner' || id === 'staff')
+          ? { name: actor.name || actor.email || 'Клиент', role: 'Клиент' }
+          : undefined}
         notice={<><BuilderV2WorkflowNotice appId={slug} />{notice && <p role="status" className={ui.context}>{notice}</p>}</>}
         onNavigate={id => navigate(id)}
       >

@@ -59,16 +59,33 @@ function normalizePhotos(raw: unknown): Attachment[] {
   if (!Array.isArray(raw)) return []
   return raw.flatMap(item => {
     if (!item || typeof item !== 'object') return []
-    const key = String((item as { key?: unknown }).key || '')
+    const rec = item as {
+      id?: unknown
+      key?: unknown
+      name?: unknown
+      mime?: unknown
+      size?: unknown
+      width?: unknown
+      height?: unknown
+      scanStatus?: unknown
+    }
+    const key = String(rec.key || '')
     if (!key) return []
+    const width = typeof rec.width === 'number' && rec.width > 0 ? rec.width : null
+    const height = typeof rec.height === 'number' && rec.height > 0 ? rec.height : null
+    const scan = rec.scanStatus
+    const scanStatus = scan === 'clean' || scan === 'infected' || scan === 'pending' || scan === 'skipped'
+      ? scan
+      : undefined
     return [{
+      id: String(rec.id || key),
       key,
-      name: String((item as { name?: unknown }).name || 'photo.jpg'),
-      mime: String((item as { mime?: unknown }).mime || 'image/jpeg'),
-      size: Number((item as { size?: unknown }).size) || 0,
-      ...((item as { width?: number }).width != null ? { width: (item as { width: number }).width } : {}),
-      ...((item as { height?: number }).height != null ? { height: (item as { height: number }).height } : {}),
-      ...((item as { scanStatus?: string }).scanStatus ? { scanStatus: (item as { scanStatus: 'clean' | 'infected' | 'pending' }).scanStatus } : {}),
+      name: String(rec.name || 'photo.jpg'),
+      mime: String(rec.mime || 'image/jpeg'),
+      size: Number(rec.size) || 0,
+      width,
+      height,
+      ...(scanStatus ? { scanStatus } : {}),
     }]
   })
 }

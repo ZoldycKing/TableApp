@@ -331,7 +331,7 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
                     </div>
                     <div className={css.dayLineControls}>
                       <ShopQtyStepper
-                        name={line.name}
+                        name={line.name || 'Позиция'}
                         qty={line.qty}
                         max={Math.max(1, line.stock)}
                         onChange={qty => {

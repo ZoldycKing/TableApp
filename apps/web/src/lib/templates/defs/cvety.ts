@@ -1155,7 +1155,7 @@ export const cvety: TemplateDef = {
             stockTake: '',
             statusHistory: '2026-12-03T09:10:00.000Z\tcollecting\t',
             submissionId: 'seed_o2',
-            photo: [],
+            photo: null,
             photoToken: 'demo_photo_token_a7f3c9e2b1d84650af19e8c4d6b2a0f1',
             photoStatus: 'Фото отправлено',
             photoComment: '',

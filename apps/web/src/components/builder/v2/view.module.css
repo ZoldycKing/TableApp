@@ -2909,7 +2909,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   row-gap: 4px;
   align-items: center;
 }
-.recordButton[data-compact][data-flower-stock] > .recordAvatar {
+.recordButton[data-compact][data-flower-stock] > .recordAvatar,
+.recordButton[data-compact][data-flower-stock] > .flowerBouquetThumb {
   grid-row: 1 / span 2;
   align-self: center;
   width: 40px;
@@ -3523,6 +3524,26 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
     radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-review) 30%, transparent), transparent 58%),
     linear-gradient(145deg, color-mix(in srgb, var(--sc-st-review-bg) 80%, var(--v2-surface)), var(--v2-surface));
 }
+.flowerBouquetThumb[data-flower='eucalyptus'],
+.flowerBouquetThumb[data-flower='leaf'] {
+  color: var(--sc-success-text);
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-success) 28%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-success-soft) 75%, var(--v2-surface)), var(--v2-surface));
+}
+.flowerBouquetThumb[data-flower='ribbon'] {
+  color: var(--sc-st-overdue-text);
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 28%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 75%, var(--v2-surface)), var(--v2-surface));
+}
+.flowerBouquetThumb[data-flower='kraft'],
+.flowerBouquetThumb[data-flower='gift'] {
+  color: var(--v2-ink, var(--sc-text));
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 55%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 70%, var(--v2-surface)), var(--v2-surface));
+}
 .flowerBouquetCopy {
   min-width: 0;
   display: grid;
@@ -3822,6 +3843,20 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   .flowerBouquetLine > .flowerBouquetStepper {
     justify-self: start;
   }
+  /* Касса sheet/panel: keep stepper inline to the right of the name. */
+  .flowerKassaLines .flowerBouquetLine,
+  .flowerKassaSheet .flowerBouquetLine {
+    grid-template-columns: minmax(0, 1fr) minmax(96px, 120px) 40px;
+    grid-template-areas: "copy qty remove";
+    row-gap: 0;
+    align-items: center;
+  }
+  .flowerKassaLines .flowerBouquetLine > .flowerBouquetStepper,
+  .flowerKassaSheet .flowerBouquetLine > .flowerBouquetStepper {
+    justify-self: stretch;
+    width: 100%;
+    max-width: 120px;
+  }
 }
 
 .form[data-flower-bouquet] .purchaseFields {
@@ -3835,4 +3870,691 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .purchaseToolbarEnd :global(button.primary):focus:not(:focus-visible) {
   outline: none;
   box-shadow: none;
+}
+
+/* —— Flower kassa (counter) + sales journal —— */
+.shellScreen[data-layout='list']:has([data-flower-kassa]) > :global([data-layout='list']) {
+  gap: 0;
+}
+.shellScreen[data-layout='list']:has([data-flower-kassa]) > :global([data-layout='list']) > :first-child {
+  padding-bottom: 8px;
+}
+.shellScreen[data-layout='list']:has([data-flower-kassa]) :global([data-shell-panel]) {
+  display: contents !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+.shellScreen[data-layout='list'] .form.purchaseForm[data-flower-kassa] {
+  padding: 0;
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  gap: 0;
+  margin: 0;
+}
+@media (min-width: 1024px) {
+  .shellScreen[data-layout='list'] .form.purchaseForm[data-flower-kassa] {
+    padding-bottom: 0;
+  }
+}
+.flowerKassaEditor {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.flowerKassaLayout {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .flowerKassaLayout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.88fr);
+  }
+}
+.flowerKassaStock {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: var(--v2-card-radius, 14px);
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+.flowerKassaTileGrid,
+.flowerKassaTiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+@media (min-width: 720px) {
+  .flowerKassaTileGrid,
+  .flowerKassaTiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+@media (min-width: 1024px) {
+  .flowerKassaTileGrid,
+  .flowerKassaTiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.flowerKassaTile {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 55%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.flowerKassaTile[data-selected] {
+  border-color: var(--sc-accent, var(--v2-accent));
+  box-shadow: inset 0 0 0 1px var(--sc-accent, var(--v2-accent));
+  background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 10%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+.flowerKassaTile:focus-visible {
+  outline: 2px solid var(--sc-accent, var(--v2-accent));
+  outline-offset: 2px;
+}
+.flowerKassaTileBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 1.5rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--sc-accent, var(--v2-accent));
+  color: var(--sc-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.flowerKassaTile > strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  padding-right: 1.75rem;
+}
+.flowerKassaTile > small {
+  color: var(--v2-muted, var(--sc-text-3));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.flowerKassaTile > .statusBadge {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.flowerKassaTileGlyph {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--sc-accent, var(--v2-accent));
+  background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+.flowerKassaTileGlyph[data-tint='rose'],
+.flowerKassaTile[data-tint='rose'] .flowerKassaTileGlyph {
+  color: var(--sc-st-overdue-text);
+  background: color-mix(in srgb, var(--sc-st-overdue-bg) 75%, var(--v2-surface));
+}
+.flowerKassaTileGlyph[data-tint='tulip'],
+.flowerKassaTile[data-tint='tulip'] .flowerKassaTileGlyph {
+  color: var(--sc-warning-text);
+  background: color-mix(in srgb, var(--sc-warning-soft) 75%, var(--v2-surface));
+}
+.flowerKassaTileGlyph[data-tint='chrys'],
+.flowerKassaTile[data-tint='chrys'] .flowerKassaTileGlyph,
+.flowerKassaTileGlyph[data-tint='bloom'],
+.flowerKassaTile[data-tint='bloom'] .flowerKassaTileGlyph,
+.flowerKassaTileGlyph[data-tint='white'],
+.flowerKassaTile[data-tint='white'] .flowerKassaTileGlyph {
+  color: var(--sc-st-review-text);
+  background: color-mix(in srgb, var(--sc-st-review-bg) 75%, var(--v2-surface));
+}
+.flowerKassaTileGlyph[data-tint='eucalyptus'],
+.flowerKassaTile[data-tint='eucalyptus'] .flowerKassaTileGlyph,
+.flowerKassaTileGlyph[data-tint='leaf'],
+.flowerKassaTile[data-tint='leaf'] .flowerKassaTileGlyph {
+  color: var(--sc-success-text);
+  background: color-mix(in srgb, var(--sc-success-soft) 75%, var(--v2-surface));
+}
+.flowerKassaTileGlyph[data-tint='ribbon'],
+.flowerKassaTile[data-tint='ribbon'] .flowerKassaTileGlyph {
+  color: var(--sc-st-progress-text);
+  background: color-mix(in srgb, var(--sc-st-progress-bg) 75%, var(--v2-surface));
+}
+.flowerKassaTileGlyph[data-tint='kraft'],
+.flowerKassaTile[data-tint='kraft'] .flowerKassaTileGlyph,
+.flowerKassaTileGlyph[data-tint='gift'],
+.flowerKassaTile[data-tint='gift'] .flowerKassaTileGlyph {
+  color: var(--v2-ink, var(--sc-text));
+  background: color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 70%, var(--v2-surface));
+}
+.flowerKassaBouquet {
+  position: sticky;
+  top: 0;
+  display: grid;
+  min-width: 0;
+  align-self: start;
+  max-height: calc(100dvh - 6.5rem);
+  padding: 0;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: var(--v2-card-radius, 14px);
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  overflow: hidden;
+}
+.flowerKassaBouquetInner {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: inherit;
+}
+.flowerKassaBouquetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--v2-line, var(--sc-border));
+}
+.flowerKassaBouquetTitle {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.flowerKassaBouquetTitle > strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.flowerKassaBouquetTitle > span {
+  color: var(--v2-muted, var(--sc-text-3));
+  font-size: 12px;
+}
+.flowerKassaBouquetScroll {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+.flowerKassaBouquetFooter {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+.flowerKassaBouquetFooter > :global(button.primary),
+.flowerKassaBouquetFooter .flowerKassaSellBtn {
+  width: 100%;
+}
+.flowerKassaBouquetGhostRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.flowerKassaBouquetGhostRow > :global(button) {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.flowerKassaEmptyState {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 28px 12px 18px;
+  color: var(--v2-muted, var(--sc-text-3));
+  text-align: center;
+}
+.flowerKassaEmptyState > p {
+  margin: 0;
+  font-size: 13px;
+}
+.flowerKassaEmptyIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  color: var(--sc-accent, var(--v2-accent));
+  background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+.flowerKassaEmpty {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-3));
+  font-size: 13px;
+}
+.flowerKassaBouquetActions,
+.flowerKassaBouquetTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.flowerKassaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.flowerKassaChipScroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.flowerKassaChipScroll::-webkit-scrollbar {
+  display: none;
+}
+.flowerKassaChip {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 999px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flowerKassaChip[data-active] {
+  border-color: var(--sc-accent, var(--v2-accent));
+  background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 14%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--sc-accent, var(--v2-accent));
+}
+.flowerKassaSellBtn {
+  white-space: nowrap;
+}
+.flowerKassaSellBtn:disabled,
+.flowerKassaMobileBarSell:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.flowerKassaMobileBar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 9;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 16px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 16%, transparent);
+  color: var(--v2-ink, var(--sc-text));
+  box-sizing: border-box;
+}
+.flowerKassaMobileBarMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.flowerKassaMobileBarSell {
+  white-space: nowrap;
+}
+.flowerKassaSheetScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--v2-ink, var(--sc-text)) 42%, transparent);
+  cursor: pointer;
+}
+.flowerKassaSheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  max-height: min(88dvh, 40rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  --v2-surface: var(--sc-bg-elevated);
+  --v2-bg: var(--sc-bg-page);
+  --v2-ink: var(--sc-text);
+  --v2-muted: var(--sc-text-3);
+  --v2-line: var(--sc-border);
+  --v2-control: var(--sc-bg-blue);
+  --v2-accent: var(--sc-accent);
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.flowerKassaSheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--v2-line, var(--sc-border));
+}
+.flowerKassaSheetHead > strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.flowerKassaSheetClose {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 70%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+.flowerKassaSheetBody {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 16px;
+}
+.flowerKassaSheetFooter {
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+.flowerKassaTechPopover {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  display: grid;
+  place-items: end center;
+  padding: 16px;
+  box-sizing: border-box;
+  --v2-surface: var(--sc-bg-elevated);
+  --v2-bg: var(--sc-bg-page);
+  --v2-ink: var(--sc-text);
+  --v2-muted: var(--sc-text-3);
+  --v2-line: var(--sc-border);
+  --v2-control: var(--sc-bg-blue);
+  --v2-accent: var(--sc-accent);
+}
+.flowerKassaTechPanel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  width: min(100%, 28rem);
+  max-height: min(80dvh, 32rem);
+  padding: 14px 16px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 14px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  overflow: auto;
+  box-sizing: border-box;
+}
+@media (min-width: 768px) {
+  .flowerKassaTechPopover {
+    place-items: center;
+  }
+}
+.flowerKassaTechHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.flowerKassaSuccess {
+  display: grid;
+  place-items: center;
+  min-height: min(70dvh, 36rem);
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+.flowerKassaSuccessCard {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: min(100%, 26.25rem);
+  padding: 28px 24px 22px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 16px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  text-align: center;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 8%, transparent);
+}
+.flowerKassaSuccessIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  color: var(--sc-success-text);
+  background: color-mix(in srgb, var(--sc-success-soft) 85%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+.flowerKassaSuccessCard > strong {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.flowerKassaSuccessPayment {
+  margin: 0;
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 14px;
+  font-weight: 600;
+}
+.flowerKassaSuccessComposition {
+  margin: 0;
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.flowerKassaSuccessWriteoff {
+  margin: 0 0 6px;
+  color: var(--v2-muted, var(--sc-text-3));
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.flowerKassaSuccessActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  margin-top: 6px;
+}
+.flowerKassaSuccessActions > :global(button) {
+  min-width: 8.5rem;
+}
+.flowerKassaPricingRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: end;
+  min-width: 0;
+}
+.flowerKassaPricingRow > .flowerWriteoffBlock {
+  flex: 0 1 7.5rem;
+  min-width: 0;
+}
+.flowerKassaPricingRow :global([role='switch']) {
+  flex: 0 0 auto;
+  padding-bottom: 6px;
+}
+.flowerKassaSheetFooter .flowerKassaBouquetFooter {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.form[data-flower-kassa] .purchaseFields {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.form[data-flower-kassa] .purchaseFields > * {
+  grid-column: 1 / -1 !important;
+}
+.form[data-flower-kassa] .orderActionFooter,
+.form[data-flower-kassa] .flowerFormActionsDesktop {
+  display: none;
+}
+.form[data-flower-kassa] {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .form[data-flower-kassa] {
+    padding-bottom: 0;
+  }
+  .flowerKassaMobileBar {
+    display: none;
+  }
+}
+.orderActionPanel[data-dialog]:has([data-flower-field='kassa']) {
+  width: min(calc(100% - 32px), 920px);
+  max-height: min(92dvh, 54rem);
+}
+html[data-theme='dark'] .flowerKassaStock,
+html[data-theme='dark'] .flowerKassaBouquet,
+html[data-theme='dark'] .flowerKassaSheet,
+html[data-theme='dark'] .flowerKassaTechPanel,
+html[data-theme='dark'] .flowerKassaTile {
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  border-color: var(--v2-line, var(--sc-border));
+}
+html[data-theme='dark'] .flowerKassaMobileBar {
+  background: color-mix(in srgb, var(--v2-surface) 96%, transparent);
+}
+
+.plainList[data-flower-sale] {
+  --flower-sale-cols: 7rem minmax(11rem, 1.55fr) 6.5rem 6.5rem 6.5rem 6.5rem minmax(5.5rem, 0.85fr);
+}
+.flowerSaleListHeader { display: none; }
+.flowerSaleItem {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.flowerSaleCopy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.flowerSaleCopy > strong {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+.flowerSaleComposition {
+  color: var(--v2-muted, var(--sc-text-3));
+  font-size: 12.5px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.recordButton[data-compact][data-flower-sale] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.recordButton[data-compact][data-flower-sale] > .recordStockCol { display: none; }
+@media (min-width: 900px) {
+  .plainList[data-flower-sale] .flowerSaleListHeader {
+    display: grid;
+    grid-template-columns: var(--flower-sale-cols);
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+    color: var(--v2-muted);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    background: color-mix(in srgb, var(--v2-bg) 88%, var(--v2-surface));
+  }
+  .flowerSaleListHeader > span:nth-child(4),
+  .flowerSaleListHeader > span:nth-child(5),
+  .flowerSaleListHeader > span:nth-child(6) {
+    text-align: end;
+  }
+  .recordButton[data-compact][data-flower-sale] {
+    grid-template-columns: var(--flower-sale-cols);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .recordButton[data-compact][data-flower-sale] > .flowerSaleItem > .flowerSaleCopy > .recordStockMobileMeta { display: none; }
+  .recordButton[data-compact][data-flower-sale] > .recordStockCol {
+    display: block;
+    align-self: center;
+    padding-top: 0;
+    min-width: 0;
+  }
+  .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='cost'],
+  .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='price'],
+  .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='margin'] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    color: var(--v2-ink, var(--sc-text));
+  }
+  .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='payment'] {
+    display: flex;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='seller'] {
+    overflow-wrap: normal;
+    word-break: keep-all;
+    white-space: nowrap;
+  }
 }

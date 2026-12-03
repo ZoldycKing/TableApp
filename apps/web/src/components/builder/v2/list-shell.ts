@@ -1,4 +1,5 @@
 import type { AppV2, AppV2Record } from '@tableapp/schema/app-v2'
+import { APP_TIME_ZONE, calendarDay } from '@tableapp/schema'
 import type { BuilderV2DataPage, BuilderV2DataRecord } from '@/lib/builder-v2-data-types'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import { purchaseMoney } from '@/lib/purchase-format'
@@ -15,6 +16,8 @@ export type ListShellKind =
   | 'flower-receipt'
   | 'flower-writeoffs'
   | 'flower-bouquets'
+  | 'flower-kassa'
+  | 'flower-sales'
   | 'crm-board'
   | 'crm-clients'
   | 'shop-orders'
@@ -48,32 +51,25 @@ function flowerAttentionCount(rows: readonly AppV2Record[], flower: NonNullable<
 }
 
 function flowerMovementDay(raw: unknown): string | null {
-  if (typeof raw !== 'string' && typeof raw !== 'number') return null
-  const text = String(raw).trim()
-  const ymd = text.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`
-  const dmy = text.match(/^(\d{2})\.(\d{2})\.(\d{4})/)
-  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
-  const ms = Date.parse(text)
-  if (!Number.isFinite(ms)) return null
-  const date = new Date(ms)
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+  if (typeof raw !== 'string' && typeof raw !== 'number' && !(raw instanceof Date)) return null
+  if (typeof raw === 'number') return calendarDay(new Date(raw), APP_TIME_ZONE)
+  return calendarDay(raw, APP_TIME_ZONE)
 }
 
 function flowerPeriodCutoff(period: string): string | null {
   if (!period || period === 'all') return null
-  const now = new Date()
-  const yyyy = now.getFullYear()
-  const mm = String(now.getMonth() + 1).padStart(2, '0')
-  const dd = String(now.getDate()).padStart(2, '0')
-  const today = `${yyyy}-${mm}-${dd}`
+  const today = calendarDay(new Date(), APP_TIME_ZONE)
+  if (!today) return null
   if (period === '7d' || period === '30d') {
     const days = period === '7d' ? 7 : 30
-    const from = new Date(now)
-    from.setDate(from.getDate() - (days - 1))
-    return `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`
+    const from = new Date()
+    // Civil day in Moscow: step back from «today» midnight in that zone.
+    const todayInstant = Date.parse(`${today}T12:00:00+03:00`)
+    const fromDay = new Date(Number.isFinite(todayInstant) ? todayInstant : Date.now())
+    fromDay.setUTCDate(fromDay.getUTCDate() - (days - 1))
+    return calendarDay(fromDay, APP_TIME_ZONE)
   }
-  if (period === 'month') return `${yyyy}-${mm}-01`
+  if (period === 'month') return `${today.slice(0, 7)}-01`
   if (period === 'today') return today
   return null
 }
@@ -93,6 +89,8 @@ export function listShellScreen(app: AppV2, screenId: string): ListShellKind | n
   if (flower && screenId === flower.priemkaScreenId) return 'flower-receipt'
   if (flower && screenId === flower.writeOffsScreenId) return 'flower-writeoffs'
   if (flower && flower.bouquetsScreenId && screenId === flower.bouquetsScreenId) return 'flower-bouquets'
+  if (flower && flower.kassaScreenId && screenId === flower.kassaScreenId) return 'flower-kassa'
+  if (flower && flower.salesScreenId && screenId === flower.salesScreenId) return 'flower-sales'
   const crm = app.crm
   if (crm) {
     if (screenId === crm.boardScreenId) return 'crm-board'
@@ -114,6 +112,8 @@ export function listShellTitle(kind: ListShellKind): string {
     case 'flower-receipt': return 'Приёмка'
     case 'flower-writeoffs': return 'Списания'
     case 'flower-bouquets': return 'Букеты'
+    case 'flower-kassa': return 'Касса'
+    case 'flower-sales': return 'Продажи'
     case 'crm-board': return 'Сделки'
     case 'crm-clients': return 'Клиенты'
     case 'shop-orders': return 'Заказы'
@@ -251,6 +251,31 @@ export function buildListShellMetrics(input: ShellMetricsInput): ShellMetric[] {
     return [
       { key: 'count', value: formatShellCount(total, 'букет', 'букета', 'букетов'), caption: 'В каталоге' },
       { key: 'avg_margin', value: formatShellMoney(avg), caption: 'Средняя маржа' },
+    ]
+  }
+
+  if (kind === 'flower-sales' && flower?.salePriceFieldId && flower.saleMarginFieldId && flower.saleDateFieldId) {
+    const today = flowerPeriodCutoff('today')
+    let dayRevenue = 0
+    let dayCount = 0
+    let dayMargin = 0
+    for (const row of rows) {
+      const price = Number(row.values[flower.salePriceFieldId])
+      const margin = Number(row.values[flower.saleMarginFieldId])
+      const day = flowerMovementDay(row.values[flower.saleDateFieldId])
+      if (today && day === today) {
+        if (Number.isFinite(price)) {
+          dayRevenue += price
+          dayCount += 1
+        }
+        if (Number.isFinite(margin)) dayMargin += margin
+      }
+    }
+    const avgCheck = dayCount ? dayRevenue / dayCount : 0
+    return [
+      { key: 'day_revenue', value: formatShellMoney(dayRevenue), caption: 'Выручка за день' },
+      { key: 'avg_check', value: formatShellMoney(avgCheck), caption: 'Средний чек' },
+      { key: 'day_margin', value: formatShellMoney(dayMargin), caption: 'Маржа за день' },
     ]
   }
 
@@ -431,6 +456,12 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
   if (kind === 'flower-bouquets') {
     return formatShellCount(total, 'букет', 'букета', 'букетов')
   }
+  if (kind === 'flower-kassa') {
+    return 'Соберите букет из остатка'
+  }
+  if (kind === 'flower-sales') {
+    return formatShellCount(total, 'продажа', 'продажи', 'продаж')
+  }
   if (kind === 'flower-items' && flower) {
     const spoil = flowerAttentionCount(rows, flower)
     return spoil > 0
@@ -522,6 +553,21 @@ export function buildListShellTabs(input: ShellMetricsInput & { activeTab: strin
     return {
       defaultTab: 'all',
       tabs: [{ id: 'all', label: 'Все', count: page?.total ?? rows.length }],
+    }
+  }
+
+  if (kind === 'flower-sales' && flower) {
+    const totalCount = page?.total ?? rows.length
+    const countFor = (period: string) => applyListShellFilters('flower-sales', { period }, rows, { flower }).length
+    return {
+      defaultTab: 'all',
+      tabs: [
+        { id: 'all', label: 'Все', count: totalCount },
+        { id: 'today', label: 'Сегодня', count: countFor('today') },
+        { id: '7d', label: 'Неделя', count: countFor('7d') },
+        { id: 'month', label: 'Месяц', count: countFor('month') },
+        { id: '30d', label: 'Период', count: countFor('30d') },
+      ],
     }
   }
 
@@ -989,6 +1035,21 @@ export function applyListShellFilters(
     return next
   }
 
+  if (kind === 'flower-sales' && flower?.saleDateFieldId) {
+    const period = filters.period ?? ALL
+    const cutoff = flowerPeriodCutoff(period)
+    if (cutoff) {
+      const end = flowerPeriodCutoff('today') ?? cutoff
+      next = next.filter(row => {
+        const day = flowerMovementDay(row.values[flower.saleDateFieldId!])
+        if (!day) return false
+        if (period === 'today') return day === end
+        return day >= cutoff && day <= end
+      })
+    }
+    return next
+  }
+
   if (kind === 'inventory-items' && inventory) {
     const stock = filters.stock ?? ALL
     const warehouse = filters.warehouse ?? ALL
@@ -1067,7 +1128,7 @@ export function listShellTabToFilters(
     if (tab === ALL) return { ...current, type: ALL, freshness: ALL }
     return { ...current, type: tab, freshness: ALL }
   }
-  if (kind === 'flower-writeoffs') return { ...current, period: tab }
+  if (kind === 'flower-writeoffs' || kind === 'flower-sales') return { ...current, period: tab }
   if (kind === 'inventory-items') {
     if (tab === ALL) return { ...current, stock: ALL, category: ALL }
     if (tab === 'low') return { ...current, stock: 'low', category: ALL }
@@ -1085,7 +1146,7 @@ export function listShellFiltersToTab(kind: ListShellKind, filters: Record<strin
     if ((filters.freshness ?? ALL) === 'spoil') return 'spoil'
     return filters.type ?? ALL
   }
-  if (kind === 'flower-writeoffs') return filters.period ?? ALL
+  if (kind === 'flower-writeoffs' || kind === 'flower-sales') return filters.period ?? ALL
   if (kind === 'inventory-items') {
     if ((filters.stock ?? ALL) === 'low') return 'low'
     const category = filters.category ?? ALL
@@ -1106,6 +1167,8 @@ export function listShellMetaForCount(kind: ListShellKind, count: number): strin
     case 'flower-receipt': return 'Партии и закупочные цены'
     case 'flower-writeoffs': return formatShellCount(count, 'списание', 'списания', 'списаний')
     case 'flower-bouquets': return formatShellCount(count, 'букет', 'букета', 'букетов')
+    case 'flower-kassa': return 'Соберите букет из остатка'
+    case 'flower-sales': return formatShellCount(count, 'продажа', 'продажи', 'продаж')
     case 'crm-clients': return formatShellCount(count, 'клиент', 'клиента', 'клиентов')
     case 'shop-orders':
     case 'inventory-purchases': return formatShellCount(count, 'заказ', 'заказа', 'заказов')

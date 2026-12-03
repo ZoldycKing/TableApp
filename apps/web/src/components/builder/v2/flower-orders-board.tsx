@@ -30,6 +30,7 @@ import {
   slotStartMs,
 } from '@/lib/flower-today-shared'
 import { formatRuDate, toIsoDate } from '@/components/ui/format'
+import { takeFlowerOrdersSlotFilter } from '@/lib/flower-orders-slot-filter'
 import { BuilderV2AttachmentInput } from './attachment-input'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
@@ -455,6 +456,7 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
   const narrow = useNarrowBoard()
   const [view, setView] = useState<'board' | 'list'>('board')
   const [showCancelled, setShowCancelled] = useState(false)
+  const [slotFilter, setSlotFilter] = useState('')
   const [orders, setOrders] = useState<FlowerTodayOrderDto[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -464,6 +466,11 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
   const [cancelOrder, setCancelOrder] = useState<FlowerTodayOrderDto | null>(null)
   const [shortages, setShortages] = useState<{ orderId: string; next: FlowerOrderStatusTarget; items: FlowerOrderNeed[] } | null>(null)
   const [dragColumn, setDragColumn] = useState<FlowerOrderStatusTarget | null>(null)
+
+  useEffect(() => {
+    const pending = takeFlowerOrdersSlotFilter()
+    if (pending) setSlotFilter(pending)
+  }, [published?.revision, props.screenId])
 
   const reload = useCallback(async () => {
     if (!published?.slug) {
@@ -482,8 +489,12 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
   useEffect(() => { void reload() }, [reload, published?.revision, published?.dataVersion])
 
   const filtered = useMemo(
-    () => orders.filter(order => showCancelled ? order.status === 'cancelled' : order.status !== 'cancelled'),
-    [orders, showCancelled],
+    () => orders.filter(order => {
+      if (showCancelled ? order.status !== 'cancelled' : order.status === 'cancelled') return false
+      if (!slotFilter) return true
+      return order.slot.trim() === slotFilter.trim()
+    }),
+    [orders, showCancelled, slotFilter],
   )
 
   const byColumn = useMemo(() => {
@@ -590,6 +601,17 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
           >
             {showCancelled ? 'Только отменённые' : 'Отменён'}
           </button>
+          {slotFilter ? (
+            <button
+              type="button"
+              className={css.chip}
+              data-active
+              onClick={() => setSlotFilter('')}
+              aria-label={`Сбросить фильтр интервала ${slotFilter}`}
+            >
+              Интервал: {slotFilter} ×
+            </button>
+          ) : null}
         </div>
 
         {view === 'list' ? (

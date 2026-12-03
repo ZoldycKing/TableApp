@@ -19,6 +19,7 @@ const orders = fixture.ordersUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const today = fixture.todayUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const storefront = fixture.storefrontUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const bouquets = fixture.bouquetsUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+const delivery = (fixture.deliveryUrl || '').replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const photo = fixture.photoUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 
 async function settle(page, ms = 700) {
@@ -121,8 +122,18 @@ try {
   await setViewport(page, 1024, 900)
   await settle(page, 500)
   await shot(page, 'today-1024')
+  if (delivery) {
+    await setViewport(page, 1440)
+    await gotoReady(page, delivery)
+    await forceLight(page)
+    await shot(page, 'delivery-settings-1440')
+    await setViewport(page, 390, 844)
+    await settle(page, 500)
+    await shot(page, 'delivery-settings-390')
+  }
   await setViewport(page, 1440)
-  await settle(page, 400)
+  await gotoReady(page, today)
+  await forceLight(page)
   const dayBtn = page.getByRole('button', { name: 'В букет дня' }).first()
   if (await dayBtn.count()) {
     await dayBtn.click()

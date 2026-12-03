@@ -192,11 +192,17 @@
 }
 
 .slotTable {
-  --slot-grid: minmax(120px, 1.15fr) 100px 100px 104px 84px 240px 48px 104px;
+  --slot-grid: minmax(120px, 1.15fr) 100px 100px 104px minmax(180px, 1.1fr) 240px 48px 104px;
   display: grid;
   gap: 8px;
   min-width: 0;
   overflow-x: auto;
+}
+.limitControl {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
 }
 .table { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 

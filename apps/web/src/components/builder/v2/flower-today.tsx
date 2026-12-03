@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import { formatRuDate, ruCount } from '@/components/ui'
-import { Tooltip } from '@/components/ui/tooltip'
+import { stashFlowerOrdersSlotFilter } from '@/lib/flower-orders-slot-filter'
 import {
   dismissFlowerReminderAction,
   loadFlowerClientHolidaysAction,
@@ -232,28 +232,27 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
           {!data.slots.length ? <p className={css.empty}>Интервалы доставки не настроены.</p> : (
             <ul className={css.slotGrid}>
               {data.slots.map(slot => {
-                const ratio = slot.max != null && slot.max > 0 ? Math.min(1, slot.count / slot.max) : slot.count > 0 ? 1 : 0
-                const full = slot.max != null && slot.count >= slot.max
-                const warn = !full && slot.max != null && slot.max > 0 && slot.count / slot.max >= 0.8
-                const countLabel = slot.max != null ? `Занято ${slot.count} из ${slot.max}` : String(slot.count)
+                const countLabel = slot.max != null
+                  ? `${slot.count} из ${slot.max} заказов`
+                  : slot.count <= 0
+                    ? 'Нет заказов'
+                    : ruCount(slot.count, 'заказ', 'заказа', 'заказов')
+                const openOrders = () => {
+                  if (!published || !flower?.ordersScreenId) return
+                  stashFlowerOrdersSlotFilter(slot.label)
+                  published.navigate(flower.ordersScreenId)
+                }
                 return (
                   <li key={slot.label} className={css.slotRow} data-current={slot.current || undefined}>
                     <span className={css.slotLabel}>{slot.label}</span>
-                    {slot.max != null ? (
-                      <Tooltip content="Заказов в интервале / лимит">
-                        <span className={css.slotCount}>{countLabel}</span>
-                      </Tooltip>
-                    ) : (
-                      <span className={css.slotCount}>{countLabel}</span>
-                    )}
-                    <div
-                      className={css.bar}
-                      data-warn={warn || undefined}
-                      data-full={full || undefined}
-                      aria-hidden
+                    <button
+                      type="button"
+                      className={css.slotCount}
+                      onClick={openOrders}
+                      disabled={!published || !flower?.ordersScreenId}
                     >
-                      <span style={{ width: `${Math.round(ratio * 100)}%` }} />
-                    </div>
+                      {countLabel}
+                    </button>
                   </li>
                 )
               })}

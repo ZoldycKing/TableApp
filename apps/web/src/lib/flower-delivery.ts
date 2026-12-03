@@ -29,11 +29,11 @@ export const FLOWER_DELIVERY_DEFAULT: FlowerDeliveryConfig = {
   pickupStart: '10:00',
   pickupEnd: '20:00',
   slots: [
-    { id: 'slot_am', label: '09:00–11:00', start: '09:00', end: '11:00', price: 0, maxOrders: 8, days: [1, 2, 3, 4, 5, 6], enabled: true },
-    { id: 'slot_mid', label: '11:00–14:00', start: '11:00', end: '14:00', price: 0, maxOrders: 10, days: [1, 2, 3, 4, 5, 6, 0], enabled: true },
-    { id: 'slot_pm', label: '14:00–18:00', start: '14:00', end: '18:00', price: 350, maxOrders: 10, days: [1, 2, 3, 4, 5, 6, 0], enabled: true },
-    { id: 'slot_eve', label: '18:00–21:00', start: '18:00', end: '21:00', price: 450, maxOrders: 6, days: [1, 2, 3, 4, 5, 6], enabled: true },
-    { id: 'slot_express', label: 'В течение 2 часов', start: '10:00', end: '20:00', price: 700, maxOrders: 4, days: [1, 2, 3, 4, 5, 6], enabled: true, express: true },
+    { id: 'slot_am', label: '09:00–11:00', start: '09:00', end: '11:00', price: 0, maxOrders: null, days: [1, 2, 3, 4, 5, 6], enabled: true },
+    { id: 'slot_mid', label: '11:00–14:00', start: '11:00', end: '14:00', price: 0, maxOrders: null, days: [1, 2, 3, 4, 5, 6, 0], enabled: true },
+    { id: 'slot_pm', label: '14:00–18:00', start: '14:00', end: '18:00', price: 350, maxOrders: null, days: [1, 2, 3, 4, 5, 6, 0], enabled: true },
+    { id: 'slot_eve', label: '18:00–21:00', start: '18:00', end: '21:00', price: 450, maxOrders: null, days: [1, 2, 3, 4, 5, 6], enabled: true },
+    { id: 'slot_express', label: 'В течение 2 часов', start: '10:00', end: '20:00', price: 700, maxOrders: null, days: [1, 2, 3, 4, 5, 6], enabled: true, express: true },
   ],
 }
 
@@ -114,7 +114,8 @@ function minutesNowOnDay(day: string, now: Date, today: string) {
   return now.getHours() * 60 + now.getMinutes()
 }
 
-/** Eligible slots for a civil day; past / too-soon / full / wrong weekday are disabled with reason. */
+/** Eligible slots for a civil day; past / too-soon / wrong weekday are disabled with reason.
+ * Capacity (`maxOrders`) never closes a slot for storefront/checkout — it is owner-facing only. */
 export function flowerDeliverySlotsForDay(
   config: FlowerDeliveryConfig,
   day: string,
@@ -124,6 +125,7 @@ export function flowerDeliverySlotsForDay(
   const today = options?.today ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const weekday = weekdayOf(day)
   const nowMins = minutesNowOnDay(day, now, today)
+  void options?.ordersBySlot
   return config.slots.filter(slot => slot.enabled).map(slot => {
     if (weekday != null && slot.days.length && !slot.days.includes(weekday)) {
       return { slot, disabled: true, reason: 'В этот день интервал недоступен' }
@@ -140,10 +142,6 @@ export function flowerDeliverySlotsForDay(
       if (nowMins > leadDeadline || (slot.express && nowMins > endMins - config.minLeadMinutes)) {
         return { slot, disabled: true, reason: `Нужно заказать минимум за ${Math.max(1, Math.round(config.minLeadMinutes / 60))} ч` }
       }
-    }
-    if (slot.maxOrders != null) {
-      const used = options?.ordersBySlot?.[slot.id] ?? options?.ordersBySlot?.[slot.label] ?? 0
-      if (used >= slot.maxOrders) return { slot, disabled: true, reason: 'На этот интервал уже нет мест' }
     }
     return { slot, disabled: false, reason: '' }
   })

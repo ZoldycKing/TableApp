@@ -61,7 +61,9 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR7b visual setup', () => {
     const today = read.app.screens.find(screen => screen.id === flower.todayScreenId)
     const storefront = read.app.screens.find(screen => screen.id === flower.storefrontScreenId)
     const bouquets = read.app.screens.find(screen => screen.id === flower.bouquetsScreenId)
+    const delivery = read.app.screens.find(screen => screen.id === flower.deliveryScreenId)
     expect(orders?.menuLabel).toBe('Заказы')
+    expect(flower.delivery?.slots.every(slot => slot.maxOrders == null)).toBe(true)
 
     const { storeAttachment } = await import('../file-upload')
     const png = await flowerDemoBouquetPng()
@@ -116,12 +118,14 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR7b visual setup', () => {
       todayUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${today!.id}`,
       storefrontUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${storefront!.id}`,
       bouquetsUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${bouquets!.id}`,
+      deliveryUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${delivery!.id}`,
       photoUrl: `http://127.0.0.1:3917/f/${installed.appSlug}/photo/${DEMO_PHOTO_TOKEN}`,
       homeUrl: `http://127.0.0.1:3917/a/${installed.appSlug}`,
       ordersScreenId: orders!.id,
       todayScreenId: today!.id,
       storefrontScreenId: storefront!.id,
       bouquetsScreenId: bouquets!.id,
+      deliveryScreenId: delivery!.id,
     }, null, 2))
   })
 })

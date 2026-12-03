@@ -177,7 +177,7 @@
 
 .slotRow {
   display: grid;
-  grid-template-columns: minmax(7rem, 11rem) auto minmax(0, 240px);
+  grid-template-columns: minmax(7rem, 11rem) auto;
   gap: 10px 14px;
   align-items: center;
   padding: 8px 12px;
@@ -199,36 +199,28 @@
 }
 
 .slotCount {
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   font-size: 12px;
-  color: var(--v2-muted, var(--sc-text-muted));
+  font-weight: 600;
+  color: var(--v2-accent, var(--sc-accent));
   white-space: nowrap;
-  justify-self: start;
-  cursor: help;
+  cursor: pointer;
+  text-align: left;
 }
 
-.bar {
-  width: min(100%, 240px);
-  height: 4px;
-  border-radius: 999px;
-  background: var(--v2-line-soft, var(--sc-border));
-  overflow: hidden;
-  justify-self: start;
+.slotCount:hover {
+  text-decoration: underline;
 }
 
-.bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--v2-accent, var(--sc-accent));
-  max-width: 100%;
-}
-
-.bar[data-warn] > span {
-  background: var(--v2-warning, var(--sc-warning));
-}
-
-.bar[data-full] > span {
-  background: var(--v2-danger, var(--sc-danger));
+.slotCount:disabled {
+  color: var(--v2-muted, var(--sc-text-muted));
+  cursor: default;
+  text-decoration: none;
 }
 
 .soonHead {
@@ -336,10 +328,6 @@
 
   .slotRow {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .bar {
-    grid-column: 1 / -1;
-    width: 100%;
   }
 
   .soonRow {

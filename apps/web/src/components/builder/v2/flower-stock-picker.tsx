@@ -13,18 +13,112 @@ export type FlowerStockPickerHit = FlowerBouquetStockPickItem
 
 type ComposedLine = { itemId: string; qty: number; stock: number }
 
+type PlacementBox = {
+  top: number
+  left: number
+  width: number
+  maxHeight: number
+  sheet: boolean
+}
+
 const GROUP_ORDER: FlowerBouquetStockPickKind[] = ['flower', 'greenery', 'wrap']
 const GROUP_LABEL: Record<FlowerBouquetStockPickKind, string> = {
   flower: 'Цветы',
   greenery: 'Зелень',
   wrap: 'Упаковка',
 }
+const SHEET_MQ = '(max-width: 767px)'
+const EDGE = 12
+const GAP = 6
 
 function ageMeta(item: FlowerStockPickerHit) {
   if (!(item.ageDays >= 1)) return null
   return {
     text: `${ruCount(item.ageDays, 'день', 'дня', 'дней')} на складе`,
     old: item.soon || item.ageDays >= 7,
+  }
+}
+
+function contentBox(anchor: HTMLElement) {
+  const dialog = anchor.closest('[role="dialog"]')
+  if (dialog instanceof HTMLElement) {
+    const rect = dialog.getBoundingClientRect()
+    const style = window.getComputedStyle(dialog)
+    const padL = Number.parseFloat(style.paddingLeft) || 0
+    const padR = Number.parseFloat(style.paddingRight) || 0
+    // Day-bouquet modal pads the scroll body, not the dialog shell.
+    const body = dialog.querySelector('[class*="modalScroll"]')
+    if (body instanceof HTMLElement) {
+      const bodyRect = body.getBoundingClientRect()
+      const bodyStyle = window.getComputedStyle(body)
+      const bodyPadL = Number.parseFloat(bodyStyle.paddingLeft) || 0
+      const bodyPadR = Number.parseFloat(bodyStyle.paddingRight) || 0
+      return {
+        left: bodyRect.left + bodyPadL,
+        width: Math.max(200, bodyRect.width - bodyPadL - bodyPadR),
+      }
+    }
+    return {
+      left: rect.left + padL,
+      width: Math.max(200, rect.width - padL - padR),
+    }
+  }
+  const rect = anchor.getBoundingClientRect()
+  return { left: rect.left, width: Math.max(rect.width, 280) }
+}
+
+function placePopover(anchor: HTMLElement): PlacementBox {
+  const sheet = window.matchMedia(SHEET_MQ).matches
+  if (sheet) {
+    return {
+      top: 0,
+      left: 0,
+      width: window.innerWidth,
+      maxHeight: Math.min(window.innerHeight * 0.85, 640),
+      sheet: true,
+    }
+  }
+  const anchorRect = anchor.getBoundingClientRect()
+  const content = contentBox(anchor)
+  const width = Math.min(content.width, window.innerWidth - EDGE * 2)
+  let left = content.left
+  if (left + width > window.innerWidth - EDGE) left = window.innerWidth - EDGE - width
+  if (left < EDGE) left = EDGE
+
+  // Keep the popover inside the viewport and above sticky modal footers.
+  let bottomLimit = window.innerHeight - EDGE
+  let topLimit = EDGE
+  const dialog = anchor.closest('[role="dialog"]')
+  if (dialog instanceof HTMLElement) {
+    const sticky = dialog.querySelector('[class*="modalSticky"]')
+    if (sticky instanceof HTMLElement) {
+      const stickyTop = sticky.getBoundingClientRect().top
+      if (stickyTop > anchorRect.bottom) bottomLimit = Math.min(bottomLimit, stickyTop - GAP)
+    }
+    const dialogTop = dialog.getBoundingClientRect().top
+    if (dialogTop > topLimit) topLimit = dialogTop + EDGE
+  }
+
+  const spaceBelow = Math.max(0, bottomLimit - (anchorRect.bottom + GAP))
+  const spaceAbove = Math.max(0, anchorRect.top - GAP - topLimit)
+  const preferred = Math.min(420, Math.max(spaceBelow, spaceAbove, 160))
+  const placeBelow = spaceBelow >= Math.min(200, preferred) || spaceBelow >= spaceAbove
+  if (placeBelow && spaceBelow >= 120) {
+    return {
+      top: anchorRect.bottom + GAP,
+      left,
+      width,
+      maxHeight: Math.max(120, Math.min(420, spaceBelow)),
+      sheet: false,
+    }
+  }
+  const maxHeight = Math.max(120, Math.min(420, spaceAbove || spaceBelow || 160))
+  return {
+    top: Math.max(topLimit, anchorRect.top - GAP - maxHeight),
+    left,
+    width,
+    maxHeight,
+    sheet: false,
   }
 }
 
@@ -47,7 +141,7 @@ export function FlowerStockItemPicker(props: {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const [active, setActive] = useState(0)
-  const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null)
+  const [box, setBox] = useState<PlacementBox | null>(null)
 
   const composedById = useMemo(() => {
     const map = new Map<string, ComposedLine>()
@@ -64,6 +158,18 @@ export function FlowerStockItemPicker(props: {
     const timer = window.setTimeout(() => inputRef.current?.focus(), 30)
     return () => window.clearTimeout(timer)
   }, [props.open])
+
+  useEffect(() => {
+    if (!props.open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        props.onClose()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [props.open, props.onClose])
 
   useEffect(() => {
     if (!props.open || !published?.slug) return
@@ -92,12 +198,7 @@ export function FlowerStockItemPicker(props: {
     const place = () => {
       const anchor = props.anchorRef.current
       if (!anchor) return
-      const rect = anchor.getBoundingClientRect()
-      const width = Math.min(360, Math.max(rect.width, 280), window.innerWidth - 24)
-      let left = rect.left
-      if (left + width > window.innerWidth - 12) left = Math.max(12, window.innerWidth - width - 12)
-      const top = Math.min(rect.bottom + 6, window.innerHeight - 24)
-      setBox({ top, left, width })
+      setBox(placePopover(anchor))
     }
     place()
     window.addEventListener('resize', place)
@@ -137,12 +238,17 @@ export function FlowerStockItemPicker(props: {
     props.onPick(item)
   }
 
+  const panelStyle = box.sheet
+    ? { maxHeight: box.maxHeight }
+    : { top: box.top, left: box.left, width: box.width, maxHeight: box.maxHeight }
+
   return createPortal(
     <>
       <div
         className={css.dismiss}
         role="presentation"
         data-flower-stock-picker-dismiss
+        data-sheet={box.sheet || undefined}
         onClick={props.onClose}
       />
       <div
@@ -151,14 +257,9 @@ export function FlowerStockItemPicker(props: {
         role="listbox"
         id={listId}
         data-flower-stock-picker
+        data-sheet={box.sheet || undefined}
         aria-label={props.title || 'Добавить цветок'}
-        style={{ top: box.top, left: box.left, width: box.width }}
-        onKeyDown={event => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            props.onClose()
-          }
-        }}
+        style={panelStyle}
       >
         <label className={css.search} htmlFor={inputId}>
           <span className={css.srOnly}>Поиск</span>
@@ -206,12 +307,13 @@ export function FlowerStockItemPicker(props: {
           ) : null}
           {flat.map(row => {
             if (row.kind === 'group') {
-              return <li key={row.key} className={css.group} aria-hidden>{row.label}</li>
+              return <li key={row.key} className={css.group}>{row.label}</li>
             }
             const item = row.item!
             const composed = composedById.get(item.id)
             const itemIndex = itemRows.findIndex(entry => entry.id === item.id)
             const age = ageMeta(item)
+            const meta = `${item.stock} шт${age ? ` · ${age.text}` : ''}`
             return (
               <li
                 key={item.id}
@@ -227,13 +329,8 @@ export function FlowerStockItemPicker(props: {
                     onMouseEnter={() => setActive(itemIndex)}
                   >
                     <span className={css.copy}>
-                      <strong>
-                        {item.name}
-                        {item.soon ? <em className={css.badge}>старая партия</em> : null}
-                      </strong>
-                      <small data-old={age?.old || undefined}>
-                        {item.stock} шт{age ? ` · ${age.text}` : ''}
-                      </small>
+                      <strong title={item.name}>{item.name}</strong>
+                      <small data-old={age?.old || undefined}>{meta}</small>
                     </span>
                     <span className={css.stepperSlot}>
                       <ShopQtyStepper
@@ -253,13 +350,8 @@ export function FlowerStockItemPicker(props: {
                     onClick={() => { pick(item); props.onClose() }}
                   >
                     <span className={css.copy}>
-                      <strong>
-                        {item.name}
-                        {item.soon ? <em className={css.badge}>старая партия</em> : null}
-                      </strong>
-                      <small data-old={age?.old || undefined}>
-                        {item.stock} шт{age ? ` · ${age.text}` : ''}
-                      </small>
+                      <strong title={item.name}>{item.name}</strong>
+                      <small data-old={age?.old || undefined}>{meta}</small>
                     </span>
                     <span className={css.action}>Добавить</span>
                   </button>

@@ -125,6 +125,12 @@ await withAuthedPage(fixture, async (page, u) => {
   await page.waitForSelector('[data-flower-stock-picker]', { timeout: 10000 })
   await settle(page, 800)
   await shot(page, 'picker-open-1440')
+  await page.evaluate(() => {
+    const list = document.querySelector('[data-flower-stock-picker] ul')
+    if (list instanceof HTMLElement) list.scrollTop = list.scrollHeight
+  })
+  await settle(page, 400)
+  await shot(page, 'picker-open-1440-scrolled')
   await page.locator('[data-flower-stock-picker-dismiss]').click({ force: true }).catch(() => {})
   await page.waitForSelector('[data-flower-stock-picker]', { state: 'detached', timeout: 8000 }).catch(() => {})
   await settle(page, 400)

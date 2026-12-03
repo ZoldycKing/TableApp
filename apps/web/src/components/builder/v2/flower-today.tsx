@@ -330,7 +330,7 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
                     <li key={line.itemId}>
                       <div className={css.dayLineCopy}>
                         <strong>
-                          {line.name}
+                          <span className={css.dayLineName}>{line.name}</span>
                           {line.soon ? <em className={css.oldBatchBadge}>старая партия</em> : null}
                         </strong>
                         <small>остаток {line.stock}</small>

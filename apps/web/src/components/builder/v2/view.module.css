@@ -4190,6 +4190,12 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerKassaSellBtn {
   white-space: nowrap;
 }
+.flowerKassaSellBtn:disabled,
+.flowerKassaMobileBarSell:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
 .flowerKassaMobileBar {
   position: fixed;
   left: 12px;

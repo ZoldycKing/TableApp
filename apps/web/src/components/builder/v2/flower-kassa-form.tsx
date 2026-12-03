@@ -505,6 +505,13 @@ export function FlowerKassaEditor() {
     </li>)}
   </ul> : null
 
+  const ghostActions = !empty ? <div className={ui.flowerKassaBouquetGhostRow}>
+    <button type="button" className={styles.secondary} onClick={() => { setSaveTechName(name); setSaveTechOpen(true) }}>
+      Сохранить как техкарту
+    </button>
+    <button type="button" className={styles.secondary} disabled={context.disabled} onClick={clearSale}>Очистить</button>
+  </div> : null
+
   const filledBody = !empty ? <>
     {lineRows}
     {compositionError ? <p role="alert" className={ui.dataError}>{compositionError}</p> : null}
@@ -565,6 +572,7 @@ export function FlowerKassaEditor() {
         {choice.label}
       </button>)}
     </div> : null}
+    {mobile ? ghostActions : null}
   </> : <div className={ui.flowerKassaEmptyState}>
     <span className={ui.flowerKassaEmptyIcon} aria-hidden>
       <ProtoIcon name="flower" size={28} />
@@ -586,12 +594,7 @@ export function FlowerKassaEditor() {
 
   const panelFooter = <div className={ui.flowerKassaBouquetFooter}>
     {sellButton}
-    {!empty ? <div className={ui.flowerKassaBouquetGhostRow}>
-      <button type="button" className={styles.secondary} onClick={() => { setSaveTechName(name); setSaveTechOpen(true) }}>
-        Сохранить как техкарту
-      </button>
-      <button type="button" className={styles.secondary} disabled={context.disabled} onClick={clearSale}>Очистить</button>
-    </div> : null}
+    {!mobile ? ghostActions : null}
     {savedTechMsg ? <p className={ui.hint} role="status">{savedTechMsg}</p> : null}
   </div>
 

@@ -209,6 +209,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const orderCart = fieldByName(ordersTableId, 'Корзина JSON')
   const orderComposition = fieldByName(ordersTableId, 'Состав')
   const orderTotal = fieldByName(ordersTableId, 'Сумма')
+  const orderDeliveryFee = optionalFieldByName(ordersTableId, 'Доставка ₽')
   const orderSubmission = fieldByName(ordersTableId, 'Ключ оформления')
   const orderStatusNew = choice(ordersTableId, orderStatus, 'Новый')
   const orderStatusCollecting = choice(ordersTableId, orderStatus, 'Собирается')
@@ -1259,6 +1260,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       orderCartFieldId: orderCart,
       orderCompositionFieldId: orderComposition,
       orderTotalFieldId: orderTotal,
+      ...(orderDeliveryFee ? { orderDeliveryFeeFieldId: orderDeliveryFee } : {}),
       orderSubmissionFieldId: orderSubmission,
       orderStatusNew,
       orderStatusCollecting,

@@ -986,13 +986,20 @@ export const cvety: TemplateDef = {
           help: 'Итоговая сумма заказа, ₽.',
         },
         {
+          key: 'deliveryFee',
+          name: 'Доставка ₽',
+          type: 'number',
+          options: { format: 'currency', precision: 0, currency: 'RUB' },
+          help: 'Стоимость слота доставки на момент заказа. 0 при самовывозе или бесплатном слоте.',
+        },
+        {
           key: 'submissionId',
           name: 'Ключ оформления',
           type: 'text',
           help: 'Идемпотентный ключ оформления. Заполняет сервер/форма.',
         },
       ],
-      views: [{ name: 'Все заказы', type: 'grid', hiddenFields: ['cart', 'submissionId'] }],
+      views: [{ name: 'Все заказы', type: 'grid', hiddenFields: ['cart', 'submissionId', 'deliveryFee'] }],
       rows: [
         {
           key: 'o1',

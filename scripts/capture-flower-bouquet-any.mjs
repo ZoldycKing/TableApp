@@ -92,14 +92,19 @@ try {
   await page.waitForSelector('[data-flower-stock-picker]', { timeout: 10000 })
   await settle(page, 800)
   await shot(page, 'picker-open-1440')
-  await page.keyboard.press('Escape')
+  await page.locator('[data-flower-stock-picker]').getByRole('button', { name: 'Закрыть' }).click()
+  await page.waitForSelector('[data-flower-stock-picker]', { state: 'detached', timeout: 8000 })
   await settle(page, 500)
 
   await setViewport(page, 390, 844)
   await settle(page, 500)
-  // Keep modal open; if closed, reopen.
   if (!(await page.locator('[data-flower-day-bouquet]').count())) {
     await openDayBuilder(page)
+  }
+  // Ensure picker is closed for the clean phone builder shot.
+  if (await page.locator('[data-flower-stock-picker]').count()) {
+    await page.keyboard.press('Escape')
+    await settle(page, 400)
   }
   await shot(page, 'builder-390')
 
@@ -107,6 +112,10 @@ try {
   await settle(page, 400)
   if (!(await page.locator('[data-flower-day-bouquet]').count())) {
     await openDayBuilder(page)
+  }
+  if (await page.locator('[data-flower-stock-picker]').count()) {
+    await page.keyboard.press('Escape')
+    await settle(page, 400)
   }
   await forceDark(page)
   await shot(page, 'builder-1440-dark')

@@ -3501,10 +3501,10 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
     linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 80%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='tulip'] {
-  color: var(--sc-warning-text);
+  color: color-mix(in srgb, var(--sc-st-overdue-text) 72%, var(--sc-st-progress-text));
   background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-warning) 34%, transparent), transparent 58%),
-    linear-gradient(145deg, color-mix(in srgb, var(--sc-warning-soft) 80%, var(--v2-surface)), var(--v2-surface));
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 28%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 70%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='chrys'] {
   color: var(--sc-success-text);
@@ -4016,8 +4016,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 .flowerKassaTileGlyph[data-tint='tulip'],
 .flowerKassaTile[data-tint='tulip'] .flowerKassaTileGlyph {
-  color: var(--sc-warning-text);
-  background: color-mix(in srgb, var(--sc-warning-soft) 75%, var(--v2-surface));
+  color: color-mix(in srgb, var(--sc-st-overdue-text) 72%, var(--sc-st-progress-text));
+  background: color-mix(in srgb, var(--sc-st-overdue-bg) 70%, var(--v2-surface));
 }
 .flowerKassaTileGlyph[data-tint='chrys'],
 .flowerKassaTile[data-tint='chrys'] .flowerKassaTileGlyph,
@@ -4191,10 +4191,15 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   white-space: nowrap;
 }
 .flowerKassaSellBtn:disabled,
-.flowerKassaMobileBarSell:disabled {
-  opacity: 0.45;
+.flowerKassaMobileBarSell:disabled,
+.flowerKassaSellBtn[data-muted],
+.flowerKassaMobileBarSell[data-muted] {
+  opacity: 0.42;
   cursor: not-allowed;
   box-shadow: none;
+  color: var(--v2-muted, var(--sc-text-muted));
+  background: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+  border-color: var(--v2-line, var(--sc-border));
 }
 .flowerKassaMobileBar {
   position: fixed;
@@ -4415,18 +4420,25 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 .flowerKassaPricingRow {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-  align-items: end;
+  flex-wrap: nowrap;
+  gap: 16px;
+  align-items: center;
   min-width: 0;
 }
 .flowerKassaPricingRow > .flowerWriteoffBlock {
-  flex: 0 1 7.5rem;
-  min-width: 0;
+  flex: 0 0 7.5rem;
+  width: 7.5rem;
+  min-width: 7.5rem;
+  max-width: 7.5rem;
+}
+.flowerKassaPricingRow > .flowerWriteoffBlock .flowerWriteoffQty {
+  width: 100%;
 }
 .flowerKassaPricingRow :global([role='switch']) {
   flex: 0 0 auto;
-  padding-bottom: 6px;
+  align-self: center;
+  margin: 0;
+  padding: 0;
 }
 .flowerKassaSheetFooter .flowerKassaBouquetFooter {
   padding: 0;
@@ -4557,4 +4569,665 @@ html[data-theme='dark'] .flowerKassaMobileBar {
     word-break: keep-all;
     white-space: nowrap;
   }
+}
+
+/* —— Flower storefront + checkout —— */
+.flowerStorefront {
+  display: grid;
+  gap: 20px;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  min-width: 0;
+}
+.flowerStorefrontHero {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0 4px;
+  min-width: 0;
+}
+.flowerStorefrontBrand {
+  margin: 0;
+  color: var(--v2-ink, var(--sc-text));
+  font-size: clamp(1.55rem, 3.4vw, 2.1rem);
+  line-height: 1.15;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+}
+.flowerStorefrontTagline {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: 36rem;
+}
+.flowerStorefrontChips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.flowerStorefrontChips::-webkit-scrollbar { display: none; }
+.flowerStorefrontChip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flowerStorefrontChip[data-active] {
+  border-color: var(--v2-accent, var(--sc-accent));
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--v2-accent, var(--sc-accent));
+}
+.flowerStorefrontGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (min-width: 720px) {
+  .flowerStorefrontGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+}
+@media (min-width: 1100px) {
+  .flowerStorefrontGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.flowerStorefrontCard {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.flowerStorefrontCardMedia {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.flowerStorefrontThumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--v2-card-radius, 14px);
+  border: 1px solid var(--v2-line, var(--sc-border));
+  overflow: hidden;
+  color: var(--v2-accent, var(--sc-accent));
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-progress) 28%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--v2-soft, var(--sc-accent-soft)) 70%, var(--v2-surface)), var(--v2-surface, var(--sc-bg-elevated)));
+}
+.flowerStorefrontThumb[data-size='line'] {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  aspect-ratio: auto;
+  border-radius: 10px;
+}
+.flowerStorefrontThumb[data-size='detail'] {
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+}
+.flowerStorefrontThumb[data-flower='rose'],
+.flowerStorefrontThumb[data-tint='rose'] {
+  color: var(--sc-st-overdue-text);
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 34%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 80%, var(--v2-surface)), var(--v2-surface));
+}
+.flowerStorefrontThumb[data-flower='tulip'],
+.flowerStorefrontThumb[data-tint='tulip'] {
+  color: color-mix(in srgb, var(--sc-st-overdue-text) 72%, var(--sc-st-progress-text));
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 28%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 70%, var(--v2-surface)), var(--v2-surface));
+}
+.flowerStorefrontThumb[data-flower='chrys'],
+.flowerStorefrontThumb[data-tint='chrys'],
+.flowerStorefrontThumb[data-flower='bloom'],
+.flowerStorefrontThumb[data-tint='bloom'] {
+  color: var(--sc-success-text);
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-success) 28%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-success-soft) 75%, var(--v2-surface)), var(--v2-surface));
+}
+.flowerStorefrontThumb[data-flower='mix'],
+.flowerStorefrontThumb[data-tint='mix'] {
+  color: var(--v2-accent, var(--sc-accent));
+  background:
+    radial-gradient(circle at 28% 24%, color-mix(in srgb, var(--sc-st-progress) 30%, transparent), transparent 55%),
+    radial-gradient(circle at 72% 70%, color-mix(in srgb, var(--sc-st-overdue) 22%, transparent), transparent 50%),
+    linear-gradient(145deg, color-mix(in srgb, var(--v2-soft, var(--sc-accent-soft)) 70%, var(--v2-surface)), var(--v2-surface));
+}
+.flowerStorefrontThumb[data-flower='eucalyptus'],
+.flowerStorefrontThumb[data-flower='leaf'],
+.flowerStorefrontThumb[data-tint='eucalyptus'],
+.flowerStorefrontThumb[data-tint='leaf'] {
+  color: var(--sc-success-text);
+  background:
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-success) 22%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-success-soft) 70%, var(--v2-surface)), var(--v2-surface));
+}
+.flowerStorefrontThumbGlyph {
+  display: grid;
+  place-items: center;
+}
+.flowerStorefrontCardCopy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.flowerStorefrontCardTitle {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.flowerStorefrontCardTitle strong {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.flowerStorefrontCardComposition {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.flowerStorefrontCardPrice {
+  font-size: 16px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-ink, var(--sc-text));
+}
+.flowerStorefrontBadge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sc-st-progress-bg) 85%, var(--v2-surface));
+  color: var(--sc-st-progress-text);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.flowerStorefrontCardCopy > :global(button.secondary) {
+  justify-self: stretch;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.flowerStorefrontCardStepper {
+  justify-self: start;
+}
+.flowerStorefrontEmpty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 28px 4px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+.flowerStorefrontStickyBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--v2-surface, var(--sc-bg-elevated)) 94%, transparent);
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  backdrop-filter: blur(10px);
+}
+.flowerStorefrontStickyBar > :global(button) {
+  width: 100%;
+  min-height: 48px;
+  white-space: nowrap;
+}
+.flowerStorefrontStickyLabel {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .flowerStorefront { padding-bottom: 24px; }
+  .flowerStorefrontStickyBar { display: none; }
+}
+
+.flowerStorefrontModalScrim,
+.flowerStorefrontDrawerScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--v2-ink, var(--sc-text)) 42%, transparent);
+}
+.flowerStorefrontModal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 61;
+  display: grid;
+  gap: 16px;
+  width: min(calc(100% - 24px), 28rem);
+  max-height: min(92dvh, 40rem);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: var(--v2-panel-shadow, 0 18px 48px color-mix(in srgb, var(--v2-ink) 18%, transparent));
+}
+.flowerStorefrontModalClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 12%, transparent);
+  color: var(--v2-ink, var(--sc-text));
+  cursor: pointer;
+}
+.flowerStorefrontModalCopy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.flowerStorefrontModalCopy > h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+.flowerStorefrontModalCopy > p {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+  line-height: 1.4;
+}
+.flowerStorefrontModalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+.flowerStorefrontModalActions > :global(button) {
+  white-space: nowrap;
+}
+
+.flowerStorefrontDrawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 61;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 26rem);
+  height: 100%;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  border-left: 1px solid var(--v2-line, var(--sc-border));
+  box-shadow: var(--v2-panel-shadow, -12px 0 40px color-mix(in srgb, var(--v2-ink) 14%, transparent));
+}
+.flowerStorefrontDrawerHead {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 18px 16px 12px;
+  border-bottom: 1px solid var(--v2-line, var(--sc-border));
+}
+.flowerStorefrontDrawerHead > strong {
+  font-size: 1.1rem;
+}
+.flowerStorefrontDrawerHead > span {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13px;
+}
+.flowerStorefrontDrawerHead .flowerStorefrontModalClose {
+  position: static;
+}
+.flowerStorefrontDrawerList {
+  list-style: none;
+  margin: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.flowerStorefrontDrawerLine {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+.flowerStorefrontDrawerCopy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.flowerStorefrontDrawerCopy > strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.flowerStorefrontDrawerCopy > small {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 12px;
+  line-height: 1.35;
+}
+.flowerStorefrontDrawerQty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.flowerStorefrontDrawerAmount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.flowerStorefrontDrawerFooter {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+}
+.flowerStorefrontDrawerTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+}
+.flowerStorefrontDrawerTotal strong {
+  font-variant-numeric: tabular-nums;
+}
+.flowerStorefrontDrawerFooter > :global(button) {
+  width: 100%;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.flowerCheckout {
+  display: grid;
+  gap: 16px;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  min-width: 0;
+}
+.flowerCheckoutLayout {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (min-width: 960px) {
+  .flowerCheckout { padding-bottom: 24px; }
+  .flowerCheckoutLayout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
+    align-items: start;
+    gap: 28px;
+  }
+  .flowerCheckoutStickyBar { display: none; }
+  .flowerCheckoutSubmitDesktop { display: inline-flex !important; }
+}
+.flowerCheckoutForm {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.flowerCheckoutTitle {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-weight: 750;
+}
+.flowerCheckoutMeta {
+  margin: -6px 0 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+}
+.flowerCheckoutField {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.flowerCheckoutLabel {
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 13px;
+  font-weight: 650;
+}
+.flowerCheckoutChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flowerCheckoutChip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flowerCheckoutChip[data-active] {
+  border-color: var(--v2-accent, var(--sc-accent));
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 12%, var(--v2-surface));
+  color: var(--v2-accent, var(--sc-accent));
+}
+.flowerCheckoutChip:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.flowerCheckoutSwitch {
+  padding: 4px 0;
+}
+.flowerCheckoutCounter {
+  justify-self: end;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.flowerCheckoutSummary {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 16px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  min-width: 0;
+}
+.flowerCheckoutSummary > h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.flowerCheckoutSummaryList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.flowerCheckoutSummaryLine {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+.flowerCheckoutSummaryCopy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.flowerCheckoutSummaryCopy > strong {
+  font-size: 14px;
+}
+.flowerCheckoutSummaryCopy > small {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 12px;
+}
+.flowerCheckoutSummaryTotals {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+}
+.flowerCheckoutSummaryTotals > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+}
+.flowerCheckoutSummaryTotals > p[data-total] {
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 16px;
+  font-weight: 700;
+}
+.flowerCheckoutSummaryTotals strong {
+  color: var(--v2-ink, var(--sc-text));
+  font-variant-numeric: tabular-nums;
+}
+.flowerCheckoutSubmitDesktop {
+  display: none;
+  width: 100%;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.flowerCheckoutStickyBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--v2-surface, var(--sc-bg-elevated)) 94%, transparent);
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  backdrop-filter: blur(10px);
+}
+.flowerCheckoutStickyBar > :global(button) {
+  width: 100%;
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.flowerOrderSuccess {
+  display: grid;
+  place-items: center;
+  padding: 24px 12px 40px;
+  min-width: 0;
+}
+.flowerOrderSuccessCard {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  width: min(100%, 28rem);
+  padding: 24px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 18px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: var(--v2-panel-shadow);
+}
+.flowerOrderSuccessIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  color: var(--sc-st-overdue-text);
+  background: color-mix(in srgb, var(--sc-st-overdue-bg) 80%, var(--v2-surface));
+}
+.flowerOrderSuccessEyebrow {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13px;
+  font-weight: 650;
+}
+.flowerOrderSuccessCard > h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+.flowerOrderSuccessLead,
+.flowerOrderSuccessClient,
+.flowerOrderSuccessPayment,
+.flowerOrderSuccessComposition {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+  line-height: 1.4;
+}
+.flowerOrderSuccessTotal {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-ink, var(--sc-text));
+}
+.flowerOrderSuccessLines {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.flowerOrderSuccessLines > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.flowerOrderSuccessCard > :global(button.primary) {
+  margin-top: 8px;
+  white-space: nowrap;
+}
+
+html[data-theme='dark'] .flowerStorefrontThumb,
+html[data-theme='dark'] .flowerStorefrontModal,
+html[data-theme='dark'] .flowerStorefrontDrawer,
+html[data-theme='dark'] .flowerCheckoutSummary,
+html[data-theme='dark'] .flowerOrderSuccessCard {
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  border-color: var(--v2-line, var(--sc-border));
+}
+html[data-theme='dark'] .flowerStorefrontStickyBar,
+html[data-theme='dark'] .flowerCheckoutStickyBar {
+  background: color-mix(in srgb, var(--v2-surface) 96%, transparent);
+}
+
+form[data-flower-checkout] .formTitle,
+form[data-flower-checkout] :global(.formTitle) {
+  display: none;
 }

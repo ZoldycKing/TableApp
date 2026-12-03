@@ -213,5 +213,21 @@ describe('flower template v2 installation', () => {
     const compositionField = built.fields.find(field => field.tableId === bouquetsTable.id && field.name === 'Состав JSON')!
     const sample = JSON.parse(String(bouquetRows[0]!.data[compositionField.id])) as { lines: { itemId?: string; name?: string; qty: number }[] }
     expect(sample.lines.every(line => Boolean(line.itemId))).toBe(true)
+
+    const orderPolicy = app.policy.tables.find(entry => entry.tableId === app.flower!.ordersTableId)
+    const publicOrderGrant = orderPolicy?.grants.find(entry => entry.audience.kind === 'public')
+    expect(publicOrderGrant?.read?.fieldIds).toEqual(expect.arrayContaining([
+      app.flower!.orderNumberFieldId,
+      app.flower!.orderDateFieldId,
+      app.flower!.orderSlotFieldId,
+      app.flower!.orderTotalFieldId,
+      app.flower!.orderStatusFieldId,
+      app.flower!.orderCompositionFieldId,
+      app.flower!.orderClientNameFieldId,
+    ]))
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderClientPhoneFieldId)
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderAddressFieldId)
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderCartFieldId)
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderCardTextFieldId)
   })
 })

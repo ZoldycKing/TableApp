@@ -585,9 +585,10 @@ export function FlowerKassaEditor() {
 
   const sellButton = <button
     type="submit"
-    className={`${styles.primary} ${ui.flowerKassaSellBtn}`}
+    className={`${empty ? styles.secondary : styles.primary} ${ui.flowerKassaSellBtn}`}
     disabled={empty || context.disabled}
     onClick={armSell}
+    data-muted={empty || undefined}
   >
     {empty ? 'Продать' : `Продать · ${purchaseMoney(priced.price)}`}
   </button>
@@ -780,9 +781,10 @@ export function FlowerKassaEditor() {
         </button>
         <button
           type="submit"
-          className={`${styles.primary} ${ui.flowerKassaMobileBarSell}`}
+          className={`${empty ? styles.secondary : styles.primary} ${ui.flowerKassaMobileBarSell}`}
           disabled={empty || context.disabled}
           onClick={armSell}
+          data-muted={empty || undefined}
         >
           Продать
         </button>

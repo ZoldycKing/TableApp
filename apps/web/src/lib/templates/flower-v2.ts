@@ -357,6 +357,11 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const itemUpdateFields = [itemOldestAt, itemFreshness, itemBatches, itemCost]
   const receiptCreateFields = [...receiptFormFields, receiptName, receiptTotal]
   const bouquetPublicFields = [bouquetName, bouquetComposition, bouquetCompositionText, bouquetPrice, bouquetAvailable]
+  // Guests need these success-page fields after place_flower_order; phones/address/card/cart stay private.
+  const orderPublicFields = [
+    orderNumber, orderCreatedAt, orderDate, orderSlot, orderFulfillment,
+    orderTotal, orderStatus, orderComposition, orderPayment, orderClientName,
+  ]
 
   return {
     formatVersion: 2,
@@ -934,6 +939,9 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         {
           tableId: ordersTableId,
           grants: [
+            grant(publicAudience, {
+              read: { fieldIds: orderPublicFields, rows: { kind: 'all' } },
+            }),
             grant(team, {
               read: { fieldIds: columns(ordersTableId).map(item => item.id), rows: { kind: 'all' } },
             }),

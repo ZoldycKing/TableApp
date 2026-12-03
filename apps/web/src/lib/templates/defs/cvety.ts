@@ -22,11 +22,12 @@ import { inDays } from '../types'
  * PR3: техкарты букетов — состав из склада, себестоимость = Σ(qty × cost позиции),
  * цена = cost × (1 + наценка%) с округлением до 10 ₽ (наценка по умолчанию 100%).
  * PR4: касса — конструктор букета из остатка, продажа с FIFO-списанием, журнал продаж.
+ * PR5: витрина букетов (техкарты) + оформление заказа без списания склада.
  */
 export const cvety: TemplateDef = {
   id: 'cvety',
   name: 'Цветочный магазин',
-  tagline: 'Склад цветка, касса, списание и техкарты букетов',
+  tagline: 'Склад, касса, витрина букетов и онлайн-заказы',
   audience: 'Небольшой цветочный магазин: владелец и сотрудники на смене',
   emoji: '🌸',
   kin: ['sklad', 'zakazy', 'katalog'],
@@ -36,9 +37,10 @@ export const cvety: TemplateDef = {
     'Журнал списаний с причинами и суммой потерь в ₽',
     'Техкарты букетов: состав, себестоимость и цена с наценкой',
     'Касса: свой букет с витрины и продажа со списанием со склада',
+    'Витрина букетов и оформление заказа для клиентов',
   ],
   limits: [
-    'Списание при статусе «Собирается» в онлайн-заказе — в следующих PR',
+    'Списание при статусе «Собирается» — в следующем PR',
     'Онлайн-оплата — отдельный платный модуль позже',
   ],
   appTable: 'items',
@@ -765,6 +767,142 @@ export const cvety: TemplateDef = {
           },
         },
       ],
+    },
+    {
+      key: 'orders',
+      name: 'Заказы',
+      icon: 'receipt',
+      primary: 'number',
+      fields: [
+        {
+          key: 'number',
+          name: 'Номер',
+          type: 'text',
+          help: 'Номер заказа для клиента и журнала. Заполняет сервер.',
+        },
+        {
+          key: 'createdAt',
+          name: 'Создан',
+          type: 'date',
+          options: { dateFormat: 'ru', defaultToday: true },
+          help: 'Дата оформления заказа.',
+        },
+        {
+          key: 'fulfillment',
+          name: 'Получение',
+          type: 'single_select',
+          choices: [
+            { name: 'Доставка', color: 'blue' },
+            { name: 'Самовывоз', color: 'green' },
+          ],
+          help: 'Доставка курьером или самовывоз из магазина.',
+        },
+        {
+          key: 'date',
+          name: 'Дата',
+          type: 'date',
+          options: { dateFormat: 'ru' },
+          help: 'Дата доставки или самовывоза (дд.мм.гггг).',
+        },
+        {
+          key: 'slot',
+          name: 'Интервал',
+          type: 'text',
+          help: 'Слот времени, например «12–14».',
+        },
+        {
+          key: 'clientName',
+          name: 'Клиент',
+          type: 'text',
+          help: 'Имя заказчика.',
+        },
+        {
+          key: 'clientPhone',
+          name: 'Телефон',
+          type: 'phone',
+          help: 'Телефон заказчика.',
+        },
+        {
+          key: 'recipientOther',
+          name: 'Другой получатель',
+          type: 'checkbox',
+          help: 'Если включено — букет получает другой человек.',
+        },
+        {
+          key: 'recipientName',
+          name: 'Получатель',
+          type: 'text',
+          help: 'Имя получателя, если это не заказчик.',
+        },
+        {
+          key: 'recipientPhone',
+          name: 'Телефон получателя',
+          type: 'phone',
+          help: 'Телефон получателя.',
+        },
+        {
+          key: 'address',
+          name: 'Адрес',
+          type: 'text',
+          help: 'Адрес доставки или адрес получателя.',
+        },
+        {
+          key: 'cardText',
+          name: 'Текст открытки',
+          type: 'long_text',
+          help: 'Пожелание на открытке, до ~200 символов.',
+        },
+        {
+          key: 'payment',
+          name: 'Оплата',
+          type: 'single_select',
+          choices: [
+            { name: 'При получении', color: 'green' },
+            { name: 'Переводом', color: 'teal' },
+          ],
+          help: 'Способ оплаты. Онлайн-эквайринг — отдельный модуль.',
+        },
+        {
+          key: 'status',
+          name: 'Статус',
+          type: 'single_select',
+          choices: [
+            { name: 'Новый', color: 'blue' },
+            { name: 'Собирается', color: 'yellow' },
+            { name: 'Готов', color: 'green' },
+            { name: 'Доставлен', color: 'teal' },
+            { name: 'Отменён', color: 'red' },
+          ],
+          help: 'Статус заказа. Списание со склада — при «Собирается» (следующий PR).',
+        },
+        {
+          key: 'cart',
+          name: 'Корзина JSON',
+          type: 'long_text',
+          help: 'Служебное поле: JSON корзины на момент оформления.',
+        },
+        {
+          key: 'compositionSnapshot',
+          name: 'Состав',
+          type: 'text',
+          help: 'Снимок составов букетов для журнала.',
+        },
+        {
+          key: 'total',
+          name: 'Сумма',
+          type: 'number',
+          options: { format: 'currency', precision: 2, currency: 'RUB' },
+          help: 'Итоговая сумма заказа, ₽.',
+        },
+        {
+          key: 'submissionId',
+          name: 'Ключ оформления',
+          type: 'text',
+          help: 'Идемпотентный ключ оформления. Заполняет сервер/форма.',
+        },
+      ],
+      views: [{ name: 'Все заказы', type: 'grid', hiddenFields: ['cart', 'submissionId'] }],
+      rows: [],
     },
   ],
 }

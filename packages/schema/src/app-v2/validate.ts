@@ -294,7 +294,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
           if (!app.inventory || !countsId) issue('missing_inventory', ownPath, 'Инвентаризация доступна только в установленном складе')
           else if (current.rowTableId !== countsId) issue('missing_record_context', ownPath, 'Откройте инвентаризацию')
           else { table(countsId, ownPath); results.set(step.id, countsId) }
-        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff' || step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet' || step.type === 'create_flower_sale') {
+        } else if (step.type === 'create_row' || step.type === 'update_row' || step.type === 'place_shop_order' || step.type === 'record_inventory_movement' || step.type === 'create_purchase_order' || step.type === 'update_purchase_order' || step.type === 'create_inventory_count' || step.type === 'update_inventory_count' || step.type === 'create_reorder_orders' || step.type === 'create_flower_receipt' || step.type === 'create_flower_writeoff' || step.type === 'create_flower_bouquet' || step.type === 'update_flower_bouquet' || step.type === 'create_flower_sale' || step.type === 'place_flower_order') {
           const writeTableId = step.type === 'record_inventory_movement' ? app.inventory?.movementsTableId : step.tableId
           if (step.type === 'record_inventory_movement') {
             if (!app.inventory) issue('missing_inventory', ownPath, 'Складское движение доступно только в установленном складе')
@@ -374,6 +374,29 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
               const serverFields = [flower.saleCompositionTextFieldId, flower.saleCostFieldId, flower.saleMarginFieldId, flower.saleSellerFieldId]
               if (serverFields.some(fieldId => fieldId && step.values[fieldId])) {
                 issue('flower_sale_server_field', ownPath, 'Текст состава, себестоимость, маржу и продавца заполняет сервер')
+              }
+            }
+          }
+          if (step.type === 'place_flower_order') {
+            const flower = app.flower
+            if (!flower?.ordersTableId) issue('missing_flower_orders', ownPath, 'Онлайн-заказы доступны только в установленном цветочном магазине')
+            else if (step.tableId !== flower.ordersTableId) issue('flower_order_table', ownPath, 'Оформление заказа записывает таблицу заказов')
+            else {
+              const required = [
+                flower.orderFulfillmentFieldId, flower.orderDateFieldId, flower.orderSlotFieldId,
+                flower.orderClientNameFieldId, flower.orderClientPhoneFieldId, flower.orderRecipientOtherFieldId,
+                flower.orderRecipientNameFieldId, flower.orderRecipientPhoneFieldId, flower.orderAddressFieldId,
+                flower.orderCardTextFieldId, flower.orderPaymentFieldId, flower.orderCartFieldId, flower.orderSubmissionFieldId,
+              ]
+              if (required.some(fieldId => !fieldId || step.values[fieldId!]?.kind !== 'form')) {
+                issue('flower_order_form', ownPath, 'Поля оформления заказа берутся из формы')
+              }
+              const serverFields = [
+                flower.orderNumberFieldId, flower.orderCreatedAtFieldId, flower.orderStatusFieldId,
+                flower.orderCompositionFieldId, flower.orderTotalFieldId,
+              ]
+              if (serverFields.some(fieldId => fieldId && step.values[fieldId])) {
+                issue('flower_order_server_field', ownPath, 'Номер, статус, состав и сумму заполняет сервер')
               }
             }
           }
@@ -850,6 +873,29 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
       if (composition && composition.type !== 'long_text') issue('flower_bouquet_payload_type', path, 'Состав букета должен быть длинным текстом')
       if (flower.defaultMarkupPercent != null && (flower.defaultMarkupPercent < 0 || flower.defaultMarkupPercent > 1000)) {
         issue('flower_markup', path, 'Наценка по умолчанию от 0 до 1000%')
+      }
+    }
+    if (flower.ordersTableId) {
+      table(flower.ordersTableId, path)
+      if (flower.storefrontScreenId && !screens.has(flower.storefrontScreenId)) issue('flower_storefront_screen', path, 'Экран витрины удалён')
+      if (flower.checkoutScreenId && !screens.has(flower.checkoutScreenId)) issue('flower_checkout_screen', path, 'Экран оформления удалён')
+      if (flower.orderSuccessScreenId && !screens.has(flower.orderSuccessScreenId)) issue('flower_order_success_screen', path, 'Экран успешного заказа удалён')
+      if (flower.ordersScreenId && !screens.has(flower.ordersScreenId)) issue('flower_orders_screen', path, 'Экран заказов удалён')
+      if (flower.checkoutFormId && nodes.get(flower.checkoutFormId)?.type !== 'form') issue('flower_checkout_form_missing', path, 'Форма оформления заказа удалена')
+      const orderFields = [
+        flower.orderNumberFieldId, flower.orderCreatedAtFieldId, flower.orderFulfillmentFieldId,
+        flower.orderDateFieldId, flower.orderSlotFieldId, flower.orderClientNameFieldId, flower.orderClientPhoneFieldId,
+        flower.orderRecipientOtherFieldId, flower.orderRecipientNameFieldId, flower.orderRecipientPhoneFieldId,
+        flower.orderAddressFieldId, flower.orderCardTextFieldId, flower.orderPaymentFieldId, flower.orderStatusFieldId,
+        flower.orderCartFieldId, flower.orderCompositionFieldId, flower.orderTotalFieldId, flower.orderSubmissionFieldId,
+      ]
+      for (const fieldId of orderFields) {
+        if (fieldId) field(fieldId, flower.ordersTableId, path)
+      }
+      const statuses = [flower.orderStatusNew, flower.orderStatusCollecting, flower.orderStatusReady, flower.orderStatusDelivered, flower.orderStatusCancelled].filter(Boolean)
+      if (statuses.length && new Set(statuses).size !== statuses.length) issue('flower_order_status_ids', path, 'Статусы заказа должны различаться')
+      if (flower.zeroAvailableMode && flower.zeroAvailableMode !== 'preorder' && flower.zeroAvailableMode !== 'hide') {
+        issue('flower_zero_available', path, 'Режим нулевого остатка: preorder или hide')
       }
     }
   }

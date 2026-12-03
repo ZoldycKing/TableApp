@@ -1,5 +1,7 @@
 import { newId } from '@tableapp/schema'
 import type { AppV2, AppV2Audience, AppV2Binding, AppV2Grant } from '@tableapp/schema/app-v2'
+import { FLOWER_CATALOG_BUILTIN } from '@/lib/flower-catalog-shared'
+import { FLOWER_DELIVERY_DEFAULT } from '@/lib/flower-delivery'
 import type { BuiltTemplate } from './build'
 
 const writable = new Set(['text', 'long_text', 'number', 'email', 'phone', 'url', 'date', 'datetime', 'checkbox', 'single_select', 'multi_select', 'relation', 'image', 'attachment'])
@@ -95,6 +97,9 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     if (!found) throw new Error(`В шаблоне цветов нет поля «${name}»`)
     return found.id
   }
+  const optionalFieldByName = (tableId: string, name: string) => (
+    built.fields.find(field => field.tableId === tableId && field.name === name)?.id
+  )
   const choice = (tableId: string, fieldId: string, name: string) => {
     const column = built.fields.find(item => item.id === fieldId && item.tableId === tableId)
     const match = (column?.options as { choices?: { id: string; name: string }[] } | undefined)?.choices?.find(item => item.name === name)
@@ -121,6 +126,11 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const itemFreshness = fieldByName(itemsTableId, 'Свежесть')
   const itemOldestAt = fieldByName(itemsTableId, 'Старейшая партия')
   const itemBatches = fieldByName(itemsTableId, 'Партии')
+  const itemRetailPrice = optionalFieldByName(itemsTableId, 'Цена витрины')
+  const itemStorefrontVisible = optionalFieldByName(itemsTableId, 'На витрине')
+  const itemDescription = optionalFieldByName(itemsTableId, 'Описание')
+  const itemArtKey = optionalFieldByName(itemsTableId, 'Иллюстрация')
+  const itemCatalogCategory = optionalFieldByName(itemsTableId, 'Категория витрины')
 
   const batchName = fieldByName(batchesTableId, 'Партия')
   const batchItem = fieldByName(batchesTableId, 'Позиция')
@@ -199,6 +209,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const orderCart = fieldByName(ordersTableId, 'Корзина JSON')
   const orderComposition = fieldByName(ordersTableId, 'Состав')
   const orderTotal = fieldByName(ordersTableId, 'Сумма')
+  const orderDeliveryFee = optionalFieldByName(ordersTableId, 'Доставка ₽')
   const orderSubmission = fieldByName(ordersTableId, 'Ключ оформления')
   const orderStatusNew = choice(ordersTableId, orderStatus, 'Новый')
   const orderStatusCollecting = choice(ordersTableId, orderStatus, 'Собирается')
@@ -259,9 +270,23 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const ordersScreenId = newId('screen')
   const storefrontNode = newId('component')
   const storefrontSource = newId('component')
+  const storefrontGoodsNode = newId('component')
+  const storefrontGoodsSource = newId('component')
   const checkoutFormId = newId('component')
   const ordersNode = newId('component')
   const ordersSource = newId('component')
+  const catalogEnabled = Boolean(itemRetailPrice && itemStorefrontVisible && itemDescription && itemArtKey && itemCatalogCategory)
+  const catalogScreenId = newId('screen')
+  const deliveryScreenId = newId('screen')
+  const catalogProductScreenId = newId('screen')
+  const catalogNode = newId('component')
+  const catalogSource = newId('component')
+  const catalogCreateFormId = newId('component')
+  const catalogEditFormId = newId('component')
+  const saveCatalogProduct = newId('action')
+  const createCatalogProduct = newId('action')
+  const createCatalogProductStep = newId('action')
+  const openCatalogProduct = newId('action')
   const placeOrder = newId('action')
   const placeOrderStep = newId('action')
   const openOrder = newId('action')
@@ -349,6 +374,21 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     orderRecipientOther, orderRecipientName, orderRecipientPhone, orderAddress,
     orderCardText, orderPayment, orderCart, orderSubmission,
   ]
+  const catalogProductInputs = (create: boolean) => catalogEnabled ? [
+    input(itemName, 'Наименование', true),
+    ...(create ? [input(itemType, 'Тип', true, { kind: 'literal', value: typePack })] : []),
+    input(itemCatalogCategory!, 'Категория витрины', false),
+    input(itemArtKey!, 'Иллюстрация', false),
+    input(itemRetailPrice!, 'Цена витрины', false),
+    input(itemCost, 'Себестоимость', false),
+    input(itemStorefrontVisible!, 'На витрине', false, { kind: 'literal', value: true }),
+    input(itemDescription!, 'Описание', false),
+    ...(itemBarcode ? [input(itemBarcode, 'Штрихкод', false)] : []),
+  ] : []
+  const catalogCreateInputs = catalogProductInputs(true)
+  const catalogEditInputs = catalogProductInputs(false)
+  const catalogCreateFields = catalogCreateInputs.map(item => item.fieldId)
+  const catalogEditFields = catalogEditInputs.map(item => item.fieldId)
   const successNumber = fact(orderNumber, 'Номер')
   const successDate = fact(orderDate, 'Дата')
   const successSlot = fact(orderSlot, 'Интервал')
@@ -360,6 +400,16 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const itemUpdateFields = [itemOldestAt, itemFreshness, itemBatches, itemCost]
   const receiptCreateFields = [...receiptFormFields, receiptName, receiptTotal]
   const bouquetPublicFields = [bouquetName, bouquetComposition, bouquetCompositionText, bouquetPrice, bouquetAvailable]
+  const itemPublicFields = [
+    itemName,
+    itemType,
+    itemStock,
+    ...(itemRetailPrice ? [itemRetailPrice] : []),
+    ...(itemStorefrontVisible ? [itemStorefrontVisible] : []),
+    ...(itemDescription ? [itemDescription] : []),
+    ...(itemArtKey ? [itemArtKey] : []),
+    ...(itemCatalogCategory ? [itemCatalogCategory] : []),
+  ]
   // Guests need these success-page fields after place_flower_order; phones/address/card/cart stay private.
   const orderPublicFields = [
     orderNumber, orderCreatedAt, orderDate, orderSlot, orderFulfillment,
@@ -427,6 +477,30 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         rootIds: [bouquetButton, bouquetFormId, bouquetsNode],
         events: { enter: null },
       },
+      ...(catalogEnabled ? [
+        {
+          id: catalogScreenId,
+          name: 'Товары',
+          menuLabel: 'Товары',
+          icon: 'tag',
+          navigation: true,
+          audience: team,
+          contextTableId: null,
+          rootIds: [catalogNode, catalogCreateFormId],
+          events: { enter: null },
+        },
+        {
+          id: catalogProductScreenId,
+          name: 'Товар',
+          icon: 'tag',
+          navigation: false,
+          audience: team,
+          contextTableId: itemsTableId,
+          recordTitleFieldId: itemName,
+          rootIds: [catalogEditFormId],
+          events: { enter: null },
+        },
+      ] : []),
       {
         id: kassaScreenId,
         name: 'Продажа в зале',
@@ -459,7 +533,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         navigation: false,
         audience: publicAudience,
         contextTableId: null,
-        rootIds: [storefrontNode],
+        // storefrontGoodsNode is data-only — client catalog loads items beside bouquets.
+        rootIds: [storefrontNode, storefrontGoodsNode],
         events: { enter: null },
       },
       {
@@ -493,6 +568,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         audience: team,
         contextTableId: null,
         rootIds: [ordersNode],
+        events: { enter: null },
+      },
+      {
+        // Runtime-only page (FlowerDeliveryEditor): no nodes, it edits app.flower.delivery.
+        id: deliveryScreenId,
+        name: 'Доставка',
+        menuLabel: 'Доставка',
+        icon: 'truck',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [],
         events: { enter: null },
       },
       {
@@ -660,6 +747,49 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         itemIds: [],
         events: { itemPress: null },
       },
+      ...(catalogEnabled ? [
+        {
+          id: catalogNode,
+          name: 'Товары',
+          type: 'collection' as const,
+          visibleTo: null,
+          visibleWhen: null,
+          sourceId: catalogSource,
+          // cards (not list): keeps pickers that search for the nomenclature list on itemsNode.
+          layout: 'cards' as const,
+          titleFieldId: itemName,
+          subtitleFieldId: itemCatalogCategory!,
+          cardDetailFieldId: itemRetailPrice!,
+          itemIds: [],
+          events: { itemPress: openCatalogProduct },
+        },
+        {
+          id: catalogCreateFormId,
+          name: 'Новый товар',
+          type: 'form' as const,
+          visibleTo: team,
+          visibleWhen: null,
+          tableId: itemsTableId,
+          mode: 'create' as const,
+          childIds: catalogCreateInputs.map(item => item.id),
+          events: { submit: createCatalogProduct },
+          submitLabel: 'Сохранить товар',
+        },
+        ...catalogCreateInputs,
+        {
+          id: catalogEditFormId,
+          name: 'Изменить товар',
+          type: 'form' as const,
+          visibleTo: team,
+          visibleWhen: null,
+          tableId: itemsTableId,
+          mode: 'edit' as const,
+          childIds: catalogEditInputs.map(item => item.id),
+          events: { submit: saveCatalogProduct },
+          submitLabel: 'Сохранить',
+        },
+        ...catalogEditInputs,
+      ] : []),
       {
         id: saleFormId,
         name: 'Продажа в зале',
@@ -699,6 +829,21 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         titleFieldId: bouquetName,
         subtitleFieldId: bouquetCompositionText,
         cardDetailFieldId: bouquetPrice,
+        itemIds: [],
+        events: { itemPress: null },
+      },
+      {
+        id: storefrontGoodsNode,
+        name: 'Товары витрины',
+        type: 'collection',
+        // Data-only helper for storefront goods/flowers; UI uses FlowerStorefrontLive.
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: storefrontGoodsSource,
+        layout: 'list',
+        titleFieldId: itemName,
+        subtitleFieldId: itemCatalogCategory ?? itemType,
+        cardDetailFieldId: itemRetailPrice ?? itemStock,
         itemIds: [],
         events: { itemPress: null },
       },
@@ -747,6 +892,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         searchFieldIds: [itemName, itemType, ...(itemBarcode ? [itemBarcode] : [])],
         pageSize: 100,
       },
+      ...(catalogEnabled ? [{
+        id: catalogSource,
+        tableId: itemsTableId,
+        viewId: null,
+        filter: null,
+        sorts: [{ fieldId: itemName, direction: 'asc' as const }],
+        searchFieldIds: [itemName, ...(itemBarcode ? [itemBarcode] : [])],
+        pageSize: 100,
+      }] : []),
       {
         id: writeOffsSource,
         tableId: movementsTableId,
@@ -791,6 +945,16 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         sorts: [{ fieldId: bouquetName, direction: 'asc' }],
         searchFieldIds: [bouquetName, bouquetCompositionText],
         pageSize: 40,
+      },
+      {
+        id: storefrontGoodsSource,
+        tableId: itemsTableId,
+        viewId: null,
+        // No server filter — storefrontVisible is applied client-side so checkbox storage quirks don't empty the catalog.
+        filter: null,
+        sorts: [{ fieldId: itemName, direction: 'asc' }],
+        searchFieldIds: [itemName, ...(itemCatalogCategory ? [itemCatalogCategory] : [])],
+        pageSize: 100,
       },
       {
         id: ordersSource,
@@ -897,6 +1061,45 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
           { id: newId('action'), type: 'open_screen', screenId: orderSuccessScreenId, record: { kind: 'result', stepId: placeOrderStep } },
         ],
       },
+      ...(catalogEnabled ? [
+        {
+          id: openCatalogProduct,
+          name: 'Открыть товар',
+          input: { rowTableId: itemsTableId, formId: null, screenTableId: null },
+          steps: [{ id: newId('action'), type: 'open_screen' as const, screenId: catalogProductScreenId, record: { kind: 'current' as const } }],
+        },
+        {
+          id: createCatalogProduct,
+          name: 'Создать товар',
+          input: { rowTableId: null, formId: catalogCreateFormId, screenTableId: null },
+          steps: [
+            {
+              id: createCatalogProductStep,
+              type: 'create_row' as const,
+              tableId: itemsTableId,
+              values: Object.fromEntries(catalogCreateFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: catalogCreateFormId, fieldId }])),
+            },
+            { id: newId('action'), type: 'notify' as const, message: { kind: 'literal' as const, value: 'Товар добавлен. Оформите приёмку, чтобы появился остаток.' } },
+            { id: newId('action'), type: 'open_screen' as const, screenId: catalogProductScreenId, record: { kind: 'result' as const, stepId: createCatalogProductStep } },
+          ],
+        },
+        {
+          id: saveCatalogProduct,
+          name: 'Изменить товар',
+          input: { rowTableId: itemsTableId, formId: catalogEditFormId, screenTableId: itemsTableId },
+          steps: [
+            {
+              id: newId('action'),
+              type: 'update_row' as const,
+              tableId: itemsTableId,
+              target: { kind: 'current' as const },
+              values: Object.fromEntries(catalogEditFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: catalogEditFormId, fieldId }])),
+            },
+            { id: newId('action'), type: 'notify' as const, message: { kind: 'literal' as const, value: 'Карточка товара обновлена.' } },
+            { id: newId('action'), type: 'open_screen' as const, screenId: catalogScreenId, record: null },
+          ],
+        },
+      ] : []),
       {
         id: openOrder,
         name: 'Открыть заказ',
@@ -909,8 +1112,12 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         {
           tableId: itemsTableId,
           grants: [
+            grant(publicAudience, {
+              read: { fieldIds: itemPublicFields, rows: { kind: 'all' } },
+            }),
             grant(team, {
               read: { fieldIds: columns(itemsTableId).map(item => item.id), rows: { kind: 'all' } },
+              ...(catalogEnabled ? { create: { fieldIds: catalogCreateFields } } : {}),
               update: { fieldIds: [...new Set([...editable(itemsTableId).filter(id => id !== itemBatches), ...itemUpdateFields])], rows: { kind: 'all' } },
             }),
           ],
@@ -986,6 +1193,11 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         { workflowId: saveSale, audience: team },
         { workflowId: placeOrder, audience: publicAudience },
         { workflowId: openOrder, audience: team },
+        ...(catalogEnabled ? [
+          { workflowId: openCatalogProduct, audience: team },
+          { workflowId: createCatalogProduct, audience: team },
+          { workflowId: saveCatalogProduct, audience: team },
+        ] : []),
       ],
     },
     flower: {
@@ -1102,6 +1314,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       orderCartFieldId: orderCart,
       orderCompositionFieldId: orderComposition,
       orderTotalFieldId: orderTotal,
+      ...(orderDeliveryFee ? { orderDeliveryFeeFieldId: orderDeliveryFee } : {}),
       orderSubmissionFieldId: orderSubmission,
       orderStatusNew,
       orderStatusCollecting,
@@ -1114,6 +1327,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       orderPaymentTransfer,
       zeroAvailableMode: 'preorder',
       shopName: meta.name || 'Цветочный магазин',
+      ...(itemRetailPrice ? { itemRetailPriceFieldId: itemRetailPrice } : {}),
+      ...(itemStorefrontVisible ? { itemStorefrontVisibleFieldId: itemStorefrontVisible } : {}),
+      ...(itemDescription ? { itemDescriptionFieldId: itemDescription } : {}),
+      ...(itemArtKey ? { itemArtKeyFieldId: itemArtKey } : {}),
+      ...(itemCatalogCategory ? { itemCatalogCategoryFieldId: itemCatalogCategory } : {}),
+      ...(catalogEnabled ? { catalogScreenId, catalogProductScreenId, catalogCreateFormId, catalogEditFormId } : {}),
+      deliveryScreenId,
+      delivery: FLOWER_DELIVERY_DEFAULT,
+      catalogCategories: FLOWER_CATALOG_BUILTIN,
       shopTagline: 'Свежие букеты с доставкой и самовывозом',
     },
   }

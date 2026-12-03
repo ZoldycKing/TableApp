@@ -12,6 +12,8 @@ import { AppMarkPicker } from './app-mark-picker'
 import { SHOP_LOW_STOCK_THRESHOLD } from '@/lib/builder-v2-shop-stock'
 import { DurationField } from '@/components/ui/duration-field'
 import { Select } from '@/components/ui/select'
+import { FlowerDeliverySettings } from './flower-delivery-settings'
+import { FlowerCatalogSettings } from './flower-catalog-settings'
 import { BOOKING_SLOT_STEPS, bookingRules, type BookingSlotStep } from '@/lib/booking-rules'
 
 function BookingRulesSettings({ app, onChange }: { app: AppV2; onChange: (app: AppV2) => void }) {
@@ -267,6 +269,10 @@ export function BuilderV2AppearanceSettings({ app, onChange, onScreens, onUpload
     <button type="button" className={styles.secondary} onClick={onScreens}>Настроить разделы<ProtoIcon name="arrow"/></button></> : null}
     {section === 'shop' && app.shop ? <ShopStockSettings app={app} onChange={onChange} /> : null}
     {section === 'booking' && app.booking ? <BookingRulesSettings app={app} onChange={onChange} /> : null}
-    {section === 'flower' && app.flower ? <FlowerFreshnessSettings app={app} onChange={onChange} /> : null}
+    {section === 'flower' && app.flower ? <>
+      <FlowerFreshnessSettings app={app} onChange={onChange} />
+      <FlowerDeliverySettings app={app} onChange={onChange} />
+      <FlowerCatalogSettings app={app} onChange={onChange} />
+    </> : null}
   </div>
 }

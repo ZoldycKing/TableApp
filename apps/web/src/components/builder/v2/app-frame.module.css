@@ -284,6 +284,21 @@
 .rulesField { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 4px 0 0; border: 0; min-width: 0; }
 .rulesField > h3 { margin: 0 0 8px; font-size: 16px; font-weight: 650; line-height: 1.3; }
 .rulesField > p { margin: 0; }
+.deliverySlot { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sc-border); border-radius: 12px; min-width: 0; }
+.deliverySlot[data-disabled] { opacity: .7; }
+.deliverySlot p { margin: 0; }
+.deliverySlotHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.deliverySlotTools { display: flex; align-items: center; gap: 4px; }
+.deliverySlotTools button { min-width: 32px; justify-content: center; }
+.deliverySlotTools button[aria-pressed="true"] { color: var(--sc-text-3); }
+.deliveryRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; min-width: 0; }
+.deliveryCheck { display: flex; align-items: center; gap: 8px; }
+.dayChips { display: flex; flex-wrap: wrap; gap: 4px; }
+.dayChips button { min-width: 36px; min-height: 32px; padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 8px; background: transparent; color: var(--sc-text); }
+.dayChips button[aria-pressed="true"] { border-color: var(--sc-accent); background: var(--sc-accent-soft); color: var(--sc-text); }
+.categoryRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 140px) auto; align-items: center; gap: 8px; }
+.categoryRow[data-hidden] input { opacity: .6; }
+@media (max-width: 520px) { .categoryRow { grid-template-columns: minmax(0, 1fr); } }
 .logoHint { display: flex; align-items: center; gap: 8px; }
 .logoField p { margin: 0; }
 .logoActions { display: flex; flex-wrap: wrap; gap: 8px; }

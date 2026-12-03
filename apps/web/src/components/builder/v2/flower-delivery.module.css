@@ -54,16 +54,19 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 16px;
-  align-items: end;
+  align-items: start;
 }
-.field { display: grid; gap: 6px; min-width: 0; align-content: end; }
+.field { display: grid; gap: 6px; min-width: 0; align-content: start; }
 .fieldLabel {
   color: var(--v2-muted, var(--sc-text-muted));
   font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
-  min-height: 1.25em;
+  height: 1.25em;
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lead {
   display: grid;
@@ -154,7 +157,7 @@
   min-width: 0;
   overflow-x: auto;
 }
-.table { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.table { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 
 .row {
   display: grid;
@@ -271,16 +274,29 @@
 }
 
 @container (min-width: 900px) {
-  .row,
-  .row[data-head] {
+  /* One shared track template via subgrid so headers and inputs stay locked. */
+  .slotTable {
     display: grid;
     grid-template-columns: var(--slot-grid);
-    grid-template-areas: none;
     gap: 8px;
     align-items: center;
     min-width: 980px;
   }
-  .row { padding: 8px 12px; }
+  .table {
+    display: contents;
+  }
+  .row,
+  .row[data-head] {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-areas: none;
+    grid-column: 1 / -1;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+  .row { padding: 8px 0; }
+  .row[data-head] { display: grid; padding: 0 0 4px; }
   .cell[data-area] { grid-area: auto; }
   .cell[data-area='days'] { overflow: visible; }
   .cell[data-area='on'],

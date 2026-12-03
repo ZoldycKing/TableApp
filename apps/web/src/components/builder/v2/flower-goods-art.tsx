@@ -25,15 +25,15 @@ function Shadow({ cx = 80, rx = 38 }: { cx?: number; rx?: number }) {
 
 function CandleArt() {
   return <g {...G}>
-    <Shadow rx={22} />
-    {/* Cream wax pillar — not a jar/pot */}
-    <rect className={ui.flowerArtChrys} x="58" y="64" width="44" height="62" rx="6" />
-    <path className={ui.flowerArtChrysStroke} d="M58 70v50c0 4 3 6 6 6h32c3 0 6-2 6-6V70" strokeWidth="2.4" />
-    <ellipse className={ui.flowerArtChrysPetal} cx="80" cy="64" rx="22" ry="7" />
-    <ellipse className={ui.flowerArtChrys} cx="80" cy="64" rx="16" ry="4.5" />
-    <path className={ui.flowerArtKraftFold} d="M80 64V50" strokeWidth="2.4" />
-    <path className={ui.flowerArtRose} d="M80 50c-3.6 0-5.8-4.6-2.8-8.8 1.2 2.2 2.8 3.2 2.8 5.2 0-2 1.6-3 2.8-5.2 3 4.2.8 8.8-2.8 8.8z" />
-    <ellipse className={ui.flowerArtRoseLight} cx="80" cy="45" rx="1.8" ry="3" />
+    <Shadow rx={20} />
+    {/* Flat pillar candle */}
+    <rect className={ui.flowerArtChrysPetal} x="60" y="66" width="40" height="58" rx="4" />
+    <path className={ui.flowerArtChrysStroke} d="M60 70v50a4 4 0 0 0 4 4h32a4 4 0 0 0 4-4V70" strokeWidth="2.6" />
+    <ellipse className={ui.flowerArtChrys} cx="80" cy="66" rx="20" ry="6" />
+    <path className={ui.flowerArtKraftFold} d="M80 66V52" strokeWidth="2.6" />
+    {/* Classic teardrop flame pointing up */}
+    <path className={ui.flowerArtRose} d="M80 52C74 45 74 37 80 28C86 37 86 45 80 52Z" />
+    <path className={ui.flowerArtRoseLight} d="M80 48C77 44 77 40 80 35C83 40 83 44 80 48Z" />
   </g>
 }
 

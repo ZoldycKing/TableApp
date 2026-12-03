@@ -456,8 +456,8 @@ export function FlowerCheckoutEditor() {
 }
 
 function LineThumb({ name, composition }: { name: string; composition: string }) {
-  const glyph = flowerGlyphForComposition(name, composition)
-  // Full bouquet art (same as storefront), sized down via the line thumb frame.
+  // Prefer the primary flower from the title so checkout thumbs match storefront cards.
+  const glyph = flowerGlyphForComposition(name, '')
   return <FlowerBouquetArt glyph={glyph} size="line" />
 }
 

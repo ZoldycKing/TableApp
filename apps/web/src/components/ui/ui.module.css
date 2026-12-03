@@ -462,8 +462,49 @@
   .tableCards { display: grid; }
 }
 
+.rangePresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 4px 8px;
+}
+.rangePreset {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--sc-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rangePreset[data-active] {
+  border-color: var(--sc-accent);
+  color: var(--sc-accent);
+  background: var(--sc-accent-soft);
+}
+.rangeMonths { display: grid; gap: 8px; }
+.rangeMonthNav {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.rangeMonthGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(240px, 1fr));
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .rangeMonthGrid { grid-template-columns: 1fr; }
+}
+.panelFixed[data-range-months='2'] {
+  max-width: min(720px, calc(100vw - 24px));
+}
 .calendar { width: min(100%, 360px); min-width: 260px; }
 .calHead { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 8px; }
+.calHead[data-static] { justify-content: center; }
 .calHead strong { font-weight: 500; font-size: 14px; text-transform: capitalize; }
 .week, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .week span { color: var(--sc-text-4); font-size: 11px; text-align: center; }

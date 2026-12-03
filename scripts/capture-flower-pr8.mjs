@@ -48,6 +48,7 @@ await shot('reports-1440-dark', 1440)
 
 await forceScheme('light')
 await shot('reports-390', 390, 844)
+await shot('reports-768', 768, 900)
 
 await page.setViewportSize({ width: 1440, height: 900 })
 await page.getByRole('button', { name: 'Период' }).click()

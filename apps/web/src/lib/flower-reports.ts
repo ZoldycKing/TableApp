@@ -6,6 +6,7 @@ import type { Transaction } from '@/lib/db-transaction'
 import { parseFlowerCart } from '@/lib/flower-order-shared'
 import {
   buildFlowerReportPayload,
+  flowerReportCalendarDay,
   type FlowerReportOrderInput,
   type FlowerReportPayload,
   type FlowerReportRange,
@@ -25,12 +26,7 @@ function num(value: unknown) {
 }
 
 function dayOf(value: unknown): string {
-  const raw = text(value)
-  const ymd = raw.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`
-  const dmy = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})/)
-  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
-  return ''
+  return flowerReportCalendarDay(value)
 }
 
 function choiceLabel(table: BuilderV2Table | undefined, fieldId: string | undefined, value: unknown) {

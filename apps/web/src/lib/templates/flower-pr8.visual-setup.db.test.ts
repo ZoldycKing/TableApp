@@ -44,7 +44,7 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR8 visual setup', () => {
   })
 
   it('installs flower app with reports and writes /tmp/flower-pr8.json', async () => {
-    identity.member = { userId, workspaceId, workspaceName: 'Flower PR8', email: ownerEmail, name: 'Анна Цветкова', role: 'owner' }
+    identity.member = { userId, workspaceId, workspaceName: 'Flower PR8', email: ownerEmail, name: 'Катя Цветкова', role: 'owner' }
     const installed = await actions.applyTemplateAction('cvety')
     expect(installed.ok).toBe(true)
     if (!installed.ok) return

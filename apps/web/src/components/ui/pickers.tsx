@@ -24,7 +24,7 @@ function inRange(iso: string, min?: string, max?: string) {
 }
 
 function Calendar({
-  cursor, onCursor, selected, range, min, max, onPick,
+  cursor, onCursor, selected, range, min, max, onPick, hideNav = false,
 }: {
   cursor: { year: number; month: number }
   onCursor: (next: { year: number; month: number }) => void
@@ -33,6 +33,7 @@ function Calendar({
   min?: string
   max?: string
   onPick: (iso: string) => void
+  hideNav?: boolean
 }) {
   const first = new Date(cursor.year, cursor.month - 1, 1)
   const pad = (first.getDay() + 6) % 7
@@ -43,10 +44,10 @@ function Calendar({
   }
   return (
     <div className={css.calendar}>
-      <div className={css.calHead}>
-        <button type="button" className={css.iconButton} aria-label="Предыдущий месяц" onClick={() => shift(-1)}><IconChevronLeft size={16} /></button>
+      <div className={css.calHead} data-static={hideNav || undefined}>
+        {hideNav ? <span /> : <button type="button" className={css.iconButton} aria-label="Предыдущий месяц" onClick={() => shift(-1)}><IconChevronLeft size={16} /></button>}
         <strong>{monthTitle(cursor.year, cursor.month)}</strong>
-        <button type="button" className={css.iconButton} aria-label="Следующий месяц" onClick={() => shift(1)}><IconChevronRight size={16} /></button>
+        {hideNav ? <span /> : <button type="button" className={css.iconButton} aria-label="Следующий месяц" onClick={() => shift(1)}><IconChevronRight size={16} /></button>}
       </div>
       <div className={css.week}>{WEEK.map(name => <span key={name}>{name}</span>)}</div>
       <div className={css.days}>
@@ -245,7 +246,7 @@ export function InlineRangeCalendar({
 }
 
 export function DateRangeField({
-  label, from, to, onChange, min, max,
+  label, from, to, onChange, min, max, labelHidden = false, months = 1, presets, compact = false,
 }: {
   label: string
   from: string
@@ -253,6 +254,11 @@ export function DateRangeField({
   onChange: (next: { from: string; to: string }) => void
   min?: string
   max?: string
+  labelHidden?: boolean
+  /** Show one or two month grids (desktop range pickers). */
+  months?: 1 | 2
+  presets?: readonly { id: string; label: string; range: { from: string; to: string } }[]
+  compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<string | null>(null)
@@ -275,11 +281,19 @@ export function DateRangeField({
     setAnchor(null)
     setOpen(false)
   }
+  const nextMonth = useMemo(() => {
+    const date = new Date(cursor.year, cursor.month, 1)
+    return { year: date.getFullYear(), month: date.getMonth() + 1 }
+  }, [cursor.year, cursor.month])
+  const shiftPair = (amount: number) => {
+    const next = new Date(cursor.year, cursor.month - 1 + amount, 1)
+    setCursor({ year: next.getFullYear(), month: next.getMonth() + 1 })
+  }
   return (
-    <div className={css.stack} ref={root}>
-      <span className={css.label}>{label}</span>
+    <div className={css.stack} ref={root} data-compact={compact || undefined}>
+      <span className={labelHidden ? css.srOnly : css.label}>{label}</span>
       <div className={css.anchor} ref={host}>
-        <button type="button" className={`${css.trigger} ${css.mono}`} data-empty={text ? undefined : true} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(current => !current)}>
+        <button type="button" className={`${css.trigger} ${css.mono}`} data-empty={text ? undefined : true} data-compact={compact || undefined} aria-expanded={open} aria-haspopup="dialog" aria-label={label} onClick={() => setOpen(current => !current)}>
           <span>{text || 'Даты'}</span>
           <IconChevronDown size={14} aria-hidden />
         </button>
@@ -291,9 +305,42 @@ export function DateRangeField({
                 role="dialog"
                 aria-label={label}
                 data-floating-panel=""
+                data-range-months={months}
                 style={style}
               >
-                <Calendar cursor={cursor} onCursor={setCursor} selected={[from, to].filter(Boolean)} range={from && to ? { from, to } : undefined} min={min} max={max} onPick={pick} />
+                {presets?.length ? (
+                  <div className={css.rangePresets} role="group" aria-label="Быстрый период">
+                    {presets.map(preset => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={css.rangePreset}
+                        data-active={(from === preset.range.from && to === preset.range.to) || undefined}
+                        onClick={() => {
+                          onChange(preset.range)
+                          setAnchor(null)
+                          setOpen(false)
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {months === 2 ? (
+                  <div className={css.rangeMonths}>
+                    <div className={css.rangeMonthNav}>
+                      <button type="button" className={css.iconButton} aria-label="Предыдущие месяцы" onClick={() => shiftPair(-1)}><IconChevronLeft size={16} /></button>
+                      <button type="button" className={css.iconButton} aria-label="Следующие месяцы" onClick={() => shiftPair(1)}><IconChevronRight size={16} /></button>
+                    </div>
+                    <div className={css.rangeMonthGrid}>
+                      <Calendar hideNav cursor={cursor} onCursor={setCursor} selected={[from, to, anchor].filter((value): value is string => Boolean(value))} range={from && to ? { from, to } : undefined} min={min} max={max} onPick={pick} />
+                      <Calendar hideNav cursor={nextMonth} onCursor={setCursor} selected={[from, to, anchor].filter((value): value is string => Boolean(value))} range={from && to ? { from, to } : undefined} min={min} max={max} onPick={pick} />
+                    </div>
+                  </div>
+                ) : (
+                  <Calendar cursor={cursor} onCursor={setCursor} selected={[from, to, anchor].filter((value): value is string => Boolean(value))} range={from && to ? { from, to } : undefined} min={min} max={max} onPick={pick} />
+                )}
               </div>,
               document.body,
             )

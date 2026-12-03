@@ -16,7 +16,8 @@ export type FlowerReportKpi = {
   valueLabel: string
   delta: number
   deltaLabel: string
-  deltaTone: 'up' | 'down' | 'flat'
+  deltaTone: 'up' | 'down' | 'flat' | 'empty'
+  deltaCaption: string
   hint?: string
 }
 
@@ -39,6 +40,7 @@ export type FlowerReportWriteoffRow = {
   reason: string
   amount: number
   amountLabel: string
+  share: number
   shareLabel: string
 }
 
@@ -122,6 +124,32 @@ export function formatReportDayLabel(iso: string) {
   return `${match[3]}.${match[2]}`
 }
 
+/** Calendar day for flower date fields (plain YYYY-MM-DD or UTC-evening ISO of local midnight). */
+export function flowerReportCalendarDay(value: unknown): string {
+  const raw = typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim()
+  if (!raw) return ''
+  const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (plain) return plain[0]
+  const dmy = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (iso) {
+    let y = Number(iso[1])
+    let m = Number(iso[2])
+    let d = Number(iso[3])
+    const h = Number(iso[4])
+    // Local midnight east of UTC often persists as previous day 21:00Z / 22:00Z / …
+    if (h >= 12) {
+      const next = new Date(Date.UTC(y, m - 1, d + 1))
+      y = next.getUTCFullYear()
+      m = next.getUTCMonth() + 1
+      d = next.getUTCDate()
+    }
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  }
+  return ''
+}
+
 export function formatReportRangeLabel(range: FlowerReportRange) {
   const one = (iso: string) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
@@ -145,19 +173,40 @@ export function classifySaleChannel(name: string): 'Зал' | 'Витрина' {
   return /витрин/i.test(name) ? 'Витрина' : 'Зал'
 }
 
-function deltaMeta(current: number, previous: number, kind: 'money' | 'count' | 'percent' = 'money') {
-  const delta = current - previous
-  const tone: FlowerReportKpi['deltaTone'] = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'
-  if (kind === 'percent') {
-    const label = `${delta > 0 ? '+' : ''}${delta.toFixed(1).replace(/\.0$/, '')} п.п.`
-    return { delta, deltaLabel: label, deltaTone: tone }
+function percentDelta(current: number, previous: number) {
+  if (!(previous > 0) || !Number.isFinite(previous)) {
+    return { delta: 0, deltaLabel: '—', deltaTone: 'empty' as const }
   }
-  if (kind === 'count') {
-    const label = `${delta > 0 ? '+' : ''}${Math.round(delta)}`
-    return { delta, deltaLabel: label, deltaTone: tone }
+  const delta = ((current - previous) / previous) * 100
+  if (!Number.isFinite(delta) || Math.abs(delta) < 0.05) {
+    return { delta: 0, deltaLabel: '→ 0%', deltaTone: 'flat' as const }
   }
-  const label = `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${flowerMoney(Math.abs(delta)).replace(' ₽', '')} ₽`
-  return { delta, deltaLabel: delta === 0 ? '0 ₽' : label, deltaTone: tone }
+  const rounded = Math.round(delta * 10) / 10
+  const arrow = rounded > 0 ? '↑' : '↓'
+  const label = `${arrow} ${rounded > 0 ? '+' : ''}${rounded.toFixed(1).replace(/\.0$/, '')}%`
+  return {
+    delta: rounded,
+    deltaLabel: label,
+    deltaTone: (rounded > 0 ? 'up' : 'down') as 'up' | 'down',
+  }
+}
+
+export function flowerReportDeltaCaption(range: FlowerReportRange) {
+  const span = daysInclusive(range.from, range.to)
+  if (span <= 1) return 'к вчера'
+  if (span === 7) return 'к прошлым 7 дням'
+  if (span === 30) return 'к прошлым 30 дням'
+  return 'к прошлому периоду'
+}
+
+export function formatCompactRubles(value: number) {
+  const n = Math.max(0, Math.round(value))
+  if (n >= 1000) {
+    const thousands = n / 1000
+    const text = thousands >= 10 ? String(Math.round(thousands)) : thousands.toFixed(1).replace(/\.0$/, '')
+    return `${text} тыс.`
+  }
+  return `${n}`
 }
 
 export type FlowerReportSaleInput = {
@@ -199,9 +248,17 @@ export function buildFlowerReportPayload(input: {
   const empty = current.revenue <= 0 && current.orderEvents <= 0 && current.writeoffSum <= 0
 
   const writeoffPct = current.cogs > 0 ? (current.writeoffSum / current.cogs) * 100 : 0
-  const priorWriteoffPct = prior.cogs > 0 ? (prior.writeoffSum / prior.cogs) * 100 : 0
   const avg = current.orderEvents > 0 ? current.revenue / current.orderEvents : 0
   const priorAvg = prior.orderEvents > 0 ? prior.revenue / prior.orderEvents : 0
+  const priorEmpty = prior.revenue <= 0 && prior.orderEvents <= 0 && prior.writeoffSum <= 0
+  const caption = flowerReportDeltaCaption(input.range)
+  const withCaption = (meta: ReturnType<typeof percentDelta>, invertTone = false): Pick<FlowerReportKpi, 'delta' | 'deltaLabel' | 'deltaTone' | 'deltaCaption'> => {
+    if (priorEmpty) return { delta: 0, deltaLabel: '—', deltaTone: 'empty', deltaCaption: caption }
+    const tone = invertTone
+      ? meta.deltaTone === 'up' ? 'down' as const : meta.deltaTone === 'down' ? 'up' as const : meta.deltaTone
+      : meta.deltaTone
+    return { ...meta, deltaTone: tone, deltaCaption: caption }
+  }
 
   const kpis: FlowerReportKpi[] = [
     {
@@ -209,21 +266,21 @@ export function buildFlowerReportPayload(input: {
       label: 'Выручка',
       value: current.revenue,
       valueLabel: flowerMoney(current.revenue),
-      ...deltaMeta(current.revenue, prior.revenue, 'money'),
+      ...withCaption(percentDelta(current.revenue, prior.revenue)),
     },
     {
       key: 'orders',
       label: 'Заказы',
       value: current.orderEvents,
       valueLabel: String(current.orderEvents),
-      ...deltaMeta(current.orderEvents, prior.orderEvents, 'count'),
+      ...withCaption(percentDelta(current.orderEvents, prior.orderEvents)),
     },
     {
       key: 'avg',
       label: 'Средний чек',
       value: avg,
       valueLabel: flowerMoney(avg),
-      ...deltaMeta(avg, priorAvg, 'money'),
+      ...withCaption(percentDelta(avg, priorAvg)),
     },
     {
       key: 'writeoffs',
@@ -231,21 +288,15 @@ export function buildFlowerReportPayload(input: {
       value: current.writeoffSum,
       valueLabel: flowerMoney(current.writeoffSum),
       hint: current.cogs > 0 ? `${writeoffPct.toFixed(1).replace(/\.0$/, '')}% от себестоимости` : undefined,
-      ...(() => {
-        const meta = deltaMeta(writeoffPct, priorWriteoffPct, 'percent')
-        // Rising write-off share is bad.
-        return {
-          ...meta,
-          deltaTone: meta.deltaTone === 'up' ? 'down' as const : meta.deltaTone === 'down' ? 'up' as const : 'flat' as const,
-        }
-      })(),
+      // Rising write-offs stay red (bad); falling stay green.
+      ...withCaption(percentDelta(current.writeoffSum, prior.writeoffSum), true),
     },
     {
       key: 'margin',
       label: 'Валовая маржа',
       value: current.margin,
       valueLabel: flowerMoney(current.margin),
-      ...deltaMeta(current.margin, prior.margin, 'money'),
+      ...withCaption(percentDelta(current.margin, prior.margin)),
     },
   ]
 
@@ -275,6 +326,7 @@ export function buildFlowerReportPayload(input: {
       reason,
       amount,
       amountLabel: flowerMoney(amount),
+      share,
       shareLabel: `${share}%`,
     }
   })

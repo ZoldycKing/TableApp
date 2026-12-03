@@ -5,6 +5,8 @@ import {
   rangeForPeriod,
   mapWriteoffReasonForReport,
   classifySaleChannel,
+  formatCompactRubles,
+  flowerReportCalendarDay,
 } from './flower-reports-shared'
 
 describe('flower-reports-shared', () => {
@@ -23,12 +25,27 @@ describe('flower-reports-shared', () => {
     expect(classifySaleChannel('Классика 7 роз')).toBe('Зал')
   })
 
-  it('aggregates KPIs, channels and CSV', () => {
+  it('formats compact ruble axis labels', () => {
+    expect(formatCompactRubles(0)).toBe('0')
+    expect(formatCompactRubles(10_000)).toBe('10 тыс.')
+    expect(formatCompactRubles(3500)).toBe('3.5 тыс.')
+  })
+
+  it('maps UTC-evening ISO timestamps to the local calendar day', () => {
+    expect(flowerReportCalendarDay('2026-12-03')).toBe('2026-12-03')
+    expect(flowerReportCalendarDay('2026-12-02T21:00:00.000Z')).toBe('2026-12-03')
+    expect(flowerReportCalendarDay('03.12.2026')).toBe('2026-12-03')
+  })
+
+  it('aggregates KPIs with percent deltas and CSV', () => {
     const payload = buildFlowerReportPayload({
       range: { from: '2026-12-01', to: '2026-12-03' },
       sales: [
-        { name: 'Классика 7 роз', date: '2026-12-03', price: 1350, cost: 673, margin: 677, seller: 'Анна' },
-        { name: 'Микс витрины', date: '2026-12-02', price: 1100, cost: 548, margin: 552, seller: 'Ольга' },
+        { name: 'Классика 7 роз', date: '2026-12-03', price: 1350, cost: 673, margin: 677, seller: 'Катя' },
+        { name: 'Микс витрины', date: '2026-12-02', price: 1100, cost: 548, margin: 552, seller: 'Марина' },
+        // Prior window (same span ending 2026-11-30)
+        { name: 'Классика 7 роз', date: '2026-11-30', price: 1200, cost: 600, margin: 600, seller: 'Катя' },
+        { name: 'Микс витрины', date: '2026-11-29', price: 1000, cost: 500, margin: 500, seller: 'Марина' },
       ],
       orders: [
         {
@@ -39,7 +56,7 @@ describe('flower-reports-shared', () => {
           fulfillment: 'pickup',
           paid: true,
           cart: [{ name: 'Нежные тюльпаны', qty: 1, price: 1020, cost: 507 }],
-          florist: 'Ольга',
+          florist: 'Марина',
         },
         {
           date: '2026-12-01',
@@ -49,24 +66,104 @@ describe('flower-reports-shared', () => {
           fulfillment: 'delivery',
           paid: true,
           cart: [{ name: 'Классика 7 роз', qty: 1, price: 1350, cost: 673 }],
-          florist: 'Анна',
+          florist: 'Катя',
+        },
+        {
+          date: '2026-11-28',
+          total: 1500,
+          cost: 700,
+          status: 'done',
+          fulfillment: 'delivery',
+          paid: true,
+          cart: [{ name: 'Классика 7 роз', qty: 1, price: 1500, cost: 700 }],
+          florist: 'Катя',
         },
       ],
       writeoffs: [
-        { date: '2026-12-02', reason: 'Увял', cost: 200, author: 'Анна' },
-        { date: '2026-12-01', reason: 'Сборка', cost: 100, author: 'Ольга' },
+        { date: '2026-12-02', reason: 'Увял', cost: 200, author: 'Катя' },
+        { date: '2026-12-01', reason: 'Сборка', cost: 100, author: 'Марина' },
+        { date: '2026-11-29', reason: 'Увял', cost: 250, author: 'Катя' },
       ],
     })
     expect(payload.empty).toBe(false)
     expect(payload.kpis.find(item => item.key === 'revenue')?.value).toBe(1350 + 1100 + 1020 + 1700)
+    const revenueDelta = payload.kpis.find(item => item.key === 'revenue')
+    expect(revenueDelta?.deltaLabel?.includes('%')).toBe(true)
+    expect(revenueDelta?.deltaCaption).toBe('к прошлому периоду')
+    const writeoffs = payload.kpis.find(item => item.key === 'writeoffs')
+    // Current 300 vs prior 250 → rising write-offs stay red (tone down after invert)
+    expect(writeoffs?.deltaTone).toBe('down')
     expect(payload.channels.find(item => item.channel === 'Зал')?.revenue).toBe(1350)
     expect(payload.channels.find(item => item.channel === 'Витрина')?.revenue).toBe(1100)
     expect(payload.channels.find(item => item.channel === 'Самовывоз')?.revenue).toBe(1020)
     expect(payload.channels.find(item => item.channel === 'Доставка')?.revenue).toBe(1700)
     expect(payload.writeoffs.find(item => item.reason === 'Увядание')?.amount).toBe(200)
     expect(payload.writeoffs.find(item => item.reason === 'Сборка')?.amount).toBe(100)
-    expect(payload.florists.some(item => item.name === 'Анна')).toBe(true)
+    expect(payload.writeoffs.find(item => item.reason === 'Увядание')?.share).toBeGreaterThan(0)
+    expect(payload.florists.some(item => item.name === 'Катя')).toBe(true)
+    expect(payload.florists.some(item => item.name === 'Марина')).toBe(true)
     expect(payload.csv).toContain('Выручка')
     expect(payload.csv).toContain('Топ букетов')
+  })
+
+  it('keeps today chart bar equal to today KPI revenue', () => {
+    const payload = buildFlowerReportPayload({
+      range: { from: '2026-12-03', to: '2026-12-03' },
+      sales: [
+        { name: 'Классика 7 роз', date: '2026-12-03', price: 1350, cost: 673, margin: 677, seller: 'Катя' },
+        { name: 'Свой букет', date: '2026-12-03', price: 610, cost: 305, margin: 305, seller: 'Марина' },
+      ],
+      orders: [
+        {
+          date: '2026-12-03',
+          total: 856,
+          cost: 428,
+          status: 'collecting',
+          fulfillment: 'pickup',
+          paid: true,
+          cart: [{ name: 'Букет дня', qty: 1, price: 856, cost: 428 }],
+          florist: 'Катя',
+        },
+        {
+          date: '2026-12-03',
+          total: 1100,
+          cost: 548,
+          status: 'ready',
+          fulfillment: 'pickup',
+          paid: true,
+          cart: [{ name: 'Микс витрины', qty: 1, price: 1100, cost: 548 }],
+          florist: 'Марина',
+        },
+        {
+          date: '2026-12-03',
+          total: 1020,
+          cost: 507,
+          status: 'done',
+          fulfillment: 'pickup',
+          paid: true,
+          cart: [{ name: 'Нежные тюльпаны', qty: 1, price: 1020, cost: 507 }],
+          florist: 'Марина',
+        },
+      ],
+      writeoffs: [],
+    })
+    const revenue = payload.kpis.find(item => item.key === 'revenue')?.value
+    expect(revenue).toBe(4936)
+    expect(payload.days).toHaveLength(1)
+    expect(payload.days[0]?.revenue).toBe(4936)
+    expect(payload.kpis.find(item => item.key === 'revenue')?.deltaCaption).toBe('к вчера')
+  })
+
+  it('shows an em dash when the previous period is empty', () => {
+    const payload = buildFlowerReportPayload({
+      range: { from: '2026-12-03', to: '2026-12-03' },
+      sales: [{ name: 'Классика 7 роз', date: '2026-12-03', price: 1000, cost: 400, margin: 600, seller: 'Катя' }],
+      orders: [],
+      writeoffs: [],
+    })
+    for (const kpi of payload.kpis) {
+      expect(kpi.deltaLabel).toBe('—')
+      expect(kpi.deltaTone).toBe('empty')
+    }
   })
 })

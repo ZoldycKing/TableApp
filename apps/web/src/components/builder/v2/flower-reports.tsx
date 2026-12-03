@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import { loadFlowerReportsAction } from '@/app/flower-reports-actions'
 import { DateRangeField } from '@/components/ui'
+import { flowerMoney } from '@/lib/flower-money'
 import {
+  addCalendarDays,
+  formatCompactRubles,
   formatReportRangeLabel,
   type FlowerReportPayload,
   type FlowerReportPeriodKind,
@@ -12,6 +15,7 @@ import {
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
+import { ProtoIcon } from '../prototype/icons'
 import css from './flower-reports.module.css'
 
 const EMPTY: FlowerReportPayload = {
@@ -34,6 +38,26 @@ const PERIODS: { id: FlowerReportPeriodKind; label: string }[] = [
   { id: 'custom', label: 'Период' },
 ]
 
+function startOfWeek(iso: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!match) return iso
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  const day = (date.getUTCDay() + 6) % 7
+  date.setUTCDate(date.getUTCDate() - day)
+  return date.toISOString().slice(0, 10)
+}
+
+function startOfMonth(iso: string) {
+  return `${iso.slice(0, 8)}01`
+}
+
+function endOfMonth(iso: string) {
+  const match = /^(\d{4})-(\d{2})/.exec(iso)
+  if (!match) return iso
+  const last = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0))
+  return last.toISOString().slice(0, 10)
+}
+
 function downloadCsv(filename: string, content: string) {
   const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -44,6 +68,16 @@ function downloadCsv(filename: string, content: string) {
   URL.revokeObjectURL(url)
 }
 
+function niceTicks(max: number) {
+  const ceiling = Math.max(1000, max)
+  const step = ceiling / 3
+  const niceStep = step >= 10_000 ? Math.ceil(step / 5000) * 5000
+    : step >= 1000 ? Math.ceil(step / 1000) * 1000
+      : Math.ceil(step / 100) * 100
+  const top = Math.max(niceStep * 3, Math.ceil(ceiling / niceStep) * niceStep)
+  return [top, top * 2 / 3, top / 3, 0]
+}
+
 export function FlowerReportsScreen({ app }: { app: AppV2 }) {
   const published = usePublishedV2()
   const [period, setPeriod] = useState<FlowerReportPeriodKind>('30d')
@@ -52,6 +86,7 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [bootstrapped, setBootstrapped] = useState(false)
+  const [hoverDay, setHoverDay] = useState<string | null>(null)
 
   useEffect(() => {
     if (bootstrapped || typeof window === 'undefined') return
@@ -94,13 +129,44 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
   }, [reload, bootstrapped, published?.revision, published?.dataVersion])
 
   const maxBar = useMemo(() => Math.max(1, ...data.days.map(day => day.revenue)), [data.days])
-  const denseChart = data.days.length > 14
+  const ticks = useMemo(() => niceTicks(maxBar), [maxBar])
+  const chartMax = ticks[0] || maxBar
+  const labelStep = data.days.length > 20 ? 5 : data.days.length > 10 ? 3 : 1
+
+  const presets = useMemo(() => {
+    const today = FLOWER_TODAY_DAY
+    const weekFrom = startOfWeek(today)
+    const monthFrom = startOfMonth(today)
+    const prevMonthEnd = addCalendarDays(monthFrom, -1)
+    const prevMonthFrom = startOfMonth(prevMonthEnd)
+    return [
+      { id: 'week', label: 'Эта неделя', range: { from: weekFrom, to: today } },
+      { id: 'month', label: 'Этот месяц', range: { from: monthFrom, to: today } },
+      { id: 'prev-month', label: 'Прошлый месяц', range: { from: prevMonthFrom, to: prevMonthEnd } },
+    ] as const
+  }, [])
+
+  const exportCsv = () => {
+    if (data.empty) return
+    downloadCsv(`flower-report-${data.range.from}_${data.range.to}.csv`, data.csv)
+  }
 
   return (
     <div className={css.root} data-flower-reports>
       <ListScreenShell
         title="Отчёты"
         meta={formatReportRangeLabel(data.range)}
+        actions={(
+          <button
+            type="button"
+            className={css.exportIcon}
+            disabled={loading || data.empty}
+            aria-label="Скачать CSV"
+            onClick={exportCsv}
+          >
+            <ProtoIcon name="download" size={18} />
+          </button>
+        )}
         footer={error ? <p role="alert" className={css.error}>{error}</p> : loading ? <p className={css.status}>Загружаем…</p> : null}
       >
         <div className={css.toolbar}>
@@ -122,6 +188,10 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
             <div className={css.rangeField} data-flower-report-range>
               <DateRangeField
                 label="Даты"
+                labelHidden
+                compact
+                months={2}
+                presets={presets}
                 from={custom.from}
                 to={custom.to}
                 max={FLOWER_TODAY_DAY}
@@ -133,14 +203,18 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
             type="button"
             className={css.exportBtn}
             disabled={loading || data.empty}
-            onClick={() => downloadCsv(`flower-report-${data.range.from}_${data.range.to}.csv`, data.csv)}
+            onClick={exportCsv}
           >
             Скачать CSV
           </button>
         </div>
 
         {data.empty && !loading ? (
-          <p className={css.empty}>За выбранный период нет продаж и списаний.</p>
+          <div className={css.empty} role="status">
+            <span className={css.emptyIcon} aria-hidden><ProtoIcon name="chart" size={20} /></span>
+            <span>За выбранный период нет продаж и списаний.</span>
+            <button type="button" className={css.emptyBtn} onClick={() => setPeriod('30d')}>Показать 30 дней</button>
+          </div>
         ) : (
           <>
             <div className={css.kpis} aria-label="Показатели">
@@ -149,6 +223,7 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
                   <small>{kpi.label}</small>
                   <strong>{kpi.valueLabel}</strong>
                   <em data-tone={kpi.deltaTone}>{kpi.deltaLabel}</em>
+                  {kpi.deltaTone !== 'empty' ? <span className={css.caption}>{kpi.deltaCaption}</span> : null}
                   {kpi.hint ? <span className={css.hint}>{kpi.hint}</span> : null}
                 </div>
               ))}
@@ -156,16 +231,44 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
 
             <section className={css.section} aria-labelledby="flower-report-chart">
               <h2 id="flower-report-chart">Выручка по дням</h2>
-              <div className={css.chart} data-dense={denseChart || undefined}>
-                {data.days.map(day => (
-                  <div key={day.day} className={css.barCol} title={`${day.label}: ${Math.round(day.revenue)} ₽`}>
+              <div className={css.chartWrap}>
+                <div className={css.yAxis} aria-hidden>
+                  {ticks.map(tick => <span key={tick}>{formatCompactRubles(tick)}</span>)}
+                </div>
+                <div className={css.chart}>
+                  {ticks.slice(0, -1).map((tick, index) => (
                     <span
-                      className={css.bar}
-                      style={{ height: `${Math.max(2, Math.round((day.revenue / maxBar) * 100))}%` }}
+                      key={`grid-${tick}`}
+                      className={css.gridline}
+                      style={{ top: `${(index / (ticks.length - 1)) * 100}%` }}
                     />
-                    <span className={css.barLabel}>{day.label}</span>
-                  </div>
-                ))}
+                  ))}
+                  {data.days.map((day, index) => {
+                    const showLabel = index === 0 || index === data.days.length - 1 || index % labelStep === 0
+                    const active = hoverDay === day.day
+                    return (
+                      <div key={day.day} className={css.barCol}>
+                        {active ? (
+                          <span className={css.tooltip} role="tooltip">
+                            {formatReportRangeLabel({ from: day.day, to: day.day })} · {flowerMoney(day.revenue)}
+                          </span>
+                        ) : null}
+                        <button
+                          type="button"
+                          className={css.bar}
+                          style={{ height: `${Math.max(2, Math.round((day.revenue / chartMax) * 100))}%` }}
+                          aria-label={`${formatReportRangeLabel({ from: day.day, to: day.day })}: ${flowerMoney(day.revenue)}`}
+                          onMouseEnter={() => setHoverDay(day.day)}
+                          onMouseLeave={() => setHoverDay(current => current === day.day ? null : current)}
+                          onFocus={() => setHoverDay(day.day)}
+                          onBlur={() => setHoverDay(current => current === day.day ? null : current)}
+                          onClick={() => setHoverDay(day.day)}
+                        />
+                        <span className={css.barLabel}>{showLabel ? day.label : ''}</span>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </section>
 
@@ -176,12 +279,7 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
                 rows={data.bouquets.map(row => [row.name, String(row.qty), row.revenueLabel, row.marginLabel])}
                 numeric={[false, true, true, true]}
               />
-              <ReportTable
-                title="Списания по причинам"
-                headers={['Причина', 'Сумма', 'Доля']}
-                rows={data.writeoffs.map(row => [row.reason, row.amountLabel, row.shareLabel])}
-                numeric={[false, true, true]}
-              />
+              <WriteoffTable rows={data.writeoffs} />
               <ReportTable
                 title="Каналы"
                 headers={['Канал', 'Выручка', 'Доля', 'Чеков']}
@@ -202,6 +300,63 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
   )
 }
 
+function WriteoffTable({
+  rows,
+}: {
+  rows: FlowerReportPayload['writeoffs']
+}) {
+  return (
+    <section className={css.section} aria-labelledby="flower-report-writeoffs">
+      <h2 id="flower-report-writeoffs">Списания по причинам</h2>
+      {!rows.length ? <p className={css.none}>Нет данных</p> : (
+        <>
+          <div className={css.tableWrap}>
+            <table className={css.table}>
+              <thead>
+                <tr>
+                  <th>Причина</th>
+                  <th data-num>Сумма</th>
+                  <th data-num>Доля</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(row => (
+                  <tr key={row.reason}>
+                    <td>{row.reason}</td>
+                    <td data-num>{row.amountLabel}</td>
+                    <td data-num>
+                      <span className={css.shareCell}>
+                        <span>{row.shareLabel}</span>
+                        <span className={css.shareBar} aria-hidden>
+                          <span className={css.shareFill} style={{ width: `${row.share}%` }} />
+                        </span>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className={css.cards}>
+            {rows.map(row => (
+              <article key={`card-${row.reason}`} className={css.card}>
+                <strong>{row.reason}</strong>
+                <div className={css.cardMeta}>
+                  <span>Сумма: {row.amountLabel}</span>
+                  <span>Доля: {row.shareLabel}</span>
+                </div>
+                <span className={css.shareBar} aria-hidden>
+                  <span className={css.shareFill} style={{ width: `${row.share}%` }} />
+                </span>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
 function ReportTable({
   title,
   headers,
@@ -217,7 +372,7 @@ function ReportTable({
   return (
     <section className={css.section} aria-labelledby={headingId}>
       <h2 id={headingId}>{title}</h2>
-      {!rows.length ? <p className={css.empty}>Нет данных</p> : (
+      {!rows.length ? <p className={css.none}>Нет данных</p> : (
         <>
           <div className={css.tableWrap}>
             <table className={css.table}>

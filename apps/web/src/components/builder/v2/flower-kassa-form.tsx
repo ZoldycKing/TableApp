@@ -84,14 +84,15 @@ function tileKind(typeId: string, flower: NonNullable<NonNullable<ReturnType<typ
 
 function writeoffLine(line: Line) {
   const n = line.qty
-  const lower = line.name.toLocaleLowerCase('ru-RU')
+  const name = line.name || 'позиция'
+  const lower = name.toLocaleLowerCase('ru-RU')
   if (/роз/.test(lower)) return `${n} ${n === 1 ? 'роза' : n < 5 ? 'розы' : 'роз'}`
   if (/тюльпан/.test(lower)) return `${n} ${n === 1 ? 'тюльпан' : n < 5 ? 'тюльпана' : 'тюльпанов'}`
   if (/хризантем/.test(lower)) return `${n} ${n === 1 ? 'хризантема' : n < 5 ? 'хризантемы' : 'хризантем'}`
   if (/эвкалипт/.test(lower)) return `${n} ${n === 1 ? 'эвкалипт' : n < 5 ? 'эвкалипта' : 'эвкалиптов'}`
   if (/лент/.test(lower)) return `${n} ${n === 1 ? 'лента' : n < 5 ? 'ленты' : 'лент'}`
   if (/крафт/.test(lower)) return `${n} ${n === 1 ? 'крафт' : 'крафт'}`
-  return `${n}× ${line.name}`
+  return `${n}× ${name}`
 }
 
 const SALE_DAY = '2026-12-03'

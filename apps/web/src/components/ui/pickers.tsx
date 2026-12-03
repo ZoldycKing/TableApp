@@ -245,6 +245,16 @@ export function InlineRangeCalendar({
   )
 }
 
+function monthPairStart(focus: string, dual: boolean) {
+  const parsed = parseIsoDate(focus) ?? new Date()
+  const year = parsed.getFullYear()
+  const month = parsed.getMonth() + 1
+  if (!dual) return { year, month }
+  // Left = previous month, right = focus month (avoid a fully-disabled future month).
+  const prev = new Date(year, month - 2, 1)
+  return { year: prev.getFullYear(), month: prev.getMonth() + 1 }
+}
+
 export function DateRangeField({
   label, from, to, onChange, min, max, labelHidden = false, months = 1, presets, compact = false,
 }: {
@@ -264,11 +274,16 @@ export function DateRangeField({
   const [anchor, setAnchor] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
-  const [cursor, setCursor] = useCursor(from || to)
+  const focusDay = to || from || max || ''
+  const [cursor, setCursor] = useState(() => monthPairStart(focusDay, months === 2))
   const [mounted, setMounted] = useState(false)
   const { panel, style } = useFloatingPanel(open, host)
   useDismiss(open, [root, panel], () => { setOpen(false); setAnchor(null) })
   useEffect(() => { setMounted(true) }, [])
+  useEffect(() => {
+    if (!open) return
+    setCursor(monthPairStart(to || from || max || '', months === 2))
+  }, [open, from, to, max, months])
   const text = from && to ? `${formatRuDate(from)} – ${formatRuDate(to)}` : from ? formatRuDate(from) : ''
   const pick = (iso: string) => {
     if (!anchor) {
@@ -285,7 +300,17 @@ export function DateRangeField({
     const date = new Date(cursor.year, cursor.month, 1)
     return { year: date.getFullYear(), month: date.getMonth() + 1 }
   }, [cursor.year, cursor.month])
+  const canShiftForward = useMemo(() => {
+    if (!max) return true
+    const maxDate = parseIsoDate(max)
+    if (!maxDate) return true
+    // Right pane is cursor+1; block › once the right pane is already the max month.
+    const rightStart = new Date(nextMonth.year, nextMonth.month - 1, 1)
+    const maxMonthStart = new Date(maxDate.getFullYear(), maxDate.getMonth(), 1)
+    return rightStart < maxMonthStart
+  }, [max, nextMonth.year, nextMonth.month])
   const shiftPair = (amount: number) => {
+    if (amount > 0 && !canShiftForward) return
     const next = new Date(cursor.year, cursor.month - 1 + amount, 1)
     setCursor({ year: next.getFullYear(), month: next.getMonth() + 1 })
   }
@@ -331,7 +356,7 @@ export function DateRangeField({
                   <div className={css.rangeMonths}>
                     <div className={css.rangeMonthNav}>
                       <button type="button" className={css.iconButton} aria-label="Предыдущие месяцы" onClick={() => shiftPair(-1)}><IconChevronLeft size={16} /></button>
-                      <button type="button" className={css.iconButton} aria-label="Следующие месяцы" onClick={() => shiftPair(1)}><IconChevronRight size={16} /></button>
+                      <button type="button" className={css.iconButton} aria-label="Следующие месяцы" disabled={!canShiftForward} onClick={() => shiftPair(1)}><IconChevronRight size={16} /></button>
                     </div>
                     <div className={css.rangeMonthGrid}>
                       <Calendar hideNav cursor={cursor} onCursor={setCursor} selected={[from, to, anchor].filter((value): value is string => Boolean(value))} range={from && to ? { from, to } : undefined} min={min} max={max} onPick={pick} />

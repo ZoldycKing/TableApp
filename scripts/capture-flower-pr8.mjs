@@ -48,7 +48,7 @@ await shot('reports-1440-dark', 1440)
 
 await forceScheme('light')
 await shot('reports-390', 390, 844)
-await shot('reports-768', 768, 900)
+await shot('reports-768', 768, 1100)
 
 await page.setViewportSize({ width: 1440, height: 900 })
 await page.getByRole('button', { name: 'Период' }).click()
@@ -62,6 +62,11 @@ await page.goto(`${fixture.reportsUrl}&reportPeriod=custom&reportFrom=2025-01-05
 await page.waitForTimeout(1200)
 await forceScheme('light')
 await shot('reports-empty-1440', 1440)
+
+await page.goto(`${fixture.reportsUrl}&reportPeriod=today`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1200)
+await forceScheme('light')
+await shot('reports-today-1440', 1440)
 
 await page.goto(fixture.todayUrl, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1000)

@@ -390,6 +390,10 @@
   line-height: 0;
   cursor: pointer;
 }
+.iconButton:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .iconButton :global(svg) {
   display: block;
   margin: 0;

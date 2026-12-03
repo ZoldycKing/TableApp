@@ -131,7 +131,16 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
   const maxBar = useMemo(() => Math.max(1, ...data.days.map(day => day.revenue)), [data.days])
   const ticks = useMemo(() => niceTicks(maxBar), [maxBar])
   const chartMax = ticks[0] || maxBar
-  const labelStep = data.days.length > 20 ? 5 : data.days.length > 10 ? 3 : 1
+  const labelIndexes = useMemo(() => {
+    const count = data.days.length
+    if (count <= 1) return count === 1 ? [0] : []
+    const marks = count <= 7 ? count : count <= 14 ? 4 : 5
+    const set = new Set<number>()
+    for (let i = 0; i < marks; i += 1) {
+      set.add(Math.round((i * (count - 1)) / (marks - 1)))
+    }
+    return [...set].sort((a, b) => a - b)
+  }, [data.days.length])
 
   const presets = useMemo(() => {
     const today = FLOWER_TODAY_DAY
@@ -233,41 +242,72 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
               <h2 id="flower-report-chart">Выручка по дням</h2>
               <div className={css.chartWrap}>
                 <div className={css.yAxis} aria-hidden>
-                  {ticks.map(tick => <span key={tick}>{formatCompactRubles(tick)}</span>)}
+                  {ticks.map((tick, index) => (
+                    <span
+                      key={`y-${tick}-${index}`}
+                      className={css.yTick}
+                      data-edge={index === 0 ? 'top' : index === ticks.length - 1 ? 'bottom' : undefined}
+                      style={{ top: `${(index / (ticks.length - 1)) * 100}%` }}
+                    >
+                      {formatCompactRubles(tick)}
+                    </span>
+                  ))}
                 </div>
                 <div className={css.chart}>
-                  {ticks.slice(0, -1).map((tick, index) => (
-                    <span
-                      key={`grid-${tick}`}
-                      className={css.gridline}
-                      style={{ top: `${(index / (ticks.length - 1)) * 100}%` }}
-                    />
-                  ))}
-                  {data.days.map((day, index) => {
-                    const showLabel = index === 0 || index === data.days.length - 1 || index % labelStep === 0
-                    const active = hoverDay === day.day
-                    return (
-                      <div key={day.day} className={css.barCol}>
-                        {active ? (
-                          <span className={css.tooltip} role="tooltip">
-                            {formatReportRangeLabel({ from: day.day, to: day.day })} · {flowerMoney(day.revenue)}
-                          </span>
-                        ) : null}
-                        <button
-                          type="button"
-                          className={css.bar}
-                          style={{ height: `${Math.max(2, Math.round((day.revenue / chartMax) * 100))}%` }}
-                          aria-label={`${formatReportRangeLabel({ from: day.day, to: day.day })}: ${flowerMoney(day.revenue)}`}
-                          onMouseEnter={() => setHoverDay(day.day)}
-                          onMouseLeave={() => setHoverDay(current => current === day.day ? null : current)}
-                          onFocus={() => setHoverDay(day.day)}
-                          onBlur={() => setHoverDay(current => current === day.day ? null : current)}
-                          onClick={() => setHoverDay(day.day)}
-                        />
-                        <span className={css.barLabel}>{showLabel ? day.label : ''}</span>
-                      </div>
-                    )
-                  })}
+                  <div className={css.plot}>
+                    {ticks.slice(0, -1).map((tick, index) => (
+                      <span
+                        key={`grid-${tick}-${index}`}
+                        className={css.gridline}
+                        style={{ top: `${(index / (ticks.length - 1)) * 100}%` }}
+                      />
+                    ))}
+                    <div className={css.bars}>
+                      {data.days.map(day => {
+                        const active = hoverDay === day.day
+                        const heightPct = chartMax > 0 ? (day.revenue / chartMax) * 100 : 0
+                        return (
+                          <div key={day.day} className={css.barSlot}>
+                            {active ? (
+                              <span className={css.tooltip} role="tooltip">
+                                {formatReportRangeLabel({ from: day.day, to: day.day })} · {flowerMoney(day.revenue)}
+                              </span>
+                            ) : null}
+                            <button
+                              type="button"
+                              className={css.bar}
+                              style={{ height: `${heightPct}%` }}
+                              aria-label={`${formatReportRangeLabel({ from: day.day, to: day.day })}: ${flowerMoney(day.revenue)}`}
+                              onMouseEnter={() => setHoverDay(day.day)}
+                              onMouseLeave={() => setHoverDay(current => current === day.day ? null : current)}
+                              onFocus={() => setHoverDay(day.day)}
+                              onBlur={() => setHoverDay(current => current === day.day ? null : current)}
+                              onClick={() => setHoverDay(day.day)}
+                            />
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  <div className={css.xLabels} aria-hidden>
+                    {labelIndexes.map(index => {
+                      const day = data.days[index]
+                      if (!day) return null
+                      const last = data.days.length - 1
+                      const edge = index === 0 ? 'start' : index === last ? 'end' : undefined
+                      const left = last <= 0 ? 0 : (index / last) * 100
+                      return (
+                        <span
+                          key={`label-${day.day}`}
+                          className={css.barLabel}
+                          data-edge={edge}
+                          style={{ left: `${left}%` }}
+                        >
+                          {day.label}
+                        </span>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
             </section>
@@ -275,22 +315,28 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
             <div className={css.grid2}>
               <ReportTable
                 title="Топ букетов"
+                emptyLabel="Продаж не было"
                 headers={['Букет', 'Кол-во', 'Выручка', 'Маржа']}
                 rows={data.bouquets.map(row => [row.name, String(row.qty), row.revenueLabel, row.marginLabel])}
                 numeric={[false, true, true, true]}
+                isEmpty={!data.bouquets.length}
               />
               <WriteoffTable rows={data.writeoffs} />
               <ReportTable
                 title="Каналы"
+                emptyLabel="Продаж не было"
                 headers={['Канал', 'Выручка', 'Доля', 'Чеков']}
                 rows={data.channels.map(row => [row.channel, row.revenueLabel, row.shareLabel, String(row.count)])}
                 numeric={[false, true, true, true]}
+                isEmpty={data.channels.every(row => row.revenue <= 0)}
               />
               <ReportTable
                 title="Флористы"
+                emptyLabel="Сборок не было"
                 headers={['Флорист', 'Букетов']}
                 rows={data.florists.map(row => [row.name, String(row.qty)])}
                 numeric={[false, true]}
+                isEmpty={!data.florists.length}
               />
             </div>
           </>
@@ -305,10 +351,12 @@ function WriteoffTable({
 }: {
   rows: FlowerReportPayload['writeoffs']
 }) {
+  const total = rows.reduce((sum, row) => sum + row.amount, 0)
+  const empty = total <= 0
   return (
     <section className={css.section} aria-labelledby="flower-report-writeoffs">
       <h2 id="flower-report-writeoffs">Списания по причинам</h2>
-      {!rows.length ? <p className={css.none}>Нет данных</p> : (
+      {empty ? <p className={css.none}>Списаний не было</p> : (
         <>
           <div className={css.tableWrap}>
             <table className={css.table}>
@@ -362,17 +410,22 @@ function ReportTable({
   headers,
   rows,
   numeric,
+  emptyLabel = 'Нет данных',
+  isEmpty,
 }: {
   title: string
   headers: string[]
   rows: string[][]
   numeric: boolean[]
+  emptyLabel?: string
+  isEmpty?: boolean
 }) {
   const headingId = `flower-report-${title.replace(/\s+/g, '-').toLowerCase()}`
+  const empty = isEmpty ?? !rows.length
   return (
     <section className={css.section} aria-labelledby={headingId}>
       <h2 id={headingId}>{title}</h2>
-      {!rows.length ? <p className={css.none}>Нет данных</p> : (
+      {empty ? <p className={css.none}>{emptyLabel}</p> : (
         <>
           <div className={css.tableWrap}>
             <table className={css.table}>
@@ -387,7 +440,9 @@ function ReportTable({
                 {rows.map((row, rowIndex) => (
                   <tr key={`${title}-${rowIndex}`}>
                     {row.map((cell, index) => (
-                      <td key={`${title}-${rowIndex}-${index}`} data-num={numeric[index] || undefined}>{cell}</td>
+                      <td key={`${title}-${rowIndex}-${index}`} data-num={numeric[index] || undefined}>
+                        {numeric[index] ? <span className={css.numCell}>{cell}</span> : cell}
+                      </td>
                     ))}
                   </tr>
                 ))}

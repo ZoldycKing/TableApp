@@ -927,9 +927,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         id: storefrontGoodsSource,
         tableId: itemsTableId,
         viewId: null,
-        filter: itemStorefrontVisible
-          ? { op: 'eq', left: { kind: 'row', fieldId: itemStorefrontVisible }, right: { kind: 'literal', value: true } }
-          : null,
+        // No server filter — storefrontVisible is applied client-side so checkbox storage quirks don't empty the catalog.
+        filter: null,
         sorts: [{ fieldId: itemName, direction: 'asc' }],
         searchFieldIds: [itemName, ...(itemCatalogCategory ? [itemCatalogCategory] : [])],
         pageSize: 100,

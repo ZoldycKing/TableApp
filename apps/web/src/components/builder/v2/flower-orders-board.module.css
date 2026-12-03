@@ -118,7 +118,7 @@
   scrollbar-width: thin;
 }
 
-/* Right-edge fade while more columns are off-screen. Use `black` (not #000) for design-guard. */
+/* Right-edge fade while more columns are off-screen. */
 .board[data-overflow-end]:not([data-overflow-start]) {
   -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - var(--scroll-fade)), transparent);
   mask-image: linear-gradient(to right, black 0, black calc(100% - var(--scroll-fade)), transparent);

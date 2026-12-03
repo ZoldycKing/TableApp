@@ -363,7 +363,7 @@
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
   background: var(--v2-surface, var(--sc-bg-elevated));
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--v2-ink, #000) 12%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 12%, transparent);
 }
 
 .moreMenu button {

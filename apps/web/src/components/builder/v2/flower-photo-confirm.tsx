@@ -56,16 +56,20 @@ export function FlowerPhotoConfirmClient(props: {
           // eslint-disable-next-line @next/next/no-img-element
           <img className={css.photo} src={photoSrc} alt="Собранный букет" />
         ) : (
-          <div className={css.photoEmpty}>Фото скоро появится</div>
+          <div className={css.photoEmpty}>Флорист ещё собирает букет</div>
         )}
 
         {alreadyDone || submitted ? (
-          <p className={css.done} data-tone={status === 'change' ? 'amber' : undefined}>
+          <p className={css.done} data-tone={status === 'change' ? 'amber' : undefined} data-flower-photo-done>
             {status === 'change'
               ? 'Мы получили пожелание и свяжемся с вами.'
-              : 'Спасибо! Букет подтверждён.'}
-            {status === 'change' && props.initial.comment ? ` «${props.initial.comment}»` : null}
+              : 'Спасибо! Передали флористу'}
+            {status === 'change' && (comment || props.initial.comment)
+              ? ` «${comment || props.initial.comment}»`
+              : null}
           </p>
+        ) : !photoSrc ? (
+          <p className={css.meta} role="status">Кнопки станут доступны, когда появится фото.</p>
         ) : commentMode ? (
           <div className={css.actions}>
             <label className={css.field}>

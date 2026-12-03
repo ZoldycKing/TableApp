@@ -20,6 +20,7 @@ import {
   type FlowerTodayPayload,
 } from '@/app/flower-order-actions'
 import { flowerDayBouquetPrice } from '@/lib/flower-extras-shared'
+import { flowerBouquetRoundPrice } from '@/lib/flower-bouquet-shared'
 import { flowerMoney } from '@/lib/flower-money'
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
 import type { FlowerDayBouquetSuggestLine } from '@/lib/flower-extras'
@@ -27,7 +28,16 @@ import { FlowerClientHolidaysBlock } from './flower-clients'
 import { FlowerOrderShortageModal } from './flower-orders-board'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
+import { ShopQtyStepper } from './shop-storefront'
+import { ProtoIcon } from '../prototype/icons'
 import css from './flower-today.module.css'
+
+const DAY_DISCOUNT_CHIPS = [10, 20, 30] as const
+
+function dayBouquetBaseFromLines(lines: readonly FlowerDayBouquetSuggestLine[], markupPercent = 100) {
+  const cost = lines.reduce((sum, line) => sum + Math.max(0, line.cost) * Math.max(0, line.qty), 0)
+  return flowerBouquetRoundPrice(cost * (1 + markupPercent / 100))
+}
 
 const EMPTY: FlowerTodayPayload = {
   revenue: 0,
@@ -303,34 +313,96 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
               <ul className={css.dayLines}>
                 {dayBuilder.lines.map(line => (
                   <li key={line.itemId}>
-                    <strong>{line.name}</strong>
-                    <span>{line.qty} шт.</span>
+                    <div className={css.dayLineCopy}>
+                      <strong>{line.name}</strong>
+                      <small>остаток {line.stock}</small>
+                    </div>
+                    <div className={css.dayLineControls}>
+                      <ShopQtyStepper
+                        name={line.name}
+                        qty={line.qty}
+                        max={Math.max(1, line.stock)}
+                        onChange={qty => {
+                          const lines = dayBuilder.lines.map(entry => (
+                            entry.itemId === line.itemId
+                              ? { ...entry, qty: Math.min(entry.stock, Math.max(1, qty)) }
+                              : entry
+                          ))
+                          setDayBuilder({
+                            ...dayBuilder,
+                            lines,
+                            basePrice: dayBouquetBaseFromLines(lines),
+                          })
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className={css.dayRemove}
+                        aria-label={`Убрать ${line.name}`}
+                        disabled={dayBusy || dayBuilder.lines.length <= 1}
+                        onClick={() => {
+                          const lines = dayBuilder.lines.filter(entry => entry.itemId !== line.itemId)
+                          if (!lines.length) return
+                          setDayBuilder({
+                            ...dayBuilder,
+                            lines,
+                            basePrice: dayBouquetBaseFromLines(lines),
+                          })
+                        }}
+                      >
+                        <ProtoIcon name="trash" size={16} />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
             </div>
-            <label className={css.field}>
-              <span>Скидка, %</span>
-              <input
-                inputMode="numeric"
-                value={String(dayBuilder.discount)}
-                onChange={event => {
-                  const next = Number(event.target.value.replace(/[^\d]/g, ''))
-                  setDayBuilder({ ...dayBuilder, discount: Number.isFinite(next) ? Math.min(90, Math.max(0, next)) : 0 })
-                }}
-              />
-            </label>
+            <div className={css.field}>
+              <span>Скидка</span>
+              <div className={css.discountRow}>
+                <label className={css.discountField}>
+                  <input
+                    inputMode="numeric"
+                    value={String(dayBuilder.discount)}
+                    onChange={event => {
+                      const next = Number(event.target.value.replace(/[^\d]/g, ''))
+                      setDayBuilder({
+                        ...dayBuilder,
+                        discount: Number.isFinite(next) ? Math.min(90, Math.max(0, next)) : 0,
+                      })
+                    }}
+                    aria-label="Скидка в процентах"
+                  />
+                  <em>%</em>
+                </label>
+                <div className={css.discountChips} role="group" aria-label="Быстрая скидка">
+                  {DAY_DISCOUNT_CHIPS.map(value => (
+                    <button
+                      key={value}
+                      type="button"
+                      data-active={dayBuilder.discount === value || undefined}
+                      onClick={() => setDayBuilder({ ...dayBuilder, discount: value })}
+                    >
+                      {value}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
             <p className={css.dayPrice}>
               <s>{flowerMoney(dayBuilder.basePrice)}</s>
-              {' '}
               <strong>{flowerMoney(flowerDayBouquetPrice(dayBuilder.basePrice, dayBuilder.discount))}</strong>
-              {' '}
               <em>только сегодня</em>
             </p>
             {dayError ? <p className={css.error} role="alert">{dayError}</p> : null}
             <div className={css.modalActions}>
               <button type="button" disabled={dayBusy} onClick={() => setDayBuilder(null)}>Отмена</button>
-              <button type="button" className={css.action} disabled={dayBusy} onClick={() => void saveDayBouquet()}>
+              <button
+                type="button"
+                className={css.primary}
+                disabled={dayBusy || !dayBuilder.lines.length}
+                onClick={() => void saveDayBouquet()}
+              >
                 {dayBusy ? 'Сохраняем…' : 'Сохранить букет дня'}
               </button>
             </div>

@@ -189,8 +189,21 @@
   font-weight: 600;
 }
 
-.badge {
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   justify-self: start;
+  min-width: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -198,6 +211,7 @@
   background: var(--v2-bg, var(--sc-bg));
   color: var(--v2-muted, var(--sc-text-muted));
   border: 1px solid var(--v2-line, var(--sc-border));
+  white-space: nowrap;
 }
 
 .badge[data-tone='transfer'] {
@@ -467,25 +481,25 @@
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .history li {
   font-size: 13px;
-  line-height: 1.4;
-}
-
-.history time {
-  display: block;
-  font-size: 11px;
-  color: var(--v2-muted, var(--sc-text-muted));
+  line-height: 1.35;
+  color: var(--v2-ink, var(--sc-text));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .photoBadge {
   display: inline-flex;
-  align-items: flex-start;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
   max-width: 100%;
-  margin-top: 6px;
+  justify-self: start;
   padding: 3px 8px;
   border-radius: 999px;
   border: 1px solid var(--v2-line, var(--sc-border));
@@ -495,6 +509,7 @@
   font-weight: 600;
   line-height: 1.3;
   text-align: left;
+  white-space: nowrap;
 }
 
 .photoBadge[data-tone='green'] {
@@ -516,13 +531,51 @@
   border-top: 1px solid var(--v2-line, var(--sc-border));
 }
 
-.photoActions {
+.photoHead {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.photoActions .primary,
+.photoHead h3 {
+  margin: 0;
+}
+
+.photoMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  min-width: 180px;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 14%, transparent);
+}
+
+.photoMenu button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v2-ink, var(--sc-text));
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.photoMenu button:hover {
+  background: var(--v2-bg, var(--sc-bg));
+}
+
 .modal .primary {
   min-height: 38px;
   padding: 0 14px;
@@ -537,41 +590,47 @@
   white-space: nowrap;
 }
 
-.photoActions .primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .linkRow {
   display: grid;
   gap: 6px;
   font-size: 13px;
 }
 
-.linkRow code {
+.linkField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 4px 4px 10px;
+  border-radius: 8px;
+  background: var(--v2-bg, var(--sc-bg));
+  border: 1px solid var(--v2-line, var(--sc-border));
+}
+
+.linkField code {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--v2-bg, var(--sc-bg));
-  border: 1px solid var(--v2-line, var(--sc-border));
   font-size: 12px;
+  min-width: 0;
 }
 
-.linkRow button {
-  justify-self: start;
-  min-height: 34px;
-  padding: 0 12px;
+.linkCopy {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
   border-radius: 8px;
-  border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-surface, var(--sc-bg-elevated));
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  background: transparent;
+  color: var(--v2-ink, var(--sc-text));
   cursor: pointer;
-  white-space: nowrap;
+}
+
+.linkCopy:hover {
+  background: color-mix(in srgb, var(--v2-ink, var(--sc-text)) 6%, transparent);
 }
 
 .error {

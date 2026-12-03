@@ -5265,6 +5265,8 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 .flowerStorefront > .flowerClientHeader,
 .flowerStorefrontHero,
 .flowerStorefrontChips,
+.flowerStorefrontFilterRow,
+.flowerStorefrontDayRow,
 .flowerStorefrontGrid,
 .flowerStorefrontEmpty {
   width: 100%;
@@ -5318,6 +5320,9 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 .flowerStorefrontChips::-webkit-scrollbar { display: none; }
 .flowerStorefrontChip {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid var(--v2-line, var(--sc-border));
@@ -5335,6 +5340,21 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
   color: var(--v2-accent, var(--sc-accent));
 }
+.flowerStorefrontFilterRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.flowerStorefrontFilterRow .flowerStorefrontChips {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.flowerStorefrontPriceChip {
+  flex: 0 0 auto;
+}
 .flowerStorefrontGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5350,22 +5370,86 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
-@media (min-width: 720px) {
-  .flowerStorefrontDayRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.flowerStorefrontCard[data-day-bouquet] {
-  padding: 10px;
+.flowerStorefrontDayBanner {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  min-width: 0;
+  padding: 14px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 35%, var(--v2-line, var(--sc-border)));
   background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 6%, var(--v2-surface, var(--sc-bg-elevated)));
 }
+.flowerStorefrontDayBannerMedia {
+  position: relative;
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.flowerStorefrontDayBannerMedia :global([data-art]),
+.flowerStorefrontDayBannerMedia .flowerStorefrontThumb {
+  width: 240px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+}
+.flowerStorefrontDayBannerCopy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+}
+.flowerStorefrontDayBannerEyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--v2-accent, var(--sc-accent));
+}
+.flowerStorefrontDayBannerTitle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+.flowerStorefrontDayBannerComposition {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+  line-height: 1.4;
+}
+.flowerStorefrontDayBannerPrice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--v2-ink, var(--sc-text));
+}
+.flowerStorefrontDayBannerPrice s {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 15px;
+  font-weight: 600;
+}
 .flowerStorefrontDayBadge {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
   padding: 4px 8px;
   border-radius: 999px;
   background: var(--v2-surface, var(--sc-bg-elevated));
@@ -5374,6 +5458,32 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   font-size: 11px;
   font-weight: 650;
   white-space: nowrap;
+}
+.flowerStorefrontDayBannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+@media (max-width: 719px) {
+  .flowerStorefrontDayBanner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  .flowerStorefrontDayBannerMedia,
+  .flowerStorefrontDayBannerMedia :global([data-art]),
+  .flowerStorefrontDayBannerMedia .flowerStorefrontThumb {
+    width: 100%;
+    max-height: 180px;
+    aspect-ratio: 16 / 10;
+  }
+  .flowerStorefrontDayBannerMedia :global(svg),
+  .flowerStorefrontDayBannerMedia .flowerBouquetArt {
+    max-height: 180px;
+  }
+  .flowerStorefrontDayBannerTitle { font-size: 18px; }
 }
 .flowerStorefrontPriceMenu {
   position: fixed;

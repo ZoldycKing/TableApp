@@ -121,6 +121,7 @@ export async function saveFlowerOrderPhoto(
   actor: AppV2Actor,
   orderId: string,
   photos: unknown,
+  options?: { refreshToken?: boolean },
 ) {
   team(actor)
   const cfg = app.flower
@@ -135,7 +136,8 @@ export async function saveFlowerOrderPhoto(
   if (!allowed) throw new RowWriteError('invalid', 'Фото можно загрузить, когда заказ собирается или готов')
   const list = normalizePhotos(photos)
   if (!list.length) throw new RowWriteError('invalid', 'Добавьте фото букета')
-  const token = String(data[cfg.orderPhotoTokenFieldId] ?? '').trim() || flowerNewPhotoToken()
+  const existing = String(data[cfg.orderPhotoTokenFieldId] ?? '').trim()
+  const token = options?.refreshToken || !existing ? flowerNewPhotoToken() : existing
   const patch: Record<string, AppV2Json> = {
     [cfg.orderPhotoFieldId]: list as unknown as AppV2Json,
     [cfg.orderPhotoTokenFieldId]: token,

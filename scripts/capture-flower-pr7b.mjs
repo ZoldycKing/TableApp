@@ -100,6 +100,14 @@ try {
   await setViewport(page, 390, 844)
   await settle(page, 500)
   await shot(page, 'photo-confirm-390')
+  const confirmBtn = page.getByRole('button', { name: 'Всё отлично' })
+  if (await confirmBtn.count()) {
+    await confirmBtn.click()
+    await settle(page, 1000)
+    await page.waitForSelector('[data-flower-photo-done]', { timeout: 10000 }).catch(() => {})
+    await settle(page, 400)
+    await shot(page, 'photo-confirm-done-390')
+  }
 
   await setViewport(page, 1440)
   await gotoReady(page, today)

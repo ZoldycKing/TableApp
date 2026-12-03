@@ -1,8 +1,9 @@
 import { existsSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { readAppDefinition } from '@tableapp/schema/app-definition'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { flowerDemoBouquetPng } from './flower-demo-photo'
 
 const envCandidates = [
   resolve(import.meta.dirname, '../../../.env'),
@@ -16,6 +17,7 @@ const userId = 'usr_flowerpr7bvisual'
 const workspaceId = 'wsp_flowerpr7bvisual'
 const ownerEmail = 'owner-flower-pr7b@example.invalid'
 const ownerSessionId = 'ses_flowerpr7b_owner'
+const DEMO_PHOTO_TOKEN = 'demo_photo_token_a7f3c9e2b1d84650af19e8c4d6b2a0f1'
 const identity = vi.hoisted(() => ({ member: null as import('../session').Member | null }))
 vi.mock('@/lib/session', async original => ({ ...await original<typeof import('../session')>(), currentMember: async () => identity.member }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -54,11 +56,49 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR7b visual setup', () => {
     expect(read.app.flower?.orderPhotoFieldId).toBeTruthy()
     expect(read.app.flower?.bouquetDayDateFieldId).toBeTruthy()
     expect(read.app.flower?.bouquetOccasionsFieldId).toBeTruthy()
-    const orders = read.app.screens.find(screen => screen.id === read.app.flower!.ordersScreenId)
-    const today = read.app.screens.find(screen => screen.id === read.app.flower!.todayScreenId)
-    const storefront = read.app.screens.find(screen => screen.id === read.app.flower!.storefrontScreenId)
-    const bouquets = read.app.screens.find(screen => screen.id === read.app.flower!.bouquetsScreenId)
+    const flower = read.app.flower!
+    const orders = read.app.screens.find(screen => screen.id === flower.ordersScreenId)
+    const today = read.app.screens.find(screen => screen.id === flower.todayScreenId)
+    const storefront = read.app.screens.find(screen => screen.id === flower.storefrontScreenId)
+    const bouquets = read.app.screens.find(screen => screen.id === flower.bouquetsScreenId)
     expect(orders?.menuLabel).toBe('Заказы')
+
+    const { storeAttachment } = await import('../file-upload')
+    const png = await flowerDemoBouquetPng()
+    const stored = await storeAttachment(workspaceId, userId, 'manual', {
+      name: 'bouquet-demo.png',
+      type: 'image/png',
+      bytes: png,
+    })
+    expect(stored.scanStatus).not.toBe('infected')
+
+    const orderRows = await database.db.select().from(database.rows).where(and(
+      eq(database.rows.tableId, flower.ordersTableId!),
+      isNull(database.rows.deletedAt),
+    ))
+    const order = orderRows.find(row => String((row.data as Record<string, unknown>)[flower.orderPhotoTokenFieldId!] ?? '') === DEMO_PHOTO_TOKEN)
+    expect(order).toBeTruthy()
+    const photoCell = [{
+      key: stored.key,
+      name: stored.name,
+      mime: stored.mime,
+      size: stored.size,
+      ...(stored.width != null ? { width: stored.width } : {}),
+      ...(stored.height != null ? { height: stored.height } : {}),
+      ...(stored.scanStatus ? { scanStatus: stored.scanStatus } : {}),
+    }]
+    const nextData = {
+      ...(order!.data as Record<string, unknown>),
+      [flower.orderPhotoFieldId!]: photoCell,
+    }
+    await database.db.update(database.rows).set({ data: nextData }).where(eq(database.rows.id, order!.id))
+    await database.db.update(database.attachments).set({
+      referenced: true,
+      tableId: flower.ordersTableId!,
+      rowId: order!.id,
+      fieldId: flower.orderPhotoFieldId!,
+    }).where(eq(database.attachments.key, stored.key))
+
     const published = {
       ...read.app,
       authentication: {
@@ -75,7 +115,7 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR7b visual setup', () => {
       todayUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${today!.id}`,
       storefrontUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${storefront!.id}`,
       bouquetsUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${bouquets!.id}`,
-      photoUrl: `http://127.0.0.1:3917/f/${installed.appSlug}/photo/demo_photo_token_a7f3c9e2b1d84650af19e8c4d6b2a0f1`,
+      photoUrl: `http://127.0.0.1:3917/f/${installed.appSlug}/photo/${DEMO_PHOTO_TOKEN}`,
       homeUrl: `http://127.0.0.1:3917/a/${installed.appSlug}`,
       ordersScreenId: orders!.id,
       todayScreenId: today!.id,

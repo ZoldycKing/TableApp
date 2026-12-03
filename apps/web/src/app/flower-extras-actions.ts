@@ -73,7 +73,7 @@ export async function respondFlowerPhotoPublicAction(
 
 export async function saveFlowerOrderPhotoAction(
   slug: string,
-  input: { orderId: string; photos: unknown },
+  input: { orderId: string; photos: unknown; refreshToken?: boolean },
 ): Promise<{ ok: true; token: string; link: string } | { ok: false; error: string }> {
   if (typeof slug !== 'string' || !slug || slug.length > 200) return { ok: false, error: 'Приложение недоступно' }
   if (!input || typeof input !== 'object' || typeof input.orderId !== 'string' || !input.orderId) {
@@ -85,7 +85,9 @@ export async function saveFlowerOrderPhotoAction(
     const result = await writeRows(definition.app.workspaceId, async context => {
       const current = await publishedV2Context(slug, context.tx, true)
       requireTeam(current, [current.app.flower?.ordersScreenId, current.app.flower?.todayScreenId])
-      return saveFlowerOrderPhoto(context, current.app, current.actor, input.orderId, input.photos)
+      return saveFlowerOrderPhoto(context, current.app, current.actor, input.orderId, input.photos, {
+        refreshToken: Boolean(input.refreshToken),
+      })
     })
     revalidatePath(`/a/${encodeURIComponent(slug)}`)
     return {

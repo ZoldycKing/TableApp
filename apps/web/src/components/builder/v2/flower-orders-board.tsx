@@ -29,11 +29,24 @@ import {
   parseFlowerOrderStatusHistory,
   slotStartMs,
 } from '@/lib/flower-today-shared'
+import { formatRuDate, toIsoDate } from '@/components/ui/format'
 import { BuilderV2AttachmentInput } from './attachment-input'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
 import { ProtoIcon } from '../prototype/icons'
 import css from './flower-orders-board.module.css'
+
+function flowerPublicPhotoLink(slug: string, token: string) {
+  return `https://${slug}.scatta.ru/f/${encodeURIComponent(slug)}/photo/${encodeURIComponent(token)}`
+}
+
+function formatOrderHistoryLine(line: { at: string; label: string; note: string }) {
+  const date = line.at ? new Date(line.at) : null
+  const when = date && Number.isFinite(date.getTime())
+    ? `${formatRuDate(toIsoDate(date))}, ${date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
+    : '—'
+  return `${line.label} · ${when}${line.note ? ` — ${line.note}` : ''}`
+}
 
 const NARROW_QUERY = '(max-width: 760px)'
 
@@ -92,14 +105,17 @@ function ShortageDialog(props: {
   )
 }
 
-function PhotoStatusBadge(props: { order: FlowerTodayOrderDto }) {
+function PhotoStatusBadge(props: { order: FlowerTodayOrderDto; withIcon?: boolean }) {
   const label = flowerPhotoStatusLabel(props.order.photoStatus)
   const tone = flowerPhotoStatusTone(props.order.photoStatus)
   if (!label) return null
   return (
     <span className={css.photoBadge} data-tone={tone || undefined} data-flower-photo-status={props.order.photoStatus}>
-      {label}
-      {props.order.photoStatus === 'change' && props.order.photoComment ? `: ${props.order.photoComment}` : null}
+      {props.withIcon ? <ProtoIcon name="image" size={12} /> : null}
+      <span>
+        {label}
+        {props.order.photoStatus === 'change' && props.order.photoComment ? `: ${props.order.photoComment}` : null}
+      </span>
     </span>
   )
 }
@@ -118,6 +134,8 @@ function OrderDetailModal(props: {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const canPhoto = props.order && (props.order.status === 'collecting' || props.order.status === 'ready')
     && flower?.orderPhotoFieldId
 
@@ -125,11 +143,21 @@ function OrderDetailModal(props: {
     if (!props.order) return
     setPhotos(Array.isArray(props.order.photos) ? props.order.photos as AppV2Json[] : [])
     setLink(props.order.photoToken && published?.slug
-      ? `${typeof window !== 'undefined' ? window.location.origin : ''}/f/${encodeURIComponent(published.slug)}/photo/${encodeURIComponent(props.order.photoToken)}`
+      ? flowerPublicPhotoLink(published.slug, props.order.photoToken)
       : '')
     setError('')
     setCopied(false)
+    setMenuOpen(false)
   }, [props.order, published?.slug])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDoc = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [menuOpen])
 
   if (!props.order || typeof document === 'undefined') return null
   const history = parseFlowerOrderStatusHistory(props.order.history)
@@ -157,21 +185,21 @@ function OrderDetailModal(props: {
     }
     : undefined
 
-  const savePhoto = async () => {
-    if (!published?.slug || !props.order) return
+  const savePhoto = async (nextPhotos: AppV2Json[], refreshToken = false) => {
+    if (!published?.slug || !props.order || !nextPhotos.length) return
     setBusy(true)
     setError('')
     const result = await saveFlowerOrderPhotoAction(published.slug, {
       orderId: props.order.id,
-      photos,
+      photos: nextPhotos,
+      refreshToken,
     })
     setBusy(false)
     if (!result.ok) {
       setError(result.error)
       return
     }
-    const absolute = `${window.location.origin}${result.link}`
-    setLink(absolute)
+    setLink(flowerPublicPhotoLink(published.slug, result.token))
     props.onSaved()
   }
 
@@ -191,11 +219,46 @@ function OrderDetailModal(props: {
         <h2 id="flower-order-detail-title">Заказ {props.order.number || '—'}</h2>
         <p>{recipient} · {flowerMoney(props.order.total)} · {payment.label}</p>
         <p>{props.order.composition || 'Без состава'}</p>
-        <PhotoStatusBadge order={props.order} />
+        <div className={css.badgeRow}>
+          <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
+          <PhotoStatusBadge order={props.order} withIcon />
+        </div>
 
         {canPhoto ? (
           <section className={css.photoBlock} data-flower-order-photo>
-            <h3>Фото для клиента</h3>
+            <div className={css.photoHead}>
+              <h3>Фото для клиента</h3>
+              {photos.length && link ? (
+                <div className={css.more} ref={menuRef}>
+                  <button
+                    type="button"
+                    className={css.moreBtn}
+                    aria-label="Ещё действия с фото"
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    disabled={busy}
+                    onClick={() => setMenuOpen(value => !value)}
+                  >
+                    <ProtoIcon name="more" size={16} />
+                  </button>
+                  {menuOpen ? (
+                    <div className={css.photoMenu} role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={busy}
+                        onClick={() => {
+                          setMenuOpen(false)
+                          void savePhoto(photos, true)
+                        }}
+                      >
+                        Обновить ссылку
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
             <BuilderV2AttachmentInput
               id={photoFieldId}
               field={{
@@ -212,20 +275,24 @@ function OrderDetailModal(props: {
               disabled={busy}
               slug={published?.slug}
               upload={upload}
-              onChange={value => setPhotos(Array.isArray(value) ? value as AppV2Json[] : [])}
+              onChange={value => {
+                const next = Array.isArray(value) ? value as AppV2Json[] : []
+                setPhotos(next)
+                if (next.length) void savePhoto(next)
+                else setLink('')
+              }}
               onPending={() => {}}
             />
             {error ? <p className={css.error}>{error}</p> : null}
-            <div className={css.photoActions}>
-              <button type="button" className={css.primary} disabled={busy || !photos.length} onClick={() => void savePhoto()}>
-                {busy ? 'Сохраняем…' : link ? 'Обновить ссылку' : 'Отправить фото клиенту'}
-              </button>
-            </div>
             {link ? (
               <div className={css.linkRow}>
                 <span>Ссылка для клиента</span>
-                <code>{link}</code>
-                <button type="button" onClick={() => void copyLink()}>{copied ? 'Скопировано' : 'Копировать'}</button>
+                <div className={css.linkField}>
+                  <code>{link}</code>
+                  <button type="button" className={css.linkCopy} aria-label={copied ? 'Скопировано' : 'Копировать ссылку'} onClick={() => void copyLink()}>
+                    <ProtoIcon name={copied ? 'check' : 'copy'} size={16} />
+                  </button>
+                </div>
               </div>
             ) : null}
           </section>
@@ -235,11 +302,7 @@ function OrderDetailModal(props: {
         {history.length ? (
           <ul className={css.history}>
             {history.map((line, index) => (
-              <li key={`${line.at}-${index}`}>
-                <time>{line.at ? new Date(line.at).toLocaleString('ru-RU') : '—'}</time>
-                <strong>{line.label}</strong>
-                {line.note ? <span> — {line.note}</span> : null}
-              </li>
+              <li key={`${line.at}-${index}`}>{formatOrderHistoryLine(line)}</li>
             ))}
           </ul>
         ) : <p className={css.muted}>Пока нет записей.</p>}
@@ -368,8 +431,10 @@ function OrderCard(props: {
         </span>
         <span className={css.muted}>{recipient}</span>
         {props.order.composition ? <p className={css.summary}>{props.order.composition}</p> : null}
-        <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
-        <PhotoStatusBadge order={props.order} />
+        <span className={css.badgeRow}>
+          <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
+          <PhotoStatusBadge order={props.order} withIcon />
+        </span>
       </button>
       {props.order.status !== 'cancelled' && props.order.status !== 'done' ? (
         <div className={css.cardFoot}>

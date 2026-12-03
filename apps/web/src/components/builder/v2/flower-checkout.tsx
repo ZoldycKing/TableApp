@@ -13,23 +13,22 @@ import {
   parseFlowerCart,
 } from '@/lib/flower-order-shared'
 import {
-  changeFlowerBasketQty,
   flowerBasketPayload,
   readFlowerBasket,
-  removeFlowerBasketItem,
   subscribeFlowerBasket,
   writeFlowerBasket,
   type FlowerBasket,
 } from '@/lib/flower-basket'
 import { builderCalendarDate } from '@/lib/builder-v2-calendar'
-import { flowerGlyphForComposition } from '@/lib/flower-glyph'
-import { purchaseMoney } from '@/lib/purchase-format'
+import { flowerMoney } from '@/lib/flower-money'
 import { DateField, Switch } from '@/components/ui'
 import { formatRuDate } from '@/components/ui/format'
-import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import { useBuilderV2FormContext } from './form-preview'
-import { ShopQtyStepper } from './shop-storefront'
+import { FlowerBouquetArt } from './flower-bouquet-art'
+import { FlowerClientHeader } from './flower-client-chrome'
+import { flowerGlyphForComposition } from '@/lib/flower-glyph'
+import { usePublishedV2 } from './published-context'
 import ui from './view.module.css'
 
 const DEMO_NOW = new Date(`${FLOWER_STOREFRONT_TODAY}T12:00:00`)
@@ -164,7 +163,7 @@ export function FlowerCheckoutSync() {
 export function FlowerCheckoutEditor() {
   const context = useBuilderV2FormContext()
   const flower = context?.app.flower
-  const { basket, update } = useFlowerBasket(context?.app.id ?? '')
+  const { basket } = useFlowerBasket(context?.app.id ?? '')
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
@@ -228,7 +227,12 @@ export function FlowerCheckoutEditor() {
 
   const submitLabel = context.disabled
     ? 'Сохраняем…'
-    : `Оформить заказ · ${purchaseMoney(total)}`
+    : `Оформить заказ · ${flowerMoney(total)}`
+  const published = usePublishedV2()
+  const goStorefront = () => {
+    if (!flower.storefrontScreenId) return
+    if (published) published.navigate(flower.storefrontScreenId)
+  }
 
   const summary = (
     <aside className={ui.flowerCheckoutSummary} aria-label="Состав заказа">
@@ -241,35 +245,24 @@ export function FlowerCheckoutEditor() {
             <li key={item.bouquetId} className={ui.flowerCheckoutSummaryLine}>
               <LineThumb name={item.name} composition={item.compositionText} />
               <div className={ui.flowerCheckoutSummaryCopy}>
-                <strong>{item.name}</strong>
+                <strong title={item.name}>{item.name}</strong>
                 {item.compositionText ? <small>{item.compositionText}</small> : null}
-                <div className={ui.flowerStorefrontDrawerQty}>
-                  <ShopQtyStepper
-                    name={item.name}
-                    qty={item.qty}
-                    max={20}
-                    disabled={context.disabled}
-                    onChange={qty => {
-                      if (qty < 1) update(removeFlowerBasketItem(basket, item.bouquetId))
-                      else update(changeFlowerBasketQty(basket, item.bouquetId, qty, 20))
-                    }}
-                  />
-                </div>
+                <span className={ui.flowerCheckoutSummaryQty}>×{item.qty}</span>
               </div>
-              <span>{purchaseMoney(item.price * item.qty)}</span>
+              <span className={ui.flowerCheckoutSummaryPrice}>{flowerMoney(item.price * item.qty)}</span>
             </li>
           ))}
         </ul>
       )}
       <div className={ui.flowerCheckoutSummaryTotals}>
-        <p><span>Букеты</span><strong>{purchaseMoney(total)}</strong></p>
+        <p><span>Букеты</span><strong>{flowerMoney(total)}</strong></p>
         <p>
           <span>Доставка</span>
-          <strong>{deliveryFree ? 'бесплатно' : purchaseMoney(0)}</strong>
+          <strong>{deliveryFree ? 'бесплатно' : flowerMoney(0)}</strong>
         </p>
         <p data-total>
           <span>Итого</span>
-          <strong>{purchaseMoney(total)}</strong>
+          <strong>{flowerMoney(total)}</strong>
         </p>
       </div>
       <button type="submit" className={`${styles.primary} ${ui.flowerCheckoutSubmitDesktop}`} disabled={context.disabled || positions < 1}>
@@ -280,12 +273,17 @@ export function FlowerCheckoutEditor() {
 
   return (
     <div className={ui.flowerCheckout} data-flower-checkout-editor>
+      <FlowerClientHeader
+        app={context.app}
+        onCart={undefined}
+        onHome={goStorefront}
+      />
       <div className={ui.flowerCheckoutLayout}>
         <div className={ui.flowerCheckoutForm}>
           <h2 className={ui.flowerCheckoutTitle}>Оформление заказа</h2>
           {positions > 0 ? (
             <p className={ui.flowerCheckoutMeta}>
-              {positions} {flowerCartPositionsWord(positions)} · {purchaseMoney(total)}
+              {positions} {flowerCartPositionsWord(positions)} · {flowerMoney(total)}
             </p>
           ) : null}
 
@@ -434,13 +432,7 @@ export function FlowerCheckoutEditor() {
 
 function LineThumb({ name, composition }: { name: string; composition: string }) {
   const glyph = flowerGlyphForComposition(name, composition)
-  return (
-    <span className={ui.flowerStorefrontThumb} data-flower={glyph.key} data-tint={glyph.key} data-size="line" aria-hidden>
-      <span className={ui.flowerStorefrontThumbGlyph} data-tint={glyph.key}>
-        <ProtoIcon name={glyph.icon} size={18} />
-      </span>
-    </span>
-  )
+  return <FlowerBouquetArt glyph={glyph} size="line" />
 }
 
 function fulfillmentLabel(flower: NonNullable<AppV2['flower']>, raw: string) {
@@ -478,37 +470,33 @@ export function FlowerOrderSuccess({
   const status = flower.orderStatusFieldId ? String(record.values[flower.orderStatusFieldId] ?? '') : ''
   const cart = flower.orderCartFieldId ? parseFlowerCart(record.values[flower.orderCartFieldId]) : { requestId: '', items: [] as FlowerCartLine[] }
   const lines = cart.items
+  const compositionLines = lines.length
+    ? lines.map(item => `${item.qty}× ${item.name}${item.compositionText ? ` — ${item.compositionText}` : ''}`)
+    : composition
+      ? composition.split(/\s*[;|]\s*|\n+/).map(part => part.trim()).filter(Boolean)
+      : []
 
   return (
     <div className={ui.flowerOrderSuccess} data-flower-order-success>
+      <FlowerClientHeader app={app} onHome={onBack} />
       <div className={ui.flowerOrderSuccessCard}>
-        <span className={ui.flowerOrderSuccessIcon} aria-hidden>
-          <ProtoIcon name="heart" size={28} />
-        </span>
-        <p className={ui.flowerOrderSuccessEyebrow}>Заказ принят</p>
-        <h1>{number || 'Заказ'}</h1>
+        <h1 className={ui.flowerOrderSuccessHeading}>Заказ принят</h1>
+        <p className={ui.flowerOrderSuccessNumber}>{number || 'Заказ'}</p>
         <p className={ui.flowerOrderSuccessLead}>
           {formatRuDate(flowerCheckoutDay(day)) || '—'}
           {slot ? ` · ${slot}` : ''}
           {fulfillment ? ` · ${fulfillmentLabel(flower, fulfillment)}` : ''}
         </p>
         {Number.isFinite(totalRaw) ? (
-          <p className={ui.flowerOrderSuccessTotal}>{purchaseMoney(totalRaw)}</p>
+          <p className={ui.flowerOrderSuccessTotal}>{flowerMoney(totalRaw)}</p>
         ) : null}
         {clientName ? <p className={ui.flowerOrderSuccessClient}>{clientName}</p> : null}
         {payment ? <p className={ui.flowerOrderSuccessPayment}>{paymentLabel(flower, payment)}</p> : null}
         {status ? <span className={ui.statusBadge} data-tone="blue">{status === flower.orderStatusNew ? 'Новый' : status}</span> : null}
-        {composition ? <p className={ui.flowerOrderSuccessComposition}>{composition}</p> : null}
-        {lines.length ? (
+        {compositionLines.length ? (
           <ul className={ui.flowerOrderSuccessLines}>
-            {lines.map(item => (
-              <li key={item.bouquetId}>
-                <LineThumb name={item.name} composition={item.compositionText} />
-                <span>
-                  {item.qty}× {item.name}
-                  {item.compositionText ? ` — ${item.compositionText}` : ''}
-                </span>
-              </li>
+            {compositionLines.map((line, index) => (
+              <li key={`${line}-${index}`}>{line}</li>
             ))}
           </ul>
         ) : null}

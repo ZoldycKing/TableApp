@@ -57,8 +57,13 @@ export function PublishedV2Runtime({data}:{data:Data}){
   const shellList = !recordId && listShellScreen(app, screenId)
   const shopCatalog = Boolean(app.shop && screenId === app.shop.catalogScreenId)
   const shopBasket = Boolean(app.shop && screenId === app.shop.basketScreenId)
+  const flowerClient = Boolean(app.flower && (
+    screenId === app.flower.storefrontScreenId
+    || screenId === app.flower.checkoutScreenId
+    || screenId === app.flower.orderSuccessScreenId
+  ))
   // Mockup: chrome is logo + pills + user only. List/detail H1s live in page content.
-  const frameTitle = messages || shellList || shopCatalog || shopBasket || page.contextTableId || suppliersHub || supplierCard || reorderHub ? '' : title
+  const frameTitle = messages || shellList || shopCatalog || shopBasket || flowerClient || page.contextTableId || suppliersHub || supplierCard || reorderHub ? '' : title
   const operator = v2MessagesOperator(actor)
   return <PublishedV2Context.Provider value={transport}>
     <BuilderV2Theme as="main" app={app} className={`${ui.preview} ${ui.published}`}>

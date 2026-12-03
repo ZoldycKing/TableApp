@@ -96,7 +96,7 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR5 visual setup', () => {
       kassaUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${kassa!.id}`,
       successScreenId: success!.id,
       homeUrl: `http://127.0.0.1:3917/a/${installed.appSlug}`,
-      guestHomeUrl: `http://127.0.0.1:3917/a/${installed.appSlug}`,
+      guestHomeUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${storefront!.id}`,
     }, null, 2))
   })
 })

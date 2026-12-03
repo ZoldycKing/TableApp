@@ -16,6 +16,7 @@ import {builderCalendarTime} from '@/lib/builder-v2-calendar'
 import { formatInventoryAuthor, formatInventoryJournalWhen } from '@/lib/inventory-author'
 import { builderCalendarDate } from '@/lib/builder-v2-calendar'
 import { formatPurchaseDate, purchaseMoney } from '@/lib/purchase-format'
+import { flowerMoney } from '@/lib/flower-money'
 import { formatRuDate } from '@/components/ui/format'
 import { createPortal } from 'react-dom'
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -1363,7 +1364,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                   : ''
               const totalRaw = flower.orderTotalFieldId ? row.values[flower.orderTotalFieldId] : null
               const amount = typeof totalRaw === 'number' && Number.isFinite(totalRaw)
-                ? purchaseMoney(totalRaw)
+                ? flowerMoney(totalRaw)
                 : flower.orderTotalFieldId ? cell(row, flower.orderTotalFieldId) : ''
               const composition = flower.orderCompositionFieldId ? cell(row, flower.orderCompositionFieldId) : ''
               const glyph = flowerGlyphForComposition(number || 'Букет', composition)
@@ -1373,15 +1374,15 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 </span>
                 <div className={ui.purchaseListCopy}>
                   <strong>{number || '—'}</strong>
-                  <span className={ui.purchaseListDate}>{when || '—'}</span>
+                  <span className={ui.purchaseListDate} data-flower-slot>{when || '—'}</span>
                   <span className={ui.purchaseListMobileMeta}>
                     {client ? <span>{client}</span> : null}
-                    {recipient ? <span>→ {recipient}</span> : null}
+                    {recipient && recipient !== client ? <span>→ {recipient}</span> : null}
                   </span>
                 </div>
                 <span className={ui.purchaseListCol} data-col="customer">{client || '—'}</span>
                 <span className={ui.purchaseListCol} data-col="recipient">{recipient || '—'}</span>
-                <span className={ui.purchaseListCol} data-col="date">{when || '—'}</span>
+                <span className={ui.purchaseListCol} data-col="date" data-flower-slot>{when || '—'}</span>
                 {statusLabel ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(statusLabel)}>{statusLabel}</span> : <span />}
                 <span className={ui.purchaseListAmount}>{amount || '—'}</span>
               </>
@@ -2484,6 +2485,11 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         if (published) published.navigate(flower.checkoutScreenId)
         else props.onNavigate?.(flower.checkoutScreenId)
       }
+      const goHome = () => {
+        if (!flower.storefrontScreenId) return
+        if (published) published.navigate(flower.storefrontScreenId)
+        else props.onNavigate?.(flower.storefrontScreenId)
+      }
       return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-storefront>
         <FlowerStorefrontLive
           app={props.app}
@@ -2492,6 +2498,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
           live={Boolean(props.live)}
           scope={{ screenId: props.screenId, ...(props.record ? { recordId: props.record.id } : {}) }}
           onCheckout={goCheckout}
+          onHome={goHome}
         />
       </div>
     }

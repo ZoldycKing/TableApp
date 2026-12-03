@@ -27,10 +27,12 @@ import {
   type FlowerStorefrontCategory,
 } from '@/lib/flower-order-shared'
 import { flowerGlyphForComposition } from '@/lib/flower-glyph'
-import { purchaseMoney } from '@/lib/purchase-format'
+import { flowerMoney } from '@/lib/flower-money'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import { ShopQtyStepper } from './shop-storefront'
+import { FlowerBouquetArt } from './flower-bouquet-art'
+import { FlowerClientHeader } from './flower-client-chrome'
 import ui from './view.module.css'
 
 export { FLOWER_STOREFRONT_TODAY }
@@ -110,19 +112,7 @@ function FlowerBouquetThumb({
   size?: 'card' | 'detail' | 'line'
 }) {
   const glyph = flowerGlyphForComposition(name, composition)
-  return (
-    <span
-      className={ui.flowerStorefrontThumb}
-      data-flower={glyph.key}
-      data-tint={glyph.key}
-      data-size={size}
-      aria-hidden
-    >
-      <span className={ui.flowerStorefrontThumbGlyph} data-tint={glyph.key}>
-        <ProtoIcon name={glyph.icon} size={size === 'detail' ? 40 : size === 'line' ? 18 : 28} />
-      </span>
-    </span>
-  )
+  return <FlowerBouquetArt glyph={glyph} size={size} />
 }
 
 function FlowerCardStepper({
@@ -160,6 +150,7 @@ export function FlowerStorefrontLive({
   live,
   scope,
   onCheckout,
+  onHome,
 }: {
   app: AppV2
   node: Extract<AppV2Node, { type: 'collection' }>
@@ -167,6 +158,7 @@ export function FlowerStorefrontLive({
   live: boolean
   scope?: BuilderV2ReadScope
   onCheckout: () => void
+  onHome?: () => void
 }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState<BuilderV2DataPage | undefined>()
@@ -193,6 +185,7 @@ export function FlowerStorefrontLive({
           rows={data?.rows ?? page?.rows ?? []}
           loading={pending && !(data?.rows.length || page?.rows.length)}
           onCheckout={onCheckout}
+          onHome={onHome}
         />
       )}
     </BuilderV2DataNode>
@@ -204,11 +197,13 @@ export function FlowerStorefrontShell({
   rows,
   loading,
   onCheckout,
+  onHome,
 }: {
   app: AppV2
   rows: readonly AppV2Record[]
   loading?: boolean
   onCheckout: () => void
+  onHome?: () => void
 }) {
   const flower = app.flower
   const { basket, update } = useFlowerBasket(app.id)
@@ -279,26 +274,13 @@ export function FlowerStorefrontShell({
 
   return (
     <div className={ui.flowerStorefront} data-flower-storefront>
+      <FlowerClientHeader app={app} onCart={openCart} onHome={onHome} />
+
       <header className={ui.flowerStorefrontHero}>
-        <div className={ui.flowerStorefrontHeroRow}>
-          <div className={ui.flowerStorefrontHeroCopy}>
-            <p className={ui.flowerStorefrontBrand}>{flower.shopName || app.name || 'Цветочный магазин'}</p>
-            {flower.shopTagline ? <p className={ui.flowerStorefrontTagline}>{flower.shopTagline}</p> : null}
-          </div>
-          {positions > 0 ? (
-            <button
-              type="button"
-              className={ui.flowerStorefrontCartPill}
-              data-flower-cart-open
-              aria-label="Открыть корзину"
-              onClick={openCart}
-            >
-              <ProtoIcon name="gift" size={18} />
-              <span>
-                {positions} · {purchaseMoney(total)}
-              </span>
-            </button>
-          ) : null}
+        <div className={ui.flowerStorefrontHeroCopy}>
+          <p className={ui.flowerStorefrontBrand}>{flower.shopName || app.name || 'Цветочный магазин'}</p>
+          {flower.shopTagline ? <p className={ui.flowerStorefrontTagline}>{flower.shopTagline}</p> : null}
+          <p className={ui.flowerStorefrontDeliveryHint}>Доставим сегодня с 10:00 до 20:00</p>
         </div>
       </header>
 
@@ -345,7 +327,7 @@ export function FlowerStorefrontShell({
                     <strong>{name}</strong>
                   </button>
                   {composition ? <span className={ui.flowerStorefrontCardComposition}>{composition}</span> : null}
-                  <span className={ui.flowerStorefrontCardPrice}>{purchaseMoney(price)}</span>
+                  <span className={ui.flowerStorefrontCardPrice}>{flowerMoney(price)}</span>
                   {preorder ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
                   {inBasket > 0 ? (
                     <FlowerCardStepper
@@ -387,7 +369,7 @@ export function FlowerStorefrontShell({
         <div className={ui.flowerStorefrontStickyBar} data-flower-storefront-bar>
           <button type="button" className={styles.primary} onClick={openCart}>
             <span className={ui.flowerStorefrontStickyLabel}>
-              {positions} {flowerCartPositionsWord(positions)} · {purchaseMoney(total)} · Оформить
+              {positions} {flowerCartPositionsWord(positions)} · {flowerMoney(total)} · Оформить
             </span>
           </button>
         </div>
@@ -404,7 +386,6 @@ export function FlowerStorefrontShell({
               addLine(detail, qty)
             }}
             onChangeQty={(qty) => setQty(detail, qty)}
-            onRemove={() => update(removeFlowerBasketItem(basket, detail.id))}
           />,
           document.body,
         )
@@ -438,7 +419,6 @@ function FlowerDetailModal({
   onClose,
   onAdd,
   onChangeQty,
-  onRemove,
 }: {
   row: AppV2Record
   flower: NonNullable<AppV2['flower']>
@@ -446,7 +426,6 @@ function FlowerDetailModal({
   onClose: () => void
   onAdd: (qty: number) => void
   onChangeQty: (qty: number) => void
-  onRemove: () => void
 }) {
   const name = bouquetName(row, flower)
   const composition = bouquetClientLine(row, flower)
@@ -478,42 +457,29 @@ function FlowerDetailModal({
         <button type="button" className={ui.flowerStorefrontModalClose} aria-label="Закрыть" onClick={onClose}>
           <ProtoIcon name="close" size={18} />
         </button>
-        <FlowerBouquetThumb name={name} composition={composition} size="detail" />
+        <div className={ui.flowerStorefrontModalMedia}>
+          <FlowerBouquetThumb name={name} composition={composition} size="detail" />
+        </div>
         <div className={ui.flowerStorefrontModalCopy}>
-          <h2>{name}</h2>
+          <h2 className={ui.flowerStorefrontCardTitle}><strong>{name}</strong></h2>
           {composition ? <p>{composition}</p> : null}
-          <strong className={ui.flowerStorefrontCardPrice}>{purchaseMoney(price)}</strong>
+          <strong className={ui.flowerStorefrontCardPrice}>{flowerMoney(price)}</strong>
           {available <= 0 ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
           <div className={ui.flowerStorefrontModalActions}>
-            <ShopQtyStepper name={name} qty={qty} max={max} onChange={value => setQtyLocal(Math.max(1, Math.min(max, value)))} />
-            {inBasket > 0 ? (
-              <button
-                type="button"
-                className={styles.primary}
-                onClick={() => {
-                  onChangeQty(qty)
-                  onClose()
-                }}
-              >
-                Обновить · {purchaseMoney(price * qty)}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.primary}
-                onClick={() => {
-                  onAdd(qty)
-                  onClose()
-                }}
-              >
-                В корзину · {purchaseMoney(price * qty)}
-              </button>
-            )}
-            {inBasket > 0 ? (
-              <button type="button" className={styles.secondary} onClick={() => { onRemove(); onClose() }}>
-                Убрать
-              </button>
-            ) : null}
+            <div className={ui.flowerStorefrontCardStepper}>
+              <ShopQtyStepper name={name} qty={qty} max={max} onChange={value => setQtyLocal(Math.max(1, Math.min(max, value)))} />
+            </div>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={() => {
+                if (inBasket > 0) onChangeQty(qty)
+                else onAdd(qty)
+                onClose()
+              }}
+            >
+              В корзину · {flowerMoney(price * qty)}
+            </button>
           </div>
         </div>
       </div>
@@ -584,14 +550,14 @@ function FlowerCartDrawer({
                   </button>
                 </div>
               </div>
-              <span className={ui.flowerStorefrontDrawerAmount}>{purchaseMoney(item.price * item.qty)}</span>
+              <span className={ui.flowerStorefrontDrawerAmount}>{flowerMoney(item.price * item.qty)}</span>
             </li>
           ))}
         </ul>
         <footer className={ui.flowerStorefrontDrawerFooter}>
           <p className={ui.flowerStorefrontDrawerTotal}>
             <span>Итого</span>
-            <strong>{purchaseMoney(total)}</strong>
+            <strong>{flowerMoney(total)}</strong>
           </p>
           <button type="button" className={styles.primary} onClick={onCheckout}>
             Оформить

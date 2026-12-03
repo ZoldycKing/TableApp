@@ -451,7 +451,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         name: 'Витрина',
         menuLabel: 'Букеты',
         icon: 'heart',
-        navigation: true,
+        // Client page only — not in owner or guest app nav (FlowerClientHeader).
+        navigation: false,
         audience: publicAudience,
         contextTableId: null,
         rootIds: [storefrontNode],
@@ -462,7 +463,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         name: 'Оформление',
         menuLabel: 'Корзина',
         icon: 'clipboard',
-        navigation: true,
+        navigation: false,
         audience: publicAudience,
         contextTableId: null,
         rootIds: [checkoutFormId],

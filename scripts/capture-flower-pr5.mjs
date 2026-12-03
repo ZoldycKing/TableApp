@@ -18,7 +18,6 @@ const storefront = fixture.storefrontUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BA
 const checkout = fixture.checkoutUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const orders = fixture.ordersUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const kassa = fixture.kassaUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
-const guestHome = (fixture.guestHomeUrl || fixture.homeUrl).replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 
 async function settle(page, ms = 700) {
   await page.waitForTimeout(ms)
@@ -35,11 +34,11 @@ async function blur(page) {
   await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
 }
 
-async function shot(page, name) {
+async function shot(page, name, { fullPage = false } = {}) {
   await blur(page)
   const file = `${name}.png`
   const path = join(outDir, file)
-  await page.screenshot({ path, fullPage: false })
+  await page.screenshot({ path, fullPage })
   copyFileSync(path, join(artDir, `flower-pr5-${file}`))
   copyFileSync(path, join(artDir, file))
   console.log('saved', file)
@@ -75,10 +74,11 @@ const browser = await chromium.launch({ headless: true })
 const guestContext = await browser.newContext()
 const guest = await guestContext.newPage()
 
-console.log('storefront 1440 light + dark (guest)')
+console.log('storefront 1440 light + dark (guest client)')
 await guest.setViewportSize({ width: 1440, height: 900 })
 await gotoReady(guest, storefront)
 await forceLight(guest)
+await guest.locator('[data-flower-client-header], [class*="flowerClientHeader"]').first().waitFor({ state: 'visible', timeout: 30000 })
 await guest.locator('[class*="flowerStorefrontChip"]').first().waitFor({ state: 'visible', timeout: 30000 })
 await guest.getByRole('button', { name: /^В корзину$/ }).first().waitFor({ state: 'visible', timeout: 30000 })
 await shot(guest, 'storefront-1440')
@@ -94,9 +94,8 @@ if (await cardTitle.count()) {
   await guest.locator('[class*="flowerStorefrontCard"]').first().click()
 }
 await settle(guest)
-await guest.locator('[class*="flowerStorefrontDetail"], [role="dialog"]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
+await guest.locator('[class*="flowerStorefrontModal"], [role="dialog"]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
 await shot(guest, 'bouquet-detail-1440')
-// close dialog if open
 const close = guest.getByRole('button', { name: /Закрыть|Close/i }).first()
 if (await close.isVisible().catch(() => false)) await close.click()
 await guest.keyboard.press('Escape').catch(() => {})
@@ -120,14 +119,13 @@ await gotoReady(guest, storefront)
 await forceLight(guest)
 await addFirstBouquets(guest, 2)
 await settle(guest)
-await guest.locator('[class*="flowerStorefrontSticky"], [data-flower-cart-bar]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
+await guest.locator('[class*="flowerStorefrontSticky"], [data-flower-storefront-bar]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
 await shot(guest, 'storefront-390-cart')
 
-console.log('checkout 1440 recipient + slot')
+console.log('checkout 1440 recipient + slot + card + payment (full page)')
 await guest.setViewportSize({ width: 1440, height: 900 })
 await gotoReady(guest, checkout)
 await forceLight(guest)
-// Ensure basket has items via session — re-seed from storefront if empty
 const emptyHint = await guest.getByText(/Добавьте букет|корзин пуст|Пусто/i).first().isVisible().catch(() => false)
 if (emptyHint || !(await guest.getByRole('button', { name: /Оформить заказ/i }).first().isVisible().catch(() => false))) {
   await gotoReady(guest, storefront)
@@ -151,8 +149,10 @@ await formCol.getByLabel(/^Телефон/).first().fill('+7 900 111-22-33')
 await formCol.getByLabel(/Имя получателя/i).first().fill('Ирина')
 await formCol.getByLabel(/Телефон получателя/i).first().fill('+7 900 222-33-44')
 await formCol.getByLabel(/^Адрес/).first().fill('Москва, ул. Цветочная, 3')
+await formCol.locator('#flower-card-text').fill('С днём рождения! Пусть этот день будет светлым.')
+await formCol.getByRole('radio', { name: /При получении/i }).click({ force: true })
 await settle(guest)
-await shot(guest, 'checkout-1440')
+await shot(guest, 'checkout-1440', { fullPage: true })
 
 console.log('checkout 390')
 await guest.setViewportSize({ width: 390, height: 844 })
@@ -161,26 +161,7 @@ await forceLight(guest)
 await guest.getByRole('button', { name: /Оформить/i }).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
 await shot(guest, 'checkout-390')
 
-console.log('submit order → success 1440')
-await guest.setViewportSize({ width: 1440, height: 900 })
-await gotoReady(guest, checkout)
-await forceLight(guest)
-{
-  const formCol = guest.locator('[class*="flowerCheckoutForm"]').first()
-  await formCol.getByRole('radio', { name: 'Доставка' }).click({ force: true }).catch(() => {})
-  await formCol.getByRole('radio', { name: '12–14' }).click({ force: true }).catch(() => {})
-  await formCol.getByLabel(/^Имя/).first().fill('Мария').catch(() => {})
-  await formCol.getByLabel(/^Телефон/).first().fill('+7 900 111-22-33').catch(() => {})
-  await formCol.getByLabel(/^Адрес/).first().fill('Москва, ул. Цветочная, 3').catch(() => {})
-  await formCol.getByRole('radio', { name: /При получении/i }).click({ force: true }).catch(() => {})
-}
-await guest.locator('[class*="flowerCheckoutSubmitDesktop"]').first().click({ force: true })
-await settle(guest, 2000)
-await guest.locator('[data-flower-order-success], [class*="flowerOrderSuccess"]').first().waitFor({ state: 'visible', timeout: 45000 })
-await shot(guest, 'success-1440')
-
-await guestContext.close()
-
+// Owner shots before submitting a test order so Заказы shows only seed data.
 const ownerContext = await browser.newContext()
 const [name, value] = cookie.split('=')
 await ownerContext.addCookies([{ name, value, url: BASE }])
@@ -212,6 +193,26 @@ if (await openSheet.isVisible().catch(() => false)) await openSheet.click()
 await settle(owner, 500)
 await owner.locator('[class*="flowerKassaSheet"], [class*="flowerKassaPricingRow"]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
 await shot(owner, 'kassa-390-sheet')
+await ownerContext.close()
 
+console.log('submit order → success 1440')
+await guest.setViewportSize({ width: 1440, height: 900 })
+await gotoReady(guest, checkout)
+await forceLight(guest)
+{
+  const formCol = guest.locator('[class*="flowerCheckoutForm"]').first()
+  await formCol.getByRole('radio', { name: 'Доставка' }).click({ force: true }).catch(() => {})
+  await formCol.getByRole('radio', { name: '12–14' }).click({ force: true }).catch(() => {})
+  await formCol.getByLabel(/^Имя/).first().fill('Мария').catch(() => {})
+  await formCol.getByLabel(/^Телефон/).first().fill('+7 900 111-22-33').catch(() => {})
+  await formCol.getByLabel(/^Адрес/).first().fill('Москва, ул. Цветочная, 3').catch(() => {})
+  await formCol.getByRole('radio', { name: /При получении/i }).click({ force: true }).catch(() => {})
+}
+await guest.locator('[class*="flowerCheckoutSubmitDesktop"]').first().click({ force: true })
+await settle(guest, 2000)
+await guest.locator('[data-flower-order-success], [class*="flowerOrderSuccess"]').first().waitFor({ state: 'visible', timeout: 45000 })
+await shot(guest, 'success-1440')
+
+await guestContext.close()
 await browser.close()
 console.log('done', outDir)

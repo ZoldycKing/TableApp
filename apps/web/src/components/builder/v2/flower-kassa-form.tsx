@@ -539,15 +539,17 @@ export function FlowerKassaEditor() {
           onChange={event => sync({ markup: event.target.value.replace(/[^\d.,]/g, '') })}
         />
       </label>
-      <Switch
-        label="Ручная цена"
-        checked={manualPrice}
-        onChecked={next => {
-          if (next) sync({ manualPrice: true, priceText: String(priced.price || '') })
-          else sync({ manualPrice: false, priceText: '' })
-        }}
-      />
-      {manualPrice ? <label className={ui.flowerWriteoffBlock} htmlFor={priceId}>
+      <div className={ui.flowerKassaPricingSwitch}>
+        <Switch
+          label="Ручная цена"
+          checked={manualPrice}
+          onChecked={next => {
+            if (next) sync({ manualPrice: true, priceText: String(priced.price || '') })
+            else sync({ manualPrice: false, priceText: '' })
+          }}
+        />
+      </div>
+      {manualPrice ? <label className={`${ui.flowerWriteoffBlock} ${ui.flowerKassaManualPrice}`} htmlFor={priceId}>
         <span className={ui.flowerWriteoffLabel}>Цена, ₽</span>
         <input
           id={priceId}

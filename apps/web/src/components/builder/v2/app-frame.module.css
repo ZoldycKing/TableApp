@@ -734,10 +734,13 @@
   --sc-bg-page: var(--sc-bg-beige);
   --sc-bg-surface: color-mix(in srgb, var(--sc-bg-beige) 70%, var(--sc-p-paper-100));
   --sc-bg-hover: color-mix(in srgb, var(--sc-logo-sage) 6%, var(--sc-bg-surface));
+  /* Raised cards stay elevated white — warm tint is page/nav/chips only. */
+  --sc-flower-card: var(--sc-bg-elevated);
   --sc-accent-soft: var(--sc-flower-tint-soft);
   --v2-bg: var(--sc-bg-page);
   --v2-page: var(--sc-bg-surface);
   --v2-soft: var(--sc-flower-tint-soft);
+  --v2-control: var(--sc-bg-elevated);
   --pn-soft: var(--sc-bg-hover);
   --pn-acc2: var(--sc-flower-tint-soft);
 }
@@ -752,12 +755,15 @@
   --sc-bg-surface: color-mix(in srgb, var(--sc-p-paper-150) 9%, var(--sc-p-night-1));
   --sc-bg-elevated: color-mix(in srgb, var(--sc-p-paper-150) 7%, var(--sc-p-night-2));
   --sc-bg-hover: color-mix(in srgb, var(--sc-p-sage-400) 10%, var(--sc-p-night-3));
+  /* Raised card plane — visibly above warm page wash. */
+  --sc-flower-card: color-mix(in srgb, var(--sc-p-paper-150) 16%, var(--sc-p-night-3));
   --sc-accent-soft: var(--sc-flower-tint-soft);
   --v2-bg: var(--sc-bg-page);
   --v2-page: var(--sc-bg-surface);
-  --v2-surface: var(--sc-bg-elevated);
+  --v2-surface: var(--sc-flower-card);
+  --v2-control: var(--sc-flower-card);
   --v2-soft: var(--sc-flower-tint-soft);
-  --pn-elevated: var(--sc-bg-elevated);
+  --pn-elevated: var(--sc-flower-card);
   --pn-soft: var(--sc-bg-hover);
   --pn-acc2: var(--sc-flower-tint-soft);
 }

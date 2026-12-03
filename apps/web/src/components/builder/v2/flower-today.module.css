@@ -52,7 +52,7 @@
   padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-bg, var(--sc-bg));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
 }
 
 .kpi small {
@@ -95,7 +95,7 @@
   list-style: none;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
-  background: var(--v2-surface, var(--sc-bg-elevated));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
   overflow: hidden;
 }
 
@@ -189,7 +189,7 @@
   padding: 10px 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 10px;
-  background: var(--v2-surface, var(--sc-bg-elevated));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
   min-width: 0;
 }
 
@@ -414,7 +414,7 @@
   padding: 0;
   border-radius: 16px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-surface, var(--sc-bg-elevated));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
   color: var(--v2-ink, var(--sc-text));
   box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
   overflow: hidden;
@@ -449,7 +449,7 @@
   gap: 10px;
   padding: 12px 18px 18px;
   border-top: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-surface, var(--sc-bg-elevated));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
 }
 
 .modal h2 {
@@ -473,7 +473,7 @@
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-bg, var(--sc-bg));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
 }
@@ -514,8 +514,12 @@
 
 .dayLineName {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
   min-width: min(100%, 12ch);
   flex: 1 1 auto;
   max-width: 100%;
@@ -579,7 +583,7 @@
   align-self: center;
 }
 
-/* Compact shop stepper so name + «старая партия» can share one line. */
+/* Compact shop stepper — ghost/outline, not warm-filled. */
 .dayLineControls :global([class*="shopStepper"]) {
   gap: 4px;
 }
@@ -590,6 +594,9 @@
   height: 34px;
   padding: 0;
   font-size: 15px;
+  background: transparent;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  color: var(--v2-ink, var(--sc-text));
 }
 
 .dayLineControls :global([class*="shopQtyInput"]),
@@ -599,6 +606,8 @@
   height: 34px;
   line-height: 32px;
   font-size: 14px;
+  background: transparent;
+  border: 0;
 }
 
 .dayRemove {
@@ -608,7 +617,7 @@
   height: 34px;
   border-radius: 8px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-surface, var(--sc-bg-elevated));
+  background: transparent;
   color: var(--v2-muted, var(--sc-text-muted));
   cursor: pointer;
 }
@@ -636,7 +645,7 @@
   padding: 0 28px 0 12px;
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-bg, var(--sc-bg));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
 }
@@ -664,7 +673,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-surface, var(--sc-bg-elevated));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
   font-size: 13px;

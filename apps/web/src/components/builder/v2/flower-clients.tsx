@@ -745,27 +745,25 @@ export function FlowerClientHolidaysBlock(props: {
                 {item.lastBouquet ? <span className={css.muted}>{item.lastBouquet}</span> : null}
               </button>
               <span className={css.relativeBadge} data-today={isToday || undefined}>{item.relativeLabel}</span>
-              <div className={css.holidayActions}>
-                {isToday ? (
-                  <button type="button" className={css.ghost} onClick={() => props.onRepeat(item)}>
-                    Повторить заказ
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className={css.iconBtn}
-                  aria-label="Ещё"
-                  aria-expanded={menuKey === key}
-                  aria-controls={menuKey === key ? menuId : undefined}
-                  ref={node => {
-                    if (node) menuTriggers.current.set(key, node)
-                    else menuTriggers.current.delete(key)
-                  }}
-                  onClick={() => openMenu(key)}
-                >
-                  <ProtoIcon name="more" size={16} />
+              {isToday ? (
+                <button type="button" className={`${css.ghost} ${css.holidayRepeat}`} onClick={() => props.onRepeat(item)}>
+                  Повторить заказ
                 </button>
-              </div>
+              ) : null}
+              <button
+                type="button"
+                className={`${css.iconBtn} ${css.holidayMore}`}
+                aria-label="Ещё"
+                aria-expanded={menuKey === key}
+                aria-controls={menuKey === key ? menuId : undefined}
+                ref={node => {
+                  if (node) menuTriggers.current.set(key, node)
+                  else menuTriggers.current.delete(key)
+                }}
+                onClick={() => openMenu(key)}
+              >
+                <ProtoIcon name="more" size={16} />
+              </button>
             </li>
           )
         })}

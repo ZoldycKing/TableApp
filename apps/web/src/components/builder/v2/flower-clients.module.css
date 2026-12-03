@@ -569,7 +569,7 @@
 
 .holidays h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
   line-height: 1.3;
 }
@@ -583,12 +583,13 @@
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
   overflow: hidden;
-  background: var(--v2-surface, var(--sc-bg-elevated));
+  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
 }
 
 .holidayRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "copy badge more";
   gap: 8px 10px;
   align-items: center;
   padding: 10px 12px;
@@ -596,11 +597,17 @@
   min-width: 0;
 }
 
+.holidayRow[data-today] {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "copy badge repeat more";
+}
+
 .holidayRow:first-child {
   border-top: 0;
 }
 
 .holidayCopy {
+  grid-area: copy;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -614,30 +621,95 @@
 }
 
 .holidayCopy strong {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
+}
+
+.holidayCopy .muted {
+  font-size: 13px;
 }
 
 .relativeBadge {
+  grid-area: badge;
   justify-self: end;
   padding: 4px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
-  background: var(--v2-bg, var(--sc-bg));
-  color: var(--v2-muted, var(--sc-text-muted));
+  background: var(--sc-flower-tint-soft, var(--v2-bg, var(--sc-bg)));
+  color: var(--sc-flower-tint-text, var(--v2-muted, var(--sc-text-muted)));
+  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--v2-line, var(--sc-border))) 22%, var(--v2-line, var(--sc-border)));
+}
+
+.holidayRepeat {
+  grid-area: repeat;
+}
+
+.holidayMore {
+  grid-area: more;
+  justify-self: end;
+}
+
+.relativeBadge[data-today] {
+  background: var(--sc-flower-tint-soft, var(--v2-soft, var(--sc-accent-soft)));
+  color: var(--sc-flower-tint-text, var(--v2-accent, var(--sc-accent)));
+}
+
+.menuPortal {
+  position: fixed;
+  z-index: 80;
+  min-width: 160px;
+  padding: 4px;
+  border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 14%, transparent);
+  display: grid;
+}
+
+.menuPortal button,
+.menuPortal a {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+
+.menuPortal button:hover,
+.menuPortal a:hover {
+  background: var(--v2-bg, var(--sc-bg-page));
 }
 
 @media (max-width: 640px) {
-  .holidayRow {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .holidayRow,
+  .holidayRow[data-today] {
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "copy badge"
-      "copy actions";
+      "copy badge more"
+      "repeat repeat repeat";
+    align-items: start;
   }
-  .holidayCopy { grid-area: copy; }
-  .relativeBadge { grid-area: badge; }
-  .holidayActions { grid-area: actions; justify-self: end; }
+  .relativeBadge {
+    align-self: start;
+    margin-top: 2px;
+  }
+  .holidayMore {
+    align-self: start;
+  }
+  .holidayRepeat {
+    justify-self: start;
+    width: auto;
+    max-width: 100%;
+  }
 }

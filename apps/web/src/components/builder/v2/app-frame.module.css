@@ -722,6 +722,71 @@
   margin-inline: auto;
   box-sizing: border-box;
 }
+/*
+ * Flower apps (owner + client): warm page wash + soft sage tint for selected nav /
+ * chips / placeholders. Solid blue primary (--sc-accent) stays for actions.
+ * Other templates omit data-flower-app and keep default tokens.
+ */
+.theme[data-flower-app] {
+  --sc-flower-tint: var(--sc-logo-sage);
+  --sc-flower-tint-soft: color-mix(in srgb, var(--sc-logo-sage) 14%, var(--sc-bg-elevated));
+  --sc-flower-tint-text: var(--sc-logo-sage);
+  --sc-bg-page: var(--sc-bg-beige);
+  --sc-bg-surface: color-mix(in srgb, var(--sc-bg-beige) 70%, var(--sc-p-paper-100));
+  --sc-bg-hover: color-mix(in srgb, var(--sc-logo-sage) 6%, var(--sc-bg-surface));
+  /* Raised cards stay elevated white — warm tint is page/nav/chips only. */
+  --sc-flower-card: var(--sc-bg-elevated);
+  --sc-accent-soft: var(--sc-flower-tint-soft);
+  --v2-bg: var(--sc-bg-page);
+  --v2-page: var(--sc-bg-surface);
+  --v2-soft: var(--sc-flower-tint-soft);
+  --v2-control: var(--sc-bg-elevated);
+  --pn-soft: var(--sc-bg-hover);
+  --pn-acc2: var(--sc-flower-tint-soft);
+}
+
+.theme[data-flower-app][data-scheme="dark"],
+:global([data-theme="dark"]) .theme[data-flower-app] {
+  --sc-flower-tint: var(--sc-p-sage-400);
+  --sc-flower-tint-soft: color-mix(in srgb, var(--sc-p-sage-400) 20%, var(--sc-p-night-2));
+  --sc-flower-tint-text: var(--sc-p-sage-400);
+  /* Warm-tinted night greys (not pure neutral). */
+  --sc-bg-page: color-mix(in srgb, var(--sc-p-paper-150) 11%, var(--sc-p-night-0));
+  --sc-bg-surface: color-mix(in srgb, var(--sc-p-paper-150) 9%, var(--sc-p-night-1));
+  --sc-bg-elevated: color-mix(in srgb, var(--sc-p-paper-150) 7%, var(--sc-p-night-2));
+  --sc-bg-hover: color-mix(in srgb, var(--sc-p-sage-400) 10%, var(--sc-p-night-3));
+  /* Raised card plane — visibly above warm page wash. */
+  --sc-flower-card: color-mix(in srgb, var(--sc-p-paper-150) 20%, var(--sc-p-night-3));
+  --sc-border: color-mix(in srgb, var(--sc-p-paper-150) 22%, var(--sc-p-night-5));
+  --sc-border-subtle: color-mix(in srgb, var(--sc-p-paper-150) 14%, var(--sc-p-night-4));
+  --sc-accent-soft: var(--sc-flower-tint-soft);
+  --v2-bg: var(--sc-bg-page);
+  --v2-page: var(--sc-bg-surface);
+  --v2-surface: var(--sc-flower-card);
+  --v2-control: var(--sc-flower-card);
+  --v2-line: var(--sc-border);
+  --v2-soft: var(--sc-flower-tint-soft);
+  --pn-elevated: var(--sc-flower-card);
+  --pn-soft: var(--sc-bg-hover);
+  --pn-acc2: var(--sc-flower-tint-soft);
+  --pn-ln: var(--sc-border);
+}
+
+.theme[data-flower-app] .navigation button[aria-current] {
+  background: var(--sc-flower-tint-soft);
+  color: var(--sc-flower-tint-text);
+}
+
+.theme[data-flower-app] .navigation button[aria-current] svg {
+  color: var(--sc-flower-tint-text);
+}
+
+.container[data-flower-app],
+.container[data-flower-app] .frame,
+.frame[data-flower-app] .body {
+  background: var(--v2-page, var(--sc-bg-surface));
+}
+
 /* Flower client cabinet: storefront chrome, ~960px reading column, soft page wash. */
 .container[data-flower-cabinet],
 .container[data-flower-cabinet] .frame {

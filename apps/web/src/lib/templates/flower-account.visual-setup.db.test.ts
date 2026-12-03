@@ -46,8 +46,11 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     await database.db.delete(database.businessCustomers).where(eq(database.businessCustomers.workspaceId, workspaceId))
     await database.db.delete(database.workspaceMembers).where(eq(database.workspaceMembers.workspaceId, workspaceId))
     await database.db.delete(database.workspaces).where(eq(database.workspaces.id, workspaceId))
-    for (const email of [ownerEmail, clientEmail, emptyClientEmail]) {
+    for (const email of [ownerEmail, clientEmail, emptyClientEmail, 'client-flower-account@example.invalid']) {
       await database.db.delete(database.staffSessions).where(eq(database.staffSessions.email, email))
+    }
+    for (const sessionId of [ownerSessionId, clientSessionId, emptyClientSessionId]) {
+      await database.db.delete(database.staffSessions).where(eq(database.staffSessions.id, sessionId))
     }
     await database.db.delete(database.sessions).where(eq(database.sessions.userId, userId))
     await database.db.delete(database.users).where(eq(database.users.id, userId))

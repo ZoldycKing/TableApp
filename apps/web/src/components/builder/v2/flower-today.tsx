@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import { formatRuDate, ruCount } from '@/components/ui'
+import { stashFlowerOrdersSlotFilter } from '@/lib/flower-orders-slot-filter'
 import {
   dismissFlowerReminderAction,
   loadFlowerClientHolidaysAction,
@@ -10,16 +12,33 @@ import {
   type FlowerClientHolidayDto,
 } from '@/app/flower-client-actions'
 import {
+  saveFlowerDayBouquetAction,
+  suggestFlowerDayBouquetAction,
+} from '@/app/flower-extras-actions'
+import {
   loadFlowerTodayAction,
   updatePublishedFlowerOrderStatusAction,
   type FlowerTodayPayload,
 } from '@/app/flower-order-actions'
+import { flowerDayBouquetPrice } from '@/lib/flower-extras-shared'
+import { flowerBouquetRoundPrice } from '@/lib/flower-bouquet-shared'
+import { flowerMoney } from '@/lib/flower-money'
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
+import type { FlowerDayBouquetSuggestLine } from '@/lib/flower-extras'
 import { FlowerClientHolidaysBlock } from './flower-clients'
 import { FlowerOrderShortageModal } from './flower-orders-board'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
+import { ShopQtyStepper } from './shop-storefront'
+import { ProtoIcon } from '../prototype/icons'
 import css from './flower-today.module.css'
+
+const DAY_DISCOUNT_CHIPS = [10, 20, 30] as const
+
+function dayBouquetBaseFromLines(lines: readonly FlowerDayBouquetSuggestLine[], markupPercent = 100) {
+  const cost = lines.reduce((sum, line) => sum + Math.max(0, line.cost) * Math.max(0, line.qty), 0)
+  return flowerBouquetRoundPrice(cost * (1 + markupPercent / 100))
+}
 
 const EMPTY: FlowerTodayPayload = {
   revenue: 0,
@@ -41,6 +60,15 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
   const [busyId, setBusyId] = useState('')
   const [shortages, setShortages] = useState<{ orderId: string; items: { name: string; qty: number; available: number }[] } | null>(null)
   const [holidays, setHolidays] = useState<FlowerClientHolidayDto[]>([])
+  const [dayBuilder, setDayBuilder] = useState<{
+    seedItemId: string
+    name: string
+    lines: FlowerDayBouquetSuggestLine[]
+    basePrice: number
+    discount: number
+  } | null>(null)
+  const [dayBusy, setDayBusy] = useState(false)
+  const [dayError, setDayError] = useState('')
 
   const dayFull = formatRuDate(FLOWER_TODAY_DAY) || '03.12.2026'
   const dayLabel = dayFull.slice(0, 5)
@@ -89,6 +117,45 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
     const screenId = flower?.catalogProductScreenId || flower?.itemScreenId
     if (!published || !screenId) return
     published.navigate(screenId, id)
+  }
+
+  const openDayBouquet = async (seedItemId: string) => {
+    if (!published?.slug) return
+    setDayError('')
+    setDayBusy(true)
+    const result = await suggestFlowerDayBouquetAction(published.slug, seedItemId)
+    setDayBusy(false)
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    setDayBuilder({
+      seedItemId,
+      name: result.name,
+      lines: result.lines,
+      basePrice: result.basePrice,
+      discount: result.discount,
+    })
+  }
+
+  const saveDayBouquet = async () => {
+    if (!published?.slug || !dayBuilder) return
+    setDayBusy(true)
+    setDayError('')
+    const result = await saveFlowerDayBouquetAction(published.slug, {
+      name: dayBuilder.name,
+      lines: dayBuilder.lines,
+      discountPercent: dayBuilder.discount,
+      basePrice: dayBuilder.basePrice,
+    })
+    setDayBusy(false)
+    if (!result.ok) {
+      setDayError(result.error)
+      return
+    }
+    setDayBuilder(null)
+    published.refresh('Букет дня сохранён')
+    void reload()
   }
 
   return (
@@ -165,17 +232,27 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
           {!data.slots.length ? <p className={css.empty}>Интервалы доставки не настроены.</p> : (
             <ul className={css.slotGrid}>
               {data.slots.map(slot => {
-                const ratio = slot.max != null && slot.max > 0 ? Math.min(1, slot.count / slot.max) : slot.count > 0 ? 1 : 0
-                const full = slot.max != null && slot.count >= slot.max
+                const countLabel = slot.max != null
+                  ? `${slot.count} из ${slot.max} заказов`
+                  : slot.count <= 0
+                    ? 'Нет заказов'
+                    : ruCount(slot.count, 'заказ', 'заказа', 'заказов')
+                const openOrders = () => {
+                  if (!published || !flower?.ordersScreenId) return
+                  stashFlowerOrdersSlotFilter(slot.label)
+                  published.navigate(flower.ordersScreenId)
+                }
                 return (
                   <li key={slot.label} className={css.slotRow} data-current={slot.current || undefined}>
                     <span className={css.slotLabel}>{slot.label}</span>
-                    <span className={css.slotCount}>
-                      {slot.max != null ? `${slot.count} из ${slot.max}` : slot.count}
-                    </span>
-                    <div className={css.bar} data-full={full || undefined} aria-hidden>
-                      <span style={{ width: `${Math.round(ratio * 100)}%` }} />
-                    </div>
+                    <button
+                      type="button"
+                      className={css.slotCount}
+                      onClick={openOrders}
+                      disabled={!published || !flower?.ordersScreenId}
+                    >
+                      {countLabel}
+                    </button>
                   </li>
                 )
               })}
@@ -202,9 +279,9 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
                     <button
                       type="button"
                       className={css.ghost}
-                      disabled
-                      title="Скоро"
-                      aria-label="В букет дня — скоро"
+                      disabled={!published || dayBusy}
+                      aria-label="В букет дня"
+                      onClick={() => void openDayBouquet(item.id)}
                     >
                       В букет дня
                     </button>
@@ -223,6 +300,126 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
           onCancel={() => setShortages(null)}
           onForce={() => void startAssembly(shortages.orderId, true)}
         />
+      ) : null}
+
+      {dayBuilder && typeof document !== 'undefined' ? createPortal(
+        <div
+          className={css.modalBackdrop}
+          role="presentation"
+          data-flower-day-bouquet
+          onClick={event => { if (event.target === event.currentTarget && !dayBusy) setDayBuilder(null) }}
+        >
+          <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-day-bouquet-title">
+            <h2 id="flower-day-bouquet-title">Букет дня</h2>
+            <label className={css.field}>
+              <span>Название</span>
+              <input
+                value={dayBuilder.name}
+                onChange={event => setDayBuilder({ ...dayBuilder, name: event.target.value })}
+                maxLength={80}
+              />
+            </label>
+            <div className={css.field}>
+              <span>Состав (старые партии)</span>
+              <ul className={css.dayLines}>
+                {dayBuilder.lines.map(line => (
+                  <li key={line.itemId}>
+                    <div className={css.dayLineCopy}>
+                      <strong>{line.name}</strong>
+                      <small>остаток {line.stock}</small>
+                    </div>
+                    <div className={css.dayLineControls}>
+                      <ShopQtyStepper
+                        name={line.name || 'Позиция'}
+                        qty={line.qty}
+                        max={Math.max(1, line.stock)}
+                        onChange={qty => {
+                          const lines = dayBuilder.lines.map(entry => (
+                            entry.itemId === line.itemId
+                              ? { ...entry, qty: Math.min(entry.stock, Math.max(1, qty)) }
+                              : entry
+                          ))
+                          setDayBuilder({
+                            ...dayBuilder,
+                            lines,
+                            basePrice: dayBouquetBaseFromLines(lines),
+                          })
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className={css.dayRemove}
+                        aria-label={`Убрать ${line.name}`}
+                        disabled={dayBusy || dayBuilder.lines.length <= 1}
+                        onClick={() => {
+                          const lines = dayBuilder.lines.filter(entry => entry.itemId !== line.itemId)
+                          if (!lines.length) return
+                          setDayBuilder({
+                            ...dayBuilder,
+                            lines,
+                            basePrice: dayBouquetBaseFromLines(lines),
+                          })
+                        }}
+                      >
+                        <ProtoIcon name="trash" size={16} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className={css.field}>
+              <span>Скидка</span>
+              <div className={css.discountRow}>
+                <label className={css.discountField}>
+                  <input
+                    inputMode="numeric"
+                    value={String(dayBuilder.discount)}
+                    onChange={event => {
+                      const next = Number(event.target.value.replace(/[^\d]/g, ''))
+                      setDayBuilder({
+                        ...dayBuilder,
+                        discount: Number.isFinite(next) ? Math.min(90, Math.max(0, next)) : 0,
+                      })
+                    }}
+                    aria-label="Скидка в процентах"
+                  />
+                  <em>%</em>
+                </label>
+                <div className={css.discountChips} role="group" aria-label="Быстрая скидка">
+                  {DAY_DISCOUNT_CHIPS.map(value => (
+                    <button
+                      key={value}
+                      type="button"
+                      data-active={dayBuilder.discount === value || undefined}
+                      onClick={() => setDayBuilder({ ...dayBuilder, discount: value })}
+                    >
+                      {value}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <p className={css.dayPrice}>
+              <s>{flowerMoney(dayBuilder.basePrice)}</s>
+              <strong>{flowerMoney(flowerDayBouquetPrice(dayBuilder.basePrice, dayBuilder.discount))}</strong>
+              <em>только сегодня</em>
+            </p>
+            {dayError ? <p className={css.error} role="alert">{dayError}</p> : null}
+            <div className={css.modalActions}>
+              <button type="button" disabled={dayBusy} onClick={() => setDayBuilder(null)}>Отмена</button>
+              <button
+                type="button"
+                className={css.primary}
+                disabled={dayBusy || !dayBuilder.lines.length}
+                onClick={() => void saveDayBouquet()}
+              >
+                {dayBusy ? 'Сохраняем…' : 'Сохранить букет дня'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   )

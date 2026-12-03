@@ -53,7 +53,20 @@ function SlotCard({ slot, index, count, onPatch, onMove, onRemove }: {
       </div>
       <div className={fields.field}>
         <span className={fields.fieldLabel}>Лимит заказов</span>
-        <NumberInput label={`${name}: лимит заказов`} value={slot.maxOrders} max={10_000} allowEmpty placeholder="Без лимита" onValue={value => onPatch({ maxOrders: value })} />
+        <Switch
+          label="Ограничить число заказов в интервале"
+          checked={slot.maxOrders != null}
+          onChecked={on => onPatch({ maxOrders: on ? Math.max(1, slot.maxOrders ?? 10) : null })}
+        />
+        {slot.maxOrders != null ? (
+          <NumberInput
+            label={`${name}: максимум заказов`}
+            value={slot.maxOrders}
+            max={10_000}
+            placeholder="10"
+            onValue={value => onPatch({ maxOrders: value == null ? 10 : Math.max(1, value) })}
+          />
+        ) : null}
       </div>
     </div>
     <div className={fields.field}>

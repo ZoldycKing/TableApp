@@ -1,0 +1,152 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 24px 16px max(32px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 12%, transparent), transparent 55%),
+    var(--v2-bg, var(--sc-bg));
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.card {
+  width: min(100%, 480px);
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 16px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 8%, transparent);
+}
+
+.shop {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 480px;
+  justify-self: center;
+}
+
+.meta {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 15px;
+  text-align: center;
+}
+
+.photo {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--v2-bg, var(--sc-bg));
+  border: 1px solid var(--v2-line, var(--sc-border));
+}
+
+.photoEmpty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 1px dashed var(--v2-line, var(--sc-border));
+  color: var(--v2-muted, var(--sc-text-muted));
+  background: var(--v2-bg, var(--sc-bg));
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.primary,
+.secondary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-on-accent, var(--sc-on-accent));
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.secondary {
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.ghost {
+  border: 0;
+  background: transparent;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field span {
+  font-size: 14px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.field textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-bg, var(--sc-bg));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+}
+
+.error {
+  margin: 0;
+  color: var(--v2-danger, var(--sc-danger));
+  font-size: 14px;
+}
+
+.done {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--v2-success, var(--sc-success)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.done[data-tone='amber'] {
+  background: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 14%, var(--v2-surface, var(--sc-bg-elevated)));
+}

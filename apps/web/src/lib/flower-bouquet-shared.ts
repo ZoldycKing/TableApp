@@ -76,7 +76,12 @@ function compositionPart(line: FlowerBouquetLine): string | null {
   if (/эвкалипт/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'эвкалипт', 'эвкалипта', 'эвкалиптов')}`
   // Species before colour: «Тюльпан розовый» must not match /роз/ inside «розовый».
   if (/тюльпан/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'тюльпан', 'тюльпана', 'тюльпанов')}`
-  if (/хризантем/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'хризантема', 'хризантемы', 'хризантем')}`
+  if (/хризантем/iu.test(lower)) {
+    // Keep colour/variety so two chrys lines do not collapse to identical «N хризантемы».
+    const detail = raw.replace(/^хризантема\s+/iu, '').trim()
+    if (detail) return `${line.qty}× ${raw}`
+    return `${line.qty} ${flowerBouquetStemWord(line.qty, 'хризантема', 'хризантемы', 'хризантем')}`
+  }
   if (/роз/iu.test(lower)) return `${line.qty} ${flowerBouquetStemWord(line.qty, 'роза', 'розы', 'роз')}`
   return `${line.qty}× ${raw}`
 }

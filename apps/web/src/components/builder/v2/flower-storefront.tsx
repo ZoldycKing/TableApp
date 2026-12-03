@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppV2, AppV2Node, AppV2Record } from '@tableapp/schema/app-v2'
 import type { BuilderV2Table } from '@/lib/builder-v2'
@@ -37,6 +37,16 @@ import {
   type FlowerCartLineKind,
   type FlowerStorefrontCategory,
 } from '@/lib/flower-order-shared'
+import {
+  FLOWER_OCCASIONS,
+  FLOWER_PRICE_PRESETS,
+  flowerDayBouquetActive,
+  flowerPricePresetMatch,
+  flowerStorefrontDeadlineLine,
+  parseFlowerOccasionIds,
+  type FlowerOccasionId,
+} from '@/lib/flower-extras-shared'
+import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
 import { flowerGlyphForComposition, type FlowerGlyph } from '@/lib/flower-glyph'
 import { flowerMoney } from '@/lib/flower-money'
 import { ProtoIcon } from '../prototype/icons'
@@ -88,6 +98,9 @@ type StorefrontProduct = {
   composition: string
   description: string
   artKey: string
+  occasions: FlowerOccasionId[]
+  dayBouquet: boolean
+  basePrice: number | null
 }
 
 function useFlowerBasket(appId: string) {
@@ -204,6 +217,9 @@ function buildProducts(
     for (const row of bouquetRows) {
       const available = bouquetAvailable(row, flower)
       if (available <= 0 && zeroMode === 'hide') continue
+      const dayRaw = flower.bouquetDayDateFieldId ? row.values[flower.bouquetDayDateFieldId] : ''
+      const dayBouquet = flowerDayBouquetActive(dayRaw as string, FLOWER_TODAY_DAY)
+      const baseRaw = flower.bouquetBasePriceFieldId ? Number(row.values[flower.bouquetBasePriceFieldId]) : NaN
       products.push({
         id: row.id,
         kind: 'bouquet',
@@ -215,6 +231,11 @@ function buildProducts(
         composition: bouquetClientLine(row, flower),
         description: '',
         artKey: '',
+        occasions: flower.bouquetOccasionsFieldId
+          ? parseFlowerOccasionIds(row.values[flower.bouquetOccasionsFieldId])
+          : [],
+        dayBouquet,
+        basePrice: dayBouquet && Number.isFinite(baseRaw) && baseRaw > 0 ? baseRaw : null,
       })
     }
   }
@@ -244,6 +265,9 @@ function buildProducts(
       composition: '',
       description: itemText(row, flower.itemDescriptionFieldId),
       artKey,
+      occasions: [],
+      dayBouquet: false,
+      basePrice: null,
     })
   }
   return products
@@ -407,6 +431,10 @@ export function FlowerStorefrontShell({
   const { basket, update } = useFlowerBasket(app.id)
   const [category, setCategory] = useState('all')
   const [bouquetFilter, setBouquetFilter] = useState<FlowerStorefrontCategory | ''>('')
+  const [occasion, setOccasion] = useState<FlowerOccasionId | ''>('')
+  const [pricePreset, setPricePreset] = useState('all')
+  const [priceOpen, setPriceOpen] = useState(false)
+  const priceBtn = useRef<HTMLButtonElement>(null)
   const [detailKey, setDetailKey] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -439,13 +467,54 @@ export function FlowerStorefrontShell({
   const bouquetFilterOn = activeCategory?.kind === 'bouquets'
 
   const visibleProducts = useMemo(() => {
-    const inCategory = activeCategory ? products.filter(product => product.categoryId === activeCategory.id) : products
-    if (!bouquetFilterOn || !bouquetFilter) return inCategory
-    return inCategory.filter(product => flowerStorefrontCategoryMatch(bouquetFilter, product.name, product.composition, product.price))
-  }, [products, activeCategory, bouquetFilterOn, bouquetFilter])
+    let list = activeCategory ? products.filter(product => product.categoryId === activeCategory.id) : products
+    if (bouquetFilterOn && bouquetFilter) {
+      list = list.filter(product => flowerStorefrontCategoryMatch(bouquetFilter, product.name, product.composition, product.price))
+    }
+    if (occasion) {
+      list = list.filter(product => product.kind !== 'bouquet' || product.occasions.includes(occasion))
+    }
+    if (pricePreset !== 'all') {
+      list = list.filter(product => flowerPricePresetMatch(product.price, pricePreset))
+    }
+    return list
+  }, [products, activeCategory, bouquetFilterOn, bouquetFilter, occasion, pricePreset])
+
+  const dayBouquetProducts = useMemo(
+    () => visibleProducts.filter(product => product.dayBouquet),
+    [visibleProducts],
+  )
+  const catalogProducts = useMemo(
+    () => visibleProducts.filter(product => !product.dayBouquet),
+    [visibleProducts],
+  )
 
   const delivery = useMemo(() => normalizeFlowerDelivery(flower?.delivery), [flower?.delivery])
+  const deadlineLine = useMemo(
+    () => flowerStorefrontDeadlineLine(delivery, { today: FLOWER_TODAY_DAY }),
+    [delivery],
+  )
   const upsell = useMemo(() => products.filter(isUpsellProduct).slice(0, UPSELL_LIMIT), [products])
+  const priceLabel = FLOWER_PRICE_PRESETS.find(item => item.id === pricePreset)?.label ?? 'Любая цена'
+
+  useEffect(() => {
+    if (!priceOpen) return
+    const onDoc = (event: MouseEvent) => {
+      if (priceBtn.current?.contains(event.target as Node)) return
+      const menu = document.querySelector('[data-flower-price-menu]')
+      if (menu?.contains(event.target as Node)) return
+      setPriceOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPriceOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [priceOpen])
 
   if (!flower) return null
 
@@ -493,6 +562,135 @@ export function FlowerStorefrontShell({
 
   const emptyText = activeId === 'all' ? 'Пока нет товаров на витрине.' : 'В этой категории ничего не нашли.'
 
+  const discountBadge = (product: StorefrontProduct) => {
+    if (product.basePrice == null || !(product.basePrice > product.price)) return 'только сегодня'
+    const pct = Math.round((1 - product.price / product.basePrice) * 100)
+    return `−${pct}% · только сегодня`
+  }
+
+  const renderDayBanner = (product: StorefrontProduct) => {
+    const inBasket = lineQty(product)
+    const max = maxQtyForAvailable(product.available)
+    return (
+      <article
+        key={productKey(product)}
+        className={ui.flowerStorefrontDayBanner}
+        data-flower-day-bouquet
+      >
+        <button
+          type="button"
+          className={ui.flowerStorefrontDayBannerMedia}
+          onClick={() => setDetailKey(productKey(product))}
+          aria-label={product.name}
+        >
+          <FlowerProductThumb
+            kind={product.kind}
+            name={product.name}
+            composition={product.composition}
+            artKey={product.artKey}
+          />
+        </button>
+        <div className={ui.flowerStorefrontDayBannerCopy}>
+          <button
+            type="button"
+            className={ui.flowerStorefrontDayBannerTitle}
+            onClick={() => setDetailKey(productKey(product))}
+          >
+            {product.name || 'Букет дня'}
+          </button>
+          {product.composition ? (
+            <span className={ui.flowerStorefrontDayBannerComposition}>{product.composition}</span>
+          ) : null}
+          <span className={ui.flowerStorefrontDayBannerPrice}>
+            {product.basePrice != null && product.basePrice > product.price ? (
+              <>
+                <s>{flowerMoney(product.basePrice)}</s>
+                <strong>{flowerMoney(product.price)}</strong>
+              </>
+            ) : flowerMoney(product.price)}
+          </span>
+          <span className={ui.flowerStorefrontDayBadge}>{discountBadge(product)}</span>
+          <div className={ui.flowerStorefrontDayBannerActions}>
+            {inBasket > 0 ? (
+              <FlowerCardStepper
+                name={product.name}
+                qty={inBasket}
+                max={max}
+                onChange={qty => setQty(product, qty)}
+                onRemove={() => update(removeFlowerBasketItem(basket, product.id, product.kind))}
+              />
+            ) : (
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={event => {
+                  event.stopPropagation()
+                  addLine(product, 1)
+                }}
+              >
+                В корзину
+              </button>
+            )}
+          </div>
+        </div>
+      </article>
+    )
+  }
+
+  const renderCard = (product: StorefrontProduct) => {
+    const inBasket = lineQty(product)
+    const max = maxQtyForAvailable(product.available)
+    const preorder = product.available <= 0
+    return (
+      <article
+        key={productKey(product)}
+        className={ui.flowerStorefrontCard}
+      >
+        <button
+          type="button"
+          className={ui.flowerStorefrontCardMedia}
+          onClick={() => setDetailKey(productKey(product))}
+          aria-label={product.name}
+        >
+          <FlowerProductThumb
+            kind={product.kind}
+            name={product.name}
+            composition={product.composition}
+            artKey={product.artKey}
+          />
+        </button>
+        <div className={ui.flowerStorefrontCardCopy}>
+          <button type="button" className={ui.flowerStorefrontCardTitle} onClick={() => setDetailKey(productKey(product))}>
+            <strong>{product.name}</strong>
+          </button>
+          {product.composition ? <span className={ui.flowerStorefrontCardComposition}>{product.composition}</span> : null}
+          <span className={ui.flowerStorefrontCardPrice}>{flowerMoney(product.price)}</span>
+          {preorder ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
+          {inBasket > 0 ? (
+            <FlowerCardStepper
+              name={product.name}
+              qty={inBasket}
+              max={max}
+              onChange={qty => setQty(product, qty)}
+              onRemove={() => update(removeFlowerBasketItem(basket, product.id, product.kind))}
+            />
+          ) : (
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={event => {
+                event.stopPropagation()
+                addLine(product, 1)
+              }}
+            >
+              В корзину
+            </button>
+          )}
+        </div>
+      </article>
+    )
+  }
+
   return (
     <div className={ui.flowerStorefront} data-flower-storefront>
       <FlowerClientHeader app={app} onCart={openCart} onHome={onHome} />
@@ -501,8 +699,8 @@ export function FlowerStorefrontShell({
         <div className={ui.flowerStorefrontHeroCopy}>
           <p className={ui.flowerStorefrontBrand}>{flower.shopName || app.name || 'Цветочный магазин'}</p>
           {flower.shopTagline ? <p className={ui.flowerStorefrontTagline}>{flower.shopTagline}</p> : null}
-          <p className={ui.flowerStorefrontDeliveryHint}>
-            Доставим сегодня с {delivery.pickupStart} до {delivery.pickupEnd}
+          <p className={ui.flowerStorefrontDeliveryHint} data-flower-deadline>
+            {deadlineLine}
           </p>
         </div>
       </header>
@@ -522,6 +720,64 @@ export function FlowerStorefrontShell({
           </button>
         ))}
       </div>
+
+      <div className={ui.flowerStorefrontFilterRow} role="group" aria-label="Повод и цена">
+        <div className={ui.flowerStorefrontChips} role="group" aria-label="Повод">
+          {FLOWER_OCCASIONS.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={occasion === item.id}
+              className={ui.flowerStorefrontChip}
+              data-active={occasion === item.id || undefined}
+              onClick={() => setOccasion(occasion === item.id ? '' : item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          ref={priceBtn}
+          type="button"
+          className={`${ui.flowerStorefrontChip} ${ui.flowerStorefrontPriceChip}`}
+          data-active={pricePreset !== 'all' || undefined}
+          aria-haspopup="listbox"
+          aria-expanded={priceOpen}
+          data-flower-price-filter
+          onClick={() => setPriceOpen(value => !value)}
+        >
+          {priceLabel}
+          <ProtoIcon name="down" size={14} />
+        </button>
+      </div>
+
+      {priceOpen && mounted ? createPortal(
+        <div
+          className={ui.flowerStorefrontPriceMenu}
+          role="listbox"
+          aria-label="Цена"
+          data-flower-price-menu
+          style={(() => {
+            const rect = priceBtn.current?.getBoundingClientRect()
+            if (!rect) return undefined
+            return { top: rect.bottom + 6, left: Math.min(rect.left, window.innerWidth - 220) }
+          })()}
+        >
+          {FLOWER_PRICE_PRESETS.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={pricePreset === item.id}
+              data-active={pricePreset === item.id || undefined}
+              onClick={() => { setPricePreset(item.id); setPriceOpen(false) }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>,
+        document.body,
+      ) : null}
 
       {bouquetFilterOn ? (
         <div className={ui.flowerStorefrontChips} role="group" aria-label="Тип букета">
@@ -543,64 +799,30 @@ export function FlowerStorefrontShell({
       {loading && !rows.length && !goodsRows?.length ? (
         <p className={ui.hint} role="status">Загружаем витрину…</p>
       ) : visibleProducts.length ? (
-        <div className={ui.flowerStorefrontGrid}>
-          {visibleProducts.map(product => {
-            const inBasket = lineQty(product)
-            const max = maxQtyForAvailable(product.available)
-            const preorder = product.available <= 0
-            return (
-              <article key={productKey(product)} className={ui.flowerStorefrontCard}>
-                <button
-                  type="button"
-                  className={ui.flowerStorefrontCardMedia}
-                  onClick={() => setDetailKey(productKey(product))}
-                  aria-label={product.name}
-                >
-                  <FlowerProductThumb
-                    kind={product.kind}
-                    name={product.name}
-                    composition={product.composition}
-                    artKey={product.artKey}
-                  />
-                </button>
-                <div className={ui.flowerStorefrontCardCopy}>
-                  <button type="button" className={ui.flowerStorefrontCardTitle} onClick={() => setDetailKey(productKey(product))}>
-                    <strong>{product.name}</strong>
-                  </button>
-                  {product.composition ? <span className={ui.flowerStorefrontCardComposition}>{product.composition}</span> : null}
-                  <span className={ui.flowerStorefrontCardPrice}>{flowerMoney(product.price)}</span>
-                  {preorder ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
-                  {inBasket > 0 ? (
-                    <FlowerCardStepper
-                      name={product.name}
-                      qty={inBasket}
-                      max={max}
-                      onChange={qty => setQty(product, qty)}
-                      onRemove={() => update(removeFlowerBasketItem(basket, product.id, product.kind))}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.secondary}
-                      onClick={event => {
-                        event.stopPropagation()
-                        addLine(product, 1)
-                      }}
-                    >
-                      В корзину
-                    </button>
-                  )}
-                </div>
-              </article>
-            )
-          })}
-        </div>
+        <>
+          {dayBouquetProducts.length ? (
+            <div className={ui.flowerStorefrontDayRow} data-flower-day-bouquet-row>
+              {dayBouquetProducts.map(product => renderDayBanner(product))}
+            </div>
+          ) : null}
+          <div className={ui.flowerStorefrontGrid}>
+            {catalogProducts.map(product => renderCard(product))}
+          </div>
+        </>
       ) : (
         <div className={ui.flowerStorefrontEmpty}>
           <p>{emptyText}</p>
-          {activeId !== 'all' ? (
-            <button type="button" className={styles.secondary} onClick={() => selectCategory('all')}>
-              Показать все
+          {activeId !== 'all' || occasion || pricePreset !== 'all' ? (
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => {
+                selectCategory('all')
+                setOccasion('')
+                setPricePreset('all')
+              }}
+            >
+              Сбросить фильтры
             </button>
           ) : null}
         </div>

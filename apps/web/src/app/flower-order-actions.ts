@@ -26,6 +26,7 @@ import {
   slotStartMs,
 } from '@/lib/flower-today-shared'
 import type { Transaction } from '@/lib/db-transaction'
+import { parseFlowerPhotoStatus } from '@/lib/flower-extras-shared'
 import { RowWriteError, writeRows } from '@/lib/row-mutations'
 
 export type FlowerTodayOrderDto = {
@@ -41,6 +42,10 @@ export type FlowerTodayOrderDto = {
   composition: string
   paymentLabel: string
   history: string
+  photoStatus: import('@/lib/flower-extras-shared').FlowerPhotoStatus
+  photoComment: string
+  photoToken: string
+  photos: unknown
 }
 
 export type FlowerTodayAssembleDto = {
@@ -151,6 +156,10 @@ function mapOrder(
   const recipientOther = cfg.orderRecipientOtherFieldId ? bool(data[cfg.orderRecipientOtherFieldId]) : false
   const recipientName = cfg.orderRecipientNameFieldId ? text(data[cfg.orderRecipientNameFieldId]) : ''
   const paymentId = cfg.orderPaymentFieldId ? String(data[cfg.orderPaymentFieldId] ?? '') : ''
+  const photoStatusRaw = cfg.orderPhotoStatusFieldId ? data[cfg.orderPhotoStatusFieldId] : ''
+  const photoStatusLabel = cfg.orderPhotoStatusFieldId
+    ? choiceLabel(tables, cfg.ordersTableId!, cfg.orderPhotoStatusFieldId, String(photoStatusRaw ?? ''))
+    : ''
   return {
     id,
     number: cfg.orderNumberFieldId ? text(data[cfg.orderNumberFieldId]) : '',
@@ -164,6 +173,10 @@ function mapOrder(
     composition: cfg.orderCompositionFieldId ? text(data[cfg.orderCompositionFieldId]) : '',
     paymentLabel: choiceLabel(tables, cfg.ordersTableId!, cfg.orderPaymentFieldId, paymentId) || '—',
     history: cfg.orderStatusHistoryFieldId ? text(data[cfg.orderStatusHistoryFieldId]) : '',
+    photoStatus: parseFlowerPhotoStatus(photoStatusLabel || photoStatusRaw),
+    photoComment: cfg.orderPhotoCommentFieldId ? text(data[cfg.orderPhotoCommentFieldId]) : '',
+    photoToken: cfg.orderPhotoTokenFieldId ? text(data[cfg.orderPhotoTokenFieldId]) : '',
+    photos: cfg.orderPhotoFieldId ? data[cfg.orderPhotoFieldId] ?? [] : [],
   }
 }
 
@@ -216,15 +229,18 @@ async function buildTodayPayload(
 
   assembleSoon.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.countdown.localeCompare(b.countdown, 'ru'))
 
+  let currentClaimed = false
   const slots: FlowerTodaySlotDto[] = delivery.slots
     .filter(slot => slot.enabled)
     .map(slot => {
       const label = flowerDeliverySlotLabel(slot)
+      const isCurrent = !currentClaimed && flowerSlotIsCurrent(label, nowMs)
+      if (isCurrent) currentClaimed = true
       return {
         label,
         count: slotCounts.get(label) ?? slotCounts.get(slot.label) ?? 0,
         max: slot.maxOrders,
-        current: flowerSlotIsCurrent(label, nowMs),
+        current: isCurrent,
       }
     })
 

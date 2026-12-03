@@ -865,6 +865,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
         flower.bouquetNameFieldId, flower.bouquetCompositionFieldId, flower.bouquetCompositionTextFieldId,
         flower.bouquetCostFieldId, flower.bouquetMarkupFieldId, flower.bouquetPriceFieldId,
         flower.bouquetManualPriceFieldId, flower.bouquetMarginFieldId, flower.bouquetAvailableFieldId, flower.bouquetShortfallFieldId,
+        flower.bouquetOccasionsFieldId, flower.bouquetDayDateFieldId, flower.bouquetDayDiscountFieldId, flower.bouquetBasePriceFieldId,
       ]
       for (const fieldId of bouquetFields) {
         if (fieldId) field(fieldId, flower.bouquetsTableId, path)
@@ -907,6 +908,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
         flower.orderAddressFieldId, flower.orderCardTextFieldId, flower.orderPaymentFieldId, flower.orderStatusFieldId,
         flower.orderCartFieldId, flower.orderCompositionFieldId, flower.orderTotalFieldId, flower.orderSubmissionFieldId,
         flower.orderStockTakeFieldId, flower.orderStatusHistoryFieldId, flower.orderDeliveryFeeFieldId,
+        flower.orderPhotoFieldId, flower.orderPhotoTokenFieldId, flower.orderPhotoStatusFieldId, flower.orderPhotoCommentFieldId,
       ]
       for (const fieldId of orderFields) {
         if (fieldId) field(fieldId, flower.ordersTableId, path)

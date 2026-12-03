@@ -2,13 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
-import type { AppV2 } from '@tableapp/schema/app-v2'
+import type { Attachment } from '@tableapp/schema'
+import type { AppV2, AppV2Json } from '@tableapp/schema/app-v2'
 import type { FlowerOrderNeed, FlowerOrderStatusTarget } from '@/lib/flower-order-assemble'
 import {
   loadFlowerTodayAction,
   updatePublishedFlowerOrderStatusAction,
   type FlowerTodayOrderDto,
 } from '@/app/flower-order-actions'
+import { saveFlowerOrderPhotoAction } from '@/app/flower-extras-actions'
+import {
+  flowerPhotoStatusLabel,
+  flowerPhotoStatusTone,
+} from '@/lib/flower-extras-shared'
 import { flowerMoney } from '@/lib/flower-money'
 import {
   BOARD_COLUMN_LABELS,
@@ -23,10 +29,26 @@ import {
   parseFlowerOrderStatusHistory,
   slotStartMs,
 } from '@/lib/flower-today-shared'
+import { formatRuDate, toIsoDate } from '@/components/ui/format'
+import { takeFlowerOrdersSlotFilter } from '@/lib/flower-orders-slot-filter'
+import { BuilderV2AttachmentInput } from './attachment-input'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
+import { useScrollOverflow } from './scroll-overflow'
 import { ProtoIcon } from '../prototype/icons'
 import css from './flower-orders-board.module.css'
+
+function flowerPublicPhotoLink(slug: string, token: string) {
+  return `https://${slug}.scatta.ru/f/${encodeURIComponent(slug)}/photo/${encodeURIComponent(token)}`
+}
+
+function formatOrderHistoryLine(line: { at: string; label: string; note: string }) {
+  const date = line.at ? new Date(line.at) : null
+  const when = date && Number.isFinite(date.getTime())
+    ? `${formatRuDate(toIsoDate(date))}, ${date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
+    : '—'
+  return `${line.label} · ${when}${line.note ? ` — ${line.note}` : ''}`
+}
 
 const NARROW_QUERY = '(max-width: 760px)'
 
@@ -85,26 +107,204 @@ function ShortageDialog(props: {
   )
 }
 
-function OrderDetailModal(props: { order: FlowerTodayOrderDto | null; onClose: () => void }) {
+function PhotoStatusBadge(props: { order: FlowerTodayOrderDto; withIcon?: boolean }) {
+  const label = flowerPhotoStatusLabel(props.order.photoStatus)
+  const tone = flowerPhotoStatusTone(props.order.photoStatus)
+  if (!label) return null
+  return (
+    <span className={css.photoBadge} data-tone={tone || undefined} data-flower-photo-status={props.order.photoStatus}>
+      {props.withIcon ? <ProtoIcon name="image" size={12} /> : null}
+      <span>
+        {label}
+        {props.order.photoStatus === 'change' && props.order.photoComment ? `: ${props.order.photoComment}` : null}
+      </span>
+    </span>
+  )
+}
+
+function OrderDetailModal(props: {
+  order: FlowerTodayOrderDto | null
+  app: AppV2
+  screenId: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const published = usePublishedV2()
+  const flower = props.app.flower
+  const [photos, setPhotos] = useState<AppV2Json[]>([])
+  const [link, setLink] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const canPhoto = props.order && (props.order.status === 'collecting' || props.order.status === 'ready')
+    && flower?.orderPhotoFieldId
+
+  useEffect(() => {
+    if (!props.order) return
+    setPhotos(Array.isArray(props.order.photos) ? props.order.photos as AppV2Json[] : [])
+    setLink(props.order.photoToken && published?.slug
+      ? flowerPublicPhotoLink(published.slug, props.order.photoToken)
+      : '')
+    setError('')
+    setCopied(false)
+    setMenuOpen(false)
+  }, [props.order, published?.slug])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDoc = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [menuOpen])
+
   if (!props.order || typeof document === 'undefined') return null
   const history = parseFlowerOrderStatusHistory(props.order.history)
   const recipient = flowerOrderRecipientDisplay(props.order)
   const payment = flowerPaymentBadge(props.order)
+  const photoFieldId = flower?.orderPhotoFieldId || 'photo'
+
+  const upload = published?.slug && flower?.orderPhotoFieldId
+    ? async (file: File, signal: AbortSignal): Promise<Attachment> => {
+      const body = new FormData()
+      body.set('file', file)
+      body.set('slug', published.slug)
+      let response: Response
+      let payload: { ok?: boolean; error?: string; attachment?: unknown }
+      try {
+        response = await fetch('/api/flower-order-photo', { method: 'POST', body, signal })
+        payload = await response.json() as { ok?: boolean; error?: string; attachment?: unknown }
+      } catch {
+        throw new Error('Не удалось загрузить файл. Проверьте соединение и повторите попытку.')
+      }
+      if (!response.ok || !payload.ok || !payload.attachment) {
+        throw new Error(payload.error || 'Не удалось загрузить файл')
+      }
+      return payload.attachment as Attachment
+    }
+    : undefined
+
+  const savePhoto = async (nextPhotos: AppV2Json[], refreshToken = false) => {
+    if (!published?.slug || !props.order || !nextPhotos.length) return
+    setBusy(true)
+    setError('')
+    const result = await saveFlowerOrderPhotoAction(published.slug, {
+      orderId: props.order.id,
+      photos: nextPhotos,
+      refreshToken,
+    })
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    setLink(flowerPublicPhotoLink(published.slug, result.token))
+    props.onSaved()
+  }
+
+  const copyLink = async () => {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+    } catch {
+      setError('Не удалось скопировать ссылку')
+    }
+  }
+
   return createPortal(
     <div className={css.modalBackdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
       <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-order-detail-title" data-flower-order-detail>
         <h2 id="flower-order-detail-title">Заказ {props.order.number || '—'}</h2>
         <p>{recipient} · {flowerMoney(props.order.total)} · {payment.label}</p>
         <p>{props.order.composition || 'Без состава'}</p>
+        <div className={css.badgeRow}>
+          <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
+          <PhotoStatusBadge order={props.order} withIcon />
+        </div>
+
+        {canPhoto ? (
+          <section className={css.photoBlock} data-flower-order-photo>
+            <div className={css.photoHead}>
+              <h3>Фото для клиента</h3>
+              {photos.length && link ? (
+                <div className={css.more} ref={menuRef}>
+                  <button
+                    type="button"
+                    className={css.moreBtn}
+                    aria-label="Ещё действия с фото"
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    disabled={busy}
+                    onClick={() => setMenuOpen(value => !value)}
+                  >
+                    <ProtoIcon name="more" size={16} />
+                  </button>
+                  {menuOpen ? (
+                    <div className={css.photoMenu} role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={busy}
+                        onClick={() => {
+                          setMenuOpen(false)
+                          void savePhoto(photos, true)
+                        }}
+                      >
+                        Обновить ссылку
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+            <BuilderV2AttachmentInput
+              id={photoFieldId}
+              field={{
+                nodeId: photoFieldId,
+                fieldId: flower!.orderPhotoFieldId!,
+                label: 'Фото букета',
+                type: 'image',
+                required: false,
+                readOnly: false,
+                supported: true,
+                maxCount: 1,
+              }}
+              value={photos}
+              disabled={busy}
+              slug={published?.slug}
+              upload={upload}
+              onChange={value => {
+                const next = Array.isArray(value) ? value as AppV2Json[] : []
+                setPhotos(next)
+                if (next.length) void savePhoto(next)
+                else setLink('')
+              }}
+              onPending={() => {}}
+            />
+            {error ? <p className={css.error}>{error}</p> : null}
+            {link ? (
+              <div className={css.linkRow}>
+                <span>Ссылка для клиента</span>
+                <div className={css.linkField}>
+                  <code>{link}</code>
+                  <button type="button" className={css.linkCopy} aria-label={copied ? 'Скопировано' : 'Копировать ссылку'} onClick={() => void copyLink()}>
+                    <ProtoIcon name={copied ? 'check' : 'copy'} size={16} />
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
         <h3>История статусов</h3>
         {history.length ? (
           <ul className={css.history}>
             {history.map((line, index) => (
-              <li key={`${line.at}-${index}`}>
-                <time>{line.at ? new Date(line.at).toLocaleString('ru-RU') : '—'}</time>
-                <strong>{line.label}</strong>
-                {line.note ? <span> — {line.note}</span> : null}
-              </li>
+              <li key={`${line.at}-${index}`}>{formatOrderHistoryLine(line)}</li>
             ))}
           </ul>
         ) : <p className={css.muted}>Пока нет записей.</p>}
@@ -233,8 +433,11 @@ function OrderCard(props: {
         </span>
         <span className={css.muted}>{recipient}</span>
         {props.order.composition ? <p className={css.summary}>{props.order.composition}</p> : null}
-        <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
       </button>
+      <div className={css.badgeRow}>
+        <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
+        <PhotoStatusBadge order={props.order} withIcon />
+      </div>
       {props.order.status !== 'cancelled' && props.order.status !== 'done' ? (
         <div className={css.cardFoot}>
           {nextLabel && next ? (
@@ -252,8 +455,10 @@ function OrderCard(props: {
 export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; screenId: string }) {
   const published = usePublishedV2()
   const narrow = useNarrowBoard()
+  const boardRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<'board' | 'list'>('board')
   const [showCancelled, setShowCancelled] = useState(false)
+  const [slotFilter, setSlotFilter] = useState('')
   const [orders, setOrders] = useState<FlowerTodayOrderDto[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -263,6 +468,12 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
   const [cancelOrder, setCancelOrder] = useState<FlowerTodayOrderDto | null>(null)
   const [shortages, setShortages] = useState<{ orderId: string; next: FlowerOrderStatusTarget; items: FlowerOrderNeed[] } | null>(null)
   const [dragColumn, setDragColumn] = useState<FlowerOrderStatusTarget | null>(null)
+  useScrollOverflow(boardRef, [view, showCancelled, slotFilter, orders.length, narrow])
+
+  useEffect(() => {
+    const pending = takeFlowerOrdersSlotFilter()
+    if (pending) setSlotFilter(pending)
+  }, [published?.revision, props.screenId])
 
   const reload = useCallback(async () => {
     if (!published?.slug) {
@@ -281,8 +492,12 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
   useEffect(() => { void reload() }, [reload, published?.revision, published?.dataVersion])
 
   const filtered = useMemo(
-    () => orders.filter(order => showCancelled ? order.status === 'cancelled' : order.status !== 'cancelled'),
-    [orders, showCancelled],
+    () => orders.filter(order => {
+      if (showCancelled ? order.status !== 'cancelled' : order.status === 'cancelled') return false
+      if (!slotFilter) return true
+      return order.slot.trim() === slotFilter.trim()
+    }),
+    [orders, showCancelled, slotFilter],
   )
 
   const byColumn = useMemo(() => {
@@ -389,6 +604,17 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
           >
             {showCancelled ? 'Только отменённые' : 'Отменён'}
           </button>
+          {slotFilter ? (
+            <button
+              type="button"
+              className={css.chip}
+              data-active
+              onClick={() => setSlotFilter('')}
+              aria-label={`Сбросить фильтр интервала ${slotFilter}`}
+            >
+              Интервал: {slotFilter} ×
+            </button>
+          ) : null}
         </div>
 
         {view === 'list' ? (
@@ -404,6 +630,7 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
                 <span className={css.muted}>{order.slot || '—'} · {BOARD_COLUMN_LABELS[order.status]}</span>
                 <span className={css.muted}>{flowerOrderRecipientDisplay(order)}</span>
                 <span className={css.muted}>{flowerMoney(order.total)}</span>
+                <PhotoStatusBadge order={order} />
               </button>
             ))}
             {!filtered.length ? <p className={css.empty}>Заказов нет</p> : null}
@@ -429,15 +656,32 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
                 {renderColumn(mobileCol, { hideTitle: true })}
               </>
             ) : (
-              <div className={css.board}>
-                {columns.map(column => renderColumn(column, { droppable: true }))}
+              <div className={css.boardShell}>
+                <div ref={boardRef} className={css.board} data-flower-orders-scroll>
+                  {columns.map(column => renderColumn(column, { droppable: true }))}
+                </div>
+                <span className={css.boardScrollHint} aria-hidden>›</span>
               </div>
             )}
           </>
         )}
       </ListScreenShell>
 
-      <OrderDetailModal order={detail} onClose={() => setDetail(null)} />
+      <OrderDetailModal
+        order={detail}
+        app={props.app}
+        screenId={props.screenId}
+        onClose={() => setDetail(null)}
+        onSaved={() => {
+          void (async () => {
+            await reload()
+            setDetail(current => {
+              if (!current || !published?.slug) return current
+              return null
+            })
+          })()
+        }}
+      />
       <ConfirmCancelModal
         order={cancelOrder}
         pending={busy}

@@ -82,7 +82,7 @@ describe('flower storefront smoke', () => {
     // Client header + hero both surface the brand intentionally.
     expect(screen.getAllByText(shopName).length).toBeGreaterThanOrEqual(2)
     expect(screen.getByRole('button', { name: shopName })).toBeTruthy()
-    expect(screen.getByText(/Доставим сегодня с 10:00 до 20:00/)).toBeTruthy()
+    expect(screen.getByText(/Доставим (сегодня к \d{2}:\d{2}, если закажете до \d{2}:\d{2}|завтра с \d{2}:\d{2})/)).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Все' })).toBeTruthy()
     for (const name of ['Букеты', 'Цветы', 'Свечи']) {
       expect(screen.getByRole('tab', { name })).toBeTruthy()

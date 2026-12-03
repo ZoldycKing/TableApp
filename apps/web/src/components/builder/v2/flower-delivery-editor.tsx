@@ -55,8 +55,23 @@ function SlotRow({ slot, index, count, onPatch, onMove, onRemove }: {
       <NumberInput label={`${name}: цена`} value={slot.price} max={1_000_000} suffix="₽" onValue={value => onPatch({ price: value ?? 0 })} />
     </div>
     <div className={css.cell} data-area="limit">
-      <span className={css.mobileLabel}>Лимит</span>
-      <NumberInput label={`${name}: лимит заказов`} value={slot.maxOrders} max={10_000} allowEmpty placeholder="—" onValue={value => onPatch({ maxOrders: value })} />
+      <span className={css.mobileLabel}>Лимит заказов</span>
+      <div className={css.limitControl}>
+        <Switch
+          label="Ограничить число заказов в интервале"
+          checked={slot.maxOrders != null}
+          onChecked={on => onPatch({ maxOrders: on ? Math.max(1, slot.maxOrders ?? 10) : null })}
+        />
+        {slot.maxOrders != null ? (
+          <NumberInput
+            label={`${name}: максимум заказов`}
+            value={slot.maxOrders}
+            max={10_000}
+            placeholder="10"
+            onValue={value => onPatch({ maxOrders: value == null ? 10 : Math.max(1, value) })}
+          />
+        ) : null}
+      </div>
     </div>
     <div className={css.cell} data-area="days">
       <span className={css.mobileLabel}>Дни</span>
@@ -163,7 +178,7 @@ export function FlowerDeliveryEditor({ app }: { app: AppV2 }) {
             <span className={css.cell} data-area="from">С</span>
             <span className={css.cell} data-area="to">До</span>
             <span className={css.cell} data-area="price">Цена</span>
-            <span className={css.cell} data-area="limit">Лимит</span>
+            <span className={css.cell} data-area="limit">Лимит заказов</span>
             <span className={css.cell} data-area="days">Дни</span>
             <span className={css.cell} data-area="on">Вкл</span>
             <span className={css.cell} data-area="tools" />
@@ -176,7 +191,7 @@ export function FlowerDeliveryEditor({ app }: { app: AppV2 }) {
         </div>
         <div className={css.actions}>
           <button type="button" className={css.add} disabled={config.slots.length >= MAX_SLOTS} onClick={add}><ProtoIcon name="plus" />Добавить интервал</button>
-          <span className={css.hint}>{config.slots.length >= MAX_SLOTS ? `Достигнут предел — ${MAX_SLOTS} интервалов.` : 'Лимит — число заказов на интервал в день; пусто — без лимита.'}</span>
+          <span className={css.hint}>{config.slots.length >= MAX_SLOTS ? `Достигнут предел — ${MAX_SLOTS} интервалов.` : 'Лимит заказов выключен по умолчанию — включайте только если нужно ограничить интервал.'}</span>
         </div>
       </div>
     </ListScreenShell>

@@ -26,7 +26,8 @@ describe('FlowerDeliveryEditor', () => {
     renderPublished()
     const types = [...document.querySelectorAll('input')].map(input => input.type)
     expect(types.every(type => type === 'text')).toBe(true)
-    expect(screen.getAllByRole('switch')).toHaveLength(FLOWER_DELIVERY_DEFAULT.slots.length)
+    // One enable switch + one optional capacity toggle per slot.
+    expect(screen.getAllByRole('switch')).toHaveLength(FLOWER_DELIVERY_DEFAULT.slots.length * 2)
   })
 
   it('keeps weekday toggles on one line and saves edits', async () => {

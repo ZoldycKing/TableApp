@@ -37,6 +37,8 @@ export const FLOWER_CATALOG_BUILTIN: FlowerCatalogCategory[] = [
   { id: 'cat_cards', name: 'Открытки', kind: 'goods', sort: 6, hidden: false },
   { id: 'cat_balloons', name: 'Шары', kind: 'goods', sort: 7, hidden: false },
   { id: 'cat_vases', name: 'Вазы', kind: 'goods', sort: 8, hidden: false },
+  { id: 'cat_greens', name: 'Зелень', kind: 'goods', sort: 9, hidden: true },
+  { id: 'cat_packaging', name: 'Упаковка', kind: 'goods', sort: 10, hidden: true },
 ]
 
 export function normalizeFlowerCatalogCategories(raw: unknown): FlowerCatalogCategory[] {
@@ -131,11 +133,40 @@ export function flowerCatalogCategoryByName(categories: readonly FlowerCatalogCa
   return categories.find(category => category.name.trim().toLocaleLowerCase('ru-RU') === needle)
 }
 
-/** Explicit «Категория витрины» label first, then an artKey guess (goods art → goods category). */
+export type FlowerCatalogStockKind = 'flower' | 'green' | 'pack' | 'unknown'
+
+const STOCK_KIND_CATEGORY: Record<Exclude<FlowerCatalogStockKind, 'unknown'>, { id: string; name: string }> = {
+  flower: { id: 'cat_flowers', name: 'Цветы' },
+  green: { id: 'cat_greens', name: 'Зелень' },
+  pack: { id: 'cat_packaging', name: 'Упаковка' },
+}
+
+/** Stock type (Цветок / Зелень / Упаковка) → default catalog category when «Категория витрины» is empty. */
+export function flowerCatalogStockKind(
+  typeId: string | undefined,
+  types: { flower?: string; green?: string; pack?: string },
+): FlowerCatalogStockKind {
+  const id = (typeId ?? '').trim()
+  if (!id) return 'unknown'
+  if (id === types.flower) return 'flower'
+  if (id === types.green) return 'green'
+  if (id === types.pack) return 'pack'
+  return 'unknown'
+}
+
+/**
+ * Explicit «Категория витрины» first, then a goods artKey guess, then the stock type
+ * (flower → Цветы, greenery → Зелень, packaging → Упаковка).
+ */
 export function flowerCatalogResolveCategory(
-  row: { categoryName?: string; artKey?: string },
+  row: { categoryName?: string; artKey?: string; stockKind?: FlowerCatalogStockKind },
   categories: readonly FlowerCatalogCategory[],
 ) {
-  return flowerCatalogCategoryByName(categories, row.categoryName)
+  const explicit = flowerCatalogCategoryByName(categories, row.categoryName)
     ?? flowerCatalogCategoryByName(categories, flowerCatalogCategoryNameForArt(row.artKey))
+  if (explicit || !row.stockKind || row.stockKind === 'unknown') return explicit
+  const fallback = STOCK_KIND_CATEGORY[row.stockKind]
+  return categories.find(category => category.id === fallback.id)
+    ?? flowerCatalogCategoryByName(categories, fallback.name)
+    ?? FLOWER_CATALOG_BUILTIN.find(category => category.id === fallback.id)
 }

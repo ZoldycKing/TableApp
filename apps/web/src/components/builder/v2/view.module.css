@@ -6140,76 +6140,79 @@ html[data-theme='dark'] .flowerCheckoutStickyBar {
 
 /* —— Flower «Товары» owner catalog —— */
 .flowerCatalog {
-  display: grid;
-  gap: 12px;
+  --flower-catalog-cols: 32px minmax(0, 1.7fr) minmax(7rem, 0.9fr) 5rem 6.5rem 6rem 7.5rem 32px;
+  display: block;
+  width: 100%;
   min-width: 0;
-  max-width: 960px;
 }
-.flowerCatalogHead {
+.flowerCatalogFilters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   gap: 10px;
+  min-width: 0;
+  padding: 12px var(--shell-pad-x, 16px);
+  border-bottom: 1px solid var(--v2-line, var(--sc-border));
 }
-.flowerCatalogSummary {
-  margin: 0;
-  color: var(--v2-muted, var(--sc-text-muted));
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+.flowerCatalogChipsWrap {
+  min-width: 0;
+}
+.flowerCatalogChipsWrap .flowerKassaChipScroll {
+  padding-bottom: 0;
+}
+.flowerCatalogListHeader {
+  display: none;
 }
 .flowerCatalogList {
-  min-height: 220px;
-  max-height: min(64vh, 720px);
+  min-height: 160px;
+}
+.flowerCatalogList[data-scroll] {
+  max-height: min(72vh, 820px);
   overflow: auto;
-  border: 1px solid var(--v2-line, var(--sc-border));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 35%, var(--v2-surface));
 }
 .flowerCatalogRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
-  gap: 4px;
+  grid-template-columns: 32px minmax(0, 1fr) auto 28px;
+  column-gap: 12px;
   align-items: center;
-  min-height: 64px;
-  padding: 4px 6px 4px 4px;
-  border-bottom: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 70%, transparent);
-}
-.flowerCatalogRowMain {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-  min-height: 52px;
-  padding: 4px 6px;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px var(--shell-pad-x, 16px);
   border: 0;
-  border-radius: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 70%, transparent);
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.flowerCatalogRowMain:hover {
-  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 8%, transparent);
+.flowerCatalogRow:hover {
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 6%, transparent);
 }
-.flowerCatalogThumb {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+.flowerCatalogRow:focus-visible {
+  outline: 2px solid var(--v2-accent, var(--sc-accent));
+  outline-offset: -2px;
+}
+.flowerBouquetThumb.flowerCatalogThumb {
+  width: 32px;
+  height: 32px;
   overflow: hidden;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 8%, var(--v2-surface, var(--sc-bg-elevated)));
-  color: var(--v2-accent, var(--sc-accent));
+}
+.flowerCatalogThumb[data-goods] {
+  background: color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 55%, var(--v2-surface, var(--sc-bg-elevated)));
 }
 .flowerCatalogThumb svg {
   width: 100%;
   height: 100%;
 }
+.flowerCatalogThumb[data-goods] svg {
+  width: 28px;
+  height: 28px;
+}
 .flowerCatalogRowCopy {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 .flowerCatalogRowCopy > strong {
@@ -6222,9 +6225,15 @@ html[data-theme='dark'] .flowerCheckoutStickyBar {
 .flowerCatalogRowMeta {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
+  gap: 0 10px;
   color: var(--v2-muted, var(--sc-text-muted));
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.flowerCatalogCol {
+  display: none;
+  min-width: 0;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .flowerCatalogRowPrice {
@@ -6233,9 +6242,74 @@ html[data-theme='dark'] .flowerCheckoutStickyBar {
   justify-items: end;
   font-variant-numeric: tabular-nums;
 }
-.flowerCatalogRowPrice > strong {
+.flowerCatalogRowPrice > .flowerCatalogCol {
+  display: block;
+}
+.flowerCatalogRowPrice > .flowerCatalogCol[data-col='price'] > strong {
   font-size: 14px;
   font-weight: 700;
+}
+.flowerCatalogEdit {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+.flowerCatalogRow:hover .flowerCatalogEdit {
+  color: var(--v2-accent, var(--sc-accent));
+}
+.flowerCatalogEmpty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 18px var(--shell-pad-x, 16px);
+}
+.flowerCatalogEmpty > p {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+}
+@container builder-app (min-width: 760px) {
+  .flowerCatalogListHeader {
+    display: grid;
+    grid-template-columns: var(--flower-catalog-cols);
+    column-gap: 12px;
+    align-items: center;
+    padding: 10px var(--shell-pad-x, 16px);
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+    color: var(--v2-muted, var(--sc-text-muted));
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--v2-bg, var(--sc-bg)) 88%, var(--v2-surface, var(--sc-bg-elevated)));
+  }
+  .flowerCatalogListHeader > .stockListMoney {
+    text-align: end;
+  }
+  .flowerCatalogRow {
+    grid-template-columns: var(--flower-catalog-cols);
+  }
+  .flowerCatalogRowMeta {
+    display: none;
+  }
+  .flowerCatalogCol {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .flowerCatalogCol[data-empty] {
+    color: var(--v2-muted, var(--sc-text-muted));
+  }
+  .flowerCatalogCol[data-col='stock'],
+  .flowerCatalogCol[data-col='cost'],
+  .flowerCatalogCol[data-col='price'] {
+    text-align: end;
+  }
+  .flowerCatalogRowPrice {
+    display: contents;
+  }
 }
 .flowerCatalogProduct {
   display: grid;
@@ -6244,7 +6318,7 @@ html[data-theme='dark'] .flowerCheckoutStickyBar {
 }
 .flowerCatalogProductHead {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 32px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -6269,9 +6343,5 @@ html[data-theme='dark'] .flowerCheckoutStickyBar {
   resize: vertical;
 }
 @media (max-width: 767px) {
-  .flowerCatalogHead { grid-template-columns: minmax(0, 1fr); }
-  .flowerCatalogRowMain { grid-template-columns: 40px minmax(0, 1fr); }
-  .flowerCatalogRowPrice { grid-column: 2; justify-items: start; grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; }
-  .flowerCatalogThumb { width: 40px; height: 40px; }
   .flowerCatalogProductGrid { grid-template-columns: minmax(0, 1fr); }
 }

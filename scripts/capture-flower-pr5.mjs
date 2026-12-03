@@ -18,6 +18,8 @@ const storefront = fixture.storefrontUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BA
 const checkout = fixture.checkoutUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const orders = fixture.ordersUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const kassa = fixture.kassaUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+const bouquets = (fixture.bouquetsUrl || `${fixture.homeUrl}?screen=scr_9eiq3r27efna5j9i`)
+  .replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 
 async function settle(page, ms = 700) {
   await page.waitForTimeout(ms)
@@ -67,6 +69,29 @@ async function addFirstBouquets(page, count = 2) {
   for (let i = 0; i < n; i += 1) {
     await buttons.nth(i).click()
     await settle(page, 280)
+  }
+}
+
+async function openBouquetEditor(page) {
+  const trigger = page.locator('[class*="purchaseToolbarEnd"] button, [class*="headerActions"] button').filter({ hasText: /Новый букет/ }).first()
+  await trigger.waitFor({ state: 'visible', timeout: 15000 })
+  await trigger.click()
+  await settle(page, 500)
+  const dialog = page.locator('[role="dialog"]').filter({ hasText: /Название|Состав|Новый букет/ }).first()
+  await dialog.waitFor({ state: 'visible', timeout: 10000 })
+  return dialog
+}
+
+async function fillComposition(dialog, page, count = 3) {
+  await dialog.getByPlaceholder(/Классика|Например/).fill('Демо букет PR5')
+  for (let i = 0; i < count; i += 1) {
+    const add = dialog.getByRole('button', { name: /Добавить позицию/ }).first()
+    await add.click()
+    await settle(page, 500)
+    const pick = dialog.locator('button[class*="purchasePick"]:not([disabled])').first()
+    await pick.waitFor({ state: 'visible', timeout: 10000 })
+    await pick.click()
+    await settle(page, 400)
   }
 }
 
@@ -179,6 +204,42 @@ await gotoReady(owner, kassa)
 await forceLight(owner)
 await owner.getByText(/Нажмите на цветок|Касса|Продать/i).first().waitFor({ state: 'visible', timeout: 20000 })
 await shot(owner, 'kassa-empty-1440')
+
+console.log('Букеты editor 1440 light + dark + 390')
+await owner.setViewportSize({ width: 1440, height: 900 })
+await gotoReady(owner, bouquets)
+await forceLight(owner)
+{
+  const dialog = await openBouquetEditor(owner)
+  await fillComposition(dialog, owner, 3)
+  await settle(owner, 400)
+  await dialog.locator('[class*="flowerBouquetLine"]').first().scrollIntoViewIfNeeded()
+  await settle(owner, 200)
+  console.log('editor lines', await dialog.locator('[class*="flowerBouquetLine"]').count())
+  await shot(owner, 'editor-1440')
+  await forceDark(owner)
+  await settle(owner, 300)
+  await shot(owner, 'editor-1440-dark')
+  await owner.keyboard.press('Escape')
+  await settle(owner, 300)
+}
+await owner.setViewportSize({ width: 390, height: 844 })
+await gotoReady(owner, bouquets)
+await forceLight(owner)
+{
+  const dialog = await openBouquetEditor(owner)
+  await fillComposition(dialog, owner, 3)
+  await settle(owner, 400)
+  await dialog.evaluate(node => {
+    const body = node.querySelector('[class*="orderActionBody"]') || node
+    if (body instanceof HTMLElement) body.scrollTop = 0
+  })
+  await dialog.locator('[class*="flowerBouquetLine"]').first().scrollIntoViewIfNeeded()
+  await settle(owner, 200)
+  await shot(owner, 'editor-390')
+  await owner.keyboard.press('Escape')
+  await settle(owner, 300)
+}
 
 console.log('Касса 390 sheet')
 await owner.setViewportSize({ width: 390, height: 844 })

@@ -3705,20 +3705,64 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   font-weight: 650;
 }
 .flowerBouquetLine {
-  grid-template-columns: minmax(0, 1fr) 120px 44px;
+  grid-template-columns: minmax(0, 1fr) 120px 40px;
   grid-template-areas: "copy qty remove";
-  align-items: center;
+  align-items: start;
   column-gap: 10px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 80%, transparent);
 }
-.flowerBouquetLine > .purchaseEditorCopy { grid-area: copy; min-width: 0; }
-.flowerBouquetLine > .flowerBouquetStepper { grid-area: qty; justify-self: stretch; }
-.flowerBouquetLine > .purchaseEditorRemove { grid-area: remove; }
+.flowerBouquetLine:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.flowerBouquetLine > .purchaseEditorCopy {
+  grid-area: copy;
+  min-width: 0;
+  align-self: start;
+  gap: 4px;
+}
+.flowerBouquetLine > .flowerBouquetStepper {
+  grid-area: qty;
+  justify-self: end;
+  align-self: start;
+}
+.flowerBouquetLine > .purchaseEditorRemove {
+  grid-area: remove;
+  justify-self: end;
+  align-self: start;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+}
+.flowerBouquetLine .flowerItemPick {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.flowerBouquetEditor .purchaseEditorLines {
+  gap: 12px;
+}
+.flowerBouquetEditor .purchaseEditorHead {
+  align-items: baseline;
+}
+.flowerBouquetEditor .purchaseEditorHead h3,
+.flowerBouquetEditor .purchaseEditorHead > span {
+  line-height: 1.3;
+}
 .flowerBouquetStepper {
   display: inline-grid;
   grid-template-columns: 34px minmax(0, 1fr) 34px;
   align-items: stretch;
+  box-sizing: border-box;
   width: 120px;
   max-width: 120px;
+  height: 40px;
   min-height: 40px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 10px;
@@ -3751,7 +3795,9 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerBouquetStepperInput {
   box-sizing: border-box;
   width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0 !important;
@@ -3848,27 +3894,16 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 
 @media (max-width: 1023px) {
+  /* Keep select · stepper · trash on one baseline at phone width. */
   .flowerBouquetLine {
-    grid-template-columns: minmax(0, 1fr) 44px;
-    grid-template-areas:
-      "copy remove"
-      "qty qty";
-    row-gap: 8px;
-  }
-  .flowerBouquetLine > .flowerBouquetStepper {
-    justify-self: start;
-  }
-  /* Касса sheet/panel: keep stepper inline to the right of the name. */
-  .flowerKassaLines .flowerBouquetLine,
-  .flowerKassaSheet .flowerBouquetLine {
     grid-template-columns: minmax(0, 1fr) minmax(96px, 120px) 40px;
     grid-template-areas: "copy qty remove";
     row-gap: 0;
-    align-items: center;
+    align-items: start;
+    column-gap: 8px;
   }
-  .flowerKassaLines .flowerBouquetLine > .flowerBouquetStepper,
-  .flowerKassaSheet .flowerBouquetLine > .flowerBouquetStepper {
-    justify-self: stretch;
+  .flowerBouquetLine > .flowerBouquetStepper {
+    justify-self: end;
     width: 100%;
     max-width: 120px;
   }

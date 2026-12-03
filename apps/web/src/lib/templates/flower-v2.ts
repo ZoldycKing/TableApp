@@ -59,6 +59,37 @@ export function hydrateFlowerBouquetRows(built: BuiltTemplate) {
 
   hydrateComposition(bouquetsTable?.id)
   hydrateComposition(salesTable?.id)
+
+  const ordersTable = built.tables.find(table => table.name === 'Заказы')
+  if (bouquetsTable && ordersTable) {
+    const bouquetNameField = built.fields.find(field => field.tableId === bouquetsTable.id && field.name === 'Название')
+    const cartField = built.fields.find(field => field.tableId === ordersTable.id && field.name === 'Корзина JSON')
+    if (bouquetNameField && cartField) {
+      const bouquetByName = new Map<string, string>()
+      for (const row of built.rows) {
+        if (row.tableId !== bouquetsTable.id) continue
+        const name = String(row.data[bouquetNameField.id] ?? '').trim()
+        if (name) bouquetByName.set(name, row.id)
+      }
+      for (const row of built.rows) {
+        if (row.tableId !== ordersTable.id) continue
+        const raw = row.data[cartField.id]
+        if (typeof raw !== 'string' || !raw.trim()) continue
+        try {
+          const parsed = JSON.parse(raw) as { requestId?: string; items?: { productId?: string; name?: string; kind?: string; qty?: number; price?: number; compositionText?: string }[] }
+          const items = (parsed.items ?? []).map(item => {
+            const name = String(item.name || item.productId || '').trim()
+            const id = bouquetByName.get(name) || bouquetByName.get(String(item.productId || '').trim())
+            if (!id) return item
+            return { ...item, productId: id, name: name || item.name, bouquetId: id }
+          })
+          row.data[cartField.id] = JSON.stringify({ requestId: parsed.requestId || '', items })
+        } catch {
+          // leave sample cart as-is
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -210,11 +241,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const orderComposition = fieldByName(ordersTableId, 'Состав')
   const orderTotal = fieldByName(ordersTableId, 'Сумма')
   const orderDeliveryFee = optionalFieldByName(ordersTableId, 'Доставка ₽')
+  const orderStockTake = optionalFieldByName(ordersTableId, 'Списание JSON')
+  const orderStatusHistory = optionalFieldByName(ordersTableId, 'История статусов')
   const orderSubmission = fieldByName(ordersTableId, 'Ключ оформления')
   const orderStatusNew = choice(ordersTableId, orderStatus, 'Новый')
   const orderStatusCollecting = choice(ordersTableId, orderStatus, 'Собирается')
   const orderStatusReady = choice(ordersTableId, orderStatus, 'Готов')
-  const orderStatusDelivered = choice(ordersTableId, orderStatus, 'Доставлен')
+  const orderStatusInDelivery = choice(ordersTableId, orderStatus, 'В доставке')
+  const orderStatusDone = choice(ordersTableId, orderStatus, 'Выполнен')
+  const orderStatusDelivered = orderStatusDone
   const orderStatusCancelled = choice(ordersTableId, orderStatus, 'Отменён')
   const orderFulfillmentDelivery = choice(ordersTableId, orderFulfillment, 'Доставка')
   const orderFulfillmentPickup = choice(ordersTableId, orderFulfillment, 'Самовывоз')
@@ -268,6 +303,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const checkoutScreenId = newId('screen')
   const orderSuccessScreenId = newId('screen')
   const ordersScreenId = newId('screen')
+  const todayScreenId = newId('screen')
   const storefrontNode = newId('component')
   const storefrontSource = newId('component')
   const storefrontGoodsNode = newId('component')
@@ -431,8 +467,20 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       defaultRoleId: null,
       members: [{ email: meta.email.trim().toLowerCase(), roleIds: ['owner'], company: '' }],
     },
-    homeScreenId: skladScreenId,
+    homeScreenId: todayScreenId,
     screens: [
+      {
+        id: todayScreenId,
+        name: 'Сегодня',
+        menuLabel: 'Сегодня',
+        icon: 'calendar',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        // Runtime-only (FlowerTodayScreen): loads via flower-order-actions.
+        rootIds: [],
+        events: { enter: null },
+      },
       {
         id: skladScreenId,
         name: 'Склад цветка',
@@ -1316,15 +1364,20 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       orderTotalFieldId: orderTotal,
       ...(orderDeliveryFee ? { orderDeliveryFeeFieldId: orderDeliveryFee } : {}),
       orderSubmissionFieldId: orderSubmission,
+      ...(orderStockTake ? { orderStockTakeFieldId: orderStockTake } : {}),
+      ...(orderStatusHistory ? { orderStatusHistoryFieldId: orderStatusHistory } : {}),
       orderStatusNew,
       orderStatusCollecting,
       orderStatusReady,
+      orderStatusInDelivery,
+      orderStatusDone,
       orderStatusDelivered,
       orderStatusCancelled,
       orderFulfillmentDelivery,
       orderFulfillmentPickup,
       orderPaymentOnReceive,
       orderPaymentTransfer,
+      todayScreenId,
       zeroAvailableMode: 'preorder',
       shopName: meta.name || 'Цветочный магазин',
       ...(itemRetailPrice ? { itemRetailPriceFieldId: itemRetailPrice } : {}),

@@ -126,12 +126,14 @@ export function FlowerDeliveryEditor({ app }: { app: AppV2 }) {
     : null
 
   return <div className={css.editor} data-flower-delivery-editor>
-    <ListScreenShell
-      title="Доставка"
-      meta="Интервалы, которые покупатель выбирает при оформлении заказа."
-      actions={<button type="button" className={css.save} disabled={saveDisabled} onClick={() => void submit()}>{pending ? 'Сохраняем…' : 'Сохранить'}</button>}
-      footer={status}
-    >
+    <ListScreenShell hideHeader footer={status}>
+      <div className={css.compactHead}>
+        <div className={css.compactCopy}>
+          <h2 className={css.compactTitle}>Доставка</h2>
+          <p className={css.compactMeta}>Интервалы при оформлении заказа</p>
+        </div>
+        <button type="button" className={css.save} disabled={saveDisabled} onClick={() => void submit()}>{pending ? 'Сохраняем…' : 'Сохранить'}</button>
+      </div>
       <div className={css.card}>
         <h3>Приём заказов</h3>
         <div className={css.acceptRow}>

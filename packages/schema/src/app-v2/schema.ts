@@ -582,6 +582,8 @@ export const appV2Schema = z.strictObject({
     checkoutScreenId: id.optional(),
     orderSuccessScreenId: id.optional(),
     ordersScreenId: id.optional(),
+    /** Owner home: Сегодня (assemble queue, slots, soon-to-sell). */
+    todayScreenId: id.optional(),
     checkoutFormId: id.optional(),
     orderNumberFieldId: id.optional(),
     orderCreatedAtFieldId: id.optional(),
@@ -601,10 +603,17 @@ export const appV2Schema = z.strictObject({
     orderCompositionFieldId: id.optional(),
     orderTotalFieldId: id.optional(),
     orderSubmissionFieldId: id.optional(),
+    /** JSON FIFO take log written when moving to «Собирается» (idempotency + return). */
+    orderStockTakeFieldId: id.optional(),
+    /** Append-only status history lines for the order detail drawer. */
+    orderStatusHistoryFieldId: id.optional(),
     orderStatusNew: id.optional(),
     orderStatusCollecting: id.optional(),
     orderStatusReady: id.optional(),
+    /** @deprecated Prefer orderStatusDone; kept for older published apps. */
     orderStatusDelivered: id.optional(),
+    orderStatusInDelivery: id.optional(),
+    orderStatusDone: id.optional(),
     orderStatusCancelled: id.optional(),
     orderFulfillmentDelivery: id.optional(),
     orderFulfillmentPickup: id.optional(),

@@ -75,7 +75,14 @@ export async function submitPublishedV2(slug:string,kind:'form'|'button',request
     }
     const nodeId='formId'in request?request.formId:request.nodeId,screen=publishedV2Screen(app,actor,request.screenId),node=app.nodes.find(node=>node.id===nodeId),action=node?.type==='form'?builderV2SaveFormAction(app,node):node?builderV2NodeAction(app,node):null
     if(!action||!canInvokeAppV2Workflow(app,actor,action.flow.id)||kind==='form'&&node?.type!=='form')throw new RowWriteError('denied','Действие недоступно')
-    const guestCheckout = Boolean(action && 'step' in action && action.step.type === 'place_flower_order')
+    const guestCheckout = Boolean(
+      action
+      && 'step' in action
+      && typeof action.step === 'object'
+      && action.step
+      && 'type' in action.step
+      && (action.step as { type?: string }).type === 'place_flower_order',
+    )
     if((!actor.authenticated||!actor.id)&&!guestCheckout)throw new RowWriteError('denied','Для сохранения нужно войти')
     const userId = actor.id || await ensureGuestAppUser(context.tx, app.id)
     const ids=[...new Set([...(screen.contextTableId?[screen.contextTableId]:[]),...builderV2WorkflowSteps(action.flow.steps).flatMap(step=>'tableId'in step?[step.tableId]:[])])].sort();for(const id of ids)await mutationFields(context,id)

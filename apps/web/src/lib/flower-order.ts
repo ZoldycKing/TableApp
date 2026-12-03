@@ -145,13 +145,14 @@ async function loadBouquet(
 ) {
   const row = await lockedRow(write, cfg.bouquetsTableId, bouquetId)
   if (!row) throw new RowWriteError('invalid', 'Букет не найден')
-  const name = String(row.data[cfg.bouquetNameFieldId] ?? 'Букет')
-  const price = Number(row.data[cfg.bouquetPriceFieldId])
-  const available = Number(row.data[cfg.bouquetAvailableFieldId])
-  const compositionRaw = row.data[cfg.bouquetCompositionFieldId]
+  const data = row.data as Record<string, unknown>
+  const name = String(data[cfg.bouquetNameFieldId] ?? 'Букет')
+  const price = Number(data[cfg.bouquetPriceFieldId])
+  const available = Number(data[cfg.bouquetAvailableFieldId])
+  const compositionRaw = data[cfg.bouquetCompositionFieldId]
   const lines = parseFlowerBouquetLines(compositionRaw)
   const compositionText = flowerBouquetClientCompositionText(lines)
-    || String(row.data[cfg.bouquetCompositionTextFieldId] ?? '')
+    || String(data[cfg.bouquetCompositionTextFieldId] ?? '')
   return {
     row,
     name,

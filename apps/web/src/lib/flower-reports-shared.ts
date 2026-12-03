@@ -27,6 +27,10 @@ export type FlowerReportDayBar = {
   revenue: number
 }
 
+/** Shop-floor hours shown on a 1-day revenue chart. */
+export const FLOWER_REPORT_HOUR_START = 8
+export const FLOWER_REPORT_HOUR_END = 22
+
 export type FlowerReportBouquetRow = {
   name: string
   qty: number
@@ -124,30 +128,73 @@ export function formatReportDayLabel(iso: string) {
   return `${match[3]}.${match[2]}`
 }
 
-/** Calendar day for flower date fields (plain YYYY-MM-DD or UTC-evening ISO of local midnight). */
+const FLOWER_REPORT_ZONE = 'Europe/Moscow'
+
+function moscowDateParts(ms: number) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: FLOWER_REPORT_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(ms))
+  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)?.value ?? ''
+  return {
+    year: read('year'),
+    month: read('month'),
+    day: read('day'),
+    hour: Number(read('hour')),
+  }
+}
+
+/** Calendar day for flower date fields (plain YYYY-MM-DD or zoned ISO → Europe/Moscow day). */
 export function flowerReportCalendarDay(value: unknown): string {
   const raw = typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim()
   if (!raw) return ''
   const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
   if (plain) return plain[0]
-  const dmy = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
+  const dmy = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:[ T]\d{2}:\d{2})?/)
   if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
   const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
   if (iso) {
-    let y = Number(iso[1])
-    let m = Number(iso[2])
-    let d = Number(iso[3])
-    const h = Number(iso[4])
-    // Local midnight east of UTC often persists as previous day 21:00Z / 22:00Z / …
-    if (h >= 12) {
-      const next = new Date(Date.UTC(y, m - 1, d + 1))
-      y = next.getUTCFullYear()
-      m = next.getUTCMonth() + 1
-      d = next.getUTCDate()
+    const zoned = /Z$/i.test(raw) || /[+-]\d{2}:?\d{2}$/.test(raw)
+    if (zoned) {
+      const ms = Date.parse(raw)
+      if (Number.isFinite(ms)) {
+        const wall = moscowDateParts(ms)
+        if (wall.year && wall.month && wall.day) return `${wall.year}-${wall.month}-${wall.day}`
+      }
     }
-    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    // Naive local datetime: keep the embedded calendar day.
+    return `${iso[1]}-${iso[2]}-${iso[3]}`
   }
   return ''
+}
+
+/** Hour of day (0–23) from a date/time field, or null when only a calendar day is known. */
+export function flowerReportHour(value: unknown): number | null {
+  const raw = typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim()
+  if (!raw) return null
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (iso) {
+    const zoned = /Z$/i.test(raw) || /[+-]\d{2}:?\d{2}$/.test(raw)
+    if (zoned) {
+      const ms = Date.parse(raw)
+      if (!Number.isFinite(ms)) return null
+      const hour = moscowDateParts(ms).hour
+      return Number.isFinite(hour) && hour >= 0 && hour <= 23 ? hour : null
+    }
+    const hour = Number(iso[4])
+    return Number.isFinite(hour) && hour >= 0 && hour <= 23 ? hour : null
+  }
+  const spaced = raw.match(/[ T](\d{2}):\d{2}/)
+  if (spaced) {
+    const hour = Number(spaced[1])
+    return Number.isFinite(hour) && hour >= 0 && hour <= 23 ? hour : null
+  }
+  return null
 }
 
 export function formatReportRangeLabel(range: FlowerReportRange) {
@@ -212,6 +259,8 @@ export function formatCompactRubles(value: number) {
 export type FlowerReportSaleInput = {
   name: string
   date: string
+  /** Local hour 0–23 when known; used for 1-day hourly charts. */
+  hour?: number | null
   price: number
   cost: number
   margin: number
@@ -220,6 +269,8 @@ export type FlowerReportSaleInput = {
 
 export type FlowerReportOrderInput = {
   date: string
+  /** Local hour 0–23 when known; used for 1-day hourly charts. */
+  hour?: number | null
   total: number
   cost: number
   status: string
@@ -270,7 +321,7 @@ export function buildFlowerReportPayload(input: {
     },
     {
       key: 'orders',
-      label: 'Заказы',
+      label: 'Чеки',
       value: current.orderEvents,
       valueLabel: String(current.orderEvents),
       ...withCaption(percentDelta(current.orderEvents, prior.orderEvents)),
@@ -300,13 +351,24 @@ export function buildFlowerReportPayload(input: {
     },
   ]
 
+  const singleDay = input.range.from === input.range.to
   const days: FlowerReportDayBar[] = []
-  for (let cursor = input.range.from; cursor <= input.range.to; cursor = addCalendarDays(cursor, 1)) {
-    days.push({
-      day: cursor,
-      label: formatReportDayLabel(cursor),
-      revenue: current.byDay.get(cursor) ?? 0,
-    })
+  if (singleDay) {
+    for (let hour = FLOWER_REPORT_HOUR_START; hour <= FLOWER_REPORT_HOUR_END; hour += 1) {
+      days.push({
+        day: `${input.range.from}T${String(hour).padStart(2, '0')}`,
+        label: String(hour).padStart(2, '0'),
+        revenue: current.byHour.get(hour) ?? 0,
+      })
+    }
+  } else {
+    for (let cursor = input.range.from; cursor <= input.range.to; cursor = addCalendarDays(cursor, 1)) {
+      days.push({
+        day: cursor,
+        label: formatReportDayLabel(cursor),
+        revenue: current.byDay.get(cursor) ?? 0,
+      })
+    }
   }
 
   const bouquets = [...current.bouquets.values()]
@@ -378,6 +440,7 @@ function summarizeWindow(
   let orderEvents = 0
   let writeoffSum = 0
   const byDay = new Map<string, number>()
+  const byHour = new Map<number, number>()
   const bouquets = new Map<string, { name: string; qty: number; revenue: number; margin: number }>()
   const writeoffByReason = new Map<string, number>()
   const channelRevenue = new Map<string, number>()
@@ -399,6 +462,14 @@ function summarizeWindow(
   const bumpDay = (day: string, amount: number) => {
     byDay.set(day, (byDay.get(day) ?? 0) + amount)
   }
+  const clampHour = (hour: number | null | undefined) => {
+    if (typeof hour === 'number' && Number.isFinite(hour) && hour >= 0 && hour <= 23) return Math.trunc(hour)
+    return 12
+  }
+  const bumpHour = (hour: number | null | undefined, amount: number) => {
+    const key = clampHour(hour)
+    byHour.set(key, (byHour.get(key) ?? 0) + amount)
+  }
   const bumpFlorist = (name: string, qty: number) => {
     const label = name.trim() || '—'
     if (label === '—') return
@@ -411,6 +482,7 @@ function summarizeWindow(
     cogs += sale.cost
     orderEvents += 1
     bumpDay(sale.date, sale.price)
+    bumpHour(sale.hour, sale.price)
     bumpBouquet(sale.name, 1, sale.price, sale.cost)
     bumpChannel(classifySaleChannel(sale.name), sale.price)
     bumpFlorist(sale.seller, 1)
@@ -427,6 +499,7 @@ function summarizeWindow(
       revenue += order.total
       cogs += order.cost
       bumpDay(order.date, order.total)
+      bumpHour(order.hour, order.total)
       const channel = order.fulfillment === 'delivery' ? 'Доставка' : order.fulfillment === 'pickup' ? 'Самовывоз' : 'Витрина'
       bumpChannel(channel, order.total)
     }
@@ -456,6 +529,7 @@ function summarizeWindow(
     orderEvents,
     writeoffSum,
     byDay,
+    byHour,
     bouquets,
     writeoffByReason,
     channelRevenue,
@@ -485,7 +559,8 @@ function buildCsv(input: {
     lines.push([kpi.label, kpi.valueLabel, kpi.deltaLabel].map(cell).join(';'))
   }
   lines.push('')
-  lines.push(['День', 'Выручка'].map(cell).join(';'))
+  const singleDay = input.range.from === input.range.to
+  lines.push([singleDay ? 'Час' : 'День', 'Выручка'].map(cell).join(';'))
   for (const day of input.days) {
     lines.push([day.label, Math.round(day.revenue)].map(cell).join(';'))
   }

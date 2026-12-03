@@ -260,13 +260,13 @@
 .bar {
   display: block;
   width: 100%;
-  max-width: 100%;
+  max-width: 32px;
   min-height: 0;
   border-radius: 3px 3px 0 0;
   background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 78%, transparent);
   border: 0;
   padding: 0;
-  margin: 0;
+  margin: 0 auto;
   cursor: pointer;
   align-self: flex-end;
 }
@@ -349,13 +349,24 @@
   color: var(--v2-ink, var(--sc-text));
 }
 .numCell {
-  color: var(--v2-ink, var(--sc-text));
+  color: var(--v2-ink, var(--sc-text)) !important;
+  -webkit-text-fill-color: var(--v2-ink, var(--sc-text));
+  font-family: var(--font-scatta-mono), var(--sc-font-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  /* Kill LCD subpixel fringing that makes thin «1» read as blue vs «4». */
+  filter: grayscale(1);
+  text-decoration: none;
 }
 .table a,
 .table a:link,
-.table a:visited {
-  color: inherit;
+.table a:visited,
+.table a .numCell {
+  color: var(--v2-ink, var(--sc-text)) !important;
+  -webkit-text-fill-color: var(--v2-ink, var(--sc-text));
   text-decoration: none;
 }
 
@@ -401,10 +412,29 @@
   color: var(--v2-muted, var(--sc-text-muted));
 }
 
+.tableWrap {
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  min-width: 0;
+}
+.tableWrap .table th:first-child,
+.tableWrap .table td:first-child { padding-left: 14px; }
+.tableWrap .table th:last-child,
+.tableWrap .table td:last-child { padding-right: 14px; }
+.tableWrap .table tr:last-child td { border-bottom: 0; }
+
 .none {
   margin: 0;
-  color: var(--v2-muted, var(--sc-text-muted));
+  padding: 24px 18px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  /* --v2-muted maps to ink-2 here; tertiary text reads as the empty hint. */
+  color: var(--sc-text-3, #6e7076);
   font-size: 13px;
+  line-height: 1.45;
 }
 
 .empty {

@@ -7,6 +7,9 @@ import {
   classifySaleChannel,
   formatCompactRubles,
   flowerReportCalendarDay,
+  flowerReportHour,
+  FLOWER_REPORT_HOUR_START,
+  FLOWER_REPORT_HOUR_END,
 } from './flower-reports-shared'
 
 describe('flower-reports-shared', () => {
@@ -31,10 +34,16 @@ describe('flower-reports-shared', () => {
     expect(formatCompactRubles(3500)).toBe('3.5 тыс.')
   })
 
-  it('maps UTC-evening ISO timestamps to the local calendar day', () => {
+  it('maps zoned ISO timestamps to the Moscow calendar day and hour', () => {
     expect(flowerReportCalendarDay('2026-12-03')).toBe('2026-12-03')
     expect(flowerReportCalendarDay('2026-12-02T21:00:00.000Z')).toBe('2026-12-03')
+    expect(flowerReportCalendarDay('2026-12-03T12:40:00.000Z')).toBe('2026-12-03')
+    expect(flowerReportCalendarDay('2026-12-03T15:40:00')).toBe('2026-12-03')
     expect(flowerReportCalendarDay('03.12.2026')).toBe('2026-12-03')
+    expect(flowerReportHour('2026-12-03T12:40:00.000Z')).toBe(15)
+    expect(flowerReportHour('2026-12-03T07:20:00.000Z')).toBe(10)
+    expect(flowerReportHour('2026-12-03T15:40:00')).toBe(15)
+    expect(flowerReportHour('2026-12-03')).toBeNull()
   })
 
   it('aggregates KPIs with percent deltas and CSV', () => {
@@ -106,16 +115,17 @@ describe('flower-reports-shared', () => {
     expect(payload.csv).toContain('Топ букетов')
   })
 
-  it('keeps today chart bar equal to today KPI revenue', () => {
+  it('keeps today hourly chart equal to today KPI revenue', () => {
     const payload = buildFlowerReportPayload({
       range: { from: '2026-12-03', to: '2026-12-03' },
       sales: [
-        { name: 'Классика 7 роз', date: '2026-12-03', price: 1350, cost: 673, margin: 677, seller: 'Катя' },
-        { name: 'Свой букет', date: '2026-12-03', price: 610, cost: 305, margin: 305, seller: 'Марина' },
+        { name: 'Классика 7 роз', date: '2026-12-03', hour: 10, price: 1350, cost: 673, margin: 677, seller: 'Катя' },
+        { name: 'Свой букет', date: '2026-12-03', hour: 15, price: 610, cost: 305, margin: 305, seller: 'Марина' },
       ],
       orders: [
         {
           date: '2026-12-03',
+          hour: 11,
           total: 856,
           cost: 428,
           status: 'collecting',
@@ -126,6 +136,7 @@ describe('flower-reports-shared', () => {
         },
         {
           date: '2026-12-03',
+          hour: 13,
           total: 1100,
           cost: 548,
           status: 'ready',
@@ -136,6 +147,7 @@ describe('flower-reports-shared', () => {
         },
         {
           date: '2026-12-03',
+          hour: 18,
           total: 1020,
           cost: 507,
           status: 'done',
@@ -149,8 +161,14 @@ describe('flower-reports-shared', () => {
     })
     const revenue = payload.kpis.find(item => item.key === 'revenue')?.value
     expect(revenue).toBe(4936)
-    expect(payload.days).toHaveLength(1)
-    expect(payload.days[0]?.revenue).toBe(4936)
+    expect(payload.kpis.find(item => item.key === 'orders')?.label).toBe('Чеки')
+    expect(payload.kpis.find(item => item.key === 'orders')?.value).toBe(5)
+    expect(payload.days).toHaveLength(FLOWER_REPORT_HOUR_END - FLOWER_REPORT_HOUR_START + 1)
+    expect(payload.days[0]?.label).toBe('08')
+    expect(payload.days.at(-1)?.label).toBe('22')
+    expect(payload.days.reduce((sum, day) => sum + day.revenue, 0)).toBe(4936)
+    expect(payload.days.find(day => day.label === '10')?.revenue).toBe(1350)
+    expect(payload.days.find(day => day.label === '18')?.revenue).toBe(1020)
     expect(payload.kpis.find(item => item.key === 'revenue')?.deltaCaption).toBe('к вчера')
   })
 

@@ -166,7 +166,7 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
       >
         <div className={css.kpis} aria-label="Показатели на сегодня">
           <span className={css.kpi}><small>Выручка</small><strong>{data.revenueLabel}</strong></span>
-          <span className={css.kpi}><small>Заказы</small><strong>{ruCount(data.orderCount, 'заказ', 'заказа', 'заказов')}</strong></span>
+          <span className={css.kpi}><small>Чеки</small><strong>{data.orderCount}</strong></span>
           <span className={css.kpi}><small>В работе</small><strong>{data.inProgress}</strong></span>
         </div>
 

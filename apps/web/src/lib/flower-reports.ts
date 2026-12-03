@@ -7,6 +7,7 @@ import { parseFlowerCart } from '@/lib/flower-order-shared'
 import {
   buildFlowerReportPayload,
   flowerReportCalendarDay,
+  flowerReportHour,
   type FlowerReportOrderInput,
   type FlowerReportPayload,
   type FlowerReportRange,
@@ -121,10 +122,12 @@ export async function buildFlowerReportsPayload(
     const saleRows = await tx.select().from(rows).where(and(eq(rows.tableId, cfg.salesTableId), isNull(rows.deletedAt)))
     for (const row of saleRows) {
       const data = row.data as Record<string, unknown>
-      const date = dayOf(data[cfg.saleDateFieldId])
+      const rawDate = data[cfg.saleDateFieldId]
+      const date = dayOf(rawDate)
       sales.push({
         name: cfg.saleNameFieldId ? text(data[cfg.saleNameFieldId]) : 'Букет',
         date,
+        hour: flowerReportHour(rawDate),
         price: num(data[cfg.salePriceFieldId]),
         cost: cfg.saleCostFieldId ? num(data[cfg.saleCostFieldId]) : 0,
         margin: cfg.saleMarginFieldId ? num(data[cfg.saleMarginFieldId]) : num(data[cfg.salePriceFieldId]) - (cfg.saleCostFieldId ? num(data[cfg.saleCostFieldId]) : 0),
@@ -138,7 +141,10 @@ export async function buildFlowerReportsPayload(
     const orderRows = await tx.select().from(rows).where(and(eq(rows.tableId, cfg.ordersTableId), isNull(rows.deletedAt)))
     for (const row of orderRows) {
       const data = row.data as Record<string, unknown>
-      const date = dayOf(data[cfg.orderDateFieldId])
+      const rawDate = data[cfg.orderDateFieldId]
+      const date = dayOf(rawDate)
+      const rawCreated = cfg.orderCreatedAtFieldId ? data[cfg.orderCreatedAtFieldId] : undefined
+      const hour = flowerReportHour(rawDate) ?? flowerReportHour(rawCreated)
       const statusRaw = cfg.orderStatusFieldId ? choiceLabel(ordersTable, cfg.orderStatusFieldId, data[cfg.orderStatusFieldId]) : ''
       const status = statusTarget(cfg, cfg.orderStatusFieldId ? text(data[cfg.orderStatusFieldId]) : statusRaw)
       const fulfillmentId = cfg.orderFulfillmentFieldId ? text(data[cfg.orderFulfillmentFieldId]) : ''
@@ -157,6 +163,7 @@ export async function buildFlowerReportsPayload(
       }))
       orders.push({
         date,
+        hour,
         total: cfg.orderTotalFieldId ? num(data[cfg.orderTotalFieldId]) : 0,
         cost: estimateOrderCost(cfg, data, bouquetCostByName),
         status,

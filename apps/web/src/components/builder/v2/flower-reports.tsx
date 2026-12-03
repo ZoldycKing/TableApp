@@ -160,6 +160,8 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
     downloadCsv(`flower-report-${data.range.from}_${data.range.to}.csv`, data.csv)
   }
 
+  const hourlyChart = data.range.from === data.range.to
+
   return (
     <div className={css.root} data-flower-reports>
       <ListScreenShell
@@ -239,7 +241,7 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
             </div>
 
             <section className={css.section} aria-labelledby="flower-report-chart">
-              <h2 id="flower-report-chart">Выручка по дням</h2>
+              <h2 id="flower-report-chart">{hourlyChart ? 'Выручка по часам' : 'Выручка по дням'}</h2>
               <div className={css.chartWrap}>
                 <div className={css.yAxis} aria-hidden>
                   {ticks.map((tick, index) => (
@@ -266,18 +268,21 @@ export function FlowerReportsScreen({ app }: { app: AppV2 }) {
                       {data.days.map(day => {
                         const active = hoverDay === day.day
                         const heightPct = chartMax > 0 ? (day.revenue / chartMax) * 100 : 0
+                        const tipLabel = hourlyChart
+                          ? `${day.label}:00`
+                          : formatReportRangeLabel({ from: day.day, to: day.day })
                         return (
                           <div key={day.day} className={css.barSlot}>
                             {active ? (
                               <span className={css.tooltip} role="tooltip">
-                                {formatReportRangeLabel({ from: day.day, to: day.day })} · {flowerMoney(day.revenue)}
+                                {tipLabel} · {flowerMoney(day.revenue)}
                               </span>
                             ) : null}
                             <button
                               type="button"
                               className={css.bar}
                               style={{ height: `${heightPct}%` }}
-                              aria-label={`${formatReportRangeLabel({ from: day.day, to: day.day })}: ${flowerMoney(day.revenue)}`}
+                              aria-label={`${tipLabel}: ${flowerMoney(day.revenue)}`}
                               onMouseEnter={() => setHoverDay(day.day)}
                               onMouseLeave={() => setHoverDay(current => current === day.day ? null : current)}
                               onFocus={() => setHoverDay(day.day)}
@@ -440,8 +445,12 @@ function ReportTable({
                 {rows.map((row, rowIndex) => (
                   <tr key={`${title}-${rowIndex}`}>
                     {row.map((cell, index) => (
-                      <td key={`${title}-${rowIndex}-${index}`} data-num={numeric[index] || undefined}>
-                        {numeric[index] ? <span className={css.numCell}>{cell}</span> : cell}
+                      <td
+                        key={`${title}-${rowIndex}-${index}`}
+                        data-num={numeric[index] || undefined}
+                        className={numeric[index] ? css.numCell : undefined}
+                      >
+                        {cell}
                       </td>
                     ))}
                   </tr>

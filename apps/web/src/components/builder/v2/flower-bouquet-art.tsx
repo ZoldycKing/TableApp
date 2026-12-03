@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { FlowerGlyph } from '@/lib/flower-glyph'
 import ui from './view.module.css'
 
-/** Flat inline SVG bouquet illustrations — one style, composition-matched colours. */
+/** Flat SVG bouquet art — clustered heads, eucalyptus, kraft wrap. Same soft style for every glyph. */
 export function FlowerBouquetArt({
   glyph,
   size = 'card',
@@ -20,111 +20,236 @@ export function FlowerBouquetArt({
       aria-hidden
     >
       <svg className={ui.flowerBouquetArt} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {glyph.key === 'rose' ? <RoseArt />
-          : glyph.key === 'tulip' ? <TulipArt />
-            : glyph.key === 'chrys' || glyph.key === 'bloom' ? <ChrysArt />
-              : glyph.key === 'mix' ? <MixArt />
-                : <LeafArt />}
+        {glyph.key === 'rose' ? <RoseBouquet />
+          : glyph.key === 'tulip' ? <TulipBouquet />
+            : glyph.key === 'chrys' || glyph.key === 'bloom' ? <ChrysBouquet />
+              : glyph.key === 'mix' ? <MixBouquet />
+                : <LeafBouquet />}
       </svg>
     </span>
   )
 }
 
-function Wrap({ children }: { children: ReactNode }) {
+/** Kraft cone + ribbon at the gather point. Flowers draw above this. */
+function KraftWrap({ children }: { children: ReactNode }) {
   return (
     <>
-      <ellipse className={ui.flowerArtShadow} cx="60" cy="108" rx="22" ry="5" />
+      <ellipse className={ui.flowerArtShadow} cx="60" cy="112" rx="28" ry="4.5" />
+      {/* kraft fan / cone */}
+      <path
+        className={ui.flowerArtKraft}
+        d="M34 58c6 18 12 34 26 46 14-12 20-28 26-46-8 6-17 9-26 9s-18-3-26-9Z"
+      />
+      <path
+        className={ui.flowerArtKraftFold}
+        d="M48 64c4 14 8 28 12 38 4-10 8-24 12-38"
+        opacity="0.35"
+      />
+      {/* ribbon tie */}
+      <ellipse className={ui.flowerArtRibbon} cx="60" cy="78" rx="11" ry="4.5" />
+      <path className={ui.flowerArtRibbonTail} d="M50 79c-6 4-10 10-9 14 4-2 8-5 10-9" />
+      <path className={ui.flowerArtRibbonTail} d="M70 79c6 4 10 10 9 14-4-2-8-5-10-9" />
       {children}
     </>
   )
 }
 
-function Stem() {
+function Euca({ cx, cy, r = 5.5, rotate = 0 }: { cx: number; cy: number; r?: number; rotate?: number }) {
   return (
-    <>
-      <path className={ui.flowerArtStem} d="M58 62c2 14 1 28 2 38" strokeWidth="3.2" strokeLinecap="round" />
-      <path className={ui.flowerArtLeaf} d="M60 78c-10 4-16 2-20-2" strokeWidth="3" strokeLinecap="round" fill="none" />
-      <path className={ui.flowerArtLeaf} d="M61 86c9 3 15 1 19-3" strokeWidth="3" strokeLinecap="round" fill="none" />
-    </>
+    <ellipse
+      className={ui.flowerArtEucaDisc}
+      cx={cx}
+      cy={cy}
+      rx={r}
+      ry={r * 0.92}
+      transform={rotate ? `rotate(${rotate} ${cx} ${cy})` : undefined}
+    />
   )
 }
 
-function RoseArt() {
+function EucaSprig({ x, y, tilt = -18 }: { x: number; y: number; tilt?: number }) {
   return (
-    <Wrap>
-      <Stem />
-      <circle className={ui.flowerArtRoseDeep} cx="60" cy="42" r="22" />
-      <circle className={ui.flowerArtRose} cx="60" cy="42" r="15" />
-      <circle className={ui.flowerArtRoseLight} cx="60" cy="42" r="8" />
-      <path className={ui.flowerArtRoseDeepStroke} d="M52 36c4-6 12-6 16 0" strokeWidth="2" strokeLinecap="round" />
-      <path className={ui.flowerArtRoseDeepStroke} d="M50 44c6 5 14 5 20 0" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
-      <circle className={ui.flowerArtRose} cx="44" cy="54" r="7" opacity="0.9" />
-      <circle className={ui.flowerArtRoseDeep} cx="76" cy="52" r="6.5" opacity="0.85" />
-    </Wrap>
+    <g transform={`rotate(${tilt} ${x} ${y})`}>
+      <Euca cx={x} cy={y} r={5.2} />
+      <Euca cx={x + 7} cy={y - 6} r={4.6} />
+      <Euca cx={x - 6} cy={y - 7} r={4.4} />
+      <Euca cx={x + 2} cy={y - 13} r={3.8} />
+    </g>
   )
 }
 
-function TulipArt() {
+function GreeneryLeaf({ cx, cy, rotate = 0, deep = false }: { cx: number; cy: number; rotate?: number; deep?: boolean }) {
   return (
-    <Wrap>
-      <Stem />
-      <path
-        className={ui.flowerArtTulip}
-        d="M44 58c0-18 8-34 16-38 8 4 16 20 16 38-5-4-11-6-16-6s-11 2-16 6Z"
-      />
-      <path
-        className={ui.flowerArtTulipDeepStroke}
-        d="M52 56c2-12 6-22 8-26 2 4 6 14 8 26"
-        strokeWidth="2"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-      <path className={ui.flowerArtLeaf} d="M40 62c6-3 12-4 20-4s14 1 20 4" strokeWidth="2.5" strokeLinecap="round" opacity="0.55" />
-    </Wrap>
+    <ellipse
+      className={deep ? ui.flowerArtLeafDeep : ui.flowerArtLeafFill}
+      cx={cx}
+      cy={cy}
+      rx={7}
+      ry={12}
+      transform={`rotate(${rotate} ${cx} ${cy})`}
+    />
   )
 }
 
-function ChrysArt() {
+function RoseHead({ cx, cy, s = 1 }: { cx: number; cy: number; s?: number }) {
+  const r = 9 * s
   return (
-    <Wrap>
-      <Stem />
-      <g className={ui.flowerArtChrys}>
-        {Array.from({ length: 10 }, (_, i) => {
-          const a = (i / 10) * Math.PI * 2
-          const x = 60 + Math.cos(a) * 18
-          const y = 42 + Math.sin(a) * 18
-          return <ellipse key={i} cx={x} cy={y} rx="7" ry="12" transform={`rotate(${(a * 180) / Math.PI} ${x} ${y})`} />
-        })}
-      </g>
-      <circle className={ui.flowerArtChrysCenter} cx="60" cy="42" r="10" />
-      <circle className={ui.flowerArtChrysCore} cx="60" cy="42" r="5" />
-      <path className={ui.flowerArtEuca} d="M38 70c8-8 16-8 22-2" strokeWidth="4" strokeLinecap="round" opacity="0.85" />
-      <path className={ui.flowerArtEuca} d="M82 68c-7-7-14-6-20 0" strokeWidth="4" strokeLinecap="round" opacity="0.75" />
-    </Wrap>
+    <g>
+      <circle className={ui.flowerArtRoseDeep} cx={cx} cy={cy} r={r} />
+      <circle className={ui.flowerArtRose} cx={cx} cy={cy} r={r * 0.68} />
+      <circle className={ui.flowerArtRoseLight} cx={cx} cy={cy} r={r * 0.34} />
+    </g>
   )
 }
 
-function MixArt() {
+/** Pink cup tulip — soft pink, never overdue-red. */
+function TulipHead({ cx, cy, s = 1 }: { cx: number; cy: number; s?: number }) {
+  const w = 11 * s
+  const h = 16 * s
   return (
-    <Wrap>
-      <path className={ui.flowerArtStem} d="M58 64c1 12 0 24 1 34" strokeWidth="3" strokeLinecap="round" />
-      <path className={ui.flowerArtLeaf} d="M62 70c10 2 16 0 20-4" strokeWidth="3" strokeLinecap="round" />
-      <circle className={ui.flowerArtRose} cx="48" cy="46" r="12" />
-      <circle className={ui.flowerArtRoseLight} cx="48" cy="46" r="5" />
-      <path className={ui.flowerArtTulip} d="M68 58c0-14 6-26 12-30 6 4 12 16 12 30-4-3-8-5-12-5s-8 2-12 5Z" />
-      <circle className={ui.flowerArtChrysStroke} cx="58" cy="34" r="8" />
-      <path className={ui.flowerArtEuca} d="M36 62c8-6 14-4 18 2" strokeWidth="3.5" strokeLinecap="round" />
-    </Wrap>
+    <path
+      className={ui.flowerArtTulip}
+      d={`M${cx - w} ${cy + h * 0.35}
+        c0 ${-h * 0.55} ${w * 0.35} ${-h} ${w} ${-h * 1.15}
+        c${w * 0.65} ${h * 0.15} ${w} ${h * 0.6} ${w} ${h * 1.15}
+        c${-w * 0.28} ${-h * 0.18} ${-w * 0.65} ${-h * 0.28} ${-w} ${-h * 0.28}
+        s${-w * 0.72} ${h * 0.1} ${-w} ${h * 0.28}Z`}
+    />
   )
 }
 
-function LeafArt() {
+/** Layered white chrysanthemum with pale-yellow centre — no dark pupil. */
+function ChrysHead({ cx, cy, s = 1 }: { cx: number; cy: number; s?: number }) {
+  const outer = 9
+  const inner = 7
+  const reach = 9.2 * s
   return (
-    <Wrap>
-      <Stem />
-      <ellipse className={ui.flowerArtEucaFill} cx="48" cy="48" rx="14" ry="22" transform="rotate(-28 48 48)" />
-      <ellipse className={ui.flowerArtLeafFill} cx="72" cy="44" rx="12" ry="20" transform="rotate(24 72 44)" opacity="0.9" />
-      <ellipse className={ui.flowerArtEucaDeepFill} cx="60" cy="56" rx="10" ry="16" transform="rotate(8 60 56)" opacity="0.85" />
-    </Wrap>
+    <g>
+      {Array.from({ length: outer }, (_, i) => {
+        const a = (i / outer) * Math.PI * 2
+        const x = cx + Math.cos(a) * reach * 0.62
+        const y = cy + Math.sin(a) * reach * 0.62
+        const deg = (a * 180) / Math.PI
+        return (
+          <ellipse
+            key={`o${i}`}
+            className={ui.flowerArtChrysPetal}
+            cx={x}
+            cy={y}
+            rx={3.6 * s}
+            ry={7.6 * s}
+            transform={`rotate(${deg} ${x} ${y})`}
+          />
+        )
+      })}
+      {Array.from({ length: inner }, (_, i) => {
+        const a = (i / inner) * Math.PI * 2 + Math.PI / inner
+        const x = cx + Math.cos(a) * reach * 0.32
+        const y = cy + Math.sin(a) * reach * 0.32
+        const deg = (a * 180) / Math.PI
+        return (
+          <ellipse
+            key={`i${i}`}
+            className={ui.flowerArtChrys}
+            cx={x}
+            cy={y}
+            rx={2.8 * s}
+            ry={5.4 * s}
+            transform={`rotate(${deg} ${x} ${y})`}
+          />
+        )
+      })}
+      <circle className={ui.flowerArtChrysCenter} cx={cx} cy={cy} r={3.1 * s} />
+    </g>
+  )
+}
+
+function RoseBouquet() {
+  return (
+    <KraftWrap>
+      <EucaSprig x={28} y={48} tilt={-32} />
+      <EucaSprig x={90} y={46} tilt={28} />
+      <GreeneryLeaf cx={38} cy={52} rotate={-40} />
+      <GreeneryLeaf cx={82} cy={50} rotate={36} deep />
+      <RoseHead cx={46} cy={40} s={0.95} />
+      <RoseHead cx={74} cy={38} s={1} />
+      <RoseHead cx={60} cy={28} s={1.12} />
+      <RoseHead cx={52} cy={50} s={0.82} />
+      <RoseHead cx={68} cy={52} s={0.78} />
+      <RoseHead cx={60} cy={44} s={0.7} />
+      <RoseHead cx={40} cy={34} s={0.72} />
+    </KraftWrap>
+  )
+}
+
+function TulipBouquet() {
+  return (
+    <KraftWrap>
+      <EucaSprig x={26} y={50} tilt={-28} />
+      <EucaSprig x={92} y={48} tilt={30} />
+      <GreeneryLeaf cx={36} cy={54} rotate={-44} deep />
+      <GreeneryLeaf cx={84} cy={52} rotate={40} />
+      <TulipHead cx={44} cy={36} s={0.92} />
+      <TulipHead cx={60} cy={26} s={1.05} />
+      <TulipHead cx={76} cy={34} s={0.95} />
+      <TulipHead cx={52} cy={44} s={0.82} />
+      <TulipHead cx={68} cy={46} s={0.78} />
+      <TulipHead cx={38} cy={48} s={0.7} />
+      <TulipHead cx={82} cy={46} s={0.68} />
+    </KraftWrap>
+  )
+}
+
+function ChrysBouquet() {
+  return (
+    <KraftWrap>
+      <EucaSprig x={24} y={50} tilt={-30} />
+      <EucaSprig x={94} y={48} tilt={32} />
+      <GreeneryLeaf cx={34} cy={54} rotate={-38} />
+      <GreeneryLeaf cx={86} cy={52} rotate={42} deep />
+      <ChrysHead cx={46} cy={36} s={0.95} />
+      <ChrysHead cx={72} cy={34} s={1} />
+      <ChrysHead cx={60} cy={24} s={1.1} />
+      <ChrysHead cx={52} cy={48} s={0.82} />
+      <ChrysHead cx={70} cy={50} s={0.8} />
+      <ChrysHead cx={38} cy={46} s={0.72} />
+      <ChrysHead cx={82} cy={44} s={0.7} />
+    </KraftWrap>
+  )
+}
+
+function MixBouquet() {
+  return (
+    <KraftWrap>
+      <EucaSprig x={26} y={48} tilt={-34} />
+      <EucaSprig x={92} y={46} tilt={30} />
+      <GreeneryLeaf cx={36} cy={54} rotate={-42} deep />
+      <GreeneryLeaf cx={84} cy={52} rotate={38} />
+      <RoseHead cx={48} cy={32} s={1} />
+      <RoseHead cx={66} cy={28} s={0.95} />
+      <RoseHead cx={58} cy={44} s={0.78} />
+      <TulipHead cx={40} cy={44} s={0.85} />
+      <TulipHead cx={76} cy={40} s={0.9} />
+      <TulipHead cx={70} cy={52} s={0.72} />
+      <RoseHead cx={52} cy={54} s={0.7} />
+    </KraftWrap>
+  )
+}
+
+function LeafBouquet() {
+  return (
+    <KraftWrap>
+      <EucaSprig x={30} y={42} tilt={-24} />
+      <EucaSprig x={88} y={40} tilt={22} />
+      <EucaSprig x={48} y={28} tilt={-8} />
+      <EucaSprig x={70} y={26} tilt={12} />
+      <GreeneryLeaf cx={42} cy={46} rotate={-32} />
+      <GreeneryLeaf cx={78} cy={44} rotate={28} deep />
+      <GreeneryLeaf cx={56} cy={36} rotate={-8} />
+      <GreeneryLeaf cx={64} cy={48} rotate={18} deep />
+      <Euca cx={50} cy={52} r={5} />
+      <Euca cx={68} cy={54} r={4.6} />
+      <Euca cx={60} cy={40} r={5.4} />
+    </KraftWrap>
   )
 }

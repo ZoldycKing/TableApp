@@ -77,7 +77,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const previousScreen = useRef(screenId)
   const contained = fullScreen || scrollKey !== undefined
   const centered = app.appearance?.presentation === 'centered'
-  const navigation = centered ? 'bottom' : app.appearance?.navigation ?? 'bottom'
+  // Flower client clears the menu but must not keep the owner sidebar grid (empty ~232px rail).
+  const navigation = flowerClient || centered ? 'bottom' : app.appearance?.navigation ?? 'bottom'
   // Mockup: one desktop top row (logo + pills + user). Detail back lives in page content.
   const showNav = screens.length > 1
   const shellTopNav = showNav && (navigation === 'tabs' || navigation === 'bottom')

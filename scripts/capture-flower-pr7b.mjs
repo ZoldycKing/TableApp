@@ -104,6 +104,9 @@ try {
   await setViewport(page, 1024, 900)
   await settle(page, 500)
   await shot(page, 'orders-board-1024')
+  await setViewport(page, 390, 844)
+  await settle(page, 500)
+  await shot(page, 'orders-board-390')
   await setViewport(page, 1440)
 
   await gotoReady(page, photo)

@@ -34,6 +34,7 @@ import { takeFlowerOrdersSlotFilter } from '@/lib/flower-orders-slot-filter'
 import { BuilderV2AttachmentInput } from './attachment-input'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
+import { useScrollOverflow } from './scroll-overflow'
 import { ProtoIcon } from '../prototype/icons'
 import css from './flower-orders-board.module.css'
 
@@ -454,6 +455,7 @@ function OrderCard(props: {
 export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; screenId: string }) {
   const published = usePublishedV2()
   const narrow = useNarrowBoard()
+  const boardRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<'board' | 'list'>('board')
   const [showCancelled, setShowCancelled] = useState(false)
   const [slotFilter, setSlotFilter] = useState('')
@@ -466,6 +468,7 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
   const [cancelOrder, setCancelOrder] = useState<FlowerTodayOrderDto | null>(null)
   const [shortages, setShortages] = useState<{ orderId: string; next: FlowerOrderStatusTarget; items: FlowerOrderNeed[] } | null>(null)
   const [dragColumn, setDragColumn] = useState<FlowerOrderStatusTarget | null>(null)
+  useScrollOverflow(boardRef, [view, showCancelled, slotFilter, orders.length, narrow])
 
   useEffect(() => {
     const pending = takeFlowerOrdersSlotFilter()
@@ -654,9 +657,10 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
               </>
             ) : (
               <div className={css.boardShell}>
-                <div className={css.board}>
+                <div ref={boardRef} className={css.board} data-flower-orders-scroll>
                   {columns.map(column => renderColumn(column, { droppable: true }))}
                 </div>
+                <span className={css.boardScrollHint} aria-hidden>›</span>
               </div>
             )}
           </>

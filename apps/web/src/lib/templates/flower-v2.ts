@@ -66,6 +66,8 @@ export function hydrateFlowerBouquetRows(built: BuiltTemplate) {
  * партий; приёмка создаёт партии + движения «Приход» и обновляет свежесть.
  * Техкарты букетов — create_flower_bouquet. FIFO списания — create_flower_writeoff.
  * Касса / продажи — create_flower_sale (FIFO списание kind «Продажа»).
+ * Витрина / оформление — place_flower_order (без списания склада; soft-reserve «Доступно»).
+ * При place_flower_order executor locks ordersTableId + bouquetsTableId roots.
  */
 export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; workspaceId: string; name: string; slug: string; email: string }): AppV2 {
   const itemsTable = built.tables.find(table => table.name === 'Номенклатура')
@@ -74,7 +76,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const receiptsTable = built.tables.find(table => table.name === 'Приёмки')
   const bouquetsTable = built.tables.find(table => table.name === 'Букеты')
   const salesTable = built.tables.find(table => table.name === 'Продажи')
-  if (!itemsTable || !batchesTable || !movementsTable || !receiptsTable || !bouquetsTable || !salesTable) {
+  const ordersTable = built.tables.find(table => table.name === 'Заказы')
+  if (!itemsTable || !batchesTable || !movementsTable || !receiptsTable || !bouquetsTable || !salesTable || !ordersTable) {
     throw new Error('В шаблоне цветов нет таблиц склада')
   }
 
@@ -84,6 +87,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const receiptsTableId = receiptsTable.id
   const bouquetsTableId = bouquetsTable.id
   const salesTableId = salesTable.id
+  const ordersTableId = ordersTable.id
+  const publicAudience: AppV2Audience = { kind: 'public' }
 
   const fieldByName = (tableId: string, name: string) => {
     const found = built.fields.find(field => field.tableId === tableId && field.name === name)
@@ -176,6 +181,34 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const paymentCard = choice(salesTableId, salePayment, 'Карта')
   const paymentTransfer = choice(salesTableId, salePayment, 'Перевод')
 
+  const orderNumber = fieldByName(ordersTableId, 'Номер')
+  const orderCreatedAt = fieldByName(ordersTableId, 'Создан')
+  const orderFulfillment = fieldByName(ordersTableId, 'Получение')
+  const orderDate = fieldByName(ordersTableId, 'Дата')
+  const orderSlot = fieldByName(ordersTableId, 'Интервал')
+  const orderClientName = fieldByName(ordersTableId, 'Клиент')
+  const orderClientPhone = fieldByName(ordersTableId, 'Телефон')
+  const orderRecipientOther = fieldByName(ordersTableId, 'Другой получатель')
+  const orderRecipientName = fieldByName(ordersTableId, 'Получатель')
+  const orderRecipientPhone = fieldByName(ordersTableId, 'Телефон получателя')
+  const orderAddress = fieldByName(ordersTableId, 'Адрес')
+  const orderCardText = fieldByName(ordersTableId, 'Текст открытки')
+  const orderPayment = fieldByName(ordersTableId, 'Оплата')
+  const orderStatus = fieldByName(ordersTableId, 'Статус')
+  const orderCart = fieldByName(ordersTableId, 'Корзина JSON')
+  const orderComposition = fieldByName(ordersTableId, 'Состав')
+  const orderTotal = fieldByName(ordersTableId, 'Сумма')
+  const orderSubmission = fieldByName(ordersTableId, 'Ключ оформления')
+  const orderStatusNew = choice(ordersTableId, orderStatus, 'Новый')
+  const orderStatusCollecting = choice(ordersTableId, orderStatus, 'Собирается')
+  const orderStatusReady = choice(ordersTableId, orderStatus, 'Готов')
+  const orderStatusDelivered = choice(ordersTableId, orderStatus, 'Доставлен')
+  const orderStatusCancelled = choice(ordersTableId, orderStatus, 'Отменён')
+  const orderFulfillmentDelivery = choice(ordersTableId, orderFulfillment, 'Доставка')
+  const orderFulfillmentPickup = choice(ordersTableId, orderFulfillment, 'Самовывоз')
+  const orderPaymentOnReceive = choice(ordersTableId, orderPayment, 'При получении')
+  const orderPaymentTransfer = choice(ordersTableId, orderPayment, 'Переводом')
+
   const typeFlower = choice(itemsTableId, itemType, 'Цветок')
   const typeGreen = choice(itemsTableId, itemType, 'Зелень')
   const typePack = choice(itemsTableId, itemType, 'Упаковка')
@@ -217,7 +250,20 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const salesSource = newId('component')
   const saveSale = newId('action')
   const createSaleStep = newId('action')
+  const storefrontScreenId = newId('screen')
+  const checkoutScreenId = newId('screen')
+  const orderSuccessScreenId = newId('screen')
+  const ordersScreenId = newId('screen')
+  const storefrontNode = newId('component')
+  const storefrontSource = newId('component')
+  const checkoutFormId = newId('component')
+  const ordersNode = newId('component')
+  const ordersSource = newId('component')
+  const placeOrder = newId('action')
+  const placeOrderStep = newId('action')
+  const openOrder = newId('action')
   const defaultMarkupPercent = 100
+  const emptyCartJson = '{"requestId":"","items":[]}'
 
   const detailType = fact(itemType, 'Тип')
   const detailStock = fact(itemStock, 'Остаток')
@@ -279,10 +325,43 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     saleMargin,
     saleSeller,
   ]
+  // Cart/submission stay in the form tree for place_flower_order; UI hides them later.
+  const checkoutInputs = [
+    input(orderFulfillment, 'Получение', true),
+    input(orderDate, 'Дата доставки', true, { kind: 'literal', value: '2026-12-03' }),
+    input(orderSlot, 'Интервал', true),
+    input(orderClientName, 'Клиент', true),
+    input(orderClientPhone, 'Телефон заказчика', true),
+    input(orderRecipientOther, 'Другой получатель', false, { kind: 'literal', value: false }),
+    input(orderRecipientName, 'Получатель', false),
+    input(orderRecipientPhone, 'Телефон получателя', false),
+    input(orderAddress, 'Адрес', false),
+    input(orderCardText, 'Текст открытки', false),
+    input(orderPayment, 'Оплата заказа', true, { kind: 'literal', value: orderPaymentOnReceive }),
+    input(orderCart, 'Корзина JSON', false, { kind: 'literal', value: emptyCartJson }),
+    input(orderSubmission, 'Ключ оформления', false),
+  ]
+  const checkoutFormFields = [
+    orderFulfillment, orderDate, orderSlot, orderClientName, orderClientPhone,
+    orderRecipientOther, orderRecipientName, orderRecipientPhone, orderAddress,
+    orderCardText, orderPayment, orderCart, orderSubmission,
+  ]
+  const successNumber = fact(orderNumber, 'Номер')
+  const successDate = fact(orderDate, 'Дата')
+  const successSlot = fact(orderSlot, 'Интервал')
+  const successTotal = fact(orderTotal, 'Сумма')
+  const successStatus = fact(orderStatus, 'Статус')
+  const successComposition = fact(orderComposition, 'Состав')
   const batchCreateFields = [batchName, batchItem, batchQty, batchRemaining, batchPrice, batchReceivedAt, batchSupplier, batchNote]
   const movementCreateFields = [movementName, movementKind, movementItem, movementBatch, movementQty, movementDate, movementNote, movementReason, movementCost, movementAuthor]
   const itemUpdateFields = [itemOldestAt, itemFreshness, itemBatches, itemCost]
   const receiptCreateFields = [...receiptFormFields, receiptName, receiptTotal]
+  const bouquetPublicFields = [bouquetName, bouquetComposition, bouquetCompositionText, bouquetPrice, bouquetAvailable]
+  // Guests need these success-page fields after place_flower_order; phones/address/card/cart stay private.
+  const orderPublicFields = [
+    orderNumber, orderCreatedAt, orderDate, orderSlot, orderFulfillment,
+    orderTotal, orderStatus, orderComposition, orderPayment, orderClientName,
+  ]
 
   return {
     formatVersion: 2,
@@ -365,6 +444,51 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         audience: team,
         contextTableId: null,
         rootIds: [salesNode],
+        events: { enter: null },
+      },
+      {
+        id: storefrontScreenId,
+        name: 'Витрина',
+        menuLabel: 'Букеты',
+        icon: 'heart',
+        // Client page only — not in owner or guest app nav (FlowerClientHeader).
+        navigation: false,
+        audience: publicAudience,
+        contextTableId: null,
+        rootIds: [storefrontNode],
+        events: { enter: null },
+      },
+      {
+        id: checkoutScreenId,
+        name: 'Оформление',
+        menuLabel: 'Корзина',
+        icon: 'clipboard',
+        navigation: false,
+        audience: publicAudience,
+        contextTableId: null,
+        rootIds: [checkoutFormId],
+        events: { enter: null },
+      },
+      {
+        id: orderSuccessScreenId,
+        name: 'Заказ принят',
+        icon: 'receipt',
+        navigation: false,
+        audience: publicAudience,
+        contextTableId: ordersTableId,
+        recordTitleFieldId: orderNumber,
+        rootIds: [successNumber.id, successDate.id, successSlot.id, successTotal.id, successStatus.id, successComposition.id],
+        events: { enter: null },
+      },
+      {
+        id: ordersScreenId,
+        name: 'Заказы',
+        menuLabel: 'Заказы',
+        icon: 'receipt',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [ordersNode],
         events: { enter: null },
       },
       {
@@ -545,6 +669,54 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         itemIds: [],
         events: { itemPress: null },
       },
+      {
+        id: storefrontNode,
+        name: 'Витрина',
+        type: 'collection',
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: storefrontSource,
+        layout: 'catalog',
+        titleFieldId: bouquetName,
+        subtitleFieldId: bouquetCompositionText,
+        cardDetailFieldId: bouquetPrice,
+        itemIds: [],
+        events: { itemPress: null },
+      },
+      {
+        id: checkoutFormId,
+        name: 'Оформление',
+        type: 'form',
+        visibleTo: publicAudience,
+        visibleWhen: null,
+        tableId: ordersTableId,
+        mode: 'create',
+        childIds: checkoutInputs.map(item => item.id),
+        events: { submit: placeOrder },
+        submitLabel: 'Оформить заказ',
+      },
+      ...checkoutInputs,
+      successNumber,
+      successDate,
+      successSlot,
+      successTotal,
+      successStatus,
+      successComposition,
+      {
+        id: ordersNode,
+        name: 'Заказы',
+        type: 'collection',
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: ordersSource,
+        layout: 'list',
+        titleFieldId: orderNumber,
+        subtitleFieldId: orderStatus,
+        dateFieldId: orderCreatedAt,
+        cardDetailFieldId: orderTotal,
+        itemIds: [],
+        events: { itemPress: openOrder },
+      },
     ],
     sources: [
       {
@@ -581,6 +753,24 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         filter: null,
         sorts: [{ fieldId: saleDate, direction: 'desc' }],
         searchFieldIds: [saleName, saleCompositionText, saleSeller],
+        pageSize: 40,
+      },
+      {
+        id: storefrontSource,
+        tableId: bouquetsTableId,
+        viewId: null,
+        filter: null,
+        sorts: [{ fieldId: bouquetName, direction: 'asc' }],
+        searchFieldIds: [bouquetName, bouquetCompositionText],
+        pageSize: 40,
+      },
+      {
+        id: ordersSource,
+        tableId: ordersTableId,
+        viewId: null,
+        filter: null,
+        sorts: [{ fieldId: orderCreatedAt, direction: 'desc' }],
+        searchFieldIds: [orderNumber, orderClientName, orderClientPhone],
         pageSize: 40,
       },
       {
@@ -664,6 +854,27 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
           { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Продажа проведена' } },
         ],
       },
+      {
+        id: placeOrder,
+        name: 'Оформить заказ',
+        input: { rowTableId: null, formId: checkoutFormId, screenTableId: null },
+        steps: [
+          {
+            id: placeOrderStep,
+            type: 'place_flower_order',
+            tableId: ordersTableId,
+            values: Object.fromEntries(checkoutFormFields.map(fieldId => [fieldId, { kind: 'form' as const, formId: checkoutFormId, fieldId }])),
+          },
+          { id: newId('action'), type: 'notify', message: { kind: 'literal', value: 'Заказ принят. Мы свяжемся, чтобы подтвердить. Оплаты онлайн нет.' } },
+          { id: newId('action'), type: 'open_screen', screenId: orderSuccessScreenId, record: { kind: 'result', stepId: placeOrderStep } },
+        ],
+      },
+      {
+        id: openOrder,
+        name: 'Открыть заказ',
+        input: { rowTableId: ordersTableId, formId: null, screenTableId: null },
+        steps: [{ id: newId('action'), type: 'open_screen', screenId: orderSuccessScreenId, record: { kind: 'current' } }],
+      },
     ],
     policy: {
       tables: [
@@ -707,6 +918,9 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         {
           tableId: bouquetsTableId,
           grants: [
+            grant(publicAudience, {
+              read: { fieldIds: bouquetPublicFields, rows: { kind: 'all' } },
+            }),
             grant(team, {
               read: { fieldIds: columns(bouquetsTableId).map(item => item.id), rows: { kind: 'all' } },
               create: { fieldIds: bouquetCreateFields },
@@ -723,6 +937,17 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
             }),
           ],
         },
+        {
+          tableId: ordersTableId,
+          grants: [
+            grant(publicAudience, {
+              read: { fieldIds: orderPublicFields, rows: { kind: 'all' } },
+            }),
+            grant(team, {
+              read: { fieldIds: columns(ordersTableId).map(item => item.id), rows: { kind: 'all' } },
+            }),
+          ],
+        },
       ],
       workflows: [
         { workflowId: openPriemka, audience: team },
@@ -731,6 +956,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         { workflowId: saveWriteOff, audience: team },
         { workflowId: saveBouquet, audience: team },
         { workflowId: saveSale, audience: team },
+        { workflowId: placeOrder, audience: publicAudience },
+        { workflowId: openOrder, audience: team },
       ],
     },
     flower: {
@@ -823,6 +1050,42 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       paymentCash,
       paymentCard,
       paymentTransfer,
+      ordersTableId,
+      storefrontScreenId,
+      checkoutScreenId,
+      orderSuccessScreenId,
+      ordersScreenId,
+      checkoutFormId,
+      orderNumberFieldId: orderNumber,
+      orderCreatedAtFieldId: orderCreatedAt,
+      orderFulfillmentFieldId: orderFulfillment,
+      orderDateFieldId: orderDate,
+      orderSlotFieldId: orderSlot,
+      orderClientNameFieldId: orderClientName,
+      orderClientPhoneFieldId: orderClientPhone,
+      orderRecipientOtherFieldId: orderRecipientOther,
+      orderRecipientNameFieldId: orderRecipientName,
+      orderRecipientPhoneFieldId: orderRecipientPhone,
+      orderAddressFieldId: orderAddress,
+      orderCardTextFieldId: orderCardText,
+      orderPaymentFieldId: orderPayment,
+      orderStatusFieldId: orderStatus,
+      orderCartFieldId: orderCart,
+      orderCompositionFieldId: orderComposition,
+      orderTotalFieldId: orderTotal,
+      orderSubmissionFieldId: orderSubmission,
+      orderStatusNew,
+      orderStatusCollecting,
+      orderStatusReady,
+      orderStatusDelivered,
+      orderStatusCancelled,
+      orderFulfillmentDelivery,
+      orderFulfillmentPickup,
+      orderPaymentOnReceive,
+      orderPaymentTransfer,
+      zeroAvailableMode: 'preorder',
+      shopName: meta.name || 'Цветочный магазин',
+      shopTagline: 'Свежие букеты с доставкой и самовывозом',
     },
   }
 }

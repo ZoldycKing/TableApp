@@ -49,7 +49,9 @@ export async function loadPublishedV2Page(slug:string,request:{screen?:string;ro
         if(selected&&'value'in node&&(!repeated&&node.value.kind==='row'||node.value.kind==='screen_row')&&!Object.hasOwn(selected.record.values,node.value.fieldId))continue
         if(node.visibleWhen&&!repeated){const result=evaluateAppV2Condition(node.visibleWhen,{actor,row:selected?.record,screenRow:selected?.record});if(!result.ok||!result.value)continue}
         if(node.type==='button'&&(!actor.authenticated||!node.events.press||!canInvokeAppV2Workflow(app,actor,node.events.press)))continue
-        if(node.type==='form'&&(!actor.authenticated||!node.events.submit||!canInvokeAppV2Workflow(app,actor,node.events.submit)))continue
+        // Guest-capable forms (e.g. flower storefront checkout) rely on a public workflow grant;
+        // canInvokeAppV2Workflow already encodes audience — do not also require a login session.
+        if(node.type==='form'&&(!node.events.submit||!canInvokeAppV2Workflow(app,actor,node.events.submit)))continue
         let safe:AppV2Node={...node,visibleTo:null,visibleWhen:null}
         if (node.type === 'business') {
           const link = !repeated && builderBusinessLink(businessTargets, node, actor, selected?.record)

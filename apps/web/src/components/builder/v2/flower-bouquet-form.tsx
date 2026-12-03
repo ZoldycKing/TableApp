@@ -256,7 +256,7 @@ export function FlowerBouquetEditor() {
 
         <div className={ui.purchaseEditorHead}>
           <h3>Состав</h3>
-          {lines.length ? <span className={ui.flowerReceiptHeadTotal}>{lines.length} поз.</span> : null}
+          {lines.length ? <span aria-label="Всего позиций">{lines.length} поз.</span> : null}
         </div>
         {compositionError ? <p role="alert" className={ui.dataError}>{compositionError}</p> : null}
 
@@ -340,7 +340,7 @@ export function FlowerBouquetEditor() {
           </p>}
         </div> : lines.length ? addButton : null}
 
-        <div className={ui.flowerBouquetPricing}>
+        <div className={`${ui.flowerBouquetPricing} ${ui.flowerKassaPricingRow}`}>
           <label className={ui.flowerWriteoffBlock} htmlFor={markupId}>
             <span className={ui.flowerWriteoffLabel}>Наценка, %</span>
             <input
@@ -354,15 +354,17 @@ export function FlowerBouquetEditor() {
               onChange={event => sync({ markup: event.target.value.replace(/[^\d.,]/g, '') })}
             />
           </label>
-          <Switch
-            label="Ручная цена"
-            checked={manualPrice}
-            onChecked={next => {
-              if (next) sync({ manualPrice: true, priceText: String(priced.price || '') })
-              else sync({ manualPrice: false, priceText: '' })
-            }}
-          />
-          {manualPrice ? <label className={ui.flowerWriteoffBlock} htmlFor={priceId}>
+          <div className={ui.flowerKassaPricingSwitch}>
+            <Switch
+              label="Ручная цена"
+              checked={manualPrice}
+              onChecked={next => {
+                if (next) sync({ manualPrice: true, priceText: String(priced.price || '') })
+                else sync({ manualPrice: false, priceText: '' })
+              }}
+            />
+          </div>
+          {manualPrice ? <label className={`${ui.flowerWriteoffBlock} ${ui.flowerKassaManualPrice}`} htmlFor={priceId}>
             <span className={ui.flowerWriteoffLabel}>Цена, ₽</span>
             <input
               id={priceId}

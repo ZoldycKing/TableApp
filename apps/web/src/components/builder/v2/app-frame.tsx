@@ -5,7 +5,7 @@ import type {AppV2} from '@tableapp/schema/app-v2'
 import {ProtoIcon} from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import {BuilderThemeContext} from '../prototype/theme-context'
-import {builderV2Menu,builderV2MenuLabel,builderV2ThemeStyle} from './appearance'
+import {builderV2FlowerClientSurface,builderV2Menu,builderV2MenuLabel,builderV2ThemeStyle} from './appearance'
 import { builderV2LogoUrl } from '@/lib/builder-v2-logo-types'
 import css from './app-frame.module.css'
 import presentation from '@/components/runtime/app-presentation.module.css'
@@ -48,7 +48,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   if (calendarScreen) title = ''
   const phoneCap=4
   const phoneFirst = ['Главная', 'Сегодня', 'Брони', 'Записи', 'Занятость', 'Расписание', 'Клиенты']
-  const menu=builderV2Menu(app)
+  const flowerClient = builderV2FlowerClientSurface(app, screenId)
+  const menu = flowerClient ? [] : builderV2Menu(app)
   const forceDesktop = deviceMode === 'desktop'
   const forcePhone = deviceMode === 'phone' || phone
   // SSR and the first client render must match — never read matchMedia in useState.
@@ -76,14 +77,19 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const previousScreen = useRef(screenId)
   const contained = fullScreen || scrollKey !== undefined
   const centered = app.appearance?.presentation === 'centered'
-  const navigation = centered ? 'bottom' : app.appearance?.navigation ?? 'bottom'
+  // Flower client clears the menu but must not keep the owner sidebar grid (empty ~232px rail).
+  const navigation = flowerClient || centered ? 'bottom' : app.appearance?.navigation ?? 'bottom'
   // Mockup: one desktop top row (logo + pills + user). Detail back lives in page content.
   const showNav = screens.length > 1
   const shellTopNav = showNav && (navigation === 'tabs' || navigation === 'bottom')
   const showBrand = shellTopNav || !showNav
   // Compact mobile brand bar; desktop sidebar hides the header via CSS. Top-nav shells drop the empty band.
-  const showChromeHeader = forcePhone || compact || catalogDetail || profile || Boolean(title && !back) || !(shellTopNav || (navigation === 'sidebar' && !compact))
+  const showChromeHeader = flowerClient ? false
+    : forcePhone || compact || catalogDetail || profile || Boolean(title && !back) || !(shellTopNav || (navigation === 'sidebar' && !compact))
   const mobileBrandOnly = shellTopNav && !(catalogDetail || profile || (title && !back))
+  const clientPageHref = app.flower?.storefrontScreenId
+    ? `/a/${encodeURIComponent(app.slug)}?screen=${encodeURIComponent(app.flower.storefrontScreenId)}`
+    : `/a/${encodeURIComponent(app.slug)}`
   useEffect(() => {
     if (contained && body.current) body.current.scrollTop = 0
   }, [contained, screenId, scrollKey])
@@ -176,8 +182,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
     {showNav&&<nav className={css.navigation} aria-label="Разделы приложения">
       <div className={navigation === 'sidebar' ? css.navStack : `${css.chromeBar} ${presentation.contentWidth}`}>
         <div className={css.workspace}>{mark}<div><strong>{appName}</strong><small>Кабинет владельца</small></div><span className={css.workspaceSwitch} aria-hidden="true"><ProtoIcon name="down" size={14}/></span></div>
-        <div className={css.navItems} ref={navItems}>{listed.map((screen,index)=><div key={screen.id} data-nav-item="" hidden={index>=limit}>{navButton(screen)}</div>)}<div className={css.more} data-nav-more="" ref={root} hidden={!overflow}><button type="button" ref={trigger} aria-expanded={more} aria-controls={menuId} aria-current={activeExtra?'true':undefined} onClick={()=>setMore(!more)}><ProtoIcon name="more" size={22}/><span>Ещё</span></button>{more&&<div className={css.morePanel} id={menuId} role="region" aria-label="Другие разделы"><strong>Разделы</strong>{rest.map(screen=>navButton(screen,true))}{compact ? <><Link className={css.extraItem} href={`/apps/${app.id}`}>Конструктор</Link><Link className={css.extraItem} href={`/a/${encodeURIComponent(app.slug)}`}>Страница для клиентов</Link></> : null}</div>}</div></div>
-        {navigation === 'sidebar' && !compact ? <div className={css.railLinks}><span>Приложение</span><Link href={`/apps/${app.id}`}><ProtoIcon name="apps" size={16}/>Конструктор</Link>{settingsScreen?navButton(settingsScreen):null}<div className={css.plan}><a href={`/a/${encodeURIComponent(app.slug)}`}><strong>Страница для клиентов</strong><span>{app.slug}.scatta.ru</span></a><button type="button" aria-label="Скопировать адрес" onClick={()=>void navigator.clipboard?.writeText(`https://${app.slug}.scatta.ru`)}><ProtoIcon name="copy" size={14}/></button></div></div> : null}
+        <div className={css.navItems} ref={navItems}>{listed.map((screen,index)=><div key={screen.id} data-nav-item="" hidden={index>=limit}>{navButton(screen)}</div>)}<div className={css.more} data-nav-more="" ref={root} hidden={!overflow}><button type="button" ref={trigger} aria-expanded={more} aria-controls={menuId} aria-current={activeExtra?'true':undefined} onClick={()=>setMore(!more)}><ProtoIcon name="more" size={22}/><span>Ещё</span></button>{more&&<div className={css.morePanel} id={menuId} role="region" aria-label="Другие разделы"><strong>Разделы</strong>{rest.map(screen=>navButton(screen,true))}{compact ? <><Link className={css.extraItem} href={`/apps/${app.id}`}>Конструктор</Link><Link className={css.extraItem} href={clientPageHref}>Страница для клиентов</Link></> : null}</div>}</div></div>
+        {navigation === 'sidebar' && !compact ? <div className={css.railLinks}><span>Приложение</span><Link href={`/apps/${app.id}`}><ProtoIcon name="apps" size={16}/>Конструктор</Link>{settingsScreen?navButton(settingsScreen):null}<div className={css.plan}><a href={clientPageHref}><strong>Страница для клиентов</strong><span>{app.slug}.scatta.ru</span></a><button type="button" aria-label="Скопировать адрес" onClick={()=>void navigator.clipboard?.writeText(typeof window!=='undefined'?`${window.location.origin}${clientPageHref}`:`https://${app.slug}.scatta.ru`)}><ProtoIcon name="copy" size={14}/></button></div></div> : null}
         {navigation === 'sidebar' && !compact ? <div className={css.me}><Avatar id={accountProfile?.name || app.slug} size={24}/><div><strong>{accountProfile?.name || 'Владелец'}</strong><small>{accountProfile?.role || 'Владелец'}</small></div><button type="button" aria-label="Меню профиля"><ProtoIcon name="more" size={16}/></button></div> : null}
         {shellTopNav ? account : null}
       </div>

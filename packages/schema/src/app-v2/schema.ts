@@ -48,6 +48,7 @@ export type AppV2Step = { id: string } & (
   | { type: 'create_flower_bouquet'; tableId: string; values: Record<string, AppV2Binding> }
   | { type: 'update_flower_bouquet'; tableId: string; values: Record<string, AppV2Binding> }
   | { type: 'create_flower_sale'; tableId: string; values: Record<string, AppV2Binding> }
+  | { type: 'place_flower_order'; tableId: string; values: Record<string, AppV2Binding> }
   | { type: 'update_row'; tableId: string; target: AppV2Target; values: Record<string, AppV2Binding> }
   | { type: 'delete_row'; tableId: string; target: AppV2Target; confirm: boolean }
   | { type: 'require'; condition: AppV2Condition; message: string }
@@ -76,6 +77,7 @@ export const appV2StepSchema: z.ZodType<AppV2Step> = z.lazy(() => z.discriminate
   z.strictObject({ id, type: z.literal('create_flower_bouquet'), tableId: id, values }),
   z.strictObject({ id, type: z.literal('update_flower_bouquet'), tableId: id, values }),
   z.strictObject({ id, type: z.literal('create_flower_sale'), tableId: id, values }),
+  z.strictObject({ id, type: z.literal('place_flower_order'), tableId: id, values }),
   z.strictObject({ id, type: z.literal('update_row'), tableId: id, target, values }),
   z.strictObject({ id, type: z.literal('delete_row'), tableId: id, target, confirm: z.boolean() }),
   z.strictObject({ id, type: z.literal('require'), condition: appV2ConditionSchema, message: z.string().min(1).max(500) }),
@@ -570,6 +572,47 @@ export const appV2Schema = z.strictObject({
     paymentCash: id.optional(),
     paymentCard: id.optional(),
     paymentTransfer: id.optional(),
+    /** Client storefront + checkout (PR5). Optional so older flower apps stay valid. */
+    ordersTableId: id.optional(),
+    storefrontScreenId: id.optional(),
+    checkoutScreenId: id.optional(),
+    orderSuccessScreenId: id.optional(),
+    ordersScreenId: id.optional(),
+    checkoutFormId: id.optional(),
+    orderNumberFieldId: id.optional(),
+    orderCreatedAtFieldId: id.optional(),
+    orderFulfillmentFieldId: id.optional(),
+    orderDateFieldId: id.optional(),
+    orderSlotFieldId: id.optional(),
+    orderClientNameFieldId: id.optional(),
+    orderClientPhoneFieldId: id.optional(),
+    orderRecipientOtherFieldId: id.optional(),
+    orderRecipientNameFieldId: id.optional(),
+    orderRecipientPhoneFieldId: id.optional(),
+    orderAddressFieldId: id.optional(),
+    orderCardTextFieldId: id.optional(),
+    orderPaymentFieldId: id.optional(),
+    orderStatusFieldId: id.optional(),
+    orderCartFieldId: id.optional(),
+    orderCompositionFieldId: id.optional(),
+    orderTotalFieldId: id.optional(),
+    orderSubmissionFieldId: id.optional(),
+    orderStatusNew: id.optional(),
+    orderStatusCollecting: id.optional(),
+    orderStatusReady: id.optional(),
+    orderStatusDelivered: id.optional(),
+    orderStatusCancelled: id.optional(),
+    orderFulfillmentDelivery: id.optional(),
+    orderFulfillmentPickup: id.optional(),
+    orderPaymentOnReceive: id.optional(),
+    orderPaymentTransfer: id.optional(),
+    /**
+     * When bouquet «Доступно» is 0: show «Под заказ» (still orderable) or hide.
+     * Default preorder.
+     */
+    zeroAvailableMode: z.enum(['preorder', 'hide']).optional(),
+    shopName: z.string().min(1).max(120).optional(),
+    shopTagline: z.string().min(1).max(200).optional(),
   }).optional(),
 })
 export type AppV2 = z.infer<typeof appV2Schema>

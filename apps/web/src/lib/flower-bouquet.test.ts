@@ -62,6 +62,20 @@ describe('flowerBouquetPricing', () => {
     expect(priced.shortfall).toBe('Тюльпан розовый')
   })
 
+  it('keeps pink tulips as тюльпаны (not роз) in client composition', () => {
+    const priced = flowerBouquetPricing({
+      lines: [
+        { itemId: 'rose', name: 'Роза красная, 60 см', qty: 3 },
+        { itemId: 'tulip', name: 'Тюльпан розовый', qty: 5 },
+        { itemId: 'kraft', name: 'Бумага крафт', qty: 1 },
+      ],
+      stockById,
+      markupPercent: 100,
+    })
+    expect(priced.clientCompositionText).toBe('3 розы, 5 тюльпанов')
+    expect(priced.clientCompositionText).not.toMatch(/крафт|5 роз/i)
+  })
+
   it('respects manual price override', () => {
     const priced = flowerBouquetPricing({
       lines: [{ itemId: 'rose', qty: 1 }],

@@ -18,6 +18,7 @@ export type ListShellKind =
   | 'flower-bouquets'
   | 'flower-kassa'
   | 'flower-sales'
+  | 'flower-orders'
   | 'crm-board'
   | 'crm-clients'
   | 'shop-orders'
@@ -91,6 +92,7 @@ export function listShellScreen(app: AppV2, screenId: string): ListShellKind | n
   if (flower && flower.bouquetsScreenId && screenId === flower.bouquetsScreenId) return 'flower-bouquets'
   if (flower && flower.kassaScreenId && screenId === flower.kassaScreenId) return 'flower-kassa'
   if (flower && flower.salesScreenId && screenId === flower.salesScreenId) return 'flower-sales'
+  if (flower && flower.ordersScreenId && screenId === flower.ordersScreenId) return 'flower-orders'
   const crm = app.crm
   if (crm) {
     if (screenId === crm.boardScreenId) return 'crm-board'
@@ -114,6 +116,7 @@ export function listShellTitle(kind: ListShellKind): string {
     case 'flower-bouquets': return 'Букеты'
     case 'flower-kassa': return 'Касса'
     case 'flower-sales': return 'Продажи'
+    case 'flower-orders': return 'Заказы'
     case 'crm-board': return 'Сделки'
     case 'crm-clients': return 'Клиенты'
     case 'shop-orders': return 'Заказы'
@@ -462,6 +465,9 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
   if (kind === 'flower-sales') {
     return formatShellCount(total, 'продажа', 'продажи', 'продаж')
   }
+  if (kind === 'flower-orders') {
+    return formatShellCount(total, 'заказ', 'заказа', 'заказов')
+  }
   if (kind === 'flower-items' && flower) {
     const spoil = flowerAttentionCount(rows, flower)
     return spoil > 0
@@ -567,6 +573,28 @@ export function buildListShellTabs(input: ShellMetricsInput & { activeTab: strin
         { id: '7d', label: 'Неделя', count: countFor('7d') },
         { id: 'month', label: 'Месяц', count: countFor('month') },
         { id: '30d', label: 'Период', count: countFor('30d') },
+      ],
+    }
+  }
+
+  if (kind === 'flower-orders' && flower?.orderStatusFieldId) {
+    const statusField = table?.fields.find(field => field.id === flower.orderStatusFieldId)
+    const choices = statusField?.choices ?? []
+    const byStatus = new Map<string, number>()
+    for (const row of rows) {
+      const status = String(row.values[flower.orderStatusFieldId!] ?? '')
+      if (status) byStatus.set(status, (byStatus.get(status) ?? 0) + 1)
+    }
+    const totalCount = page?.total ?? rows.length
+    return {
+      defaultTab: 'all',
+      tabs: [
+        { id: 'all', label: 'Все', count: totalCount },
+        ...choices.map(choice => ({
+          id: choice.id,
+          label: choice.id === flower.orderStatusNew ? 'Новый' : choice.name,
+          count: byStatus.get(choice.id) ?? 0,
+        })),
       ],
     }
   }
@@ -984,6 +1012,31 @@ export function buildListShellFilters(input: ShellMetricsInput & {
     return defs
   }
 
+  if (kind === 'flower-orders' && flower?.orderStatusFieldId) {
+    const statusField = table?.fields.find(field => field.id === flower.orderStatusFieldId)
+    const choices = statusField?.choices ?? []
+    if (choices.length >= 2) {
+      const byStatus = new Map<string, number>()
+      for (const row of rows) {
+        const status = String(row.values[flower.orderStatusFieldId!] ?? '')
+        if (status) byStatus.set(status, (byStatus.get(status) ?? 0) + 1)
+      }
+      defs.push({
+        id: 'status',
+        label: 'Статус',
+        options: [
+          { id: ALL, label: 'Все', count: total },
+          ...choices.map(choice => ({
+            id: choice.id,
+            label: choice.id === flower.orderStatusNew ? 'Новый' : choice.name,
+            count: byStatus.get(choice.id) ?? 0,
+          })),
+        ],
+      })
+    }
+    return defs
+  }
+
   return defs
 }
 
@@ -1114,6 +1167,15 @@ export function applyListShellFilters(
     return next
   }
 
+  if (kind === 'flower-orders' && options?.flower?.orderStatusFieldId) {
+    const status = filters.status ?? ALL
+    if (status !== ALL) {
+      const statusFieldId = options.flower.orderStatusFieldId
+      next = next.filter(row => String(row.values[statusFieldId] ?? '') === status)
+    }
+    return next
+  }
+
   return next
 }
 
@@ -1135,7 +1197,7 @@ export function listShellTabToFilters(
     return { ...current, stock: ALL, category: tab }
   }
   if (kind === 'inventory-movements') return { ...current, type: tab }
-  if (kind === 'inventory-purchases' || kind === 'inventory-counts' || kind === 'shop-orders') {
+  if (kind === 'inventory-purchases' || kind === 'inventory-counts' || kind === 'shop-orders' || kind === 'flower-orders') {
     return { ...current, status: tab }
   }
   return current
@@ -1154,7 +1216,7 @@ export function listShellFiltersToTab(kind: ListShellKind, filters: Record<strin
     return ALL
   }
   if (kind === 'inventory-movements') return filters.type ?? ALL
-  if (kind === 'inventory-purchases' || kind === 'inventory-counts' || kind === 'shop-orders') {
+  if (kind === 'inventory-purchases' || kind === 'inventory-counts' || kind === 'shop-orders' || kind === 'flower-orders') {
     return filters.status ?? ALL
   }
   return ALL
@@ -1169,6 +1231,7 @@ export function listShellMetaForCount(kind: ListShellKind, count: number): strin
     case 'flower-bouquets': return formatShellCount(count, 'букет', 'букета', 'букетов')
     case 'flower-kassa': return 'Соберите букет из остатка'
     case 'flower-sales': return formatShellCount(count, 'продажа', 'продажи', 'продаж')
+    case 'flower-orders': return formatShellCount(count, 'заказ', 'заказа', 'заказов')
     case 'crm-clients': return formatShellCount(count, 'клиент', 'клиента', 'клиентов')
     case 'shop-orders':
     case 'inventory-purchases': return formatShellCount(count, 'заказ', 'заказа', 'заказов')

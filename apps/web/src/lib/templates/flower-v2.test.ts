@@ -60,12 +60,20 @@ describe('flower template v2 installation', () => {
     const bouquets = app.screens.find(screen => screen.name === 'Букеты')
     const kassa = app.screens.find(screen => screen.name === 'Касса')
     const sales = app.screens.find(screen => screen.name === 'Продажи')
+    const storefront = app.screens.find(screen => screen.name === 'Витрина')
+    const checkout = app.screens.find(screen => screen.name === 'Оформление')
+    const orderSuccess = app.screens.find(screen => screen.name === 'Заказ принят')
+    const orders = app.screens.find(screen => screen.name === 'Заказы')
     expect(sklad).toBeTruthy()
     expect(priemka).toBeTruthy()
     expect(writeoffs).toBeTruthy()
     expect(bouquets).toBeTruthy()
     expect(kassa).toBeTruthy()
     expect(sales).toBeTruthy()
+    expect(storefront).toBeTruthy()
+    expect(checkout).toBeTruthy()
+    expect(orderSuccess).toBeTruthy()
+    expect(orders).toBeTruthy()
     expect(app.homeScreenId).toBe(sklad!.id)
     expect(sklad!.navigation).toBe(true)
     expect(priemka!.navigation).toBe(true)
@@ -73,6 +81,12 @@ describe('flower template v2 installation', () => {
     expect(bouquets!.navigation).toBe(true)
     expect(kassa!.navigation).toBe(true)
     expect(sales!.navigation).toBe(true)
+    expect(storefront!.navigation).toBe(false)
+    expect(checkout!.navigation).toBe(false)
+    expect(orderSuccess!.navigation).toBe(false)
+    expect(orders!.navigation).toBe(true)
+    expect(storefront!.audience).toEqual({ kind: 'public' })
+    expect(checkout!.audience).toEqual({ kind: 'public' })
     expect(writeoffs!.menuLabel).toBe('Списания')
     expect(writeoffs!.icon).toBe('trash')
     expect(bouquets!.menuLabel).toBe('Букеты')
@@ -81,15 +95,30 @@ describe('flower template v2 installation', () => {
     expect(kassa!.icon).toBe('wallet')
     expect(sales!.menuLabel).toBe('Продажи')
     expect(sales!.icon).toBe('receipt')
+    expect(storefront!.menuLabel).toBe('Букеты')
+    expect(storefront!.icon).toBe('heart')
+    expect(checkout!.menuLabel).toBe('Корзина')
+    expect(checkout!.icon).toBe('clipboard')
+    expect(orders!.menuLabel).toBe('Заказы')
+    expect(orders!.icon).toBe('receipt')
     expect(app.flower?.writeOffsScreenId).toBe(writeoffs!.id)
     expect(app.flower?.bouquetsScreenId).toBe(bouquets!.id)
     expect(app.flower?.kassaScreenId).toBe(kassa!.id)
     expect(app.flower?.salesScreenId).toBe(sales!.id)
+    expect(app.flower?.storefrontScreenId).toBe(storefront!.id)
+    expect(app.flower?.checkoutScreenId).toBe(checkout!.id)
+    expect(app.flower?.orderSuccessScreenId).toBe(orderSuccess!.id)
+    expect(app.flower?.ordersScreenId).toBe(orders!.id)
     expect(app.flower?.bouquetsTableId).toBe(built.tables.find(t => t.name === 'Букеты')!.id)
     expect(app.flower?.salesTableId).toBe(built.tables.find(t => t.name === 'Продажи')!.id)
+    expect(app.flower?.ordersTableId).toBe(built.tables.find(t => t.name === 'Заказы')!.id)
     expect(app.flower?.defaultMarkupPercent).toBe(100)
     expect(app.flower?.typeSale).toBeTruthy()
     expect(app.flower?.paymentCash).toBeTruthy()
+    expect(app.flower?.zeroAvailableMode).toBe('preorder')
+    expect(app.flower?.orderStatusNew).toBeTruthy()
+    expect(app.flower?.orderFulfillmentDelivery).toBeTruthy()
+    expect(app.flower?.orderPaymentOnReceive).toBeTruthy()
     expect(app.flower?.flowerFreshMaxDays).toBe(7)
     expect(app.flower?.greenSoonMaxDays).toBe(10)
 
@@ -127,6 +156,19 @@ describe('flower template v2 installation', () => {
     expect(saveSale?.steps.some(step => step.type === 'create_flower_sale' && step.tableId === app.flower!.salesTableId)).toBe(true)
     expect(sales!.rootIds).toContain(app.nodes.find(node => node.type === 'collection' && node.name === 'Продажи')!.id)
 
+    const checkoutForm = app.nodes.find(node => node.type === 'form' && node.name === 'Оформление')
+    expect(checkoutForm).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Оформить заказ', tableId: app.flower!.ordersTableId })
+    expect(checkout!.rootIds).toEqual([checkoutForm!.id])
+    expect(checkoutForm && checkoutForm.type === 'form' ? builderV2SaveFormAction(app, checkoutForm) : null).toBeTruthy()
+    const placeFlowerOrder = app.workflows.find(flow => flow.id === (checkoutForm && checkoutForm.type === 'form' ? checkoutForm.events.submit : null))
+    expect(placeFlowerOrder?.steps.some(step => step.type === 'place_flower_order' && step.tableId === app.flower!.ordersTableId)).toBe(true)
+    expect(placeFlowerOrder?.steps.some(step => step.type === 'notify')).toBe(true)
+    expect(placeFlowerOrder?.steps.some(step => step.type === 'open_screen' && step.screenId === orderSuccess!.id)).toBe(true)
+    expect(storefront!.rootIds).toContain(app.nodes.find(node => node.type === 'collection' && node.name === 'Витрина')!.id)
+    expect(orders!.rootIds).toContain(app.nodes.find(node => node.type === 'collection' && node.name === 'Заказы')!.id)
+    const storefrontCatalog = app.nodes.find(node => node.type === 'collection' && node.name === 'Витрина')
+    expect(storefrontCatalog).toMatchObject({ type: 'collection', layout: 'catalog' })
+
     const itemsTable = built.tables.find(t => t.name === 'Номенклатура')!
     const freshness = built.fields.find(field => field.tableId === itemsTable.id && field.name === 'Свежесть')!
     const stock = built.fields.find(field => field.tableId === itemsTable.id && field.name === 'Остаток')!
@@ -160,7 +202,7 @@ describe('flower template v2 installation', () => {
     expect(save?.steps.some(step => step.type === 'notify')).toBe(true)
     expect(save?.steps.some(step => step.type === 'open_screen' && step.screenId === sklad!.id)).toBe(true)
 
-    expect(built.tables.map(table => table.name)).toEqual(['Номенклатура', 'Партии', 'Движения', 'Приёмки', 'Букеты', 'Продажи'])
+    expect(built.tables.map(table => table.name)).toEqual(['Номенклатура', 'Партии', 'Движения', 'Приёмки', 'Букеты', 'Продажи', 'Заказы'])
     expect(built.rows.filter(row => row.tableId === itemsTable.id).length).toBe(6)
     expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Партии')!.id).length).toBe(7)
     expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Приёмки')!.id).length).toBe(0)
@@ -171,5 +213,21 @@ describe('flower template v2 installation', () => {
     const compositionField = built.fields.find(field => field.tableId === bouquetsTable.id && field.name === 'Состав JSON')!
     const sample = JSON.parse(String(bouquetRows[0]!.data[compositionField.id])) as { lines: { itemId?: string; name?: string; qty: number }[] }
     expect(sample.lines.every(line => Boolean(line.itemId))).toBe(true)
+
+    const orderPolicy = app.policy.tables.find(entry => entry.tableId === app.flower!.ordersTableId)
+    const publicOrderGrant = orderPolicy?.grants.find(entry => entry.audience.kind === 'public')
+    expect(publicOrderGrant?.read?.fieldIds).toEqual(expect.arrayContaining([
+      app.flower!.orderNumberFieldId,
+      app.flower!.orderDateFieldId,
+      app.flower!.orderSlotFieldId,
+      app.flower!.orderTotalFieldId,
+      app.flower!.orderStatusFieldId,
+      app.flower!.orderCompositionFieldId,
+      app.flower!.orderClientNameFieldId,
+    ]))
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderClientPhoneFieldId)
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderAddressFieldId)
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderCartFieldId)
+    expect(publicOrderGrant?.read?.fieldIds).not.toContain(app.flower!.orderCardTextFieldId)
   })
 })

@@ -14,7 +14,10 @@ import { builderV2HistoryDate } from '@/lib/builder-v2-history-date'
 import {builderV2ButtonAction,builderV2NodeAction} from '@/lib/builder-v2-button-action'
 import {builderCalendarTime} from '@/lib/builder-v2-calendar'
 import { formatInventoryAuthor, formatInventoryJournalWhen } from '@/lib/inventory-author'
+import { builderCalendarDate } from '@/lib/builder-v2-calendar'
 import { formatPurchaseDate, purchaseMoney } from '@/lib/purchase-format'
+import { flowerMoney } from '@/lib/flower-money'
+import { formatRuDate } from '@/components/ui/format'
 import { createPortal } from 'react-dom'
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { PurchaseDialogTotalContext } from './purchase-dialog-total'
@@ -618,6 +621,8 @@ import { FlowerReceiptLinesEditor } from './flower-receipt-lines'
 import { FlowerWriteoffEditor } from './flower-writeoff-form'
 import { FlowerBouquetEditor } from './flower-bouquet-form'
 import { FlowerKassaEditor } from './flower-kassa-form'
+import { FlowerCheckoutEditor, FlowerOrderSuccess } from './flower-checkout'
+import { FlowerStorefrontLive } from './flower-storefront'
 import { FLOWER_SALE_DEFAULT_NAME, flowerSalePaymentLabel } from '@/lib/flower-sale-shared'
 import { flowerGlyphForComposition, flowerGlyphForItem, flowerPersonFirstName } from '@/lib/flower-glyph'
 import { flowerWriteoffAuthorLabel, flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
@@ -1049,6 +1054,21 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             || node.fieldId === flower.salePriceFieldId
             || node.fieldId === flower.salePaymentFieldId
             || node.fieldId === flower.saleDateFieldId))
+        const flowerCheckoutBody = Boolean(flower && parentForm?.id === flower.checkoutFormId && !props.editing
+          && flower.orderClientNameFieldId
+          && (node.fieldId === flower.orderFulfillmentFieldId
+            || node.fieldId === flower.orderDateFieldId
+            || node.fieldId === flower.orderSlotFieldId
+            || node.fieldId === flower.orderClientNameFieldId
+            || node.fieldId === flower.orderClientPhoneFieldId
+            || node.fieldId === flower.orderRecipientOtherFieldId
+            || node.fieldId === flower.orderRecipientNameFieldId
+            || node.fieldId === flower.orderRecipientPhoneFieldId
+            || node.fieldId === flower.orderAddressFieldId
+            || node.fieldId === flower.orderCardTextFieldId
+            || node.fieldId === flower.orderPaymentFieldId
+            || node.fieldId === flower.orderCartFieldId
+            || node.fieldId === flower.orderSubmissionFieldId))
         if (writeOffBody && flower && parentForm?.type === 'form') {
           // Render the custom editor once, on the first write-off body field.
           const firstBody = parentForm.childIds.find(childId => {
@@ -1090,6 +1110,27 @@ export function AppV2Renderer(props: AppV2RendererProps) {
           })
           if (node.id !== firstBody) return null
           content = <FlowerKassaEditor />
+        } else if (flowerCheckoutBody && flower && parentForm?.type === 'form') {
+          const firstBody = parentForm.childIds.find(childId => {
+            const child = nodes.get(childId)
+            return child?.type === 'input' && (
+              child.fieldId === flower.orderFulfillmentFieldId
+              || child.fieldId === flower.orderDateFieldId
+              || child.fieldId === flower.orderSlotFieldId
+              || child.fieldId === flower.orderClientNameFieldId
+              || child.fieldId === flower.orderClientPhoneFieldId
+              || child.fieldId === flower.orderRecipientOtherFieldId
+              || child.fieldId === flower.orderRecipientNameFieldId
+              || child.fieldId === flower.orderRecipientPhoneFieldId
+              || child.fieldId === flower.orderAddressFieldId
+              || child.fieldId === flower.orderCardTextFieldId
+              || child.fieldId === flower.orderPaymentFieldId
+              || child.fieldId === flower.orderCartFieldId
+              || child.fieldId === flower.orderSubmissionFieldId
+            )
+          })
+          if (node.id !== firstBody) return null
+          content = <FlowerCheckoutEditor />
         } else {
           content = !props.editing && countPayload
             ? <CountLinesEditor record={record} />
@@ -1183,6 +1224,8 @@ export function AppV2Renderer(props: AppV2RendererProps) {
           const flowerSalesList = Boolean(flower && flower.salesTableId && flower.salesScreenId
             && screen?.id === flower.salesScreenId && node.layout === 'list' && source?.tableId === flower.salesTableId)
           const shopOrdersList = Boolean(props.app.shop && source?.tableId === props.app.shop.ordersTableId && node.layout === 'list' && screen?.id === props.app.shop.ordersScreenId)
+          const flowerOrdersList = Boolean(flower && flower.ordersTableId && flower.ordersScreenId
+            && source?.tableId === flower.ordersTableId && node.layout === 'list' && screen?.id === flower.ordersScreenId)
           const clientList = Boolean(crm && screen?.id === crm.clientsScreenId && source?.tableId === crm.clientsTableId && node.layout === 'list')
           const inventoryJournalList = Boolean(inventory && screen?.id === inventory.movementsScreenId && node.layout === 'list')
           const purchaseList = Boolean(inventory?.purchaseOrdersTableId && source?.tableId === inventory.purchaseOrdersTableId && node.layout === 'list' && (!source?.screenTableId || source.screenTableId === inventory.suppliersTableId))
@@ -1297,6 +1340,49 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 </div>
                 <span className={ui.purchaseListCol} data-col="customer">{customer || '—'}</span>
                 <span className={ui.purchaseListCol} data-col="date">{when || '—'}</span>
+                {statusLabel ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(statusLabel)}>{statusLabel}</span> : <span />}
+                <span className={ui.purchaseListAmount}>{amount || '—'}</span>
+              </>
+            }
+            if (flowerOrdersList && flower && row) {
+              const number = flower.orderNumberFieldId ? cell(row, flower.orderNumberFieldId) : cell(row, node.titleFieldId)
+              const dayRaw = flower.orderDateFieldId ? String(row.values[flower.orderDateFieldId] ?? '') : ''
+              const dayIso = builderCalendarDate(dayRaw, 'date') || ''
+              const day = dayIso ? formatRuDate(dayIso) : (formatPurchaseDate(dayRaw) || dayRaw)
+              const slot = flower.orderSlotFieldId ? cell(row, flower.orderSlotFieldId) : ''
+              const when = [day, slot].filter(Boolean).join(' · ')
+              const client = flower.orderClientNameFieldId ? cell(row, flower.orderClientNameFieldId) : ''
+              const recipientOther = flower.orderRecipientOtherFieldId
+                ? (row.values[flower.orderRecipientOtherFieldId] === true || row.values[flower.orderRecipientOtherFieldId] === 'true')
+                : false
+              const recipient = recipientOther && flower.orderRecipientNameFieldId
+                ? cell(row, flower.orderRecipientNameFieldId)
+                : client
+              const statusRaw = flower.orderStatusFieldId ? String(row.values[flower.orderStatusFieldId] ?? '') : ''
+              const statusLabel = statusRaw === flower.orderStatusNew ? 'Новый'
+                : statusRaw ? cell(row, flower.orderStatusFieldId!) || statusRaw
+                  : ''
+              const totalRaw = flower.orderTotalFieldId ? row.values[flower.orderTotalFieldId] : null
+              const amount = typeof totalRaw === 'number' && Number.isFinite(totalRaw)
+                ? flowerMoney(totalRaw)
+                : flower.orderTotalFieldId ? cell(row, flower.orderTotalFieldId) : ''
+              const composition = flower.orderCompositionFieldId ? cell(row, flower.orderCompositionFieldId) : ''
+              const glyph = flowerGlyphForComposition(number || 'Букет', composition)
+              return <>
+                <span className={ui.flowerBouquetThumb} data-flower={glyph.key} aria-hidden>
+                  <ProtoIcon name={glyph.icon} size={18} />
+                </span>
+                <div className={ui.purchaseListCopy}>
+                  <strong>{number || '—'}</strong>
+                  <span className={ui.purchaseListDate} data-flower-slot>{when || '—'}</span>
+                  <span className={ui.purchaseListMobileMeta}>
+                    {client ? <span>{client}</span> : null}
+                    {recipient && recipient !== client ? <span>→ {recipient}</span> : null}
+                  </span>
+                </div>
+                <span className={ui.purchaseListCol} data-col="customer">{client || '—'}</span>
+                <span className={ui.purchaseListCol} data-col="recipient">{recipient || '—'}</span>
+                <span className={ui.purchaseListCol} data-col="date" data-flower-slot>{when || '—'}</span>
                 {statusLabel ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(statusLabel)}>{statusLabel}</span> : <span />}
                 <span className={ui.purchaseListAmount}>{amount || '—'}</span>
               </>
@@ -1460,10 +1546,13 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const costNum = Number(row.values[flower.movementCostFieldId])
               const costLabel = Number.isFinite(costNum) ? purchaseMoney(costNum) : cell(row, flower.movementCostFieldId) || '—'
               const author = flowerWriteoffAuthorLabel(row.values[flower.movementAuthorFieldId] ?? cell(row, flower.movementAuthorFieldId))
+              const writeoffGlyph = flowerGlyphForItem(itemLabel)
               return <>
                 <span className={ui.recordStockCol} data-col="date">{when}</span>
                 <div className={ui.flowerWriteoffItem}>
-                  <BuilderV2RecordAvatar id={row.id} icon="trash" forceIcon tone />
+                  <span className={ui.flowerBouquetThumb} data-flower={writeoffGlyph.key} aria-hidden="true">
+                    <ProtoIcon name={writeoffGlyph.icon} size={18} />
+                  </span>
                   <div className={ui.flowerWriteoffCopy}>
                     <strong>{itemLabel}</strong>
                     <span className={ui.recordStockMobileMeta}>
@@ -1783,17 +1872,17 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             const countLineMismatch = Number.isFinite(countLineDiff) && countLineDiff !== 0
             const body = rowAction ? actionRow(row, 'div') : <div key={row.id} className={catalog ? `${ui.row} ${presentation.catalogCard}` : ui.row} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} data-flower-row={flowerStockList || flowerWriteoffList || flowerBouquetList || flowerSalesList || undefined}>
               {defaultCard ? <>
-                <RecordControl className={ui.recordButton} data-compact={compact || undefined} data-status={(statusSubtitle && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !countList && !supplierList && !shopOrdersList) || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-flower-writeoff={flowerWriteoffList || undefined} data-flower-bouquet={flowerBouquetList || undefined} data-flower-sale={flowerSalesList || undefined} data-journal={inventoryJournalList || undefined} data-purchase={purchaseList || shopOrdersList || undefined} data-purchase-line={purchaseLineList || undefined} data-count-line={countLineList || undefined} data-count={countList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} {...(cardScreen && !flowerBouquetList && !flowerStockList && !flowerSalesList ? { type: 'button' as const, onClick: () => open(row) } : {})}>
-                  {compact && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !supplierList && !shopOrdersList && !clientList && !(statusSubtitle) && <BuilderV2RecordAvatar id={row.id} name={orders || clientList ? undefined : contacts ? undefined : cell(row, node.titleFieldId)} icon={orders || shopOrdersList ? 'receipt' : clientList ? 'building' : contacts ? 'users' : inventory || flower ? 'box' : 'list'} tone forceIcon={Boolean(orders || clientList || contacts)} />}
+                <RecordControl className={ui.recordButton} data-compact={compact || undefined} data-status={(statusSubtitle && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !countList && !supplierList && !shopOrdersList && !flowerOrdersList) || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-flower-writeoff={flowerWriteoffList || undefined} data-flower-bouquet={flowerBouquetList || undefined} data-flower-sale={flowerSalesList || undefined} data-journal={inventoryJournalList || undefined} data-purchase={purchaseList || shopOrdersList || flowerOrdersList || undefined} data-purchase-line={purchaseLineList || undefined} data-count-line={countLineList || undefined} data-count={countList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || flowerOrdersList || undefined} data-flower-orders={flowerOrdersList || undefined} data-clients={clientList || undefined} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} {...(cardScreen && !flowerBouquetList && !flowerStockList && !flowerSalesList ? { type: 'button' as const, onClick: () => open(row) } : {})}>
+                  {compact && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !supplierList && !shopOrdersList && !flowerOrdersList && !clientList && !(statusSubtitle) && <BuilderV2RecordAvatar id={row.id} name={orders || clientList ? undefined : contacts ? undefined : cell(row, node.titleFieldId)} icon={orders || shopOrdersList || flowerOrdersList ? 'receipt' : clientList ? 'building' : contacts ? 'users' : inventory || flower ? 'box' : 'list'} tone forceIcon={Boolean(orders || clientList || contacts)} />}
                   {item(row)}
-                  {!catalog && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !clientList && !supplierList && !shopOrdersList && (cardScreen || props.editing && cardTarget) && <ProtoIcon name="arrow" size={16} />}
+                  {!catalog && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !clientList && !supplierList && !shopOrdersList && !flowerOrdersList && (cardScreen || props.editing && cardTarget) && <ProtoIcon name="arrow" size={16} />}
                 </RecordControl>
               </> : <>{item(row)}{openRecord(row)}</>}
             </div>
             return node.layout === 'kanban' ? <BoardMoveRow key={row.id} row={row as BuilderV2DataRecord} label={cell(row, node.titleFieldId)}>{body}</BoardMoveRow> : body
           }
           const rowsClass = catalog ? `${ui.catalogRows} ${presentation.catalogGrid}` : cardLayout ? ui.cards : timeline ? ui.timelineList : node.layout === 'list' && !rowAction ? (node.recordGroup ? ui.groupedRecords : ui.plainList) : styles.collectionRows
-          const inventoryList = Boolean((inventoryStockList || flowerStockList || flowerWriteoffList || flowerBouquetList || flowerSalesList || inventoryJournalList || purchaseList || countList || supplierList || shopOrdersList || clientList) && !node.recordGroup)
+          const inventoryList = Boolean((inventoryStockList || flowerStockList || flowerWriteoffList || flowerBouquetList || flowerSalesList || inventoryJournalList || purchaseList || countList || supplierList || shopOrdersList || flowerOrdersList || clientList) && !node.recordGroup)
           const typeChoices = inventoryJournalList && inventory
             ? (table?.fields.find(field => field.id === inventory.movementTypeFieldId)?.choices ?? [])
               .filter(choice => ['Приход', 'Расход', 'Списание', 'Перемещение'].includes(choice.name))
@@ -1861,11 +1950,12 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                 <span>Продавец</span>
               </div>
               : null
-            const shopOrdersHeader = shopOrdersList && !node.recordGroup
-              ? <div className={ui.shopOrdersListHeader} aria-hidden="true">
+            const shopOrdersHeader = (shopOrdersList || flowerOrdersList) && !node.recordGroup
+              ? <div className={ui.shopOrdersListHeader} data-flower-orders={flowerOrdersList || undefined} aria-hidden="true">
                 <span />
                 <span>Заказ</span>
                 <span>Клиент</span>
+                {flowerOrdersList ? <span>Получатель</span> : null}
                 <span>Дата</span>
                 <span>Статус</span>
                 <span>Сумма</span>
@@ -1924,7 +2014,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               : null
             return [...buckets].map(([key, group]) => <div key={key} className={group.label ? ui.listGroup : undefined}>
               {group.label && <GroupHeading className={ui.listGroupHeading}>{group.label}</GroupHeading>}
-              <div className={rowsClass} data-inventory={inventoryList || countLineList || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-flower-writeoff={flowerWriteoffList || undefined} data-flower-bouquet={flowerBouquetList || undefined} data-flower-sale={flowerSalesList || undefined} data-purchase={purchaseList || undefined} data-count={countList || undefined} data-count-line={countLineList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || undefined} data-clients={clientList || undefined}>
+              <div className={rowsClass} data-inventory={inventoryList || countLineList || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-flower-writeoff={flowerWriteoffList || undefined} data-flower-bouquet={flowerBouquetList || undefined} data-flower-sale={flowerSalesList || undefined} data-purchase={purchaseList || undefined} data-count={countList || undefined} data-count-line={countLineList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || flowerOrdersList || undefined} data-flower-orders={flowerOrdersList || undefined} data-clients={clientList || undefined}>
                 {stockHeader}
                 {flowerStockHeader}
                 {flowerWriteoffHeader}
@@ -2388,6 +2478,45 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         />
       </div>
     }
+  }
+  if (!props.editing && flower?.storefrontScreenId && screen?.id === flower.storefrontScreenId) {
+    const catalogNode = rootIds.map(id => nodes.get(id)).find((node): node is Extract<AppV2Node, { type: 'collection' }> => node?.type === 'collection' && node.layout === 'catalog')
+    if (catalogNode) {
+      const table = props.tables.find(item => item.id === flower.bouquetsTableId)
+      const goCheckout = () => {
+        if (!flower.checkoutScreenId) return
+        if (published) published.navigate(flower.checkoutScreenId)
+        else props.onNavigate?.(flower.checkoutScreenId)
+      }
+      const goHome = () => {
+        if (!flower.storefrontScreenId) return
+        if (published) published.navigate(flower.storefrontScreenId)
+        else props.onNavigate?.(flower.storefrontScreenId)
+      }
+      return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-storefront>
+        <FlowerStorefrontLive
+          app={props.app}
+          node={catalogNode}
+          table={table}
+          live={Boolean(props.live)}
+          scope={{ screenId: props.screenId, ...(props.record ? { recordId: props.record.id } : {}) }}
+          onCheckout={goCheckout}
+          onHome={goHome}
+        />
+      </div>
+    }
+  }
+  if (!props.editing && flower?.orderSuccessScreenId && screen?.id === flower.orderSuccessScreenId && props.record) {
+    return <div className={`${styles.canvasBlocks} ${ui.screenBlocks}`} data-flower-order-success>
+      <FlowerOrderSuccess
+        app={props.app}
+        record={props.record}
+        onBack={flower.storefrontScreenId ? () => {
+          if (published) published.navigate(flower.storefrontScreenId!)
+          else props.onNavigate?.(flower.storefrontScreenId!)
+        } : undefined}
+      />
+    </div>
   }
   if (screen?.catalog) {
     const featured = new Set(Object.values(screen.catalog))

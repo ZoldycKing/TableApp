@@ -313,7 +313,17 @@ export function builderV2ThemeStyle(theme: AppV2['theme'], appearance?: AppV2['a
 export function builderV2Menu(app:AppV2) {
   const calendar = app.booking && app.screens.find(screen => screen.id === app.booking!.listScreenId && screen.navigation)
   const unified = calendar?.rootIds.some(id => app.nodes.some(node => node.id === id && (node.type === 'team_calendar' || node.type === 'collection' && node.layout === 'calendar')))
-  return app.screens.filter(screen=>screen.navigation&&!screen.contextTableId&&!(unified && screen.id === app.booking?.setupScreenId))
+  const flowerClient = new Set([app.flower?.storefrontScreenId, app.flower?.checkoutScreenId, app.flower?.orderSuccessScreenId].filter(Boolean))
+  return app.screens.filter(screen=>screen.navigation&&!screen.contextTableId&&!(unified && screen.id === app.booking?.setupScreenId)&&!flowerClient.has(screen.id))
+}
+
+/** Public flower storefront / checkout / success — client chrome, no owner sidebar. */
+export function builderV2FlowerClientSurface(app: Pick<AppV2, 'flower'>, screenId: string) {
+  const flower = app.flower
+  if (!flower) return false
+  return screenId === flower.storefrontScreenId
+    || screenId === flower.checkoutScreenId
+    || screenId === flower.orderSuccessScreenId
 }
 export function builderV2MenuLabel(screen:AppV2['screens'][number], app?: Pick<AppV2, 'inventory'|'booking'|'support'>, opts?: { phone?: boolean }) {
   if (app?.inventory?.movementsScreenId === screen.id) return 'История склада'

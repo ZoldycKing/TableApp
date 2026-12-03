@@ -505,8 +505,15 @@ export function FlowerStorefrontShell({
       if (menu?.contains(event.target as Node)) return
       setPriceOpen(false)
     }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPriceOpen(false)
+    }
     document.addEventListener('mousedown', onDoc)
-    return () => document.removeEventListener('mousedown', onDoc)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      window.removeEventListener('keydown', onKey)
+    }
   }, [priceOpen])
 
   if (!flower) return null

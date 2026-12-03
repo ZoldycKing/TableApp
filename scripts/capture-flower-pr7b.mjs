@@ -129,12 +129,18 @@ try {
     await settle(page, 500)
     await shot(page, 'price-filter-1440')
     await page.keyboard.press('Escape').catch(() => {})
+    await page.mouse.click(8, 8).catch(() => {})
+    await settle(page, 300)
   }
   await forceDark(page)
   await shot(page, 'storefront-1440-dark')
   await forceLight(page)
   await setViewport(page, 390, 844)
   await settle(page, 500)
+  // Ensure price menu closed at phone width before the clean storefront shot.
+  await page.keyboard.press('Escape').catch(() => {})
+  await page.mouse.click(8, 8).catch(() => {})
+  await settle(page, 300)
   await shot(page, 'storefront-390')
 
   await setViewport(page, 1440)

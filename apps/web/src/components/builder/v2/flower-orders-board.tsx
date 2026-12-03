@@ -431,11 +431,11 @@ function OrderCard(props: {
         </span>
         <span className={css.muted}>{recipient}</span>
         {props.order.composition ? <p className={css.summary}>{props.order.composition}</p> : null}
-        <span className={css.badgeRow}>
-          <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
-          <PhotoStatusBadge order={props.order} withIcon />
-        </span>
       </button>
+      <div className={css.badgeRow}>
+        <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
+        <PhotoStatusBadge order={props.order} withIcon />
+      </div>
       {props.order.status !== 'cancelled' && props.order.status !== 'done' ? (
         <div className={css.cardFoot}>
           {nextLabel && next ? (

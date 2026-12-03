@@ -79,12 +79,13 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR7b visual setup', () => {
     const order = orderRows.find(row => String((row.data as Record<string, unknown>)[flower.orderPhotoTokenFieldId!] ?? '') === DEMO_PHOTO_TOKEN)
     expect(order).toBeTruthy()
     const photoCell = [{
+      id: stored.id,
       key: stored.key,
       name: stored.name,
       mime: stored.mime,
       size: stored.size,
-      ...(stored.width != null ? { width: stored.width } : {}),
-      ...(stored.height != null ? { height: stored.height } : {}),
+      width: stored.width ?? null,
+      height: stored.height ?? null,
       ...(stored.scanStatus ? { scanStatus: stored.scanStatus } : {}),
     }]
     const nextData = {

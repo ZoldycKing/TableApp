@@ -5854,7 +5854,8 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 }
 .flowerCheckoutChips[data-grid] {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  align-items: stretch;
 }
 .flowerCheckoutChipCell {
   display: flex;

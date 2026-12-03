@@ -70,7 +70,7 @@ export function flowerSaleDotTint(
   kind: FlowerGlyphKind = 'unknown',
 ): FlowerDotTint {
   const hay = haystack(name)
-  if (/бел|white/.test(hay)) return 'white'
+  if (/бел|кремов|white|cream/.test(hay)) return 'white'
   if (/розов|pink/.test(hay)) return 'pink'
   if (/красн|бордо|red/.test(hay)) return 'rose'
   if (/син|голуб|пленк|blue/.test(hay)) return 'blue'

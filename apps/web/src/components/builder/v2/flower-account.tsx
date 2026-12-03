@@ -348,6 +348,7 @@ function OrderCard(props: {
     : null
   const metaParts = [props.order.dayLabel, props.order.slotLabel, props.order.totalLabel].filter(Boolean)
   const showRepeat = canRepeatOrder(props.order.statusLabel)
+  const realPhoto = Boolean(props.order.photoToken && props.order.photoUrl)
   const repeatBtn = (placement: 'desktop' | 'mobile') => (
     <button
       type="button"
@@ -361,10 +362,10 @@ function OrderCard(props: {
   )
   return (
     <li className={css.card} data-flower-order-card>
-      <div className={css.thumb} aria-hidden data-empty={!props.order.photoUrl || undefined}>
-        {props.order.photoUrl
-          ? <img src={props.order.photoUrl} alt="" loading="lazy" />
-          : <span className={css.thumbPlaceholder}><ProtoIcon name="flower" size={28} /></span>}
+      <div className={css.thumb} aria-hidden data-empty={!realPhoto || undefined}>
+        {realPhoto
+          ? <img src={props.order.photoUrl!} alt="" loading="lazy" />
+          : <span className={css.thumbPlaceholder}><ProtoIcon name="flower" size={26} /></span>}
       </div>
       <div className={css.body}>
         <div className={css.head}>
@@ -599,27 +600,29 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
                             />
                           </div>
                           <span className={css.meta}>{dateMetaLine(item)}</span>
-                          <div className={css.remindRow}>
-                            <Switch
-                              label="Напомнить за 3 дня"
-                              checked={remindOn}
-                              onChecked={checked => {
-                                const next = { ...reminders }
-                                if (checked) next[item.id] = { remindDays: 3 }
-                                else delete next[item.id]
-                                persistReminders(next)
-                              }}
-                            />
+                          <div className={css.dateActions}>
+                            <div className={css.remindRow}>
+                              <Switch
+                                label="Напомнить за 3 дня"
+                                checked={remindOn}
+                                onChecked={checked => {
+                                  const next = { ...reminders }
+                                  if (checked) next[item.id] = { remindDays: 3 }
+                                  else delete next[item.id]
+                                  persistReminders(next)
+                                }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              className={isNearest ? css.primary : css.secondary}
+                              data-flower-order-for-date
+                              data-primary={isNearest || undefined}
+                              onClick={() => orderForDate(item)}
+                            >
+                              Заказать букет к дате
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            className={isNearest ? css.primary : css.secondary}
-                            data-flower-order-for-date
-                            data-primary={isNearest || undefined}
-                            onClick={() => orderForDate(item)}
-                          >
-                            Заказать букет к дате
-                          </button>
                         </li>
                       )
                     })
@@ -706,6 +709,11 @@ export function FlowerAccountProfileScreen({ app }: { app: AppV2 }) {
     setPhone(profile.phone)
   }, [profile])
 
+  const dirty = Boolean(profile) && (
+    name.trim() !== (profile?.name || '').trim()
+    || phone.trim() !== (profile?.phone || '').trim()
+  )
+
   return (
     <div className={css.root} data-flower-account-profile>
       <ListScreenShell title="Профиль" meta="Имя и телефон для заказов">
@@ -715,7 +723,7 @@ export function FlowerAccountProfileScreen({ app }: { app: AppV2 }) {
           <PhoneGate slug={slug} initialName={profile.name} onLinked={setProfile} />
         ) : null}
         {profile && !profile.needsPhone ? (
-          <section className={css.profileSection}>
+          <section className={css.profileCard}>
             <div className={css.field}>
               <label htmlFor="flower-account-profile-name">Имя</label>
               <input id="flower-account-profile-name" value={name} onChange={event => setName(event.target.value)} />
@@ -727,15 +735,16 @@ export function FlowerAccountProfileScreen({ app }: { app: AppV2 }) {
             <div className={css.field}>
               <label htmlFor="flower-account-profile-email">Почта</label>
               <input id="flower-account-profile-email" value={profile.email} readOnly disabled />
+              <p className={css.fieldHint}>На эту почту приходит код для входа</p>
             </div>
             {saveError ? <p className={css.error}>{saveError}</p> : null}
             {saved ? <p className={css.ok} role="status">Сохранено</p> : null}
             <button
               type="button"
               className={css.primary}
-              disabled={busy || !slug}
+              disabled={busy || !slug || !dirty}
               onClick={() => {
-                if (!slug) return
+                if (!slug || !dirty) return
                 setBusy(true)
                 setSaveError('')
                 setSaved(false)

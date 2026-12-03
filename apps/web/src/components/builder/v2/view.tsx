@@ -1546,10 +1546,13 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const costNum = Number(row.values[flower.movementCostFieldId])
               const costLabel = Number.isFinite(costNum) ? purchaseMoney(costNum) : cell(row, flower.movementCostFieldId) || '—'
               const author = flowerWriteoffAuthorLabel(row.values[flower.movementAuthorFieldId] ?? cell(row, flower.movementAuthorFieldId))
+              const writeoffGlyph = flowerGlyphForItem(itemLabel)
               return <>
                 <span className={ui.recordStockCol} data-col="date">{when}</span>
                 <div className={ui.flowerWriteoffItem}>
-                  <BuilderV2RecordAvatar id={row.id} icon="trash" forceIcon tone />
+                  <span className={ui.flowerBouquetThumb} data-flower={writeoffGlyph.key} aria-hidden="true">
+                    <ProtoIcon name={writeoffGlyph.icon} size={18} />
+                  </span>
                   <div className={ui.flowerWriteoffCopy}>
                     <strong>{itemLabel}</strong>
                     <span className={ui.recordStockMobileMeta}>

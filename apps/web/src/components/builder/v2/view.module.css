@@ -559,18 +559,39 @@
   .stockListHeader > span:last-child { text-align: end; }
   .recordButton[data-compact][data-stock] {
     grid-template-columns: var(--inv-stock-cols);
+    grid-template-rows: auto;
     column-gap: 14px;
     align-items: center;
+  }
+  .recordButton[data-compact][data-stock] > .productThumb {
+    grid-row: auto;
+    align-self: center;
   }
   .recordButton[data-compact][data-stock] > .productThumb[data-size='list'] {
     width: 64px;
     height: 64px;
   }
+  .recordButton[data-compact][data-stock] > .recordStockCopy {
+    align-self: center;
+    padding-top: 0;
+  }
   .recordButton[data-compact][data-stock] > .recordStockCopy > .recordStockMobileMeta { display: none; }
-  .recordButton[data-compact][data-stock] > .recordStockCol { display: block; align-self: center; padding-top: 0; }
-  .recordButton[data-compact][data-stock] > .recordStockCol[data-col='stock'] { display: grid; }
+  .recordButton[data-compact][data-stock] > .recordStockCol {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    padding-top: 0;
+    min-height: 48px;
+  }
+  .recordButton[data-compact][data-stock] > .recordStockCol[data-col='stock'] { display: grid; align-content: center; }
   .recordButton[data-compact][data-stock] > .recordStockCol[data-col='cost'],
-  .recordButton[data-compact][data-stock] > .recordStockCol[data-col='value'] { font-weight: 650; color: var(--v2-ink, var(--sc-accent)); }
+  .recordButton[data-compact][data-stock] > .recordStockCol[data-col='value'] {
+    justify-content: flex-end;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    color: var(--v2-ink, var(--sc-accent));
+  }
   .shopOrdersListHeader {
     display: grid;
     grid-template-columns: var(--inv-shop-order-cols);
@@ -585,14 +606,31 @@
   .shopOrdersListHeader > span:last-child { text-align: end; }
   .plainList[data-shop-orders] .recordButton[data-purchase] {
     grid-template-columns: var(--inv-shop-order-cols);
+    grid-template-rows: auto;
     column-gap: 14px;
     align-items: center;
   }
-  .plainList[data-shop-orders] .recordButton[data-purchase] > .purchaseListCol { display: block; }
+  .plainList[data-shop-orders] .recordButton[data-purchase] > .purchaseThumbs,
+  .plainList[data-shop-orders] .recordButton[data-purchase] > .flowerBouquetThumb,
+  .plainList[data-shop-orders] .recordButton[data-purchase] > .purchaseListCopy,
+  .plainList[data-shop-orders] .recordButton[data-purchase] > .statusBadge,
+  .plainList[data-shop-orders] .recordButton[data-purchase] > .purchaseListAmount {
+    grid-row: auto;
+    align-self: center;
+    padding-top: 0;
+  }
+  .plainList[data-shop-orders] .recordButton[data-purchase] > .purchaseListCol {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    min-height: 40px;
+    padding-top: 0;
+  }
   .plainList[data-shop-orders] .recordButton[data-purchase] > .purchaseListMobileMeta { display: none; }
   .plainList[data-shop-orders] .recordButton[data-purchase] .purchaseListDate { display: none; }
-  .plainList[data-shop-orders] .recordButton[data-purchase] {
-    grid-template-columns: var(--inv-shop-order-cols);
+  .plainList[data-shop-orders] .recordButton[data-purchase] > .purchaseListAmount {
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
   }
   .clientListHeader {
     display: grid;
@@ -2438,17 +2476,35 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   .purchaseListHeader > span:last-child { text-align: end; }
   .recordButton[data-compact][data-purchase] {
     grid-template-columns: var(--inv-purchase-cols);
+    grid-template-rows: auto;
     column-gap: 14px;
     align-items: center;
   }
   .recordButton[data-compact][data-purchase] > .purchaseThumbs,
   .recordButton[data-compact][data-purchase] > .purchaseListCopy,
   .recordButton[data-compact][data-purchase] > .statusBadge,
-  .recordButton[data-compact][data-purchase] > .purchaseListAmount { grid-column: auto; grid-row: auto; }
+  .recordButton[data-compact][data-purchase] > .purchaseListAmount,
+  .recordButton[data-compact][data-purchase] > .flowerBouquetThumb {
+    grid-column: auto;
+    grid-row: auto;
+    align-self: center;
+    padding-top: 0;
+  }
   .purchaseListMobileMeta { display: none; }
-  .recordButton[data-compact][data-purchase] > .purchaseListCol { display: block; align-self: center; }
+  .recordButton[data-compact][data-purchase] > .purchaseListCol {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    min-height: 40px;
+    padding-top: 0;
+  }
   .recordButton[data-compact][data-purchase] > .statusBadge { justify-self: start; width: max-content; }
-  .recordButton[data-compact][data-purchase] > .purchaseListAmount { justify-self: end; }
+  .recordButton[data-compact][data-purchase] > .purchaseListAmount {
+    justify-self: end;
+    align-self: center;
+    font-variant-numeric: tabular-nums;
+    padding-top: 0;
+  }
   .countListHeader {
     display: grid;
     grid-template-columns: var(--inv-count-cols);
@@ -2936,6 +2992,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   display: grid;
   gap: 2px;
   align-content: center;
+  align-self: center;
 }
 .recordButton[data-compact][data-flower-stock] > .recordStockCopy > strong {
   overflow-wrap: break-word;
@@ -3001,14 +3058,31 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   }
   .recordButton[data-compact][data-flower-stock] {
     grid-template-columns: var(--flower-stock-cols);
+    grid-template-rows: auto;
     column-gap: 14px;
     align-items: center;
     padding-inline: 0 126px;
   }
+  /* Drop mobile span-2 so avatar + cells share one centre line. */
+  .recordButton[data-compact][data-flower-stock] > .recordAvatar,
+  .recordButton[data-compact][data-flower-stock] > .flowerBouquetThumb {
+    grid-row: auto;
+    align-self: center;
+  }
+  .recordButton[data-compact][data-flower-stock] > .recordStockCopy {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    min-height: 40px;
+    padding-top: 0;
+  }
   .recordButton[data-compact][data-flower-stock] > .recordStockCopy > .recordStockMobileMeta { display: none; }
   .recordButton[data-compact][data-flower-stock] > .recordStockCol {
-    display: block;
+    display: flex;
+    align-items: center;
     align-self: center;
+    justify-content: flex-start;
+    min-height: 40px;
     padding-top: 0;
     min-width: 0;
   }
@@ -3020,6 +3094,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='stock'],
   .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='cost'],
   .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='age'] {
+    justify-content: flex-end;
     text-align: end;
     font-variant-numeric: tabular-nums;
     font-weight: 650;
@@ -3027,6 +3102,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   }
   .recordButton[data-compact][data-flower-stock] > .recordStockCol[data-col='fresh'] {
     display: flex;
+    align-items: center;
     justify-content: flex-start;
   }
 }
@@ -3405,17 +3481,25 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   }
   .recordButton[data-compact][data-flower-writeoff] {
     grid-template-columns: var(--flower-writeoff-cols);
+    grid-template-rows: auto;
     column-gap: 14px;
     align-items: center;
   }
+  .recordButton[data-compact][data-flower-writeoff] > .flowerWriteoffItem {
+    align-self: center;
+    min-height: 40px;
+  }
   .recordButton[data-compact][data-flower-writeoff] > .flowerWriteoffItem > .flowerWriteoffCopy > .recordStockMobileMeta { display: none; }
   .recordButton[data-compact][data-flower-writeoff] > .recordStockCol {
-    display: block;
+    display: flex;
+    align-items: center;
     align-self: center;
+    min-height: 40px;
     padding-top: 0;
   }
   .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='qty'],
   .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='cost'] {
+    justify-content: flex-end;
     text-align: end;
     font-variant-numeric: tabular-nums;
     font-weight: 650;
@@ -3423,6 +3507,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   }
   .recordButton[data-compact][data-flower-writeoff] > .recordStockCol[data-col='reason'] {
     display: flex;
+    align-items: center;
     justify-content: flex-start;
   }
 }
@@ -3516,16 +3601,18 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
     linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 80%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='tulip'] {
-  color: var(--sc-st-overdue-text);
+  /* Pink tulip — softer overdue mix than red rose (Касса mapping). */
+  color: color-mix(in srgb, var(--sc-st-overdue-text) 62%, var(--v2-surface));
   background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 30%, transparent), transparent 58%),
-    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 72%, var(--v2-surface)), var(--v2-surface));
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 18%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 48%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='chrys'] {
-  color: var(--sc-success-text);
+  /* White / neutral chrysanthemum — match Касса review tint. */
+  color: var(--sc-st-review-text);
   background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-success) 30%, transparent), transparent 58%),
-    linear-gradient(145deg, color-mix(in srgb, var(--sc-success-soft) 80%, var(--v2-surface)), var(--v2-surface));
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-review) 30%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-review-bg) 80%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='mix'] {
   color: var(--sc-st-progress-text);
@@ -3547,10 +3634,10 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
     linear-gradient(145deg, color-mix(in srgb, var(--sc-success-soft) 75%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='ribbon'] {
-  color: var(--sc-st-overdue-text);
+  color: var(--sc-st-progress-text);
   background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-overdue) 28%, transparent), transparent 58%),
-    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-overdue-bg) 75%, var(--v2-surface)), var(--v2-surface));
+    radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--sc-st-progress) 28%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--sc-st-progress-bg) 75%, var(--v2-surface)), var(--v2-surface));
 }
 .flowerBouquetThumb[data-flower='kraft'],
 .flowerBouquetThumb[data-flower='gift'] {
@@ -3631,20 +3718,35 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   }
   .recordButton[data-compact][data-flower-bouquet] {
     grid-template-columns: var(--flower-bouquet-cols);
+    grid-template-rows: auto;
     column-gap: 14px;
     align-items: center;
+  }
+  .recordButton[data-compact][data-flower-bouquet] > .flowerBouquetThumb {
+    grid-row: auto;
+    align-self: center;
+  }
+  .recordButton[data-compact][data-flower-bouquet] > .flowerBouquetCopy {
+    align-self: center;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    padding-top: 0;
   }
   .recordButton[data-compact][data-flower-bouquet] > .flowerBouquetCopy > .flowerBouquetComposition { display: none; }
   .recordButton[data-compact][data-flower-bouquet] > .flowerBouquetCopy > .recordStockMobileMeta { display: none; }
   .recordButton[data-compact][data-flower-bouquet] > .recordStockCol {
-    display: block;
+    display: flex;
+    align-items: center;
     align-self: center;
+    min-height: 40px;
     padding-top: 0;
     min-width: 0;
   }
   .recordButton[data-compact][data-flower-bouquet] > .recordStockCol[data-col='cost'],
   .recordButton[data-compact][data-flower-bouquet] > .recordStockCol[data-col='price'],
   .recordButton[data-compact][data-flower-bouquet] > .recordStockCol[data-col='markup'] {
+    justify-content: flex-end;
     text-align: end;
     font-variant-numeric: tabular-nums;
     font-weight: 650;
@@ -4066,8 +4168,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 .flowerKassaTileGlyph[data-tint='tulip'],
 .flowerKassaTile[data-tint='tulip'] .flowerKassaTileGlyph {
-  color: var(--sc-st-overdue-text);
-  background: color-mix(in srgb, var(--sc-st-overdue-bg) 72%, var(--v2-surface));
+  color: color-mix(in srgb, var(--sc-st-overdue-text) 62%, var(--v2-surface));
+  background: color-mix(in srgb, var(--sc-st-overdue-bg) 48%, var(--v2-surface));
 }
 .flowerKassaTileGlyph[data-tint='chrys'],
 .flowerKassaTile[data-tint='chrys'] .flowerKassaTileGlyph,
@@ -4607,19 +4709,27 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   }
   .recordButton[data-compact][data-flower-sale] {
     grid-template-columns: var(--flower-sale-cols);
+    grid-template-rows: auto;
     column-gap: 14px;
     align-items: center;
   }
+  .recordButton[data-compact][data-flower-sale] > .flowerSaleItem {
+    align-self: center;
+    min-height: 40px;
+  }
   .recordButton[data-compact][data-flower-sale] > .flowerSaleItem > .flowerSaleCopy > .recordStockMobileMeta { display: none; }
   .recordButton[data-compact][data-flower-sale] > .recordStockCol {
-    display: block;
+    display: flex;
+    align-items: center;
     align-self: center;
+    min-height: 40px;
     padding-top: 0;
     min-width: 0;
   }
   .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='cost'],
   .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='price'],
   .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='margin'] {
+    justify-content: flex-end;
     text-align: end;
     font-variant-numeric: tabular-nums;
     font-weight: 650;
@@ -4627,6 +4737,7 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   }
   .recordButton[data-compact][data-flower-sale] > .recordStockCol[data-col='payment'] {
     display: flex;
+    align-items: center;
     justify-content: flex-start;
     min-width: 0;
   }

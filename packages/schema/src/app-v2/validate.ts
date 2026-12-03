@@ -887,6 +887,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
       if (flower.checkoutScreenId && !screens.has(flower.checkoutScreenId)) issue('flower_checkout_screen', path, 'Экран оформления удалён')
       if (flower.orderSuccessScreenId && !screens.has(flower.orderSuccessScreenId)) issue('flower_order_success_screen', path, 'Экран успешного заказа удалён')
       if (flower.ordersScreenId && !screens.has(flower.ordersScreenId)) issue('flower_orders_screen', path, 'Экран заказов удалён')
+      if (flower.todayScreenId && !screens.has(flower.todayScreenId)) issue('flower_today_screen', path, 'Экран «Сегодня» удалён')
       if (flower.checkoutFormId && nodes.get(flower.checkoutFormId)?.type !== 'form') issue('flower_checkout_form_missing', path, 'Форма оформления заказа удалена')
       const orderFields = [
         flower.orderNumberFieldId, flower.orderCreatedAtFieldId, flower.orderFulfillmentFieldId,
@@ -894,11 +895,17 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
         flower.orderRecipientOtherFieldId, flower.orderRecipientNameFieldId, flower.orderRecipientPhoneFieldId,
         flower.orderAddressFieldId, flower.orderCardTextFieldId, flower.orderPaymentFieldId, flower.orderStatusFieldId,
         flower.orderCartFieldId, flower.orderCompositionFieldId, flower.orderTotalFieldId, flower.orderSubmissionFieldId,
+        flower.orderStockTakeFieldId, flower.orderStatusHistoryFieldId, flower.orderDeliveryFeeFieldId,
       ]
       for (const fieldId of orderFields) {
         if (fieldId) field(fieldId, flower.ordersTableId, path)
       }
-      const statuses = [flower.orderStatusNew, flower.orderStatusCollecting, flower.orderStatusReady, flower.orderStatusDelivered, flower.orderStatusCancelled].filter(Boolean)
+      const statuses = [
+        flower.orderStatusNew, flower.orderStatusCollecting, flower.orderStatusReady,
+        flower.orderStatusInDelivery,
+        flower.orderStatusDone ?? flower.orderStatusDelivered,
+        flower.orderStatusCancelled,
+      ].filter(Boolean)
       if (statuses.length && new Set(statuses).size !== statuses.length) issue('flower_order_status_ids', path, 'Статусы заказа должны различаться')
       if (flower.zeroAvailableMode && flower.zeroAvailableMode !== 'preorder' && flower.zeroAvailableMode !== 'hide') {
         issue('flower_zero_available', path, 'Режим нулевого остатка: preorder или hide')

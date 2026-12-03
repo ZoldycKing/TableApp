@@ -625,6 +625,8 @@ import { FlowerCheckoutEditor, FlowerOrderSuccess } from './flower-checkout'
 import { FlowerStorefrontLive } from './flower-storefront'
 import { FlowerCatalogEditor, FlowerCatalogProductEditor } from './flower-catalog-editor'
 import { FlowerDeliveryEditor } from './flower-delivery-editor'
+import { FlowerTodayScreen } from './flower-today'
+import { FlowerOrdersBoard } from './flower-orders-board'
 import { FLOWER_SALE_DEFAULT_NAME, flowerSalePaymentLabel } from '@/lib/flower-sale-shared'
 import { flowerGlyphForComposition, flowerGlyphForItem, flowerPersonFirstName } from '@/lib/flower-glyph'
 import { flowerWriteoffAuthorLabel, flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
@@ -2506,6 +2508,19 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             submitLabel="Сохранить товар"
           >{render([createForm.id])}</InventoryCreateDialog> : undefined}
         />
+      </div>
+    }
+  }
+  if (flower?.todayScreenId && screen?.id === flower.todayScreenId) {
+    return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-today-screen>
+      <FlowerTodayScreen app={props.app} />
+    </div>
+  }
+  if (!props.editing && flower?.ordersScreenId && screen?.id === flower.ordersScreenId) {
+    const ordersNode = rootIds.map(id => nodes.get(id)).find((node): node is Extract<AppV2Node, { type: 'collection' }> => node?.type === 'collection')
+    if (ordersNode) {
+      return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-orders-screen>
+        <FlowerOrdersBoard app={props.app} ordersNodeId={ordersNode.id} screenId={props.screenId} />
       </div>
     }
   }

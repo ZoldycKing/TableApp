@@ -64,7 +64,12 @@ export type FlowerFifoConsumeInput = {
   author: string
   /** Extra movement fields (e.g. sale link) — optional. */
   extra?: Record<string, unknown>
+  /** Allow negative remaining when stock is short (order assemble «Всё равно собрать»). */
+  allowShortfall?: boolean
 }
+
+export type FlowerStockTakeBatch = { batchId: string; qty: number }
+export type FlowerStockTakeLine = { itemId: string; name?: string; qty: number; batches: FlowerStockTakeBatch[] }
 
 /**
  * FIFO consume open batches for one item: decrement remaining, create negative
@@ -80,12 +85,13 @@ export async function consumeFlowerBatchesFifo(
 
   const batches = await openFlowerBatchesForItem(write, cfg, input.itemId)
   const available = batches.reduce((sum, row) => sum + Number((row.data as Record<string, unknown>)[cfg.batchRemainingFieldId] || 0), 0)
-  if (input.qty > available) {
+  if (input.qty > available && !input.allowShortfall) {
     throw new RowWriteError('invalid', `Нельзя списать больше остатка (${available} шт.)`)
   }
 
   let left = input.qty
   const movementIds: string[] = []
+  const takes: FlowerStockTakeBatch[] = []
   let totalCost = 0
 
   for (const batch of batches) {
@@ -117,11 +123,54 @@ export async function consumeFlowerBatchesFifo(
       ...(input.extra ?? {}),
     }, actorKind(actor), { origin: 'runtime' })
     movementIds.push(movement.id)
+    takes.push({ batchId: batch.id, qty: take })
     totalCost = money(totalCost + cost)
     left -= take
   }
 
-  if (left > 0) throw new RowWriteError('invalid', 'Не хватило остатка по партиям')
+  if (left > 0) {
+    if (!input.allowShortfall) throw new RowWriteError('invalid', 'Не хватило остатка по партиям')
+    // Overdraft on the oldest linked batch (remaining may go negative).
+    const all = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.batchesTableId), isNull(rows.deletedAt)))
+    const linked = all.filter(row => {
+      const data = row.data as Record<string, unknown>
+      return relationIds(data[cfg.batchItemFieldId]).includes(input.itemId)
+    }).sort((a, b) => {
+      const aDay = calendarDay(String((a.data as Record<string, unknown>)[cfg.batchReceivedAtFieldId] ?? '')) || '9999'
+      const bDay = calendarDay(String((b.data as Record<string, unknown>)[cfg.batchReceivedAtFieldId] ?? '')) || '9999'
+      if (aDay !== bDay) return aDay < bDay ? -1 : 1
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+    })
+    const target = linked[0]
+    if (!target) throw new RowWriteError('invalid', 'Нет партии для отрицательного остатка')
+    const lockedBatch = await lockedRow(write, cfg.batchesTableId, target.id)
+    if (!lockedBatch || lockedBatch.deletedAt) throw new RowWriteError('missing', 'Партия недоступна')
+    const data = lockedBatch.data as Record<string, unknown>
+    const remaining = Number(data[cfg.batchRemainingFieldId]) || 0
+    const price = Number(data[cfg.batchPriceFieldId])
+    const unit = Number.isFinite(price) && price >= 0 ? price : 0
+    const cost = money(left * unit)
+    await updateRow(write, cfg.batchesTableId, target.id, {
+      [cfg.batchRemainingFieldId]: remaining - left,
+    }, actorKind(actor))
+    const movement = await createRow(write, cfg.movementsTableId, {
+      [cfg.movementNameFieldId]: input.movementName.slice(0, 200),
+      [cfg.movementKindFieldId]: input.kindChoiceId,
+      [cfg.movementItemFieldId]: [input.itemId],
+      [cfg.movementBatchFieldId]: [target.id],
+      [cfg.movementQtyFieldId]: -left,
+      [cfg.movementDateFieldId]: input.date,
+      [cfg.movementNoteFieldId]: `${input.note ?? ''} · минус`.trim(),
+      [cfg.movementReasonFieldId]: input.reasonChoiceId ?? null,
+      [cfg.movementCostFieldId]: cost,
+      [cfg.movementAuthorFieldId]: input.author,
+      ...(input.extra ?? {}),
+    }, actorKind(actor), { origin: 'runtime' })
+    movementIds.push(movement.id)
+    takes.push({ batchId: target.id, qty: left })
+    totalCost = money(totalCost + cost)
+    left = 0
+  }
 
   const remainingBatches = await openFlowerBatchesForItem(write, cfg, input.itemId)
   const lockedItem = await lockedRow(write, cfg.itemsTableId, input.itemId)
@@ -142,5 +191,50 @@ export async function consumeFlowerBatchesFifo(
     [cfg.itemFreshnessFieldId]: freshness,
   }, actorKind(actor))
 
-  return { movementIds, totalCost }
+  return { movementIds, totalCost, takes }
+}
+
+/** Put previously consumed qty back onto the same batches (order cancel / back to Новый). */
+export async function restoreFlowerBatches(
+  write: RowTransaction,
+  cfg: FlowerConfig,
+  actor: AppV2Actor,
+  input: {
+    lines: FlowerStockTakeLine[]
+    kindChoiceId: string
+    movementName: string
+    date: string
+    note?: string
+    author: string
+  },
+) {
+  const movementIds: string[] = []
+  for (const line of input.lines) {
+    for (const take of line.batches) {
+      if (!(take.qty > 0)) continue
+      const lockedBatch = await lockedRow(write, cfg.batchesTableId, take.batchId)
+      if (!lockedBatch || lockedBatch.deletedAt) throw new RowWriteError('missing', 'Партия для возврата не найдена')
+      const data = lockedBatch.data as Record<string, unknown>
+      const remaining = Number(data[cfg.batchRemainingFieldId]) || 0
+      const price = Number(data[cfg.batchPriceFieldId])
+      const unit = Number.isFinite(price) && price >= 0 ? price : 0
+      await updateRow(write, cfg.batchesTableId, take.batchId, {
+        [cfg.batchRemainingFieldId]: remaining + take.qty,
+      }, actorKind(actor))
+      const movement = await createRow(write, cfg.movementsTableId, {
+        [cfg.movementNameFieldId]: input.movementName.slice(0, 200),
+        [cfg.movementKindFieldId]: input.kindChoiceId,
+        [cfg.movementItemFieldId]: [line.itemId],
+        [cfg.movementBatchFieldId]: [take.batchId],
+        [cfg.movementQtyFieldId]: take.qty,
+        [cfg.movementDateFieldId]: input.date,
+        [cfg.movementNoteFieldId]: input.note ?? '',
+        [cfg.movementReasonFieldId]: null,
+        [cfg.movementCostFieldId]: money(take.qty * unit),
+        [cfg.movementAuthorFieldId]: input.author,
+      }, actorKind(actor), { origin: 'runtime' })
+      movementIds.push(movement.id)
+    }
+  }
+  return { movementIds }
 }

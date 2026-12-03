@@ -6,15 +6,56 @@
   color: var(--v2-ink, var(--sc-text));
 }
 
+/* Compact in-panel header (same density as «Товары»). */
 .editor :global([class*='shell']) {
-  gap: 14px;
-}
-.editor :global([class*='header']) {
-  padding: 20px 4px 12px;
+  gap: 0 !important;
 }
 .editor :global([data-shell-panel]) {
-  padding: 18px 20px 20px;
+  padding: 12px 16px 16px !important;
   gap: 0;
+}
+.compactHead {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 0 6px;
+}
+.compactCopy {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.compactTitle {
+  margin: 0;
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.compactMeta {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.editor :global([data-shell-panel]) .card:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+}
+@container (max-width: 480px) {
+  .compactHead {
+    padding: 2px 0 8px;
+    gap: 8px;
+  }
+  .compactTitle {
+    font-size: 24px;
+  }
+  .editor :global([data-shell-panel]) {
+    padding: 10px 12px 14px !important;
+  }
 }
 .editor :global([data-shell-panel]) .card {
   border: 0;

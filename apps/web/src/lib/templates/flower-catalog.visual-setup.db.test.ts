@@ -66,7 +66,9 @@ describe.skipIf(!process.env.DATABASE_URL)('flower catalog+delivery visual setup
     const checkout = read.app.screens.find(screen => screen.id === read.app.flower!.checkoutScreenId)
     const orders = read.app.screens.find(screen => screen.id === read.app.flower!.ordersScreenId)
     const kassa = read.app.screens.find(screen => screen.id === read.app.flower!.kassaScreenId)
+    const delivery = read.app.screens.find(screen => screen.id === read.app.flower!.deliveryScreenId)
     expect(catalog?.name).toBe('Товары')
+    expect(delivery?.name).toBe('Доставка')
     expect(storefront).toBeTruthy()
     expect(checkout).toBeTruthy()
     const published = {
@@ -85,7 +87,10 @@ describe.skipIf(!process.env.DATABASE_URL)('flower catalog+delivery visual setup
       slug: installed.appSlug,
       ownerCookie: `tableapp_staff=${ownerSessionId}`,
       staffCookie: `tableapp_staff=${staffSessionId}`,
+      workspaceCookie: 'tableapp_workspace=wsp_flowercatalogvisual',
+      sessionCookie: 'tableapp_session=ses_flowercatalog_ws',
       catalogUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${catalog!.id}`,
+      deliveryUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${delivery!.id}`,
       storefrontUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${storefront!.id}`,
       checkoutUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${checkout!.id}`,
       ordersUrl: `http://127.0.0.1:3917/a/${installed.appSlug}?screen=${orders!.id}`,

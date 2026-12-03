@@ -42,7 +42,9 @@ try {
     const scope = document.querySelector('[data-flower-app]')
     const pageBg = scope ? getComputedStyle(scope).getPropertyValue('--sc-bg-page').trim() : ''
     const card = scope ? getComputedStyle(scope).getPropertyValue('--sc-flower-card').trim() : ''
-    const kpi = document.querySelector('[data-flower-today] [class*="kpi"]')
+    const kpi = [...document.querySelectorAll('[data-flower-today] [class]')].find(el =>
+      el.className.split(/\s+/).some(c => /__kpi$/.test(c) || c === 'kpi')
+    )
     const list = document.querySelector('[data-flower-today] [class*="rowList"]')
     const slot = document.querySelector('[data-flower-today] [class*="slotRow"]')
     const holidays = document.querySelector('[data-flower-client-holidays] [class*="holidayRows"]')

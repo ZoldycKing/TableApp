@@ -54,18 +54,28 @@ function cookieParts(raw) {
   return { name, value: rest.join('=') }
 }
 async function scrollSoonIntoView(page) {
-  await page.locator('#flower-soon-heading').scrollIntoViewIfNeeded()
-  await settle(page, 400)
-  // Nudge so heading + a few rows are in frame
+  const heading = page.locator('#flower-soon-heading')
+  await heading.waitFor({ timeout: 15000 })
   await page.evaluate(() => {
-    const el = document.getElementById('flower-soon-heading')
-    if (!el) return
-    const top = el.getBoundingClientRect().top + window.scrollY - 24
-    const scroller = document.querySelector('[data-app-frame] .body, [data-layout="list"]') || document.scrollingElement
-    if (scroller && 'scrollTo' in scroller) scroller.scrollTo({ top: Math.max(0, top - (scroller.getBoundingClientRect?.().top || 0)) })
-    else window.scrollTo(0, Math.max(0, top))
+    const heading = document.getElementById('flower-soon-heading')
+    const section = heading?.closest('section') || heading
+    const row = section?.querySelector('li') || heading
+    const target = row || heading
+    if (!target) return
+    // Prefer the app frame body scroller when present.
+    const scroller = document.querySelector('[data-app-frame] [class*="body"]')
+      || document.querySelector('[data-layout="list"]')
+      || document.scrollingElement
+    const rect = target.getBoundingClientRect()
+    if (scroller && scroller !== document.scrollingElement && scroller !== document.documentElement) {
+      const sRect = scroller.getBoundingClientRect()
+      scroller.scrollTop += rect.top - sRect.top - 48
+    } else {
+      target.scrollIntoView({ block: 'start', inline: 'nearest' })
+      window.scrollBy(0, -48)
+    }
   })
-  await settle(page, 500)
+  await settle(page, 600)
 }
 
 const browser = await chromium.launch({ headless: true })

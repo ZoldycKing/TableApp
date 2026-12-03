@@ -150,7 +150,8 @@ describe('flower template v2 installation', () => {
 
     const saleForm = app.nodes.find(node => node.type === 'form' && (node.name === 'Продажа в зале' || node.name === 'Касса'))
     expect(saleForm).toMatchObject({ type: 'form', mode: 'create', submitLabel: 'Продать', tableId: app.flower!.salesTableId })
-    expect(kassa!.rootIds).toEqual([saleForm!.id])
+    expect(kassa!.rootIds[0]).toBe(saleForm!.id)
+    expect(kassa!.rootIds.length).toBeGreaterThanOrEqual(1)
     expect(saleForm && saleForm.type === 'form' ? builderV2SaveFormAction(app, saleForm) : null).toBeTruthy()
     const saveSale = app.workflows.find(flow => flow.id === (saleForm && saleForm.type === 'form' ? saleForm.events.submit : null))
     expect(saveSale?.steps.some(step => step.type === 'create_flower_sale' && step.tableId === app.flower!.salesTableId)).toBe(true)

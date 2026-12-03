@@ -64,7 +64,7 @@ describe.skipIf(!process.env.DATABASE_URL)('flower PR4 visual setup', () => {
     const sklad = read.app.screens.find(screen => screen.name === 'Склад цветка')
     const writeoffs = read.app.screens.find(screen => screen.name === 'Списания')
     const bouquets = read.app.screens.find(screen => screen.name === 'Букеты')
-    const kassa = read.app.screens.find(screen => screen.name === 'Касса')
+    const kassa = read.app.screens.find(screen => screen.name === 'Продажа в зале' || screen.name === 'Касса')
     const sales = read.app.screens.find(screen => screen.name === 'Продажи')
     expect(sklad).toBeTruthy()
     expect(writeoffs).toBeTruthy()

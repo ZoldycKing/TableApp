@@ -1,6 +1,6 @@
 import type { AppV2, AppV2Json } from '@tableapp/schema/app-v2'
 
-export const FLOWER_WRITEOFF_REASONS = ['Увял', 'Брак', 'Витрина', 'Прочее'] as const
+export const FLOWER_WRITEOFF_REASONS = ['Увял', 'Брак', 'Сборка', 'Прочее'] as const
 export type FlowerWriteoffReason = (typeof FLOWER_WRITEOFF_REASONS)[number]
 
 /** Prefer a person name for journal «Кто списал»; never show a raw email. */
@@ -69,8 +69,9 @@ export function flowerWriteoffReasonLabel(cfg: FlowerConfig, value: unknown): st
   if (isReason(raw)) return raw
   if (raw === cfg.reasonWilted) return 'Увял'
   if (raw === cfg.reasonDefect) return 'Брак'
-  if (raw === cfg.reasonDisplay) return 'Витрина'
+  if (raw === cfg.reasonDisplay) return 'Сборка'
   if (raw === cfg.reasonOther) return 'Прочее'
+  if (raw === 'Витрина') return 'Сборка'
   if (raw.startsWith('Прочее')) return 'Прочее'
   return raw
 }
@@ -79,7 +80,7 @@ export function flowerWriteoffReasonChoiceId(cfg: FlowerConfig, reason: FlowerWr
   switch (reason) {
     case 'Увял': return cfg.reasonWilted
     case 'Брак': return cfg.reasonDefect
-    case 'Витрина': return cfg.reasonDisplay
+    case 'Сборка': return cfg.reasonDisplay
     case 'Прочее': return cfg.reasonOther
   }
 }

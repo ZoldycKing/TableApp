@@ -878,6 +878,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
     }
     if (flower.catalogScreenId && !screens.has(flower.catalogScreenId)) issue('flower_catalog_screen', path, 'Экран товаров удалён')
     if (flower.deliveryScreenId && !screens.has(flower.deliveryScreenId)) issue('flower_delivery_screen', path, 'Экран доставки удалён')
+    if (flower.reportsScreenId && !screens.has(flower.reportsScreenId)) issue('flower_reports_screen', path, 'Экран отчётов удалён')
     if (flower.catalogProductScreenId && !screens.has(flower.catalogProductScreenId)) issue('flower_catalog_product_screen', path, 'Экран товара удалён')
     for (const formId of [flower.catalogCreateFormId, flower.catalogEditFormId]) {
       if (formId && nodes.get(formId)?.type !== 'form') issue('flower_catalog_form_missing', path, 'Форма товара удалена')

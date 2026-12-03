@@ -189,7 +189,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const typeSale = choice(movementsTableId, movementKind, 'Продажа')
   const reasonWilted = choice(movementsTableId, movementReason, 'Увял')
   const reasonDefect = choice(movementsTableId, movementReason, 'Брак')
-  const reasonDisplay = choice(movementsTableId, movementReason, 'Витрина')
+  const reasonDisplay = choice(movementsTableId, movementReason, 'Сборка')
   const reasonOther = choice(movementsTableId, movementReason, 'Прочее')
 
   const receiptName = fieldByName(receiptsTableId, 'Приёмка')
@@ -340,6 +340,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const catalogEnabled = Boolean(itemRetailPrice && itemStorefrontVisible && itemDescription && itemArtKey && itemCatalogCategory)
   const catalogScreenId = newId('screen')
   const deliveryScreenId = newId('screen')
+  const reportsScreenId = newId('screen')
   const catalogProductScreenId = newId('screen')
   const catalogNode = newId('component')
   const catalogSource = newId('component')
@@ -688,6 +689,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         name: 'Доставка',
         menuLabel: 'Доставка',
         icon: 'truck',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [],
+        events: { enter: null },
+      },
+      {
+        // Runtime-only page (FlowerReportsScreen).
+        id: reportsScreenId,
+        name: 'Отчёты',
+        menuLabel: 'Отчёты',
+        icon: 'chart',
         navigation: true,
         audience: team,
         contextTableId: null,
@@ -1512,6 +1525,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       ...(itemCatalogCategory ? { itemCatalogCategoryFieldId: itemCatalogCategory } : {}),
       ...(catalogEnabled ? { catalogScreenId, catalogProductScreenId, catalogCreateFormId, catalogEditFormId } : {}),
       deliveryScreenId,
+      reportsScreenId,
       delivery: FLOWER_DELIVERY_DEFAULT,
       catalogCategories: FLOWER_CATALOG_BUILTIN,
       shopTagline: 'Свежие букеты с доставкой и самовывозом',

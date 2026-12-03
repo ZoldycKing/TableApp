@@ -1,0 +1,335 @@
+.root {
+  --flower-pad-x: 20px;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
+  overflow-x: clip;
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.root :global([data-layout='list']) {
+  gap: 14px !important;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.root :global([data-layout='list'] > header) {
+  padding-inline: var(--flower-pad-x) !important;
+}
+
+.root :global([data-shell-panel]) {
+  padding: 6px var(--flower-pad-x) 24px !important;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.period {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.period[data-active] {
+  border-color: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-accent, var(--sc-accent));
+}
+
+.rangeField {
+  min-width: min(220px, 100%);
+}
+
+.exportBtn {
+  margin-left: auto;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exportBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+
+.kpi {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  min-width: 0;
+  border-right: 1px solid var(--v2-line, var(--sc-border));
+}
+
+.kpi:last-child {
+  border-right: 0;
+}
+
+.kpi small {
+  font-size: 12px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.kpi strong {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpi em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.kpi em[data-tone='up'] {
+  color: var(--v2-success, var(--sc-success));
+}
+
+.kpi em[data-tone='down'] {
+  color: var(--v2-danger, var(--sc-danger));
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.section h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10px, 1fr));
+  align-items: end;
+  gap: 4px;
+  min-height: 140px;
+  padding: 12px 8px 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+
+.barCol {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  align-items: end;
+  justify-items: center;
+}
+
+.bar {
+  width: 100%;
+  max-width: 28px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 78%, transparent);
+}
+
+.barLabel {
+  font-size: 10px;
+  color: var(--v2-muted, var(--sc-text-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--v2-line, var(--sc-border));
+  vertical-align: top;
+}
+
+.table th {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.table td[data-num],
+.table th[data-num] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cards {
+  display: none;
+  gap: 8px;
+}
+
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 10px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  min-width: 0;
+}
+
+.card strong {
+  font-size: 14px;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 12px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.empty {
+  margin: 0;
+  padding: 28px 16px;
+  text-align: center;
+  border: 1px dashed var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+}
+
+.status,
+.error {
+  margin: 0;
+  font-size: 13px;
+}
+
+.error {
+  color: var(--v2-danger, var(--sc-danger));
+}
+
+@media (max-width: 1100px) {
+  .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kpi:nth-child(3) {
+    border-right: 0;
+  }
+  .kpi:nth-child(n + 4) {
+    border-top: 1px solid var(--v2-line, var(--sc-border));
+  }
+}
+
+@media (max-width: 768px) {
+  .root {
+    --flower-pad-x: 14px;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi {
+    border-right: 1px solid var(--v2-line, var(--sc-border));
+  }
+  .kpi:nth-child(2n) {
+    border-right: 0;
+  }
+  .kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--v2-line, var(--sc-border));
+  }
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+  .exportBtn {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .tableWrap {
+    display: none;
+  }
+  .cards {
+    display: grid;
+  }
+  .kpis {
+    grid-template-columns: 1fr;
+  }
+  .kpi {
+    border-right: 0;
+  }
+  .kpi + .kpi {
+    border-top: 1px solid var(--v2-line, var(--sc-border));
+  }
+  .barLabel:nth-child(n + 1) {
+    font-size: 9px;
+  }
+  .chart[data-dense] .barLabel {
+    display: none;
+  }
+}

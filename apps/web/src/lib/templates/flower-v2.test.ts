@@ -124,6 +124,9 @@ describe('flower template v2 installation', () => {
     const delivery = app.screens.find(screen => screen.name === 'Доставка')
     expect(delivery).toMatchObject({ menuLabel: 'Доставка', icon: 'truck', navigation: true, audience: { kind: 'roles', roleIds: ['owner', 'staff'] }, rootIds: [] })
     expect(app.flower?.deliveryScreenId).toBe(delivery!.id)
+    const reports = app.screens.find(screen => screen.name === 'Отчёты')
+    expect(reports).toMatchObject({ menuLabel: 'Отчёты', icon: 'chart', navigation: true, audience: { kind: 'roles', roleIds: ['owner', 'staff'] }, rootIds: [] })
+    expect(app.flower?.reportsScreenId).toBe(reports!.id)
 
     const catalogScreen = app.screens.find(screen => screen.name === 'Товары')
     expect(catalogScreen).toMatchObject({ menuLabel: 'Товары', icon: 'tag', navigation: true, audience: { kind: 'roles', roleIds: ['owner', 'staff'] } })
@@ -131,6 +134,7 @@ describe('flower template v2 installation', () => {
     const navNames = app.screens.filter(screen => screen.navigation).map(screen => screen.name)
     expect(navNames.indexOf('Товары')).toBe(navNames.indexOf('Букеты') + 1)
     expect(navNames.indexOf('Клиенты')).toBe(navNames.indexOf('Заказы') + 1)
+    expect(navNames.indexOf('Отчёты')).toBe(navNames.indexOf('Доставка') + 1)
     const catalogNode = app.nodes.find(node => node.type === 'collection' && catalogScreen!.rootIds.includes(node.id))
     expect(catalogNode).toMatchObject({ type: 'collection', layout: 'cards' })
     const catalogSource = app.sources.find(source => source.id === (catalogNode as { sourceId: string }).sourceId)
@@ -242,7 +246,7 @@ describe('flower template v2 installation', () => {
     expect(app.flower?.itemBarcodeFieldId).toBeTruthy()
     expect(built.fields.some(field => field.tableId === itemsTable.id && field.name === 'Штрихкод')).toBe(true)
     expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Приёмки')!.id).length).toBe(0)
-    expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Продажи')!.id).length).toBe(6)
+    expect(built.rows.filter(row => row.tableId === built.tables.find(t => t.name === 'Продажи')!.id).length).toBeGreaterThanOrEqual(30)
     const bouquetsTable = built.tables.find(t => t.name === 'Букеты')!
     const bouquetRows = built.rows.filter(row => row.tableId === bouquetsTable.id)
     expect(bouquetRows.length).toBe(5)

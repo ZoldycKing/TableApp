@@ -1,0 +1,461 @@
+import { flowerMoney } from './flower-money'
+import { FLOWER_TODAY_DAY } from './flower-today-shared'
+import { flowerWriteoffAuthorLabel } from './flower-writeoff-shared'
+
+export type FlowerReportPeriodKind = 'today' | '7d' | '30d' | 'custom'
+
+export type FlowerReportRange = {
+  from: string
+  to: string
+}
+
+export type FlowerReportKpi = {
+  key: 'revenue' | 'orders' | 'avg' | 'writeoffs' | 'margin'
+  label: string
+  value: number
+  valueLabel: string
+  delta: number
+  deltaLabel: string
+  deltaTone: 'up' | 'down' | 'flat'
+  hint?: string
+}
+
+export type FlowerReportDayBar = {
+  day: string
+  label: string
+  revenue: number
+}
+
+export type FlowerReportBouquetRow = {
+  name: string
+  qty: number
+  revenue: number
+  revenueLabel: string
+  margin: number
+  marginLabel: string
+}
+
+export type FlowerReportWriteoffRow = {
+  reason: string
+  amount: number
+  amountLabel: string
+  shareLabel: string
+}
+
+export type FlowerReportChannelRow = {
+  channel: string
+  revenue: number
+  revenueLabel: string
+  shareLabel: string
+  count: number
+}
+
+export type FlowerReportFloristRow = {
+  name: string
+  qty: number
+}
+
+export type FlowerReportPayload = {
+  range: FlowerReportRange
+  previous: FlowerReportRange
+  empty: boolean
+  kpis: FlowerReportKpi[]
+  days: FlowerReportDayBar[]
+  bouquets: FlowerReportBouquetRow[]
+  writeoffs: FlowerReportWriteoffRow[]
+  channels: FlowerReportChannelRow[]
+  florists: FlowerReportFloristRow[]
+  csv: string
+}
+
+export const FLOWER_REPORT_CHANNELS = ['Зал', 'Витрина', 'Доставка', 'Самовывоз'] as const
+export const FLOWER_REPORT_WRITEOFF_REASONS = ['Увядание', 'Брак', 'Сборка'] as const
+
+const MS_DAY = 86_400_000
+
+export function flowerReportAnchorDay(now = FLOWER_TODAY_DAY) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(now) ? now : FLOWER_TODAY_DAY
+}
+
+export function addCalendarDays(isoDay: string, delta: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDay)
+  if (!match) return isoDay
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  date.setUTCDate(date.getUTCDate() + delta)
+  const yyyy = date.getUTCFullYear()
+  const mm = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const dd = String(date.getUTCDate()).padStart(2, '0')
+  return `${yyyy}-${mm}-${dd}`
+}
+
+export function daysInclusive(from: string, to: string): number {
+  const a = Date.parse(`${from}T00:00:00Z`)
+  const b = Date.parse(`${to}T00:00:00Z`)
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return 0
+  return Math.floor((b - a) / MS_DAY) + 1
+}
+
+export function previousRange(range: FlowerReportRange): FlowerReportRange {
+  const span = daysInclusive(range.from, range.to)
+  if (span <= 0) return { from: range.from, to: range.to }
+  const to = addCalendarDays(range.from, -1)
+  const from = addCalendarDays(to, -(span - 1))
+  return { from, to }
+}
+
+export function rangeForPeriod(kind: FlowerReportPeriodKind, custom?: FlowerReportRange, anchor = flowerReportAnchorDay()): FlowerReportRange {
+  if (kind === 'today') return { from: anchor, to: anchor }
+  if (kind === '7d') return { from: addCalendarDays(anchor, -6), to: anchor }
+  if (kind === '30d') return { from: addCalendarDays(anchor, -29), to: anchor }
+  const from = custom?.from && custom.from <= (custom.to || custom.from) ? custom.from : anchor
+  const to = custom?.to && custom.to >= from ? custom.to : from
+  return { from, to }
+}
+
+export function dayInRange(day: string, range: FlowerReportRange) {
+  return Boolean(day) && day >= range.from && day <= range.to
+}
+
+export function formatReportDayLabel(iso: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!match) return iso
+  return `${match[3]}.${match[2]}`
+}
+
+export function formatReportRangeLabel(range: FlowerReportRange) {
+  const one = (iso: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+    if (!match) return iso
+    return `${match[3]}.${match[2]}.${match[1]}`
+  }
+  if (range.from === range.to) return one(range.from)
+  return `${one(range.from)} – ${one(range.to)}`
+}
+
+export function mapWriteoffReasonForReport(raw: string): (typeof FLOWER_REPORT_WRITEOFF_REASONS)[number] | null {
+  const text = raw.trim()
+  if (!text) return null
+  if (text === 'Увял' || text === 'Увядание') return 'Увядание'
+  if (text === 'Брак') return 'Брак'
+  if (text === 'Сборка' || text === 'Витрина' || text === 'Прочее') return 'Сборка'
+  return null
+}
+
+export function classifySaleChannel(name: string): 'Зал' | 'Витрина' {
+  return /витрин/i.test(name) ? 'Витрина' : 'Зал'
+}
+
+function deltaMeta(current: number, previous: number, kind: 'money' | 'count' | 'percent' = 'money') {
+  const delta = current - previous
+  const tone: FlowerReportKpi['deltaTone'] = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'
+  if (kind === 'percent') {
+    const label = `${delta > 0 ? '+' : ''}${delta.toFixed(1).replace(/\.0$/, '')} п.п.`
+    return { delta, deltaLabel: label, deltaTone: tone }
+  }
+  if (kind === 'count') {
+    const label = `${delta > 0 ? '+' : ''}${Math.round(delta)}`
+    return { delta, deltaLabel: label, deltaTone: tone }
+  }
+  const label = `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${flowerMoney(Math.abs(delta)).replace(' ₽', '')} ₽`
+  return { delta, deltaLabel: delta === 0 ? '0 ₽' : label, deltaTone: tone }
+}
+
+export type FlowerReportSaleInput = {
+  name: string
+  date: string
+  price: number
+  cost: number
+  margin: number
+  seller: string
+}
+
+export type FlowerReportOrderInput = {
+  date: string
+  total: number
+  cost: number
+  status: string
+  fulfillment: 'delivery' | 'pickup' | 'other'
+  paid: boolean
+  cart: { name: string; qty: number; price: number; cost: number }[]
+  florist: string
+}
+
+export type FlowerReportWriteoffInput = {
+  date: string
+  reason: string
+  cost: number
+  author: string
+}
+
+export function buildFlowerReportPayload(input: {
+  range: FlowerReportRange
+  sales: readonly FlowerReportSaleInput[]
+  orders: readonly FlowerReportOrderInput[]
+  writeoffs: readonly FlowerReportWriteoffInput[]
+}): FlowerReportPayload {
+  const previous = previousRange(input.range)
+  const current = summarizeWindow(input.range, input)
+  const prior = summarizeWindow(previous, input)
+  const empty = current.revenue <= 0 && current.orderEvents <= 0 && current.writeoffSum <= 0
+
+  const writeoffPct = current.cogs > 0 ? (current.writeoffSum / current.cogs) * 100 : 0
+  const priorWriteoffPct = prior.cogs > 0 ? (prior.writeoffSum / prior.cogs) * 100 : 0
+  const avg = current.orderEvents > 0 ? current.revenue / current.orderEvents : 0
+  const priorAvg = prior.orderEvents > 0 ? prior.revenue / prior.orderEvents : 0
+
+  const kpis: FlowerReportKpi[] = [
+    {
+      key: 'revenue',
+      label: 'Выручка',
+      value: current.revenue,
+      valueLabel: flowerMoney(current.revenue),
+      ...deltaMeta(current.revenue, prior.revenue, 'money'),
+    },
+    {
+      key: 'orders',
+      label: 'Заказы',
+      value: current.orderEvents,
+      valueLabel: String(current.orderEvents),
+      ...deltaMeta(current.orderEvents, prior.orderEvents, 'count'),
+    },
+    {
+      key: 'avg',
+      label: 'Средний чек',
+      value: avg,
+      valueLabel: flowerMoney(avg),
+      ...deltaMeta(avg, priorAvg, 'money'),
+    },
+    {
+      key: 'writeoffs',
+      label: 'Списания',
+      value: current.writeoffSum,
+      valueLabel: flowerMoney(current.writeoffSum),
+      hint: current.cogs > 0 ? `${writeoffPct.toFixed(1).replace(/\.0$/, '')}% от себестоимости` : undefined,
+      ...(() => {
+        const meta = deltaMeta(writeoffPct, priorWriteoffPct, 'percent')
+        // Rising write-off share is bad.
+        return {
+          ...meta,
+          deltaTone: meta.deltaTone === 'up' ? 'down' as const : meta.deltaTone === 'down' ? 'up' as const : 'flat' as const,
+        }
+      })(),
+    },
+    {
+      key: 'margin',
+      label: 'Валовая маржа',
+      value: current.margin,
+      valueLabel: flowerMoney(current.margin),
+      ...deltaMeta(current.margin, prior.margin, 'money'),
+    },
+  ]
+
+  const days: FlowerReportDayBar[] = []
+  for (let cursor = input.range.from; cursor <= input.range.to; cursor = addCalendarDays(cursor, 1)) {
+    days.push({
+      day: cursor,
+      label: formatReportDayLabel(cursor),
+      revenue: current.byDay.get(cursor) ?? 0,
+    })
+  }
+
+  const bouquets = [...current.bouquets.values()]
+    .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name, 'ru'))
+    .slice(0, 8)
+    .map(row => ({
+      ...row,
+      revenueLabel: flowerMoney(row.revenue),
+      marginLabel: flowerMoney(row.margin),
+    }))
+
+  const writeoffTotal = FLOWER_REPORT_WRITEOFF_REASONS.reduce((sum, reason) => sum + (current.writeoffByReason.get(reason) ?? 0), 0)
+  const writeoffs = FLOWER_REPORT_WRITEOFF_REASONS.map(reason => {
+    const amount = current.writeoffByReason.get(reason) ?? 0
+    const share = writeoffTotal > 0 ? Math.round((amount / writeoffTotal) * 100) : 0
+    return {
+      reason,
+      amount,
+      amountLabel: flowerMoney(amount),
+      shareLabel: `${share}%`,
+    }
+  })
+
+  const channelTotal = FLOWER_REPORT_CHANNELS.reduce((sum, channel) => sum + (current.channelRevenue.get(channel) ?? 0), 0)
+  const channels = FLOWER_REPORT_CHANNELS.map(channel => {
+    const revenue = current.channelRevenue.get(channel) ?? 0
+    const share = channelTotal > 0 ? Math.round((revenue / channelTotal) * 100) : 0
+    return {
+      channel,
+      revenue,
+      revenueLabel: flowerMoney(revenue),
+      shareLabel: `${share}%`,
+      count: current.channelCount.get(channel) ?? 0,
+    }
+  })
+
+  const florists = [...current.florists.entries()]
+    .map(([name, qty]) => ({ name: flowerWriteoffAuthorLabel(name), qty }))
+    .filter(row => row.qty > 0)
+    .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, 'ru'))
+
+  const csv = buildCsv({ range: input.range, kpis, bouquets, writeoffs, channels, florists, days })
+
+  return {
+    range: input.range,
+    previous,
+    empty,
+    kpis,
+    days,
+    bouquets,
+    writeoffs,
+    channels,
+    florists,
+    csv,
+  }
+}
+
+function summarizeWindow(
+  range: FlowerReportRange,
+  input: {
+    sales: readonly FlowerReportSaleInput[]
+    orders: readonly FlowerReportOrderInput[]
+    writeoffs: readonly FlowerReportWriteoffInput[]
+  },
+) {
+  let revenue = 0
+  let cogs = 0
+  let orderEvents = 0
+  let writeoffSum = 0
+  const byDay = new Map<string, number>()
+  const bouquets = new Map<string, { name: string; qty: number; revenue: number; margin: number }>()
+  const writeoffByReason = new Map<string, number>()
+  const channelRevenue = new Map<string, number>()
+  const channelCount = new Map<string, number>()
+  const florists = new Map<string, number>()
+
+  const bumpChannel = (channel: string, amount: number) => {
+    channelRevenue.set(channel, (channelRevenue.get(channel) ?? 0) + amount)
+    channelCount.set(channel, (channelCount.get(channel) ?? 0) + 1)
+  }
+  const bumpBouquet = (name: string, qty: number, price: number, cost: number) => {
+    const key = name.trim() || 'Букет'
+    const prev = bouquets.get(key) ?? { name: key, qty: 0, revenue: 0, margin: 0 }
+    prev.qty += qty
+    prev.revenue += price
+    prev.margin += price - cost
+    bouquets.set(key, prev)
+  }
+  const bumpDay = (day: string, amount: number) => {
+    byDay.set(day, (byDay.get(day) ?? 0) + amount)
+  }
+  const bumpFlorist = (name: string, qty: number) => {
+    const label = name.trim() || '—'
+    if (label === '—') return
+    florists.set(label, (florists.get(label) ?? 0) + qty)
+  }
+
+  for (const sale of input.sales) {
+    if (!dayInRange(sale.date, range)) continue
+    revenue += sale.price
+    cogs += sale.cost
+    orderEvents += 1
+    bumpDay(sale.date, sale.price)
+    bumpBouquet(sale.name, 1, sale.price, sale.cost)
+    bumpChannel(classifySaleChannel(sale.name), sale.price)
+    bumpFlorist(sale.seller, 1)
+  }
+
+  for (const order of input.orders) {
+    if (!dayInRange(order.date, range)) continue
+    if (order.status === 'cancelled') continue
+    const countable = order.paid || order.status === 'done' || order.status === 'delivery' || order.status === 'ready' || order.status === 'collecting' || order.status === 'new'
+    if (!countable) continue
+    // Revenue: paid / completed only (matches Сегодня).
+    const countsRevenue = order.paid || order.status === 'done'
+    if (countsRevenue) {
+      revenue += order.total
+      cogs += order.cost
+      bumpDay(order.date, order.total)
+      const channel = order.fulfillment === 'delivery' ? 'Доставка' : order.fulfillment === 'pickup' ? 'Самовывоз' : 'Витрина'
+      bumpChannel(channel, order.total)
+    }
+    orderEvents += 1
+    for (const line of order.cart) {
+      bumpBouquet(line.name, line.qty, line.price * line.qty, line.cost * line.qty)
+    }
+    const assembled = order.status === 'collecting' || order.status === 'ready' || order.status === 'delivery' || order.status === 'done'
+    if (assembled) {
+      const qty = order.cart.reduce((sum, line) => sum + line.qty, 0) || 1
+      bumpFlorist(order.florist, qty)
+    }
+  }
+
+  for (const row of input.writeoffs) {
+    if (!dayInRange(row.date, range)) continue
+    const reason = mapWriteoffReasonForReport(row.reason)
+    if (!reason) continue
+    writeoffSum += row.cost
+    writeoffByReason.set(reason, (writeoffByReason.get(reason) ?? 0) + row.cost)
+  }
+
+  return {
+    revenue,
+    cogs,
+    margin: revenue - cogs,
+    orderEvents,
+    writeoffSum,
+    byDay,
+    bouquets,
+    writeoffByReason,
+    channelRevenue,
+    channelCount,
+    florists,
+  }
+}
+
+function buildCsv(input: {
+  range: FlowerReportRange
+  kpis: FlowerReportKpi[]
+  bouquets: FlowerReportBouquetRow[]
+  writeoffs: FlowerReportWriteoffRow[]
+  channels: FlowerReportChannelRow[]
+  florists: FlowerReportFloristRow[]
+  days: FlowerReportDayBar[]
+}) {
+  const lines: string[] = []
+  const cell = (value: string | number) => {
+    const text = String(value)
+    return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  }
+  lines.push(['Период', formatReportRangeLabel(input.range)].map(cell).join(';'))
+  lines.push('')
+  lines.push(['Показатель', 'Значение', 'Δ'].map(cell).join(';'))
+  for (const kpi of input.kpis) {
+    lines.push([kpi.label, kpi.valueLabel, kpi.deltaLabel].map(cell).join(';'))
+  }
+  lines.push('')
+  lines.push(['День', 'Выручка'].map(cell).join(';'))
+  for (const day of input.days) {
+    lines.push([day.label, Math.round(day.revenue)].map(cell).join(';'))
+  }
+  lines.push('')
+  lines.push(['Топ букетов', 'Кол-во', 'Выручка', 'Маржа'].map(cell).join(';'))
+  for (const row of input.bouquets) {
+    lines.push([row.name, row.qty, Math.round(row.revenue), Math.round(row.margin)].map(cell).join(';'))
+  }
+  lines.push('')
+  lines.push(['Списания', 'Сумма', 'Доля'].map(cell).join(';'))
+  for (const row of input.writeoffs) {
+    lines.push([row.reason, Math.round(row.amount), row.shareLabel].map(cell).join(';'))
+  }
+  lines.push('')
+  lines.push(['Канал', 'Выручка', 'Доля', 'Чеков'].map(cell).join(';'))
+  for (const row of input.channels) {
+    lines.push([row.channel, Math.round(row.revenue), row.shareLabel, row.count].map(cell).join(';'))
+  }
+  lines.push('')
+  lines.push(['Флорист', 'Букетов'].map(cell).join(';'))
+  for (const row of input.florists) {
+    lines.push([row.name, row.qty].map(cell).join(';'))
+  }
+  return `${lines.join('\n')}\n`
+}

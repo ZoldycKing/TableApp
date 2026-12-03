@@ -112,6 +112,12 @@ try {
   await setViewport(page, 1440)
   await gotoReady(page, today)
   await forceLight(page)
+  await shot(page, 'today-1440')
+  await setViewport(page, 1024, 900)
+  await settle(page, 500)
+  await shot(page, 'today-1024')
+  await setViewport(page, 1440)
+  await settle(page, 400)
   const dayBtn = page.getByRole('button', { name: 'В букет дня' }).first()
   if (await dayBtn.count()) {
     await dayBtn.click()
@@ -119,6 +125,8 @@ try {
   }
   await shot(page, 'bouquet-of-day-builder-1440')
   await page.keyboard.press('Escape').catch(() => {})
+  await page.mouse.click(8, 8).catch(() => {})
+  await settle(page, 400)
 
   await gotoReady(page, storefront)
   await forceLight(page)

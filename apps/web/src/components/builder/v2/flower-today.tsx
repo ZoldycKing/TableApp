@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import { formatRuDate, ruCount } from '@/components/ui'
+import { Tooltip } from '@/components/ui/tooltip'
 import {
   dismissFlowerReminderAction,
   loadFlowerClientHolidaysAction,
@@ -233,13 +234,24 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
               {data.slots.map(slot => {
                 const ratio = slot.max != null && slot.max > 0 ? Math.min(1, slot.count / slot.max) : slot.count > 0 ? 1 : 0
                 const full = slot.max != null && slot.count >= slot.max
+                const warn = !full && slot.max != null && slot.max > 0 && slot.count / slot.max >= 0.8
+                const countLabel = slot.max != null ? `Занято ${slot.count} из ${slot.max}` : String(slot.count)
                 return (
                   <li key={slot.label} className={css.slotRow} data-current={slot.current || undefined}>
                     <span className={css.slotLabel}>{slot.label}</span>
-                    <span className={css.slotCount}>
-                      {slot.max != null ? `${slot.count} из ${slot.max}` : slot.count}
-                    </span>
-                    <div className={css.bar} data-full={full || undefined} aria-hidden>
+                    {slot.max != null ? (
+                      <Tooltip content="Заказов в интервале / лимит">
+                        <span className={css.slotCount}>{countLabel}</span>
+                      </Tooltip>
+                    ) : (
+                      <span className={css.slotCount}>{countLabel}</span>
+                    )}
+                    <div
+                      className={css.bar}
+                      data-warn={warn || undefined}
+                      data-full={full || undefined}
+                      aria-hidden
+                    >
                       <span style={{ width: `${Math.round(ratio * 100)}%` }} />
                     </div>
                   </li>

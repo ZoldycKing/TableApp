@@ -9,21 +9,19 @@
   color: var(--v2-ink, var(--sc-text));
 }
 
-/* Align shell header with panel content (same as Товары). */
+/* Match Товары page-header rhythm: standard shell header padding + gap. */
 .root :global([data-layout='list'] > header) {
   padding-inline: var(--flower-pad-x) !important;
-  padding-bottom: 2px !important;
-}
-.root :global([data-layout='list']) {
-  gap: 4px;
 }
 .root :global([data-shell-panel]) {
-  padding: 4px var(--flower-pad-x) 24px !important;
+  padding: 0 var(--flower-pad-x) 24px !important;
 }
-/* Sections live inside .body — space them 24–32px so titles aren't glued. */
+/* One consistent section stack: ~32px above each block, including holidays. */
+.root :global([data-shell-panel] .body),
 .root :global([data-shell-panel] > div:first-child) {
   display: grid;
-  gap: 28px;
+  gap: 32px;
+  padding-top: 4px;
 }
 @container (max-width: 759px) {
   .root :global([data-layout='list'] > header) {
@@ -66,7 +64,7 @@
 
 .section {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -205,6 +203,7 @@
   color: var(--v2-muted, var(--sc-text-muted));
   white-space: nowrap;
   justify-self: start;
+  cursor: help;
 }
 
 .bar {
@@ -224,8 +223,12 @@
   max-width: 100%;
 }
 
-.bar[data-full] > span {
+.bar[data-warn] > span {
   background: var(--v2-warning, var(--sc-warning));
+}
+
+.bar[data-full] > span {
+  background: var(--v2-danger, var(--sc-danger));
 }
 
 .soonHead {

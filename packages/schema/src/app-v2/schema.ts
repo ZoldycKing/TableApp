@@ -660,6 +660,20 @@ export const appV2Schema = z.strictObject({
     /** Optional walk-in client on hall sales. */
     saleClientNameFieldId: id.optional(),
     saleClientPhoneFieldId: id.optional(),
+    /** Bouquet photo confirmation for client (PR7b). */
+    orderPhotoFieldId: id.optional(),
+    orderPhotoTokenFieldId: id.optional(),
+    orderPhotoStatusFieldId: id.optional(),
+    orderPhotoCommentFieldId: id.optional(),
+    orderPhotoFormId: id.optional(),
+    orderPhotoStatusSent: id.optional(),
+    orderPhotoStatusConfirmed: id.optional(),
+    orderPhotoStatusChange: id.optional(),
+    /** Occasion tags + bouquet-of-the-day on Букеты. */
+    bouquetOccasionsFieldId: id.optional(),
+    bouquetDayDateFieldId: id.optional(),
+    bouquetDayDiscountFieldId: id.optional(),
+    bouquetBasePriceFieldId: id.optional(),
     /** Delivery slots configured by the business (checkout). */
     delivery: z.strictObject({
       minLeadMinutes: z.number().int().min(0).max(10_080),

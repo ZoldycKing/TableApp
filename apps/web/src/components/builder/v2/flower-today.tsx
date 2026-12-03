@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import { formatRuDate, ruCount } from '@/components/ui'
 import {
@@ -10,11 +11,18 @@ import {
   type FlowerClientHolidayDto,
 } from '@/app/flower-client-actions'
 import {
+  saveFlowerDayBouquetAction,
+  suggestFlowerDayBouquetAction,
+} from '@/app/flower-extras-actions'
+import {
   loadFlowerTodayAction,
   updatePublishedFlowerOrderStatusAction,
   type FlowerTodayPayload,
 } from '@/app/flower-order-actions'
+import { flowerDayBouquetPrice } from '@/lib/flower-extras-shared'
+import { flowerMoney } from '@/lib/flower-money'
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
+import type { FlowerDayBouquetSuggestLine } from '@/lib/flower-extras'
 import { FlowerClientHolidaysBlock } from './flower-clients'
 import { FlowerOrderShortageModal } from './flower-orders-board'
 import { ListScreenShell } from './layout-shell'
@@ -41,6 +49,15 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
   const [busyId, setBusyId] = useState('')
   const [shortages, setShortages] = useState<{ orderId: string; items: { name: string; qty: number; available: number }[] } | null>(null)
   const [holidays, setHolidays] = useState<FlowerClientHolidayDto[]>([])
+  const [dayBuilder, setDayBuilder] = useState<{
+    seedItemId: string
+    name: string
+    lines: FlowerDayBouquetSuggestLine[]
+    basePrice: number
+    discount: number
+  } | null>(null)
+  const [dayBusy, setDayBusy] = useState(false)
+  const [dayError, setDayError] = useState('')
 
   const dayFull = formatRuDate(FLOWER_TODAY_DAY) || '03.12.2026'
   const dayLabel = dayFull.slice(0, 5)
@@ -89,6 +106,45 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
     const screenId = flower?.catalogProductScreenId || flower?.itemScreenId
     if (!published || !screenId) return
     published.navigate(screenId, id)
+  }
+
+  const openDayBouquet = async (seedItemId: string) => {
+    if (!published?.slug) return
+    setDayError('')
+    setDayBusy(true)
+    const result = await suggestFlowerDayBouquetAction(published.slug, seedItemId)
+    setDayBusy(false)
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    setDayBuilder({
+      seedItemId,
+      name: result.name,
+      lines: result.lines,
+      basePrice: result.basePrice,
+      discount: result.discount,
+    })
+  }
+
+  const saveDayBouquet = async () => {
+    if (!published?.slug || !dayBuilder) return
+    setDayBusy(true)
+    setDayError('')
+    const result = await saveFlowerDayBouquetAction(published.slug, {
+      name: dayBuilder.name,
+      lines: dayBuilder.lines,
+      discountPercent: dayBuilder.discount,
+      basePrice: dayBuilder.basePrice,
+    })
+    setDayBusy(false)
+    if (!result.ok) {
+      setDayError(result.error)
+      return
+    }
+    setDayBuilder(null)
+    published.refresh('Букет дня сохранён')
+    void reload()
   }
 
   return (
@@ -202,9 +258,9 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
                     <button
                       type="button"
                       className={css.ghost}
-                      disabled
-                      title="Скоро"
-                      aria-label="В букет дня — скоро"
+                      disabled={!published || dayBusy}
+                      aria-label="В букет дня"
+                      onClick={() => void openDayBouquet(item.id)}
                     >
                       В букет дня
                     </button>
@@ -223,6 +279,64 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
           onCancel={() => setShortages(null)}
           onForce={() => void startAssembly(shortages.orderId, true)}
         />
+      ) : null}
+
+      {dayBuilder && typeof document !== 'undefined' ? createPortal(
+        <div
+          className={css.modalBackdrop}
+          role="presentation"
+          data-flower-day-bouquet
+          onClick={event => { if (event.target === event.currentTarget && !dayBusy) setDayBuilder(null) }}
+        >
+          <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-day-bouquet-title">
+            <h2 id="flower-day-bouquet-title">Букет дня</h2>
+            <label className={css.field}>
+              <span>Название</span>
+              <input
+                value={dayBuilder.name}
+                onChange={event => setDayBuilder({ ...dayBuilder, name: event.target.value })}
+                maxLength={80}
+              />
+            </label>
+            <div className={css.field}>
+              <span>Состав (старые партии)</span>
+              <ul className={css.dayLines}>
+                {dayBuilder.lines.map(line => (
+                  <li key={line.itemId}>
+                    <strong>{line.name}</strong>
+                    <span>{line.qty} шт.</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <label className={css.field}>
+              <span>Скидка, %</span>
+              <input
+                inputMode="numeric"
+                value={String(dayBuilder.discount)}
+                onChange={event => {
+                  const next = Number(event.target.value.replace(/[^\d]/g, ''))
+                  setDayBuilder({ ...dayBuilder, discount: Number.isFinite(next) ? Math.min(90, Math.max(0, next)) : 0 })
+                }}
+              />
+            </label>
+            <p className={css.dayPrice}>
+              <s>{flowerMoney(dayBuilder.basePrice)}</s>
+              {' '}
+              <strong>{flowerMoney(flowerDayBouquetPrice(dayBuilder.basePrice, dayBuilder.discount))}</strong>
+              {' '}
+              <em>только сегодня</em>
+            </p>
+            {dayError ? <p className={css.error} role="alert">{dayError}</p> : null}
+            <div className={css.modalActions}>
+              <button type="button" disabled={dayBusy} onClick={() => setDayBuilder(null)}>Отмена</button>
+              <button type="button" className={css.action} disabled={dayBusy} onClick={() => void saveDayBouquet()}>
+                {dayBusy ? 'Сохраняем…' : 'Сохранить букет дня'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   )

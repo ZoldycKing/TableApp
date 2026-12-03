@@ -7,6 +7,12 @@ import {
   type FlowerBouquetLine,
   type FlowerBouquetStockItem,
 } from '@/lib/flower-bouquet-shared'
+import {
+  FLOWER_OCCASIONS,
+  parseFlowerOccasionIds,
+  serializeFlowerOccasionIds,
+  type FlowerOccasionId,
+} from '@/lib/flower-extras-shared'
 import { Switch } from '@/components/ui'
 import { useBuilderV2FormContext } from './form-preview'
 import { usePublishedV2 } from './published-context'
@@ -38,6 +44,7 @@ export function FlowerBouquetEditor() {
   const [lookupReady, setLookupReady] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [replaceId, setReplaceId] = useState<string | null>(null)
+  const [occasions, setOccasions] = useState<FlowerOccasionId[]>([])
   const hydrated = useRef(false)
 
   const compositionFieldId = flower?.bouquetCompositionFieldId
@@ -45,6 +52,7 @@ export function FlowerBouquetEditor() {
   const markupFieldId = flower?.bouquetMarkupFieldId
   const manualFieldId = flower?.bouquetManualPriceFieldId
   const priceFieldId = flower?.bouquetPriceFieldId
+  const occasionsFieldId = flower?.bouquetOccasionsFieldId
 
   const sync = (next: {
     name?: string
@@ -52,6 +60,7 @@ export function FlowerBouquetEditor() {
     markup?: string
     manualPrice?: boolean
     priceText?: string
+    occasions?: FlowerOccasionId[]
   }) => {
     if (!context || !flower || !compositionFieldId || !nameFieldId || !markupFieldId || !manualFieldId || !priceFieldId) return
     const nextName = next.name !== undefined ? next.name : name
@@ -59,11 +68,13 @@ export function FlowerBouquetEditor() {
     const nextMarkup = next.markup !== undefined ? next.markup : markup
     const nextManual = next.manualPrice !== undefined ? next.manualPrice : manualPrice
     const nextPriceText = next.priceText !== undefined ? next.priceText : priceText
+    const nextOccasions = next.occasions !== undefined ? next.occasions : occasions
     if (next.name !== undefined) setName(next.name)
     if (next.lines !== undefined) setLines(next.lines)
     if (next.markup !== undefined) setMarkup(next.markup)
     if (next.manualPrice !== undefined) setManualPrice(next.manualPrice)
     if (next.priceText !== undefined) setPriceText(next.priceText)
+    if (next.occasions !== undefined) setOccasions(next.occasions)
 
     const markupNum = Number(String(nextMarkup).replace(',', '.').replace(/[^\d.]/g, ''))
     const priceNum = Number(String(nextPriceText).replace(',', '.').replace(/[^\d.]/g, ''))
@@ -88,12 +99,16 @@ export function FlowerBouquetEditor() {
     context.change(priceFieldId, nextManual
       ? (Number.isFinite(priceNum) && priceNum >= 0 ? priceNum : priced.price)
       : priced.price)
+    if (occasionsFieldId) context.change(occasionsFieldId, serializeFlowerOccasionIds(nextOccasions))
   }
 
   useEffect(() => {
     if (!context || !flower || hydrated.current) return
     hydrated.current = true
     const defaultMarkup = flower.defaultMarkupPercent ?? 100
+    const existingOccasions = occasionsFieldId
+      ? parseFlowerOccasionIds(context.values[occasionsFieldId])
+      : []
     setMarkup(String(defaultMarkup))
     sync({
       name: '',
@@ -101,6 +116,7 @@ export function FlowerBouquetEditor() {
       markup: String(defaultMarkup),
       manualPrice: false,
       priceText: '',
+      occasions: existingOccasions,
     })
   }, [Boolean(context), Boolean(flower)])
 
@@ -253,6 +269,34 @@ export function FlowerBouquetEditor() {
             <span>Фото букета</span>
           </span>
         </div>
+
+        {occasionsFieldId ? (
+          <div className={ui.flowerBouquetOccasions} data-flower-bouquet-occasions role="group" aria-label="Поводы">
+            <span className={ui.flowerWriteoffLabel}>Поводы</span>
+            <div className={ui.flowerBouquetOccasionChips}>
+              {FLOWER_OCCASIONS.map(item => {
+                const active = occasions.includes(item.id)
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={ui.flowerBouquetOccasionChip}
+                    aria-pressed={active}
+                    data-active={active || undefined}
+                    onClick={() => {
+                      const next = active
+                        ? occasions.filter(id => id !== item.id)
+                        : [...occasions, item.id]
+                      sync({ occasions: next })
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
 
         <div className={ui.purchaseEditorHead}>
           <h3>Состав</h3>

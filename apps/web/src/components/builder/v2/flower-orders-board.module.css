@@ -481,6 +481,105 @@
   color: var(--v2-muted, var(--sc-text-muted));
 }
 
+.photoBadge {
+  display: inline-flex;
+  align-items: flex-start;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-bg, var(--sc-bg));
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.photoBadge[data-tone='green'] {
+  color: var(--v2-success, var(--sc-success));
+  border-color: color-mix(in srgb, var(--v2-success, var(--sc-success)) 35%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--v2-success, var(--sc-success)) 10%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+
+.photoBadge[data-tone='amber'] {
+  color: var(--v2-warning, var(--sc-warning));
+  border-color: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 40%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+
+.photoBlock {
+  display: grid;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+}
+
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.photoActions .primary,
+.modal .primary {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-on-accent, var(--sc-on-accent));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.photoActions .primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.linkRow {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.linkRow code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--v2-bg, var(--sc-bg));
+  border: 1px solid var(--v2-line, var(--sc-border));
+  font-size: 12px;
+}
+
+.linkRow button {
+  justify-self: start;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.error {
+  margin: 0;
+  color: var(--v2-danger, var(--sc-danger));
+  font-size: 13px;
+}
+
 /* Narrow vs board layout is switched in JS (matchMedia). Do not also hide
    `.board` via container queries — the content box is narrower than the
    viewport and the two breakpoints disagree (empty 768). */

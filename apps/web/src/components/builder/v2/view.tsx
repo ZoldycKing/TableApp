@@ -1053,7 +1053,11 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             || node.fieldId === flower.bouquetCompositionFieldId
             || node.fieldId === flower.bouquetMarkupFieldId
             || node.fieldId === flower.bouquetManualPriceFieldId
-            || node.fieldId === flower.bouquetPriceFieldId))
+            || node.fieldId === flower.bouquetPriceFieldId
+            || node.fieldId === flower.bouquetOccasionsFieldId
+            || node.fieldId === flower.bouquetDayDateFieldId
+            || node.fieldId === flower.bouquetDayDiscountFieldId
+            || node.fieldId === flower.bouquetBasePriceFieldId))
         const saleBody = Boolean(flower && parentForm?.id === flower.saleFormId && !props.editing
           && flower.saleNameFieldId
           && (node.fieldId === flower.saleNameFieldId
@@ -1106,6 +1110,10 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               || child.fieldId === flower.bouquetMarkupFieldId
               || child.fieldId === flower.bouquetManualPriceFieldId
               || child.fieldId === flower.bouquetPriceFieldId
+              || child.fieldId === flower.bouquetOccasionsFieldId
+              || child.fieldId === flower.bouquetDayDateFieldId
+              || child.fieldId === flower.bouquetDayDiscountFieldId
+              || child.fieldId === flower.bouquetBasePriceFieldId
             )
           })
           if (node.id !== firstBody) return null

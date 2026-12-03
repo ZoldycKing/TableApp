@@ -2,13 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
-import type { AppV2 } from '@tableapp/schema/app-v2'
+import type { Attachment } from '@tableapp/schema'
+import type { AppV2, AppV2Json } from '@tableapp/schema/app-v2'
 import type { FlowerOrderNeed, FlowerOrderStatusTarget } from '@/lib/flower-order-assemble'
 import {
   loadFlowerTodayAction,
   updatePublishedFlowerOrderStatusAction,
   type FlowerTodayOrderDto,
 } from '@/app/flower-order-actions'
+import { saveFlowerOrderPhotoAction } from '@/app/flower-extras-actions'
+import {
+  flowerPhotoStatusLabel,
+  flowerPhotoStatusTone,
+} from '@/lib/flower-extras-shared'
 import { flowerMoney } from '@/lib/flower-money'
 import {
   BOARD_COLUMN_LABELS,
@@ -23,6 +29,7 @@ import {
   parseFlowerOrderStatusHistory,
   slotStartMs,
 } from '@/lib/flower-today-shared'
+import { BuilderV2AttachmentInput } from './attachment-input'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
 import { ProtoIcon } from '../prototype/icons'
@@ -85,17 +92,145 @@ function ShortageDialog(props: {
   )
 }
 
-function OrderDetailModal(props: { order: FlowerTodayOrderDto | null; onClose: () => void }) {
+function PhotoStatusBadge(props: { order: FlowerTodayOrderDto }) {
+  const label = flowerPhotoStatusLabel(props.order.photoStatus)
+  const tone = flowerPhotoStatusTone(props.order.photoStatus)
+  if (!label) return null
+  return (
+    <span className={css.photoBadge} data-tone={tone || undefined} data-flower-photo-status={props.order.photoStatus}>
+      {label}
+      {props.order.photoStatus === 'change' && props.order.photoComment ? `: ${props.order.photoComment}` : null}
+    </span>
+  )
+}
+
+function OrderDetailModal(props: {
+  order: FlowerTodayOrderDto | null
+  app: AppV2
+  screenId: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const published = usePublishedV2()
+  const flower = props.app.flower
+  const [photos, setPhotos] = useState<AppV2Json[]>([])
+  const [link, setLink] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const canPhoto = props.order && (props.order.status === 'collecting' || props.order.status === 'ready')
+    && flower?.orderPhotoFieldId
+
+  useEffect(() => {
+    if (!props.order) return
+    setPhotos(Array.isArray(props.order.photos) ? props.order.photos as AppV2Json[] : [])
+    setLink(props.order.photoToken && published?.slug
+      ? `${typeof window !== 'undefined' ? window.location.origin : ''}/f/${encodeURIComponent(published.slug)}/photo/${encodeURIComponent(props.order.photoToken)}`
+      : '')
+    setError('')
+    setCopied(false)
+  }, [props.order, published?.slug])
+
   if (!props.order || typeof document === 'undefined') return null
   const history = parseFlowerOrderStatusHistory(props.order.history)
   const recipient = flowerOrderRecipientDisplay(props.order)
   const payment = flowerPaymentBadge(props.order)
+  const photoFieldId = flower?.orderPhotoFieldId || 'photo'
+
+  const upload = published?.slug && flower?.orderPhotoFieldId
+    ? async (file: File, signal: AbortSignal): Promise<Attachment> => {
+      const body = new FormData()
+      body.set('file', file)
+      body.set('slug', published.slug)
+      let response: Response
+      let payload: { ok?: boolean; error?: string; attachment?: unknown }
+      try {
+        response = await fetch('/api/flower-order-photo', { method: 'POST', body, signal })
+        payload = await response.json() as { ok?: boolean; error?: string; attachment?: unknown }
+      } catch {
+        throw new Error('Не удалось загрузить файл. Проверьте соединение и повторите попытку.')
+      }
+      if (!response.ok || !payload.ok || !payload.attachment) {
+        throw new Error(payload.error || 'Не удалось загрузить файл')
+      }
+      return payload.attachment as Attachment
+    }
+    : undefined
+
+  const savePhoto = async () => {
+    if (!published?.slug || !props.order) return
+    setBusy(true)
+    setError('')
+    const result = await saveFlowerOrderPhotoAction(published.slug, {
+      orderId: props.order.id,
+      photos,
+    })
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    const absolute = `${window.location.origin}${result.link}`
+    setLink(absolute)
+    props.onSaved()
+  }
+
+  const copyLink = async () => {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+    } catch {
+      setError('Не удалось скопировать ссылку')
+    }
+  }
+
   return createPortal(
     <div className={css.modalBackdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
       <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-order-detail-title" data-flower-order-detail>
         <h2 id="flower-order-detail-title">Заказ {props.order.number || '—'}</h2>
         <p>{recipient} · {flowerMoney(props.order.total)} · {payment.label}</p>
         <p>{props.order.composition || 'Без состава'}</p>
+        <PhotoStatusBadge order={props.order} />
+
+        {canPhoto ? (
+          <section className={css.photoBlock} data-flower-order-photo>
+            <h3>Фото для клиента</h3>
+            <BuilderV2AttachmentInput
+              id={photoFieldId}
+              field={{
+                nodeId: photoFieldId,
+                fieldId: flower!.orderPhotoFieldId!,
+                label: 'Фото букета',
+                type: 'image',
+                required: false,
+                readOnly: false,
+                supported: true,
+                maxCount: 1,
+              }}
+              value={photos}
+              disabled={busy}
+              slug={published?.slug}
+              upload={upload}
+              onChange={value => setPhotos(Array.isArray(value) ? value as AppV2Json[] : [])}
+              onPending={() => {}}
+            />
+            {error ? <p className={css.error}>{error}</p> : null}
+            <div className={css.photoActions}>
+              <button type="button" className={css.primary} disabled={busy || !photos.length} onClick={() => void savePhoto()}>
+                {busy ? 'Сохраняем…' : link ? 'Обновить ссылку' : 'Отправить фото клиенту'}
+              </button>
+            </div>
+            {link ? (
+              <div className={css.linkRow}>
+                <span>Ссылка для клиента</span>
+                <code>{link}</code>
+                <button type="button" onClick={() => void copyLink()}>{copied ? 'Скопировано' : 'Копировать'}</button>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
         <h3>История статусов</h3>
         {history.length ? (
           <ul className={css.history}>
@@ -234,6 +369,7 @@ function OrderCard(props: {
         <span className={css.muted}>{recipient}</span>
         {props.order.composition ? <p className={css.summary}>{props.order.composition}</p> : null}
         <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
+        <PhotoStatusBadge order={props.order} />
       </button>
       {props.order.status !== 'cancelled' && props.order.status !== 'done' ? (
         <div className={css.cardFoot}>
@@ -404,6 +540,7 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
                 <span className={css.muted}>{order.slot || '—'} · {BOARD_COLUMN_LABELS[order.status]}</span>
                 <span className={css.muted}>{flowerOrderRecipientDisplay(order)}</span>
                 <span className={css.muted}>{flowerMoney(order.total)}</span>
+                <PhotoStatusBadge order={order} />
               </button>
             ))}
             {!filtered.length ? <p className={css.empty}>Заказов нет</p> : null}
@@ -437,7 +574,21 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
         )}
       </ListScreenShell>
 
-      <OrderDetailModal order={detail} onClose={() => setDetail(null)} />
+      <OrderDetailModal
+        order={detail}
+        app={props.app}
+        screenId={props.screenId}
+        onClose={() => setDetail(null)}
+        onSaved={() => {
+          void (async () => {
+            await reload()
+            setDetail(current => {
+              if (!current || !published?.slug) return current
+              return null
+            })
+          })()
+        }}
+      />
       <ConfirmCancelModal
         order={cancelOrder}
         pending={busy}

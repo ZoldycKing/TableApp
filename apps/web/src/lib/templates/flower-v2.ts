@@ -209,6 +209,10 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const bouquetMargin = fieldByName(bouquetsTableId, 'Маржа')
   const bouquetAvailable = fieldByName(bouquetsTableId, 'Доступно')
   const bouquetShortfall = fieldByName(bouquetsTableId, 'Нехватка')
+  const bouquetOccasions = optionalFieldByName(bouquetsTableId, 'Поводы')
+  const bouquetDayDate = optionalFieldByName(bouquetsTableId, 'Букет дня')
+  const bouquetDayDiscount = optionalFieldByName(bouquetsTableId, 'Скидка дня %')
+  const bouquetBasePrice = optionalFieldByName(bouquetsTableId, 'Цена без скидки')
 
   const saleName = fieldByName(salesTableId, 'Букет')
   const saleComposition = fieldByName(salesTableId, 'Состав JSON')
@@ -255,6 +259,10 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const orderStockTake = optionalFieldByName(ordersTableId, 'Списание JSON')
   const orderStatusHistory = optionalFieldByName(ordersTableId, 'История статусов')
   const orderSubmission = fieldByName(ordersTableId, 'Ключ оформления')
+  const orderPhoto = optionalFieldByName(ordersTableId, 'Фото букета')
+  const orderPhotoToken = optionalFieldByName(ordersTableId, 'Токен фото')
+  const orderPhotoStatus = optionalFieldByName(ordersTableId, 'Статус фото')
+  const orderPhotoComment = optionalFieldByName(ordersTableId, 'Комментарий к фото')
   const orderStatusNew = choice(ordersTableId, orderStatus, 'Новый')
   const orderStatusCollecting = choice(ordersTableId, orderStatus, 'Собирается')
   const orderStatusReady = choice(ordersTableId, orderStatus, 'Готов')
@@ -266,6 +274,9 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const orderFulfillmentPickup = choice(ordersTableId, orderFulfillment, 'Самовывоз')
   const orderPaymentOnReceive = choice(ordersTableId, orderPayment, 'При получении')
   const orderPaymentTransfer = choice(ordersTableId, orderPayment, 'Переводом')
+  const orderPhotoStatusSent = orderPhotoStatus ? choice(ordersTableId, orderPhotoStatus, 'Фото отправлено') : undefined
+  const orderPhotoStatusConfirmed = orderPhotoStatus ? choice(ordersTableId, orderPhotoStatus, 'Клиент подтвердил') : undefined
+  const orderPhotoStatusChange = orderPhotoStatus ? choice(ordersTableId, orderPhotoStatus, 'Просит изменить') : undefined
 
   const typeFlower = choice(itemsTableId, itemType, 'Цветок')
   const typeGreen = choice(itemsTableId, itemType, 'Зелень')
@@ -298,6 +309,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const createWriteOffStep = newId('action')
   const bouquetsScreenId = newId('screen')
   const bouquetFormId = newId('component')
+  const orderPhotoFormId = newId('component')
+  const orderPhotoInputId = newId('component')
   const bouquetsNode = newId('component')
   const bouquetsSource = newId('component')
   const bouquetButton = newId('component')
@@ -375,8 +388,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     input(bouquetMarkup, 'Наценка', true, { kind: 'literal', value: defaultMarkupPercent }),
     input(bouquetManualPrice, 'Ручная цена', false, { kind: 'literal', value: false }),
     input(bouquetPrice, 'Цена', false),
+    ...(bouquetOccasions ? [input(bouquetOccasions, 'Поводы', false, { kind: 'literal', value: '[]' })] : []),
+    ...(bouquetDayDate ? [input(bouquetDayDate, 'Букет дня', false)] : []),
+    ...(bouquetDayDiscount ? [input(bouquetDayDiscount, 'Скидка дня %', false, { kind: 'literal', value: 20 })] : []),
+    ...(bouquetBasePrice ? [input(bouquetBasePrice, 'Цена без скидки', false)] : []),
   ]
-  const bouquetFormFields = [bouquetName, bouquetComposition, bouquetMarkup, bouquetManualPrice, bouquetPrice]
+  const bouquetFormFields = [
+    bouquetName, bouquetComposition, bouquetMarkup, bouquetManualPrice, bouquetPrice,
+    ...(bouquetOccasions ? [bouquetOccasions] : []),
+    ...(bouquetDayDate ? [bouquetDayDate] : []),
+    ...(bouquetDayDiscount ? [bouquetDayDiscount] : []),
+    ...(bouquetBasePrice ? [bouquetBasePrice] : []),
+  ]
   const bouquetCreateFields = [
     ...bouquetFormFields,
     bouquetCompositionText,
@@ -631,7 +654,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         navigation: true,
         audience: team,
         contextTableId: null,
-        rootIds: [ordersNode],
+        // orderPhotoFormId is data-only for upload authorization from the board detail.
+        rootIds: [ordersNode, ...(orderPhoto ? [orderPhotoFormId] : [])],
         events: { enter: null },
       },
       {
@@ -969,6 +993,32 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         itemIds: [],
         events: { itemPress: openOrder },
       },
+      ...(orderPhoto ? [
+        {
+          id: orderPhotoFormId,
+          name: 'Фото букета',
+          type: 'form' as const,
+          visibleTo: team,
+          visibleWhen: null,
+          tableId: ordersTableId,
+          // create mode: screen has no row context; upload stays unbound until saveFlowerOrderPhoto links it.
+          mode: 'create' as const,
+          childIds: [orderPhotoInputId],
+          events: { submit: null },
+          submitLabel: 'Сохранить фото',
+        },
+        {
+          id: orderPhotoInputId,
+          name: 'Фото букета',
+          type: 'input' as const,
+          fieldId: orderPhoto,
+          label: 'Фото букета',
+          required: false,
+          visibleTo: null,
+          visibleWhen: null,
+          initialValue: null,
+        },
+      ] : []),
     ],
     sources: [
       {
@@ -1372,6 +1422,10 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       bouquetMarginFieldId: bouquetMargin,
       bouquetAvailableFieldId: bouquetAvailable,
       bouquetShortfallFieldId: bouquetShortfall,
+      ...(bouquetOccasions ? { bouquetOccasionsFieldId: bouquetOccasions } : {}),
+      ...(bouquetDayDate ? { bouquetDayDateFieldId: bouquetDayDate } : {}),
+      ...(bouquetDayDiscount ? { bouquetDayDiscountFieldId: bouquetDayDiscount } : {}),
+      ...(bouquetBasePrice ? { bouquetBasePriceFieldId: bouquetBasePrice } : {}),
       defaultMarkupPercent,
       salesTableId,
       salesScreenId,
@@ -1429,6 +1483,14 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       orderSubmissionFieldId: orderSubmission,
       ...(orderStockTake ? { orderStockTakeFieldId: orderStockTake } : {}),
       ...(orderStatusHistory ? { orderStatusHistoryFieldId: orderStatusHistory } : {}),
+      ...(orderPhoto ? { orderPhotoFieldId: orderPhoto } : {}),
+      ...(orderPhotoToken ? { orderPhotoTokenFieldId: orderPhotoToken } : {}),
+      ...(orderPhotoStatus ? { orderPhotoStatusFieldId: orderPhotoStatus } : {}),
+      ...(orderPhotoComment ? { orderPhotoCommentFieldId: orderPhotoComment } : {}),
+      ...(orderPhoto ? { orderPhotoFormId } : {}),
+      ...(orderPhotoStatusSent ? { orderPhotoStatusSent } : {}),
+      ...(orderPhotoStatusConfirmed ? { orderPhotoStatusConfirmed } : {}),
+      ...(orderPhotoStatusChange ? { orderPhotoStatusChange } : {}),
       orderStatusNew,
       orderStatusCollecting,
       orderStatusReady,

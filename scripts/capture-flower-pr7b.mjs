@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+/**
+ * Flower PR7b screenshots: photo confirm, day bouquet, storefront filters.
+ * Artifacts: flower-extras-*.
+ */
+import { chromium } from 'playwright'
+import { mkdirSync, readFileSync, copyFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const fixture = JSON.parse(readFileSync('/tmp/flower-pr7b.json', 'utf8'))
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:3917'
+const outDir = join(process.cwd(), 'artifacts/flower-extras')
+const artDir = '/opt/cursor/artifacts'
+mkdirSync(outDir, { recursive: true })
+mkdirSync(artDir, { recursive: true })
+
+const cookie = fixture.ownerCookie
+const orders = fixture.ordersUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+const today = fixture.todayUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+const storefront = fixture.storefrontUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+const bouquets = fixture.bouquetsUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+const photo = fixture.photoUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+
+async function settle(page, ms = 700) {
+  await page.waitForTimeout(ms)
+}
+
+async function gotoReady(page, url) {
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await settle(page, 1200)
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
+  await settle(page, 600)
+}
+
+async function blur(page) {
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+}
+
+async function shot(page, name, { fullPage = false } = {}) {
+  await blur(page)
+  const file = `${name}.png`
+  const path = join(outDir, file)
+  await page.screenshot({ path, fullPage })
+  copyFileSync(path, join(artDir, `flower-extras-${file}`))
+  console.log('saved', file)
+}
+
+async function forceLight(page) {
+  await page.evaluate(() => {
+    document.documentElement.removeAttribute('data-theme')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
+  })
+  await settle(page)
+}
+
+async function forceDark(page) {
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-theme', 'dark')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+  })
+  await settle(page)
+}
+
+async function setViewport(page, width, height = 900) {
+  await page.setViewportSize({ width, height })
+  await settle(page, 400)
+}
+
+const browser = await chromium.launch({ headless: true })
+const context = await browser.newContext()
+await context.addCookies([{
+  name: cookie.split('=')[0],
+  value: cookie.split('=').slice(1).join('='),
+  domain: '127.0.0.1',
+  path: '/',
+}])
+const page = await context.newPage()
+
+try {
+  await setViewport(page, 1440)
+  await gotoReady(page, orders)
+  await forceLight(page)
+  const collecting = page.locator('[data-flower-order-card]').filter({ hasText: 'Фото отправлено' }).first()
+  if (await collecting.count()) {
+    await collecting.locator('[data-flower-order-card-open]').click()
+    await settle(page, 800)
+    await shot(page, 'order-photo-1440')
+    const close = page.locator('[data-flower-order-detail]').getByRole('button', { name: 'Закрыть' })
+    if (await close.count()) await close.click()
+    else await page.keyboard.press('Escape').catch(() => {})
+    await settle(page, 600)
+  } else {
+    await shot(page, 'order-photo-1440')
+  }
+  await shot(page, 'board-photo-status-1440')
+
+  await gotoReady(page, photo)
+  await forceLight(page)
+  await shot(page, 'photo-confirm-1440')
+  await setViewport(page, 390, 844)
+  await settle(page, 500)
+  await shot(page, 'photo-confirm-390')
+
+  await setViewport(page, 1440)
+  await gotoReady(page, today)
+  await forceLight(page)
+  const dayBtn = page.getByRole('button', { name: 'В букет дня' }).first()
+  if (await dayBtn.count()) {
+    await dayBtn.click()
+    await settle(page, 900)
+  }
+  await shot(page, 'bouquet-of-day-builder-1440')
+  await page.keyboard.press('Escape').catch(() => {})
+
+  await gotoReady(page, storefront)
+  await forceLight(page)
+  await shot(page, 'storefront-1440')
+  const price = page.locator('[data-flower-price-filter]').first()
+  if (await price.count()) {
+    await price.click()
+    await settle(page, 500)
+    await shot(page, 'price-filter-1440')
+    await page.keyboard.press('Escape').catch(() => {})
+  }
+  await forceDark(page)
+  await shot(page, 'storefront-1440-dark')
+  await forceLight(page)
+  await setViewport(page, 390, 844)
+  await settle(page, 500)
+  await shot(page, 'storefront-390')
+
+  await setViewport(page, 1440)
+  await gotoReady(page, bouquets)
+  await forceLight(page)
+  const add = page.getByRole('button', { name: /Новый букет|Добавить|Создать/ }).first()
+  if (await add.count()) {
+    await add.click()
+    await settle(page, 1000)
+  }
+  await shot(page, 'bouquet-editor-occasions-1440')
+} finally {
+  await browser.close()
+}

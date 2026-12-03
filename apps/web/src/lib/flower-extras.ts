@@ -1,0 +1,372 @@
+/** Flower PR7b: photo confirm + bouquet of the day server helpers. */
+
+import type { Attachment } from '@tableapp/schema'
+import type { AppV2, AppV2Actor, AppV2Json } from '@tableapp/schema/app-v2'
+import { authorizeAppV2Write } from '@tableapp/schema/app-v2'
+import { and, eq, isNull } from 'drizzle-orm'
+import { rows } from '@tableapp/db'
+import {
+  flowerDayBouquetActive,
+  flowerDayBouquetPrice,
+  flowerNewPhotoToken,
+  flowerPhotoStatusChoiceName,
+  parseFlowerPhotoStatus,
+  type FlowerPhotoStatus,
+} from './flower-extras-shared'
+import {
+  flowerBouquetPricing,
+  parseFlowerBouquetLines,
+  serializeFlowerBouquetLines,
+  type FlowerBouquetLine,
+  type FlowerBouquetStockItem,
+} from './flower-bouquet-shared'
+import { FLOWER_TODAY_DAY } from './flower-today-shared'
+import { createRow, lockedRow, RowWriteError, updateRow, type RowTransaction } from './row-mutations'
+
+type FlowerConfig = NonNullable<AppV2['flower']>
+
+const actorKind = (actor: AppV2Actor) => ({ id: actor.id!, kind: 'app_user' as const })
+
+function team(actor: AppV2Actor) {
+  if (!actor.authenticated || !actor.id) throw new RowWriteError('denied', 'Для изменения данных нужно войти')
+  if (!actor.roleIds.includes('owner') && !actor.roleIds.includes('staff')) {
+    throw new RowWriteError('denied', 'Доступно сотруднику и владельцу')
+  }
+}
+
+function asNumber(raw: unknown, fallback: number) {
+  const n = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(',', '.'))
+  return Number.isFinite(n) ? n : fallback
+}
+
+function dayOf(value: unknown) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return ''
+  const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (plain) return plain[0]
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})T/)
+  return iso ? iso[0].slice(0, 10) : raw.slice(0, 10)
+}
+
+function photoStatusId(cfg: FlowerConfig, status: Exclude<FlowerPhotoStatus, 'none'>) {
+  if (status === 'sent' && cfg.orderPhotoStatusSent) return cfg.orderPhotoStatusSent
+  if (status === 'confirmed' && cfg.orderPhotoStatusConfirmed) return cfg.orderPhotoStatusConfirmed
+  if (status === 'change' && cfg.orderPhotoStatusChange) return cfg.orderPhotoStatusChange
+  return flowerPhotoStatusChoiceName(status)
+}
+
+function normalizePhotos(raw: unknown): Attachment[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap(item => {
+    if (!item || typeof item !== 'object') return []
+    const key = String((item as { key?: unknown }).key || '')
+    if (!key) return []
+    return [{
+      key,
+      name: String((item as { name?: unknown }).name || 'photo.jpg'),
+      mime: String((item as { mime?: unknown }).mime || 'image/jpeg'),
+      size: Number((item as { size?: unknown }).size) || 0,
+      ...((item as { width?: number }).width != null ? { width: (item as { width: number }).width } : {}),
+      ...((item as { height?: number }).height != null ? { height: (item as { height: number }).height } : {}),
+      ...((item as { scanStatus?: string }).scanStatus ? { scanStatus: (item as { scanStatus: 'clean' | 'infected' | 'pending' }).scanStatus } : {}),
+    }]
+  })
+}
+
+export type FlowerPhotoPublicDto = {
+  number: string
+  slot: string
+  photoKey: string | null
+  status: FlowerPhotoStatus
+  comment: string
+  shopName: string
+}
+
+type TxOnly = { tx: RowTransaction['tx'] }
+
+/** Load order photo page by unguessable token (no auth). */
+export async function loadFlowerPhotoByToken(
+  write: TxOnly,
+  app: AppV2,
+  token: string,
+): Promise<FlowerPhotoPublicDto | null> {
+  const cfg = app.flower
+  if (!cfg?.ordersTableId || !cfg.orderPhotoTokenFieldId || !token.trim()) return null
+  const found = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.ordersTableId), isNull(rows.deletedAt)))
+  const row = found.find(item => String((item.data as Record<string, unknown>)[cfg.orderPhotoTokenFieldId!] ?? '') === token)
+  if (!row) return null
+  const data = row.data as Record<string, unknown>
+  const photos = cfg.orderPhotoFieldId ? normalizePhotos(data[cfg.orderPhotoFieldId]) : []
+  const statusRaw = cfg.orderPhotoStatusFieldId ? String(data[cfg.orderPhotoStatusFieldId] ?? '') : ''
+  let status = parseFlowerPhotoStatus(statusRaw)
+  if (status === 'none' && statusRaw) {
+    if (cfg.orderPhotoStatusSent && statusRaw === cfg.orderPhotoStatusSent) status = 'sent'
+    else if (cfg.orderPhotoStatusConfirmed && statusRaw === cfg.orderPhotoStatusConfirmed) status = 'confirmed'
+    else if (cfg.orderPhotoStatusChange && statusRaw === cfg.orderPhotoStatusChange) status = 'change'
+  }
+  return {
+    number: cfg.orderNumberFieldId ? String(data[cfg.orderNumberFieldId] ?? '') : '',
+    slot: cfg.orderSlotFieldId ? String(data[cfg.orderSlotFieldId] ?? '') : '',
+    photoKey: photos[0]?.key ?? null,
+    status,
+    comment: cfg.orderPhotoCommentFieldId ? String(data[cfg.orderPhotoCommentFieldId] ?? '') : '',
+    shopName: cfg.shopName || 'Цветочный магазин',
+  }
+}
+
+/** Owner saves assembled bouquet photo and issues/refreshes client link. */
+export async function saveFlowerOrderPhoto(
+  write: RowTransaction,
+  app: AppV2,
+  actor: AppV2Actor,
+  orderId: string,
+  photos: unknown,
+) {
+  team(actor)
+  const cfg = app.flower
+  if (!cfg?.ordersTableId || !cfg.orderPhotoFieldId || !cfg.orderPhotoTokenFieldId || !cfg.orderPhotoStatusFieldId) {
+    throw new RowWriteError('denied', 'Подтверждение фото не настроено')
+  }
+  const current = await lockedRow(write, cfg.ordersTableId, orderId)
+  if (!current || current.deletedAt) throw new RowWriteError('missing', 'Заказ недоступен')
+  const data = current.data as Record<string, unknown>
+  const statusId = cfg.orderStatusFieldId ? String(data[cfg.orderStatusFieldId] ?? '') : ''
+  const allowed = statusId === cfg.orderStatusCollecting || statusId === cfg.orderStatusReady
+  if (!allowed) throw new RowWriteError('invalid', 'Фото можно загрузить, когда заказ собирается или готов')
+  const list = normalizePhotos(photos)
+  if (!list.length) throw new RowWriteError('invalid', 'Добавьте фото букета')
+  const token = String(data[cfg.orderPhotoTokenFieldId] ?? '').trim() || flowerNewPhotoToken()
+  const patch: Record<string, AppV2Json> = {
+    [cfg.orderPhotoFieldId]: list as unknown as AppV2Json,
+    [cfg.orderPhotoTokenFieldId]: token,
+    [cfg.orderPhotoStatusFieldId]: photoStatusId(cfg, 'sent'),
+  }
+  if (cfg.orderPhotoCommentFieldId) patch[cfg.orderPhotoCommentFieldId] = ''
+  const auth = authorizeAppV2Write(app, actor, {
+    operation: 'update',
+    row: { id: orderId, tableId: cfg.ordersTableId, values: data as Record<string, AppV2Json> },
+    values: patch,
+  })
+  if (!auth.ok) throw new RowWriteError('denied', auth.error)
+  await updateRow(write, cfg.ordersTableId, orderId, patch, actorKind(actor))
+  return { token }
+}
+
+/** Client confirms or requests change (token gate, no auth). */
+export async function respondFlowerOrderPhoto(
+  write: RowTransaction,
+  app: AppV2,
+  token: string,
+  decision: 'confirmed' | 'change',
+  comment: string,
+) {
+  const cfg = app.flower
+  if (!cfg?.ordersTableId || !cfg.orderPhotoTokenFieldId || !cfg.orderPhotoStatusFieldId) {
+    throw new RowWriteError('denied', 'Подтверждение фото не настроено')
+  }
+  if (!token.trim()) throw new RowWriteError('missing', 'Ссылка недействительна')
+  const found = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.ordersTableId), isNull(rows.deletedAt)))
+  const row = found.find(item => String((item.data as Record<string, unknown>)[cfg.orderPhotoTokenFieldId!] ?? '') === token)
+  if (!row) throw new RowWriteError('missing', 'Ссылка недействительна')
+  const data = row.data as Record<string, unknown>
+  const current = parseFlowerPhotoStatus(cfg.orderPhotoStatusFieldId ? data[cfg.orderPhotoStatusFieldId] : '')
+  if (current === 'confirmed' || current === 'change') {
+    return { status: current }
+  }
+  if (decision === 'change') {
+    const note = comment.trim()
+    if (!note) throw new RowWriteError('invalid', 'Напишите, что изменить')
+    if (note.length > 2000) throw new RowWriteError('invalid', 'Комментарий слишком длинный')
+  }
+  const patch: Record<string, AppV2Json> = {
+    [cfg.orderPhotoStatusFieldId]: photoStatusId(cfg, decision),
+  }
+  if (cfg.orderPhotoCommentFieldId) {
+    patch[cfg.orderPhotoCommentFieldId] = decision === 'change' ? comment.trim() : ''
+  }
+  // Public token write: authorize as system-style update via locked row without actor roles.
+  // Use a synthetic app_user only when we need linkAttachments; here patch is text fields.
+  await updateRow(write, cfg.ordersTableId, row.id, patch, { id: null, kind: 'system' })
+  return { status: decision }
+}
+
+export type FlowerDayBouquetSuggestLine = FlowerBouquetLine & { cost: number; stock: number }
+
+/** Suggest day-bouquet lines from soon-to-sell items (oldest batches first via item age). */
+export async function suggestFlowerDayBouquet(
+  write: TxOnly,
+  app: AppV2,
+  seedItemId?: string,
+): Promise<{ lines: FlowerDayBouquetSuggestLine[]; basePrice: number; discount: number; name: string }> {
+  const cfg = app.flower
+  if (!cfg?.itemsTableId || !cfg.bouquetsTableId) throw new RowWriteError('denied', 'Букеты не настроены')
+  const itemRows = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.itemsTableId), isNull(rows.deletedAt)))
+  const batchRows = cfg.batchesTableId
+    ? await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.batchesTableId), isNull(rows.deletedAt)))
+    : []
+  const remainingByItem = new Map<string, number>()
+  for (const batch of batchRows) {
+    const data = batch.data as Record<string, unknown>
+    const linked = data[cfg.batchItemFieldId]
+    const ids = Array.isArray(linked) ? linked.map(String) : typeof linked === 'string' ? [linked] : []
+    const rem = asNumber(data[cfg.batchRemainingFieldId], 0)
+    if (!(rem > 0)) continue
+    for (const id of ids) remainingByItem.set(id, (remainingByItem.get(id) ?? 0) + rem)
+  }
+  const soon = itemRows
+    .map(row => {
+      const data = row.data as Record<string, unknown>
+      const freshness = cfg.itemFreshnessFieldId ? String(data[cfg.itemFreshnessFieldId] ?? '') : ''
+      const stock = remainingByItem.get(row.id) ?? asNumber(data[cfg.itemStockFieldId], 0)
+      const cost = asNumber(data[cfg.itemCostFieldId], 0)
+      const age = asNumber(data[cfg.itemAgeFieldId], 0)
+      return {
+        id: row.id,
+        name: String(data[cfg.itemNameFieldId] ?? 'Позиция'),
+        stock,
+        cost,
+        age,
+        soon: freshness === cfg.freshnessSoon,
+      }
+    })
+    .filter(item => item.soon && item.stock > 0)
+    .sort((a, b) => b.age - a.age || a.name.localeCompare(b.name, 'ru'))
+
+  const picked: typeof soon = []
+  if (seedItemId) {
+    const seed = soon.find(item => item.id === seedItemId) || itemRows.map(row => {
+      const data = row.data as Record<string, unknown>
+      return {
+        id: row.id,
+        name: String(data[cfg.itemNameFieldId] ?? 'Позиция'),
+        stock: remainingByItem.get(row.id) ?? asNumber(data[cfg.itemStockFieldId], 0),
+        cost: asNumber(data[cfg.itemCostFieldId], 0),
+        age: asNumber(data[cfg.itemAgeFieldId], 0),
+        soon: true,
+      }
+    }).find(item => item.id === seedItemId)
+    if (seed && seed.stock > 0) picked.push(seed)
+  }
+  for (const item of soon) {
+    if (picked.some(entry => entry.id === item.id)) continue
+    if (picked.length >= 4) break
+    picked.push(item)
+  }
+  if (!picked.length) throw new RowWriteError('invalid', 'Нет позиций «Скоро продать» с остатком')
+
+  const lines: FlowerDayBouquetSuggestLine[] = picked.map(item => ({
+    itemId: item.id,
+    name: item.name,
+    qty: Math.min(3, Math.max(1, Math.floor(item.stock))),
+    cost: item.cost,
+    stock: item.stock,
+  }))
+  const stockById = new Map<string, FlowerBouquetStockItem>(lines.map(line => [line.itemId, {
+    id: line.itemId,
+    name: line.name || 'Позиция',
+    cost: line.cost,
+    stock: line.stock,
+  }]))
+  const priced = flowerBouquetPricing({
+    lines,
+    stockById,
+    markupPercent: cfg.defaultMarkupPercent ?? 100,
+    manualPrice: false,
+    priceOverride: null,
+  })
+  return {
+    lines,
+    basePrice: priced.price,
+    discount: 20,
+    name: 'Букет дня',
+  }
+}
+
+/** Create or replace today's bouquet of the day. */
+export async function saveFlowerDayBouquet(
+  write: RowTransaction,
+  app: AppV2,
+  actor: AppV2Actor,
+  input: {
+    name: string
+    lines: FlowerBouquetLine[]
+    discountPercent: number
+    basePrice?: number | null
+  },
+) {
+  team(actor)
+  const cfg = app.flower
+  if (!cfg?.bouquetsTableId || !cfg.bouquetNameFieldId || !cfg.bouquetCompositionFieldId || !cfg.bouquetDayDateFieldId) {
+    throw new RowWriteError('denied', 'Букет дня не настроен')
+  }
+  const name = input.name.trim() || 'Букет дня'
+  const lines = input.lines.filter(line => line.itemId && line.qty > 0)
+  if (!lines.length) throw new RowWriteError('invalid', 'Добавьте состав букета дня')
+  const discount = Math.min(90, Math.max(0, Number.isFinite(input.discountPercent) ? input.discountPercent : 20))
+
+  const itemIds = lines.map(line => line.itemId)
+  const found = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.itemsTableId), isNull(rows.deletedAt)))
+  const stockById = new Map<string, FlowerBouquetStockItem>()
+  for (const row of found) {
+    if (!itemIds.includes(row.id)) continue
+    const data = row.data as Record<string, unknown>
+    stockById.set(row.id, {
+      id: row.id,
+      name: String(data[cfg.itemNameFieldId] ?? 'Позиция'),
+      cost: Math.max(0, asNumber(data[cfg.itemCostFieldId], 0)),
+      stock: Math.max(0, asNumber(data[cfg.itemStockFieldId], 0)),
+    })
+  }
+  for (const line of lines) {
+    if (!stockById.has(line.itemId)) throw new RowWriteError('invalid', 'Позиция состава не найдена')
+  }
+  const priced = flowerBouquetPricing({
+    lines,
+    stockById,
+    markupPercent: cfg.defaultMarkupPercent ?? 100,
+    manualPrice: false,
+    priceOverride: null,
+  })
+  const basePrice = input.basePrice != null && Number.isFinite(input.basePrice) && input.basePrice! >= 0
+    ? input.basePrice!
+    : priced.price
+  const salePrice = flowerDayBouquetPrice(basePrice, discount)
+
+  const patch: Record<string, AppV2Json> = {
+    [cfg.bouquetNameFieldId]: name,
+    [cfg.bouquetCompositionFieldId]: serializeFlowerBouquetLines(lines),
+    [cfg.bouquetCompositionTextFieldId!]: priced.compositionText,
+    [cfg.bouquetCostFieldId!]: priced.cost,
+    [cfg.bouquetMarkupFieldId!]: priced.markupPercent,
+    [cfg.bouquetPriceFieldId!]: salePrice,
+    [cfg.bouquetManualPriceFieldId!]: true,
+    [cfg.bouquetMarginFieldId!]: salePrice - priced.cost,
+    [cfg.bouquetAvailableFieldId!]: priced.available,
+    [cfg.bouquetShortfallFieldId!]: priced.shortfall ? `Не хватает: ${priced.shortfall}` : '',
+    [cfg.bouquetDayDateFieldId]: FLOWER_TODAY_DAY,
+  }
+  if (cfg.bouquetDayDiscountFieldId) patch[cfg.bouquetDayDiscountFieldId] = discount
+  if (cfg.bouquetBasePriceFieldId) patch[cfg.bouquetBasePriceFieldId] = basePrice
+  if (cfg.bouquetOccasionsFieldId) patch[cfg.bouquetOccasionsFieldId] = '["none"]'
+
+  const bouquetRows = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.bouquetsTableId), isNull(rows.deletedAt)))
+  const existing = bouquetRows.find(row => flowerDayBouquetActive(dayOf((row.data as Record<string, unknown>)[cfg.bouquetDayDateFieldId!])))
+
+  if (existing) {
+    const auth = authorizeAppV2Write(app, actor, {
+      operation: 'update',
+      row: { id: existing.id, tableId: cfg.bouquetsTableId, values: existing.data as Record<string, AppV2Json> },
+      values: patch,
+    })
+    if (!auth.ok) throw new RowWriteError('denied', auth.error)
+    await updateRow(write, cfg.bouquetsTableId, existing.id, patch, actorKind(actor))
+    return { id: existing.id }
+  }
+
+  const auth = authorizeAppV2Write(app, actor, { operation: 'create', tableId: cfg.bouquetsTableId, values: patch })
+  if (!auth.ok) throw new RowWriteError('denied', auth.error)
+  const created = await createRow(write, cfg.bouquetsTableId, patch, actorKind(actor), { origin: 'runtime' })
+  return { id: created.id }
+}
+
+export { parseFlowerBouquetLines }

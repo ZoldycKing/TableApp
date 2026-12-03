@@ -346,3 +346,101 @@
   .soonDays { grid-column: 2; grid-row: 1; }
   .ghost { grid-column: 2; grid-row: 2; }
 }
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--v2-ink, var(--sc-text)) 35%, transparent);
+}
+
+.modal {
+  width: min(100%, 420px);
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field span {
+  font-size: 13px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.field input {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-bg, var(--sc-bg));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+}
+
+.dayLines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.dayLines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.dayPrice {
+  margin: 0;
+  font-size: 15px;
+}
+
+.dayPrice s {
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.dayPrice em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.modalActions button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}

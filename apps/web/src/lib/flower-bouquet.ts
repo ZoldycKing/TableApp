@@ -128,12 +128,38 @@ async function computedValues(
   } satisfies Record<string, AppV2Json>
 }
 
+function extrasFromForm(cfg: FlowerConfig, values: Record<string, AppV2Json>, pricedPrice: number) {
+  const extras: Record<string, AppV2Json> = {}
+  if (cfg.bouquetOccasionsFieldId) {
+    extras[cfg.bouquetOccasionsFieldId] = String(values[cfg.bouquetOccasionsFieldId] ?? '[]')
+  }
+  if (cfg.bouquetDayDateFieldId) {
+    extras[cfg.bouquetDayDateFieldId] = String(values[cfg.bouquetDayDateFieldId] ?? '').trim() || null
+  }
+  if (cfg.bouquetDayDiscountFieldId) {
+    const discount = asNumber(values[cfg.bouquetDayDiscountFieldId], 20)
+    extras[cfg.bouquetDayDiscountFieldId] = Math.min(90, Math.max(0, discount))
+  }
+  if (cfg.bouquetBasePriceFieldId) {
+    const base = asNumber(values[cfg.bouquetBasePriceFieldId], pricedPrice)
+    extras[cfg.bouquetBasePriceFieldId] = base >= 0 ? base : pricedPrice
+  }
+  return extras
+}
+
 /** Create a bouquet tech card with validated composition and priced fields. */
 export async function createFlowerBouquet(write: RowTransaction, app: AppV2, actor: AppV2Actor, values: Record<string, AppV2Json>) {
   team(actor)
   const cfg = requireBouquets(flower(app))
   const parsed = parseBouquetForm(values, cfg)
-  const data = await computedValues(write, cfg, parsed)
+  const data = {
+    ...await computedValues(write, cfg, parsed),
+    ...extrasFromForm(flower(app), values, asNumber(values[cfg.bouquetPriceFieldId], 0)),
+  }
+  // Recompute price into extras base when day fields set after priced compute.
+  if (cfg.bouquetPriceFieldId && data[cfg.bouquetPriceFieldId] != null) {
+    Object.assign(data, extrasFromForm(flower(app), values, asNumber(data[cfg.bouquetPriceFieldId], 0)))
+  }
   const auth = authorizeAppV2Write(app, actor, { operation: 'create', tableId: cfg.bouquetsTableId, values: data })
   if (!auth.ok) throw new RowWriteError('denied', auth.error)
   return createRow(write, cfg.bouquetsTableId, data, actorKind(actor), { origin: 'runtime' })
@@ -153,7 +179,11 @@ export async function updateFlowerBouquet(
   const current = await lockedRow(write, cfg.bouquetsTableId, bouquetId)
   if (!current || current.deletedAt) throw new RowWriteError('missing', 'Букет недоступен')
   const parsed = parseBouquetForm(values, cfg)
-  const data = await computedValues(write, cfg, parsed)
+  const computed = await computedValues(write, cfg, parsed)
+  const data = {
+    ...computed,
+    ...extrasFromForm(flower(app), values, asNumber(computed[cfg.bouquetPriceFieldId], 0)),
+  }
   const auth = authorizeAppV2Write(app, actor, {
     operation: 'update',
     row: { id: bouquetId, tableId: cfg.bouquetsTableId, values: current.data as Record<string, AppV2Json> },

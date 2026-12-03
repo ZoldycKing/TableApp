@@ -3880,6 +3880,34 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   }
 }
 
+
+.flowerBouquetOccasions {
+  display: grid;
+  gap: 8px;
+}
+.flowerBouquetOccasionChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flowerBouquetOccasionChip {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.flowerBouquetOccasionChip[data-active] {
+  border-color: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-accent, var(--sc-accent));
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 10%, var(--v2-surface, var(--sc-bg-elevated)));
+}
 .flowerBouquetEditor {
   display: grid;
   gap: 14px;
@@ -5318,6 +5346,65 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 @media (min-width: 1100px) {
   .flowerStorefrontGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.flowerStorefrontDayRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 8px;
+}
+@media (min-width: 720px) {
+  .flowerStorefrontDayRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.flowerStorefrontCard[data-day-bouquet] {
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 35%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 6%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+.flowerStorefrontDayBadge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 1;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  border: 1px solid var(--v2-line, var(--sc-border));
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.flowerStorefrontPriceMenu {
+  position: fixed;
+  z-index: 95;
+  min-width: 180px;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 16%, transparent);
+}
+.flowerStorefrontPriceMenu button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v2-ink, var(--sc-text));
+  cursor: pointer;
+  white-space: nowrap;
+}
+.flowerStorefrontPriceMenu button[data-active],
+.flowerStorefrontPriceMenu button:hover {
+  background: var(--v2-bg, var(--sc-bg));
+}
 .flowerStorefrontCard {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -5329,6 +5416,7 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   align-items: stretch;
 }
 .flowerStorefrontCardMedia {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;

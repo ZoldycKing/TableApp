@@ -5631,6 +5631,54 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 .flowerStorefrontModalActions > :global(button) {
   white-space: nowrap;
 }
+.flowerStorefrontUpsell {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+}
+.flowerStorefrontUpsellTitle {
+  margin: 0;
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.flowerStorefrontUpsellList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flowerStorefrontUpsellItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.flowerStorefrontUpsellCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.flowerStorefrontUpsellCopy > strong {
+  overflow: hidden;
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flowerStorefrontUpsellCopy > span {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13px;
+}
+.flowerStorefrontUpsellItem > :global(button) {
+  white-space: nowrap;
+}
 
 .flowerStorefrontDrawer {
   position: fixed;

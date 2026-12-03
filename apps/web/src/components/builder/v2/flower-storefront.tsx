@@ -6,6 +6,7 @@ import type { AppV2, AppV2Node, AppV2Record } from '@tableapp/schema/app-v2'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import type { BuilderV2DataPage, BuilderV2ReadScope } from '@/lib/builder-v2-data-types'
 import { BuilderV2DataNode } from './data-node'
+import { useBuilderV2NodeData } from './use-data'
 import {
   flowerBouquetClientCompositionText,
   parseFlowerBouquetLines,
@@ -20,30 +21,74 @@ import {
   type FlowerBasket,
 } from '@/lib/flower-basket'
 import {
+  flowerCatalogGuessArt,
+  flowerCatalogVisibleCategories,
+  normalizeFlowerCatalogCategories,
+  type FlowerCatalogCategory,
+} from '@/lib/flower-catalog-shared'
+import {
   FLOWER_STOREFRONT_TODAY,
+  flowerCartLineKey,
   flowerCartPositionsWord,
   flowerCartTotal,
   flowerStorefrontCategoryMatch,
+  normalizeFlowerDelivery,
+  type FlowerCartLine,
+  type FlowerCartLineKind,
   type FlowerStorefrontCategory,
 } from '@/lib/flower-order-shared'
-import { flowerGlyphForComposition } from '@/lib/flower-glyph'
+import { flowerGlyphForComposition, type FlowerGlyph } from '@/lib/flower-glyph'
 import { flowerMoney } from '@/lib/flower-money'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import { ShopQtyStepper } from './shop-storefront'
 import { FlowerBouquetArt } from './flower-bouquet-art'
 import { FlowerClientHeader } from './flower-client-chrome'
+import { FlowerGoodsArt } from './flower-goods-art'
 import ui from './view.module.css'
 
 export { FLOWER_STOREFRONT_TODAY }
 
-const CATEGORIES: { id: FlowerStorefrontCategory; label: string }[] = [
-  { id: 'all', label: 'Все' },
+type FlowerConfig = NonNullable<AppV2['flower']>
+
+const BOUQUET_FILTERS: { id: FlowerStorefrontCategory; label: string }[] = [
   { id: 'roses', label: 'Розы' },
   { id: 'tulips', label: 'Тюльпаны' },
   { id: 'mix', label: 'Микс' },
   { id: 'budget', label: 'Недорого' },
 ]
+
+const STEM_ART_KEYS = new Set(['rose', 'tulip', 'chrys', 'mix'])
+const UPSELL_ART_KEYS = new Set(['candle', 'sweets', 'teddy', 'card'])
+const UPSELL_CATEGORY = /свеч|сладост|игруш|открытк/i
+const UPSELL_LIMIT = 6
+const ITEM_PAGES_LIMIT = 600
+const DEFAULT_MAX_QTY = 20
+
+type StorefrontRow = AppV2Record & { display?: Record<string, string> }
+
+const ART_CATEGORY_NAME: Record<string, string> = {
+  candle: 'Свечи',
+  mug: 'Кружки',
+  teddy: 'Игрушки',
+  sweets: 'Сладости',
+  card: 'Открытки',
+  balloon: 'Шары',
+  vase: 'Вазы',
+}
+
+type StorefrontProduct = {
+  id: string
+  kind: FlowerCartLineKind
+  name: string
+  price: number
+  available: number
+  categoryId: string
+  categoryName: string
+  composition: string
+  description: string
+  artKey: string
+}
 
 function useFlowerBasket(appId: string) {
   const [basket, setBasket] = useState<FlowerBasket>({ requestId: '', items: [] })
@@ -70,7 +115,7 @@ function stripPackagingWords(text: string) {
     .join(', ')
 }
 
-function bouquetClientLine(row: AppV2Record, flower: NonNullable<AppV2['flower']>) {
+function bouquetClientLine(row: AppV2Record, flower: FlowerConfig) {
   if (!flower.bouquetCompositionFieldId) return ''
   const lines = parseFlowerBouquetLines(row.values[flower.bouquetCompositionFieldId])
   const fromLines = flowerBouquetClientCompositionText(lines)
@@ -81,38 +126,157 @@ function bouquetClientLine(row: AppV2Record, flower: NonNullable<AppV2['flower']
   return stripPackagingWords(raw)
 }
 
-function bouquetPrice(row: AppV2Record, flower: NonNullable<AppV2['flower']>) {
+function bouquetPrice(row: AppV2Record, flower: FlowerConfig) {
   if (!flower.bouquetPriceFieldId) return 0
   const price = Number(row.values[flower.bouquetPriceFieldId])
   return Number.isFinite(price) && price >= 0 ? price : 0
 }
 
-function bouquetAvailable(row: AppV2Record, flower: NonNullable<AppV2['flower']>) {
+function bouquetAvailable(row: AppV2Record, flower: FlowerConfig) {
   if (!flower.bouquetAvailableFieldId) return 0
   const available = Number(row.values[flower.bouquetAvailableFieldId])
   return Number.isFinite(available) ? Math.max(0, Math.trunc(available)) : 0
 }
 
-function bouquetName(row: AppV2Record, flower: NonNullable<AppV2['flower']>) {
+function bouquetName(row: AppV2Record, flower: FlowerConfig) {
   if (!flower.bouquetNameFieldId) return 'Букет'
   return String(row.values[flower.bouquetNameFieldId] ?? '').trim() || 'Букет'
 }
 
-function maxQtyForAvailable(available: number) {
-  return available > 0 ? available : 20
+function itemText(row: StorefrontRow, fieldId: string | undefined) {
+  if (!fieldId) return ''
+  const shown = row.display?.[fieldId]
+  if (shown && shown.trim()) return shown.trim()
+  const value = row.values[fieldId]
+  return value == null ? '' : String(value).trim()
 }
 
-function FlowerBouquetThumb({
+function itemRetailPrice(row: AppV2Record, flower: FlowerConfig) {
+  if (!flower.itemRetailPriceFieldId) return 0
+  const price = Number(row.values[flower.itemRetailPriceFieldId])
+  return Number.isFinite(price) && price > 0 ? price : 0
+}
+
+function itemAvailable(row: AppV2Record, flower: FlowerConfig) {
+  const value = row.values[flower.itemStockFieldId]
+  const stock = Number(value)
+  return value == null || value === '' || !Number.isFinite(stock) ? 0 : Math.max(0, Math.trunc(stock))
+}
+
+function itemStorefrontVisible(row: AppV2Record, flower: FlowerConfig, price: number) {
+  if (price <= 0) return false
+  const fieldId = flower.itemStorefrontVisibleFieldId
+  if (!fieldId) return true
+  const value = row.values[fieldId]
+  if (value === true) return true
+  if (value === false) return false
+  return true
+}
+
+function maxQtyForAvailable(available: number) {
+  return available > 0 ? available : DEFAULT_MAX_QTY
+}
+
+function productKey(product: Pick<StorefrontProduct, 'id' | 'kind'>) {
+  return flowerCartLineKey({ productId: product.id, kind: product.kind })
+}
+
+function categoryByName(categories: readonly FlowerCatalogCategory[], name: string) {
+  const needle = name.trim().toLocaleLowerCase('ru-RU')
+  if (!needle) return undefined
+  return categories.find(category => category.name.trim().toLocaleLowerCase('ru-RU') === needle)
+}
+
+function buildProducts(
+  flower: FlowerConfig,
+  categories: readonly FlowerCatalogCategory[],
+  bouquetRows: readonly AppV2Record[],
+  goodsRows: readonly StorefrontRow[],
+  zeroMode: 'hide' | 'preorder',
+): StorefrontProduct[] {
+  const bouquetCategory = categories.find(category => category.kind === 'bouquets')
+  const flowerCategory = categories.find(category => category.kind === 'flowers')
+  const products: StorefrontProduct[] = []
+
+  if (!bouquetCategory?.hidden) {
+    for (const row of bouquetRows) {
+      const available = bouquetAvailable(row, flower)
+      if (available <= 0 && zeroMode === 'hide') continue
+      products.push({
+        id: row.id,
+        kind: 'bouquet',
+        name: bouquetName(row, flower),
+        price: bouquetPrice(row, flower),
+        available,
+        categoryId: bouquetCategory?.id ?? '',
+        categoryName: bouquetCategory?.name ?? '',
+        composition: bouquetClientLine(row, flower),
+        description: '',
+        artKey: '',
+      })
+    }
+  }
+
+  for (const row of goodsRows) {
+    const price = itemRetailPrice(row, flower)
+    if (!itemStorefrontVisible(row, flower, price)) continue
+    const available = itemAvailable(row, flower)
+    if (available <= 0 && zeroMode === 'hide') continue
+    const name = itemText(row, flower.itemNameFieldId)
+    if (!name) continue
+    const artKey = itemText(row, flower.itemArtKeyFieldId)
+    const matched = categoryByName(categories, itemText(row, flower.itemCatalogCategoryFieldId))
+      ?? categoryByName(categories, ART_CATEGORY_NAME[artKey] ?? '')
+    const isStem = String(row.values[flower.itemTypeFieldId] ?? '') === flower.typeFlower || STEM_ART_KEYS.has(artKey)
+    const category = matched ?? (isStem ? flowerCategory : undefined)
+    if (category?.hidden) continue
+    const kind: FlowerCartLineKind = category?.kind === 'flowers' || (!category && isStem) ? 'flower' : 'goods'
+    products.push({
+      id: row.id,
+      kind,
+      name,
+      price,
+      available,
+      categoryId: category?.id ?? '',
+      categoryName: category?.name ?? '',
+      composition: '',
+      description: itemText(row, flower.itemDescriptionFieldId),
+      artKey,
+    })
+  }
+  return products
+}
+
+function isUpsellProduct(product: StorefrontProduct) {
+  return product.kind === 'goods' && (UPSELL_ART_KEYS.has(product.artKey) || UPSELL_CATEGORY.test(product.categoryName))
+}
+
+function FlowerProductThumb({
+  kind,
   name,
-  composition,
+  composition = '',
+  artKey = '',
   size = 'card',
 }: {
+  kind: FlowerCartLineKind
   name: string
-  composition: string
+  composition?: string
+  artKey?: string
   size?: 'card' | 'detail' | 'line'
 }) {
-  const glyph = flowerGlyphForComposition(name, composition)
-  return <FlowerBouquetArt glyph={glyph} size={size} />
+  if (kind === 'bouquet') {
+    return <FlowerBouquetArt glyph={flowerGlyphForComposition(name, composition)} size={size} />
+  }
+  const key = artKey || flowerCatalogGuessArt(name, kind === 'flower' ? 'rose' : 'gift')
+  if (STEM_ART_KEYS.has(key)) {
+    const glyph: FlowerGlyph = { key: key as FlowerGlyph['key'], icon: key === 'mix' ? 'plant' : 'flower' }
+    return <FlowerBouquetArt glyph={glyph} size={size} />
+  }
+  return (
+    <span className={ui.flowerStorefrontThumb} data-art="" data-size={size} aria-hidden>
+      <FlowerGoodsArt artKey={key} title={name} />
+    </span>
+  )
 }
 
 function FlowerCardStepper({
@@ -163,6 +327,26 @@ export function FlowerStorefrontLive({
   const [search, setSearch] = useState('')
   const [page, setPage] = useState<BuilderV2DataPage | undefined>()
   const [pending, setPending] = useState(false)
+  const itemsTableId = app.flower?.itemsTableId
+  const itemsNode = useMemo(() => {
+    if (!itemsTableId) return undefined
+    const collections = app.nodes.filter((entry): entry is Extract<AppV2Node, { type: 'collection' }> => {
+      if (entry.type !== 'collection') return false
+      const source = app.sources.find(item => item.id === entry.sourceId)
+      return Boolean(source && source.tableId === itemsTableId)
+    })
+    return collections.find(entry => !app.sources.find(item => item.id === entry.sourceId)?.screenTableId) ?? collections[0]
+  }, [app.nodes, app.sources, itemsTableId])
+  const goods = useBuilderV2NodeData(app, itemsNode ?? node, live && Boolean(itemsNode), '', scope)
+  const goodsNext = goods.page?.next
+  const goodsLoaded = goods.page?.rows.length ?? 0
+  const goodsBusy = goods.loading
+  const goodsFailed = Boolean(goods.error) || goods.stale
+  const loadMoreGoods = goods.loadMore
+  useEffect(() => {
+    if (!live || !itemsNode || !goodsNext || goodsBusy || goodsFailed || goodsLoaded >= ITEM_PAGES_LIMIT) return
+    void loadMoreGoods()
+  }, [live, itemsNode, goodsNext, goodsBusy, goodsFailed, goodsLoaded, loadMoreGoods])
   return (
     <BuilderV2DataNode
       app={app}
@@ -183,6 +367,7 @@ export function FlowerStorefrontLive({
         <FlowerStorefrontShell
           app={app}
           rows={data?.rows ?? page?.rows ?? []}
+          goodsRows={goods.page?.rows}
           loading={pending && !(data?.rows.length || page?.rows.length)}
           onCheckout={onCheckout}
           onHome={onHome}
@@ -195,20 +380,23 @@ export function FlowerStorefrontLive({
 export function FlowerStorefrontShell({
   app,
   rows,
+  goodsRows,
   loading,
   onCheckout,
   onHome,
 }: {
   app: AppV2
   rows: readonly AppV2Record[]
+  goodsRows?: readonly StorefrontRow[]
   loading?: boolean
   onCheckout: () => void
   onHome?: () => void
 }) {
   const flower = app.flower
   const { basket, update } = useFlowerBasket(app.id)
-  const [category, setCategory] = useState<FlowerStorefrontCategory>('all')
-  const [detail, setDetail] = useState<AppV2Record | null>(null)
+  const [category, setCategory] = useState('all')
+  const [bouquetFilter, setBouquetFilter] = useState<FlowerStorefrontCategory | ''>('')
+  const [detailKey, setDetailKey] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [desktop, setDesktop] = useState(false)
@@ -223,21 +411,34 @@ export function FlowerStorefrontShell({
   }, [])
 
   const zeroMode = flower?.zeroAvailableMode === 'hide' ? 'hide' : 'preorder'
+  const categories = useMemo(() => normalizeFlowerCatalogCategories(flower?.catalogCategories), [flower?.catalogCategories])
+  const products = useMemo(
+    () => (flower ? buildProducts(flower, categories, rows, goodsRows ?? [], zeroMode) : []),
+    [flower, categories, rows, goodsRows, zeroMode],
+  )
+  const visibleCategories = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const product of products) {
+      if (product.categoryId) counts[product.categoryId] = (counts[product.categoryId] ?? 0) + 1
+    }
+    return flowerCatalogVisibleCategories(categories, counts)
+  }, [categories, products])
+  const activeCategory = visibleCategories.find(item => item.id === category)
+  const activeId = activeCategory?.id ?? 'all'
+  const bouquetFilterOn = activeCategory?.kind === 'bouquets'
 
-  const visibleRows = useMemo(() => {
-    if (!flower) return []
-    return rows.filter(row => {
-      const available = bouquetAvailable(row, flower)
-      if (available <= 0 && zeroMode === 'hide') return false
-      const name = bouquetName(row, flower)
-      const composition = bouquetClientLine(row, flower)
-      const price = bouquetPrice(row, flower)
-      return flowerStorefrontCategoryMatch(category, name, composition, price)
-    })
-  }, [rows, flower, category, zeroMode])
+  const visibleProducts = useMemo(() => {
+    const inCategory = activeCategory ? products.filter(product => product.categoryId === activeCategory.id) : products
+    if (!bouquetFilterOn || !bouquetFilter) return inCategory
+    return inCategory.filter(product => flowerStorefrontCategoryMatch(bouquetFilter, product.name, product.composition, product.price))
+  }, [products, activeCategory, bouquetFilterOn, bouquetFilter])
+
+  const delivery = useMemo(() => normalizeFlowerDelivery(flower?.delivery), [flower?.delivery])
+  const upsell = useMemo(() => products.filter(isUpsellProduct).slice(0, UPSELL_LIMIT), [products])
 
   if (!flower) return null
 
+  const detail = detailKey ? products.find(product => productKey(product) === detailKey) ?? null : null
   const positions = basket.items.reduce((sum, item) => sum + item.qty, 0)
   const total = flowerCartTotal(basket.items)
   const openCart = () => {
@@ -248,29 +449,38 @@ export function FlowerStorefrontShell({
     setDrawerOpen(false)
     onCheckout()
   }
+  const lineQty = (product: StorefrontProduct) =>
+    basket.items.find(item => flowerCartLineKey(item) === productKey(product))?.qty ?? 0
 
-  const addLine = (row: AppV2Record, qty = 1) => {
-    const available = bouquetAvailable(row, flower)
-    const max = maxQtyForAvailable(available)
-    const name = bouquetName(row, flower)
-    const compositionText = bouquetClientLine(row, flower)
-    const price = bouquetPrice(row, flower)
+  const addLine = (product: StorefrontProduct, qty = 1) => {
     update(addFlowerBasketItem(
       basket.requestId ? basket : readFlowerBasket(app.id),
-      { bouquetId: row.id, name, price, compositionText, qty },
-      max,
+      {
+        productId: product.id,
+        kind: product.kind,
+        name: product.name,
+        price: product.price,
+        compositionText: product.composition,
+        qty,
+      },
+      maxQtyForAvailable(product.available),
     ))
   }
 
-  const setQty = (row: AppV2Record, qty: number) => {
-    const available = bouquetAvailable(row, flower)
-    const max = maxQtyForAvailable(available)
+  const setQty = (product: StorefrontProduct, qty: number) => {
     if (qty < 1) {
-      update(removeFlowerBasketItem(basket, row.id))
+      update(removeFlowerBasketItem(basket, product.id, product.kind))
       return
     }
-    update(changeFlowerBasketQty(basket, row.id, qty, max))
+    update(changeFlowerBasketQty(basket, product.id, qty, maxQtyForAvailable(product.available), product.kind))
   }
+
+  const selectCategory = (id: string) => {
+    setCategory(id)
+    setBouquetFilter('')
+  }
+
+  const emptyText = activeId === 'all' ? 'Пока нет товаров на витрине.' : 'В этой категории ничего не нашли.'
 
   return (
     <div className={ui.flowerStorefront} data-flower-storefront>
@@ -280,62 +490,82 @@ export function FlowerStorefrontShell({
         <div className={ui.flowerStorefrontHeroCopy}>
           <p className={ui.flowerStorefrontBrand}>{flower.shopName || app.name || 'Цветочный магазин'}</p>
           {flower.shopTagline ? <p className={ui.flowerStorefrontTagline}>{flower.shopTagline}</p> : null}
-          <p className={ui.flowerStorefrontDeliveryHint}>Доставим сегодня с 10:00 до 20:00</p>
+          <p className={ui.flowerStorefrontDeliveryHint}>
+            Доставим сегодня с {delivery.pickupStart} до {delivery.pickupEnd}
+          </p>
         </div>
       </header>
 
       <div className={ui.flowerStorefrontChips} role="tablist" aria-label="Категории">
-        {CATEGORIES.map(item => (
+        {[{ id: 'all', name: 'Все' }, ...visibleCategories].map(item => (
           <button
             key={item.id}
             type="button"
             role="tab"
-            aria-selected={category === item.id}
+            aria-selected={activeId === item.id}
             className={ui.flowerStorefrontChip}
-            data-active={category === item.id || undefined}
-            onClick={() => setCategory(item.id)}
+            data-active={activeId === item.id || undefined}
+            onClick={() => selectCategory(item.id)}
           >
-            {item.label}
+            {item.name}
           </button>
         ))}
       </div>
 
-      {loading && !rows.length ? (
-        <p className={ui.hint} role="status">Загружаем букеты…</p>
-      ) : visibleRows.length ? (
+      {bouquetFilterOn ? (
+        <div className={ui.flowerStorefrontChips} role="group" aria-label="Тип букета">
+          {BOUQUET_FILTERS.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={bouquetFilter === item.id}
+              className={ui.flowerStorefrontChip}
+              data-active={bouquetFilter === item.id || undefined}
+              onClick={() => setBouquetFilter(bouquetFilter === item.id ? '' : item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {loading && !rows.length && !goodsRows?.length ? (
+        <p className={ui.hint} role="status">Загружаем витрину…</p>
+      ) : visibleProducts.length ? (
         <div className={ui.flowerStorefrontGrid}>
-          {visibleRows.map(row => {
-            const name = bouquetName(row, flower)
-            const composition = bouquetClientLine(row, flower)
-            const price = bouquetPrice(row, flower)
-            const available = bouquetAvailable(row, flower)
-            const max = maxQtyForAvailable(available)
-            const inBasket = basket.items.find(item => item.bouquetId === row.id)?.qty ?? 0
-            const preorder = available <= 0
+          {visibleProducts.map(product => {
+            const inBasket = lineQty(product)
+            const max = maxQtyForAvailable(product.available)
+            const preorder = product.available <= 0
             return (
-              <article key={row.id} className={ui.flowerStorefrontCard}>
+              <article key={productKey(product)} className={ui.flowerStorefrontCard}>
                 <button
                   type="button"
                   className={ui.flowerStorefrontCardMedia}
-                  onClick={() => setDetail(row)}
-                  aria-label={name}
+                  onClick={() => setDetailKey(productKey(product))}
+                  aria-label={product.name}
                 >
-                  <FlowerBouquetThumb name={name} composition={composition} />
+                  <FlowerProductThumb
+                    kind={product.kind}
+                    name={product.name}
+                    composition={product.composition}
+                    artKey={product.artKey}
+                  />
                 </button>
                 <div className={ui.flowerStorefrontCardCopy}>
-                  <button type="button" className={ui.flowerStorefrontCardTitle} onClick={() => setDetail(row)}>
-                    <strong>{name}</strong>
+                  <button type="button" className={ui.flowerStorefrontCardTitle} onClick={() => setDetailKey(productKey(product))}>
+                    <strong>{product.name}</strong>
                   </button>
-                  {composition ? <span className={ui.flowerStorefrontCardComposition}>{composition}</span> : null}
-                  <span className={ui.flowerStorefrontCardPrice}>{flowerMoney(price)}</span>
+                  {product.composition ? <span className={ui.flowerStorefrontCardComposition}>{product.composition}</span> : null}
+                  <span className={ui.flowerStorefrontCardPrice}>{flowerMoney(product.price)}</span>
                   {preorder ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
                   {inBasket > 0 ? (
                     <FlowerCardStepper
-                      name={name}
+                      name={product.name}
                       qty={inBasket}
                       max={max}
-                      onChange={qty => setQty(row, qty)}
-                      onRemove={() => update(removeFlowerBasketItem(basket, row.id))}
+                      onChange={qty => setQty(product, qty)}
+                      onRemove={() => update(removeFlowerBasketItem(basket, product.id, product.kind))}
                     />
                   ) : (
                     <button
@@ -343,7 +573,7 @@ export function FlowerStorefrontShell({
                       className={styles.secondary}
                       onClick={event => {
                         event.stopPropagation()
-                        addLine(row, 1)
+                        addLine(product, 1)
                       }}
                     >
                       В корзину
@@ -356,9 +586,9 @@ export function FlowerStorefrontShell({
         </div>
       ) : (
         <div className={ui.flowerStorefrontEmpty}>
-          <p>{category === 'all' ? 'Пока нет букетов на витрине.' : 'В этой категории ничего не нашли.'}</p>
-          {category !== 'all' ? (
-            <button type="button" className={styles.secondary} onClick={() => setCategory('all')}>
+          <p>{emptyText}</p>
+          {activeId !== 'all' ? (
+            <button type="button" className={styles.secondary} onClick={() => selectCategory('all')}>
               Показать все
             </button>
           ) : null}
@@ -378,14 +608,13 @@ export function FlowerStorefrontShell({
       {mounted && detail
         ? createPortal(
           <FlowerDetailModal
-            row={detail}
-            flower={flower}
+            product={detail}
             basket={basket}
-            onClose={() => setDetail(null)}
-            onAdd={(qty) => {
-              addLine(detail, qty)
-            }}
-            onChangeQty={(qty) => setQty(detail, qty)}
+            upsell={detail.kind === 'bouquet' ? upsell : []}
+            onClose={() => setDetailKey(null)}
+            onAdd={qty => addLine(detail, qty)}
+            onChangeQty={qty => setQty(detail, qty)}
+            onAddUpsell={item => addLine(item, 1)}
           />,
           document.body,
         )
@@ -395,14 +624,14 @@ export function FlowerStorefrontShell({
         ? createPortal(
           <FlowerCartDrawer
             basket={basket}
-            flower={flower}
+            products={products}
             onClose={() => setDrawerOpen(false)}
             onCheckout={goCheckout}
-            onChangeQty={(bouquetId, qty, max) => {
-              if (qty < 1) update(removeFlowerBasketItem(basket, bouquetId))
-              else update(changeFlowerBasketQty(basket, bouquetId, qty, max))
+            onChangeQty={(line, qty, max) => {
+              if (qty < 1) update(removeFlowerBasketItem(basket, line.productId, line.kind))
+              else update(changeFlowerBasketQty(basket, line.productId, qty, max, line.kind))
             }}
-            onRemove={bouquetId => update(removeFlowerBasketItem(basket, bouquetId))}
+            onRemove={line => update(removeFlowerBasketItem(basket, line.productId, line.kind))}
           />,
           document.body,
         )
@@ -413,30 +642,29 @@ export function FlowerStorefrontShell({
 }
 
 function FlowerDetailModal({
-  row,
-  flower,
+  product,
   basket,
+  upsell,
   onClose,
   onAdd,
   onChangeQty,
+  onAddUpsell,
 }: {
-  row: AppV2Record
-  flower: NonNullable<AppV2['flower']>
+  product: StorefrontProduct
   basket: FlowerBasket
+  upsell: readonly StorefrontProduct[]
   onClose: () => void
   onAdd: (qty: number) => void
   onChangeQty: (qty: number) => void
+  onAddUpsell: (product: StorefrontProduct) => void
 }) {
-  const name = bouquetName(row, flower)
-  const composition = bouquetClientLine(row, flower)
-  const price = bouquetPrice(row, flower)
-  const available = bouquetAvailable(row, flower)
-  const max = maxQtyForAvailable(available)
-  const inBasket = basket.items.find(item => item.bouquetId === row.id)?.qty ?? 0
+  const { name, composition, price, description } = product
+  const max = maxQtyForAvailable(product.available)
+  const inBasket = basket.items.find(item => flowerCartLineKey(item) === productKey(product))?.qty ?? 0
   const [qty, setQtyLocal] = useState(inBasket || 1)
   useEffect(() => {
     setQtyLocal(inBasket || 1)
-  }, [inBasket, row.id])
+  }, [inBasket, product.id, product.kind])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -458,13 +686,20 @@ function FlowerDetailModal({
           <ProtoIcon name="close" size={18} />
         </button>
         <div className={ui.flowerStorefrontModalMedia}>
-          <FlowerBouquetThumb name={name} composition={composition} size="detail" />
+          <FlowerProductThumb
+            kind={product.kind}
+            name={name}
+            composition={composition}
+            artKey={product.artKey}
+            size="detail"
+          />
         </div>
         <div className={ui.flowerStorefrontModalCopy}>
           <h2 className={ui.flowerStorefrontCardTitle}><strong>{name}</strong></h2>
           {composition ? <p>{composition}</p> : null}
+          {description ? <p>{description}</p> : null}
           <strong className={ui.flowerStorefrontCardPrice}>{flowerMoney(price)}</strong>
-          {available <= 0 ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
+          {product.available <= 0 ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
           <div className={ui.flowerStorefrontModalActions}>
             <div className={ui.flowerStorefrontCardStepper}>
               <ShopQtyStepper name={name} qty={qty} max={max} onChange={value => setQtyLocal(Math.max(1, Math.min(max, value)))} />
@@ -482,6 +717,33 @@ function FlowerDetailModal({
             </button>
           </div>
         </div>
+        {upsell.length ? (
+          <section className={ui.flowerStorefrontUpsell} aria-label="Добавить к букету">
+            <h3 className={ui.flowerStorefrontUpsellTitle}>Добавить к букету</h3>
+            <ul className={ui.flowerStorefrontUpsellList}>
+              {upsell.map(item => {
+                const added = basket.items.find(line => flowerCartLineKey(line) === productKey(item))?.qty ?? 0
+                return (
+                  <li key={productKey(item)} className={ui.flowerStorefrontUpsellItem}>
+                    <FlowerProductThumb kind={item.kind} name={item.name} artKey={item.artKey} size="line" />
+                    <div className={ui.flowerStorefrontUpsellCopy}>
+                      <strong>{item.name}</strong>
+                      <span>{flowerMoney(item.price)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      aria-label={`Добавить к букету: ${item.name}`}
+                      onClick={() => onAddUpsell(item)}
+                    >
+                      {added > 0 ? `В корзине: ${added}` : 'Добавить'}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </div>
   )
@@ -489,17 +751,18 @@ function FlowerDetailModal({
 
 function FlowerCartDrawer({
   basket,
+  products,
   onClose,
   onCheckout,
   onChangeQty,
   onRemove,
 }: {
   basket: FlowerBasket
-  flower: NonNullable<AppV2['flower']>
+  products: readonly StorefrontProduct[]
   onClose: () => void
   onCheckout: () => void
-  onChangeQty: (bouquetId: string, qty: number, max: number) => void
-  onRemove: (bouquetId: string) => void
+  onChangeQty: (line: FlowerCartLine, qty: number, max: number) => void
+  onRemove: (line: FlowerCartLine) => void
 }) {
   const total = flowerCartTotal(basket.items)
   const positions = basket.items.reduce((sum, item) => sum + item.qty, 0)
@@ -527,32 +790,43 @@ function FlowerCartDrawer({
           </button>
         </header>
         <ul className={ui.flowerStorefrontDrawerList}>
-          {basket.items.map(item => (
-            <li key={item.bouquetId} className={ui.flowerStorefrontDrawerLine}>
-              <FlowerBouquetThumb name={item.name} composition={item.compositionText} size="line" />
-              <div className={ui.flowerStorefrontDrawerCopy}>
-                <strong>{item.name}</strong>
-                {item.compositionText ? <small>{item.compositionText}</small> : null}
-                <div className={ui.flowerStorefrontDrawerQty}>
-                  <ShopQtyStepper
-                    name={item.name}
-                    qty={item.qty}
-                    max={20}
-                    onChange={qty => onChangeQty(item.bouquetId, qty, 20)}
-                  />
-                  <button
-                    type="button"
-                    className={ui.shopRemove}
-                    aria-label={`Удалить: ${item.name}`}
-                    onClick={() => onRemove(item.bouquetId)}
-                  >
-                    <ProtoIcon name="trash" size={18} />
-                  </button>
+          {basket.items.map(item => {
+            const key = flowerCartLineKey(item)
+            const product = products.find(entry => productKey(entry) === key)
+            const max = product ? maxQtyForAvailable(product.available) : DEFAULT_MAX_QTY
+            return (
+              <li key={key} className={ui.flowerStorefrontDrawerLine}>
+                <FlowerProductThumb
+                  kind={item.kind}
+                  name={item.name}
+                  composition={item.compositionText}
+                  artKey={product?.artKey}
+                  size="line"
+                />
+                <div className={ui.flowerStorefrontDrawerCopy}>
+                  <strong>{item.name}</strong>
+                  {item.compositionText ? <small>{item.compositionText}</small> : null}
+                  <div className={ui.flowerStorefrontDrawerQty}>
+                    <ShopQtyStepper
+                      name={item.name}
+                      qty={item.qty}
+                      max={max}
+                      onChange={qty => onChangeQty(item, qty, max)}
+                    />
+                    <button
+                      type="button"
+                      className={ui.shopRemove}
+                      aria-label={`Удалить: ${item.name}`}
+                      onClick={() => onRemove(item)}
+                    >
+                      <ProtoIcon name="trash" size={18} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <span className={ui.flowerStorefrontDrawerAmount}>{flowerMoney(item.price * item.qty)}</span>
-            </li>
-          ))}
+                <span className={ui.flowerStorefrontDrawerAmount}>{flowerMoney(item.price * item.qty)}</span>
+              </li>
+            )
+          })}
         </ul>
         <footer className={ui.flowerStorefrontDrawerFooter}>
           <p className={ui.flowerStorefrontDrawerTotal}>

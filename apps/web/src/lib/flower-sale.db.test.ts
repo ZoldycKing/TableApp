@@ -51,6 +51,7 @@ describe.skipIf(!process.env.DATABASE_URL || !existsSync('/tmp/flower-pr4.json')
       id: 'usr_flowerpr4visual',
       email: 'owner-flower-pr4@example.invalid',
       name: 'Анна Цветкова',
+      company: '',
       roleIds: ['owner'],
     }
 

@@ -17,7 +17,7 @@ afterEach(() => { cleanup(); mocked.context = null })
 function seedFixture(available = true, owner = true) {
   const built = buildTemplate({ template: salon, workspaceId: 'wsp_time' }), app = buildBookingV2App(built, { id: 'app_time', workspaceId: 'wsp_time', name: 'Студия', slug: 'time', email: 'owner@example.com' }), b = app.booking!
   const change = vi.fn(), seed: BookingIntent = { masterId: 'master_olya', day: '2026-11-20', time: '09:00', client: 'Ирина', phone: '+79160000000', email: 'irina@example.com' }
-  mocked.context = { app, scope: { formId: owner ? b.ownerCreateFormId! : b.createFormId, screenId: b.formScreenId, recordId: 'service_haircut' }, values: {}, errors: {}, disabled: false, key: 'test', onPending: vi.fn(), change, inspect: vi.fn(), state: { values: {}, labels: {}, fingerprint: 'test', fields: [b.visit.client,b.visit.phone,b.visit.email].map(fieldId => ({ fieldId, nodeId: fieldId, label: fieldId, required: false, readOnly: false, supported: true, type: 'text' })) } }
+  mocked.context = { app, scope: { formId: owner ? b.ownerCreateFormId! : b.createFormId, screenId: b.formScreenId, recordId: 'service_haircut' }, values: {}, errors: {}, disabled: false, success: false, key: 'test', onPending: vi.fn(), change, inspect: vi.fn(), state: { values: {}, labels: {}, fingerprint: 'test', fields: [b.visit.client,b.visit.phone,b.visit.email].map(fieldId => ({ fieldId, nodeId: fieldId, label: fieldId, required: false, readOnly: false, supported: true, type: 'text' })) } }
   const availability: BookingAvailabilityResult = { ok: true, timeZone: 'Europe/Moscow', service: { id: 'service_haircut', name: 'Стрижка', price: 2500, minutes: 60 }, masters: [{ id: 'master_olya', name: 'Оля' }], slots: available ? [{ masterId: 'master_olya', masterName: 'Оля', time: '09:00', start: '2026-11-20T06:00:00Z' }] : [] }
   function Seed() {
     const journey = useBookingJourney()!
@@ -52,7 +52,7 @@ describe('calendar and client context in a new booking', () => {
     const built = buildTemplate({ template: salon, workspaceId: 'wsp_blank' })
     const app = buildBookingV2App(built, { id: 'app_blank', workspaceId: 'wsp_blank', name: 'Студия', slug: 'blank', email: 'owner@example.com' })
     const booking = app.booking!
-    mocked.context = { app, scope: { formId: booking.ownerCreateFormId!, screenId: booking.formScreenId }, values: {}, errors: {}, disabled: false, key: 'blank', onPending: vi.fn(), change: vi.fn(), inspect: vi.fn(), state: { values: {}, labels: {}, fingerprint: 'blank', fields: [] } }
+    mocked.context = { app, scope: { formId: booking.ownerCreateFormId!, screenId: booking.formScreenId }, values: {}, errors: {}, disabled: false, success: false, key: 'blank', onPending: vi.fn(), change: vi.fn(), inspect: vi.fn(), state: { values: {}, labels: {}, fingerprint: 'blank', fields: [] } }
     render(<BookingDemoAvailability value={() => ({ ok: true, timeZone: 'Europe/Moscow', service: { id: 's', name: 'Стрижка', price: 1, minutes: 60 }, masters: [], slots: [] })}><BookingTimeFields app={app} editing={false} /></BookingDemoAvailability>)
     expect(screen.getByText('Выберите услугу, чтобы увидеть свободное время.')).toBeTruthy()
   })
@@ -61,7 +61,7 @@ describe('calendar and client context in a new booking', () => {
     const app = buildBookingV2App(built, { id: 'app_slots', workspaceId: 'wsp_slots', name: 'Студия', slug: 'slots', email: 'owner@example.com' })
     const booking = app.booking!
     const change = vi.fn()
-    mocked.context = { app, scope: { formId: booking.ownerCreateFormId!, screenId: booking.formScreenId, recordId: 'service_haircut' }, values: {}, errors: {}, disabled: false, key: 'slots', onPending: vi.fn(), change, inspect: vi.fn(), state: { values: {}, labels: {}, fingerprint: 'slots', fields: [] } }
+    mocked.context = { app, scope: { formId: booking.ownerCreateFormId!, screenId: booking.formScreenId, recordId: 'service_haircut' }, values: {}, errors: {}, disabled: false, success: false, key: 'slots', onPending: vi.fn(), change, inspect: vi.fn(), state: { values: {}, labels: {}, fingerprint: 'slots', fields: [] } }
     const slots = [
       { masterId: 'master_natasha', masterName: 'Наташа', time: '11:00', start: '2026-11-20T08:00:00.000Z' },
       { masterId: 'master_olya', masterName: 'Оля', time: '11:00', start: '2026-11-20T08:00:00.000Z' },

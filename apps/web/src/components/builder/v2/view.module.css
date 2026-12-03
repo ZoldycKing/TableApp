@@ -3874,19 +3874,25 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 
 /* —— Flower kassa (counter) + sales journal —— */
 .shellScreen[data-layout='list']:has([data-flower-kassa]) > :global([data-layout='list']) {
-  gap: 8px;
+  gap: 0;
+}
+.shellScreen[data-layout='list']:has([data-flower-kassa]) > :global([data-layout='list']) > :first-child {
+  padding-bottom: 8px;
 }
 .shellScreen[data-layout='list']:has([data-flower-kassa]) :global([data-shell-panel]) {
-  display: contents;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  overflow: visible;
+  display: contents !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  min-height: 0 !important;
+  padding: 0 !important;
 }
 .shellScreen[data-layout='list'] .form.purchaseForm[data-flower-kassa] {
   padding: 0;
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   gap: 0;
+  margin: 0;
 }
 @media (min-width: 1024px) {
   .shellScreen[data-layout='list'] .form.purchaseForm[data-flower-kassa] {

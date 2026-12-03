@@ -330,13 +330,22 @@ export function FlowerStorefrontLive({
   const itemsTableId = app.flower?.itemsTableId
   const itemsNode = useMemo(() => {
     if (!itemsTableId) return undefined
+    const screenId = scope?.screenId
+    const screenRootIds = screenId ? new Set(app.screens.find(screen => screen.id === screenId)?.rootIds ?? []) : null
     const collections = app.nodes.filter((entry): entry is Extract<AppV2Node, { type: 'collection' }> => {
       if (entry.type !== 'collection') return false
       const source = app.sources.find(item => item.id === entry.sourceId)
-      return Boolean(source && source.tableId === itemsTableId)
+      return Boolean(source && source.tableId === itemsTableId && !source.screenTableId)
     })
-    return collections.find(entry => !app.sources.find(item => item.id === entry.sourceId)?.screenTableId) ?? collections[0]
-  }, [app.nodes, app.sources, itemsTableId])
+    // Prefer a collection mounted on the current screen (data ACL requires screen membership).
+    const onScreen = screenRootIds
+      ? collections.find(entry => screenRootIds.has(entry.id) || entry.name === 'Товары витрины')
+      : undefined
+    return onScreen
+      ?? collections.find(entry => entry.name === 'Товары витрины')
+      ?? collections.find(entry => entry.layout === 'list')
+      ?? collections[0]
+  }, [app.nodes, app.sources, app.screens, itemsTableId, scope?.screenId])
   const goods = useBuilderV2NodeData(app, itemsNode ?? node, live && Boolean(itemsNode), '', scope)
   const goodsNext = goods.page?.next
   const goodsLoaded = goods.page?.rows.length ?? 0

@@ -131,7 +131,7 @@ console.log('catalog-owner-1440')
 await owner.setViewportSize({ width: 1440, height: 900 })
 await gotoReady(owner, catalog)
 await forceLight(owner)
-await owner.getByText(/Товары|На витрине|Категори/i).first().waitFor({ state: 'visible', timeout: 30000 })
+await owner.locator('[data-flower-catalog]').first().waitFor({ state: 'visible', timeout: 30000 })
 await shot(owner, 'catalog-owner-1440')
 
 console.log('product-editor-1440')

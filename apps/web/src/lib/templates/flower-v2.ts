@@ -270,6 +270,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const ordersScreenId = newId('screen')
   const storefrontNode = newId('component')
   const storefrontSource = newId('component')
+  const storefrontGoodsNode = newId('component')
+  const storefrontGoodsSource = newId('component')
   const checkoutFormId = newId('component')
   const ordersNode = newId('component')
   const ordersSource = newId('component')
@@ -520,7 +522,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         navigation: false,
         audience: publicAudience,
         contextTableId: null,
-        rootIds: [storefrontNode],
+        // storefrontGoodsNode is data-only — client catalog loads items beside bouquets.
+        rootIds: [storefrontNode, storefrontGoodsNode],
         events: { enter: null },
       },
       {
@@ -807,6 +810,21 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         events: { itemPress: null },
       },
       {
+        id: storefrontGoodsNode,
+        name: 'Товары витрины',
+        type: 'collection',
+        // Data-only helper for storefront goods/flowers; UI uses FlowerStorefrontLive.
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: storefrontGoodsSource,
+        layout: 'list',
+        titleFieldId: itemName,
+        subtitleFieldId: itemCatalogCategory ?? itemType,
+        cardDetailFieldId: itemRetailPrice ?? itemStock,
+        itemIds: [],
+        events: { itemPress: null },
+      },
+      {
         id: checkoutFormId,
         name: 'Оформление',
         type: 'form',
@@ -904,6 +922,17 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         sorts: [{ fieldId: bouquetName, direction: 'asc' }],
         searchFieldIds: [bouquetName, bouquetCompositionText],
         pageSize: 40,
+      },
+      {
+        id: storefrontGoodsSource,
+        tableId: itemsTableId,
+        viewId: null,
+        filter: itemStorefrontVisible
+          ? { op: 'eq', left: { kind: 'row', fieldId: itemStorefrontVisible }, right: { kind: 'literal', value: true } }
+          : null,
+        sorts: [{ fieldId: itemName, direction: 'asc' }],
+        searchFieldIds: [itemName, ...(itemCatalogCategory ? [itemCatalogCategory] : [])],
+        pageSize: 100,
       },
       {
         id: ordersSource,

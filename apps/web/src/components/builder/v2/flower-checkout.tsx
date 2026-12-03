@@ -218,12 +218,15 @@ export function FlowerCheckoutEditor() {
   const cardText = String(context.values[flower.orderCardTextFieldId!] ?? '')
   const payment = String(context.values[flower.orderPaymentFieldId!] ?? flower.orderPaymentOnReceive ?? '')
 
-  const slotOptions = flowerOrderSlotsForDay(day, DEMO_NOW, deliveryConfig).map(entry => ({
-    id: entry.slot,
-    label: entry.price > 0 ? `${entry.slot} · ${flowerMoney(entry.price)}` : entry.slot,
-    disabled: entry.disabled,
-    title: entry.disabled ? (entry.reason || 'Недоступно') : (entry.price > 0 ? `Доставка ${flowerMoney(entry.price)}` : 'Доставка бесплатно'),
-  }))
+  const slotOptions = flowerOrderSlotsForDay(day, DEMO_NOW, deliveryConfig).map(entry => {
+    const base = entry.price > 0 ? `${entry.slot} · ${flowerMoney(entry.price)}` : entry.slot
+    return {
+      id: entry.slot,
+      label: entry.disabled ? `${base} · недоступно` : base,
+      disabled: entry.disabled,
+      title: entry.disabled ? (entry.reason || 'Недоступно') : (entry.price > 0 ? `Доставка ${flowerMoney(entry.price)}` : 'Доставка бесплатно'),
+    }
+  })
 
   const lines = basket.items
   const goodsTotal = flowerCartTotal(lines)

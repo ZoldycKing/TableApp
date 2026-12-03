@@ -95,15 +95,40 @@ function orderStatusLabel(flower: NonNullable<AppV2['flower']>, raw: string): st
     || value === flower.orderStatusDelivered
     || value === 'Выполнен'
     || value === 'Доставлен'
-  ) return 'Выполнен'
+  ) return 'Доставлен'
   if (value === flower.orderStatusCancelled || value === 'Отменён') return 'Отменён'
   const lower = value.toLowerCase()
   if (lower.includes('нов')) return 'Новый'
   if (lower.includes('сбор') || lower.includes('готов')) return 'Собирается'
-  if (lower.includes('доставк')) return 'В доставке'
-  if (lower.includes('выполн') || lower.includes('доставлен')) return 'Выполнен'
+  if (lower.includes('доставк') && !lower.includes('доставлен')) return 'В доставке'
+  if (lower.includes('выполн') || lower.includes('доставлен')) return 'Доставлен'
   if (lower.includes('отмен')) return 'Отменён'
   return value
+}
+
+function orderPhotoStatus(
+  flower: NonNullable<AppV2['flower']>,
+  raw: unknown,
+): FlowerPhotoStatus {
+  const value = String(raw ?? '').trim()
+  if (!value) return 'none'
+  if (
+    value === flower.orderPhotoStatusSent
+    || value === 'sent'
+    || value === 'Фото отправлено'
+  ) return 'sent'
+  if (
+    value === flower.orderPhotoStatusConfirmed
+    || value === 'confirmed'
+    || value === 'Клиент одобрил'
+    || value === 'Клиент подтвердил'
+  ) return 'confirmed'
+  if (
+    value === flower.orderPhotoStatusChange
+    || value === 'change'
+    || value === 'Просит изменить'
+  ) return 'change'
+  return parseFlowerPhotoStatus(value)
 }
 
 const REMIND_PREFIX = 'remind:'
@@ -219,7 +244,7 @@ async function loadProfileForActor(
       const data = row.data as Record<string, unknown>
       if (flowerNormalizePhone(String(data[flower.orderClientPhoneFieldId] ?? '')) !== phoneKey) continue
       const day = flowerReportCalendarDay(data[flower.orderDateFieldId!] ?? data[flower.orderCreatedAtFieldId!] ?? '')
-      const photoStatus = parseFlowerPhotoStatus(data[flower.orderPhotoStatusFieldId!])
+      const photoStatus = orderPhotoStatus(flower, data[flower.orderPhotoStatusFieldId!])
       const photoToken = String(data[flower.orderPhotoTokenFieldId!] ?? '').trim()
       const mediaUrl = builderV2MediaItems(data[flower.orderPhotoFieldId!], slug).find(item => item.image)?.url ?? null
       const photoUrl = photoToken

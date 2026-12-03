@@ -124,42 +124,38 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
       eq(database.rows.tableId, flower.ordersTableId!),
       isNull(database.rows.deletedAt),
     ))
-    const clientOrders = orderRows.filter(row => {
+    // Reassign several demo orders to Алексей so the cabinet shows a real list.
+    const pool = orderRows.slice(0, 6)
+    expect(pool.length).toBeGreaterThanOrEqual(3)
+    const statusCycle = [
+      flower.orderStatusCollecting || 'Собирается',
+      flower.orderStatusNew || 'Новый',
+      flower.orderStatusInDelivery || 'В доставке',
+      flower.orderStatusDone || flower.orderStatusDelivered || 'Выполнен',
+      flower.orderStatusReady || 'Готов',
+      flower.orderStatusNew || 'Новый',
+    ]
+    for (const [index, row] of pool.entries()) {
       const data = row.data as Record<string, unknown>
-      const phone = String(data[flower.orderClientPhoneFieldId!] ?? '')
-      return phone.includes('900 333-44-55') || phone.includes('9003334455')
-    })
-    expect(clientOrders.length).toBeGreaterThanOrEqual(1)
-
-    const collecting = clientOrders.find(row => {
-      const data = row.data as Record<string, unknown>
-      const status = String(data[flower.orderStatusFieldId!] ?? '')
-      return status === flower.orderStatusCollecting || status === 'Собирается'
-    }) || clientOrders[0]!
-
-    await database.db.update(database.rows).set({
-      data: {
-        ...(collecting.data as Record<string, unknown>),
-        [flower.orderStatusFieldId!]: flower.orderStatusCollecting || 'Собирается',
-        [flower.orderPhotoFieldId!]: photoCell,
-        [flower.orderPhotoTokenFieldId!]: 'demo_account_photo_sent',
-        [flower.orderPhotoStatusFieldId!]: flower.orderPhotoStatusSent || 'Фото отправлено',
-        [flower.orderPhotoCommentFieldId!]: '',
-      },
-    }).where(eq(database.rows.id, collecting.id))
-
-    const second = clientOrders.find(row => row.id !== collecting.id)
-    if (second) {
+      const withPhoto = index < 2
       await database.db.update(database.rows).set({
         data: {
-          ...(second.data as Record<string, unknown>),
-          [flower.orderPhotoFieldId!]: photoCell,
-          [flower.orderPhotoTokenFieldId!]: 'demo_account_photo_confirmed',
-          [flower.orderPhotoStatusFieldId!]: flower.orderPhotoStatusConfirmed || 'Клиент одобрил',
-          [flower.orderPhotoCommentFieldId!]: '',
+          ...data,
+          [flower.orderClientNameFieldId!]: clientName,
+          [flower.orderClientPhoneFieldId!]: clientPhone,
+          [flower.orderStatusFieldId!]: statusCycle[index] || statusCycle[0],
+          ...(withPhoto ? {
+            [flower.orderPhotoFieldId!]: photoCell,
+            [flower.orderPhotoTokenFieldId!]: index === 0 ? 'demo_account_photo_sent' : 'demo_account_photo_confirmed',
+            [flower.orderPhotoStatusFieldId!]: index === 0
+              ? (flower.orderPhotoStatusSent || 'Фото отправлено')
+              : (flower.orderPhotoStatusConfirmed || 'Клиент одобрил'),
+            [flower.orderPhotoCommentFieldId!]: '',
+          } : {}),
         },
-      }).where(eq(database.rows.id, second.id))
+      }).where(eq(database.rows.id, row.id))
     }
+    const collecting = pool[0]!
 
     await database.db.update(database.attachments).set({
       referenced: true,

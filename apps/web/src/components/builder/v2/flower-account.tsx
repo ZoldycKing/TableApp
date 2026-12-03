@@ -319,7 +319,11 @@ function OrderCard(props: {
       <div className={css.body}>
         <div className={css.head}>
           <span className={css.number}>{props.order.number}</span>
-          <span className={css.badge} data-tone={statusTone(props.order.statusLabel)}>
+          <span
+            className={css.badge}
+            data-tone={statusTone(props.order.statusLabel)}
+            data-flower-order-status={props.order.statusLabel}
+          >
             {props.order.statusLabel}
           </span>
         </div>

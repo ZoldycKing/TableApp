@@ -5247,10 +5247,10 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 .flowerClientCabinet {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 0 0 auto;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 12px 0 8px;
   border-radius: var(--v2-control-radius, 10px);
   border: 1px solid var(--v2-line, var(--sc-border));
   background: transparent;
@@ -5260,6 +5260,11 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
+}
+.flowerClientCabinet > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .flowerCheckout > .flowerClientHeader {
   max-width: 1040px;

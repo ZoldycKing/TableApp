@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import type { AppV2, AppV2Actor } from '@tableapp/schema/app-v2'
-import { BuilderV2Account, BuilderV2AppMark } from './app-frame'
+import { BuilderV2AppMark } from './app-frame'
 import { ProtoIcon } from '../prototype/icons'
+import { Avatar } from '@/components/ui/avatar'
 import {
   readFlowerBasket,
   subscribeFlowerBasket,
@@ -23,7 +24,16 @@ function useFlowerBasketCount(appId: string) {
   return { basket, count }
 }
 
-/** Client storefront chrome: shop mark + name, account entry, cart badge — no owner sidebar. */
+function displayName(actor: AppV2Actor | null | undefined) {
+  const name = String(actor?.name || '').trim()
+  if (name) return name.split(/\s+/)[0] || name
+  const email = String(actor?.email || '').trim()
+  if (!email) return 'Кабинет'
+  const local = email.split('@')[0] || email
+  return local.length > 18 ? `${local.slice(0, 16)}…` : local
+}
+
+/** Client storefront chrome: shop mark + name, one account entry, cart badge — no owner sidebar. */
 export function FlowerClientHeader({
   app,
   actor,
@@ -45,8 +55,17 @@ export function FlowerClientHeader({
   const authenticated = Boolean(session?.authenticated)
   const goCabinet = () => {
     if (!flower?.accountOrdersScreenId) return
-    if (published) published.navigate(flower.accountOrdersScreenId)
+    if (published) {
+      published.navigate(flower.accountOrdersScreenId)
+      return
+    }
+    window.location.href = `/a/${encodeURIComponent(slug)}?screen=${encodeURIComponent(flower.accountOrdersScreenId)}`
   }
+  const goLogin = () => {
+    window.location.href = `/a/${encodeURIComponent(slug)}?login=1`
+  }
+  const label = displayName(session)
+
   return (
     <header className={ui.flowerClientHeader} data-flower-client-header>
       <button
@@ -59,19 +78,30 @@ export function FlowerClientHeader({
         <span>{shopName}</span>
       </button>
       <div className={ui.flowerClientTools}>
-        <BuilderV2Account email={session?.email} authenticated={authenticated} slug={slug} />
         {authenticated && flower?.accountOrdersScreenId ? (
           <button
             type="button"
             className={ui.flowerClientCabinet}
             data-flower-account-entry
-            aria-label="Кабинет"
+            data-authenticated=""
+            aria-label={`Кабинет, ${label}`}
             onClick={goCabinet}
+          >
+            <Avatar id={session?.email || label} label={label} size={28} />
+            <span>{label}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={ui.flowerClientCabinet}
+            data-flower-account-entry
+            aria-label="Кабинет"
+            onClick={flower?.accountOrdersScreenId && authenticated ? goCabinet : goLogin}
           >
             <ProtoIcon name="user" size={16} />
             <span>Кабинет</span>
           </button>
-        ) : null}
+        )}
         {onCart ? (
           <button
             type="button"

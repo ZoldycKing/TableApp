@@ -5,6 +5,7 @@ import {useState,useEffect,useRef,useCallback,type ReactNode} from 'react'
 import {usePublishedV2Back} from './use-published-back'
 import {useRouter} from 'next/navigation'
 import {inspectPublishedV2DeleteAction,submitPublishedV2DeleteAction,readPublishedV2DataAction,readPublishedV2RecordAction,inspectPublishedV2FormAction,submitPublishedV2FormAction,inspectPublishedV2ButtonAction,submitPublishedV2ButtonAction} from '@/app/builder-v2-published-actions'
+import { loadFlowerAccountAction } from '@/app/flower-account-actions'
 import type {loadPublishedV2Page} from '@/lib/builder-v2-published-page'
 import {PublishedV2Context,type PublishedV2Transport} from './published-context'
 import {AppV2Renderer} from './view'
@@ -24,6 +25,18 @@ export function PublishedV2Runtime({data}:{data:Data}){
   const messages=screenId===MESSAGES_SCREEN
   const page=app.screens.find(screen=>screen.id===screenId)!
   const [dataVersion,setDataVersion]=useState(0),[notice,setNotice]=useState(''),[headerAccessory,setHeaderAccessoryState]=useState<ReactNode>(null)
+  const isClientOnly = actor.authenticated && actor.roleIds.includes('client') && !actor.roleIds.some(id => id === 'owner' || id === 'staff')
+  const [clientDisplayName, setClientDisplayName] = useState(() => (actor.name && actor.name.trim()) || '')
+  useEffect(() => {
+    if (!isClientOnly || !app.flower) return
+    let cancelled = false
+    void loadFlowerAccountAction(slug).then(result => {
+      if (cancelled || !result.ok) return
+      const name = result.data.name.trim()
+      if (name) setClientDisplayName(name)
+    })
+    return () => { cancelled = true }
+  }, [app.flower, isClientOnly, slug])
   const setHeaderAccessory=useCallback((node:ReactNode)=>setHeaderAccessoryState(node),[])
   const enterNavigation=useRef(new BuilderV2EnterNavigation()),scopeKey=JSON.stringify([screenId,recordId]),visit=useRef({key:'',id:''})
   if(visit.current.key!==scopeKey)visit.current={key:scopeKey,id:`enter_${crypto.randomUUID().replaceAll('-','')}`}
@@ -72,8 +85,8 @@ export function PublishedV2Runtime({data}:{data:Data}){
         profile={builderV2HeaderProfile(app, screenId, tables, record)}
         back={showBack ? () => { enterNavigation.current.prepare(); history.back(backTarget!) } : undefined}
         headerAction={<>{headerAccessory}<BuilderV2Account email={actor.email} authenticated={actor.authenticated} slug={slug} /></>}
-        accountProfile={actor.authenticated && actor.roleIds.includes('client') && !actor.roleIds.some(id => id === 'owner' || id === 'staff')
-          ? { name: actor.name || actor.email || 'Клиент', role: 'Клиент' }
+        accountProfile={isClientOnly
+          ? { name: clientDisplayName || (actor.name && actor.name.trim()) || actor.email || 'Клиент', role: 'Клиент' }
           : undefined}
         notice={<><BuilderV2WorkflowNotice appId={slug} />{notice && <p role="status" className={ui.context}>{notice}</p>}</>}
         onNavigate={id => navigate(id)}

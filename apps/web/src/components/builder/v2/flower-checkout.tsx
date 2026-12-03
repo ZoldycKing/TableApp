@@ -233,26 +233,44 @@ export function FlowerCheckoutEditor() {
       setAccountPrefillDone(true)
       if (!result.ok) return
       const profile = result.data
-      const fill = (fieldId: string | undefined, value: string) => {
+      const fill = (fieldId: string | undefined, value: string, force = false) => {
         if (!fieldId || !value.trim()) return
         const current = context.values[fieldId]
-        if (current == null || current === '') context.change(fieldId, value as never)
+        if (!force && current != null && current !== '') return
+        context.change(fieldId, value as never)
       }
       fill(flower.orderClientNameFieldId, profile.name)
       fill(flower.orderClientPhoneFieldId, profile.phone)
-      const recipient = profile.recipients[0]
-      if (recipient) {
-        if (recipient.name.trim()) {
-          const other = context.values[flower.orderRecipientOtherFieldId!]
-          if (other == null || other === '' || other === false) {
-            context.change(flower.orderRecipientOtherFieldId!, true as never)
-          }
-          fill(flower.orderRecipientNameFieldId, recipient.name)
-          fill(flower.orderRecipientPhoneFieldId, recipient.phone)
-          fill(flower.orderAddressFieldId, recipient.address)
-        } else if (recipient.address.trim()) {
-          fill(flower.orderAddressFieldId, recipient.address)
+
+      type OrderPreset = {
+        date?: string
+        recipientName?: string
+        recipientPhone?: string
+        address?: string
+      }
+      let preset: OrderPreset | null = null
+      try {
+        const raw = sessionStorage.getItem('flower-account-order-preset')
+        if (raw) {
+          preset = JSON.parse(raw) as OrderPreset
+          sessionStorage.removeItem('flower-account-order-preset')
         }
+      } catch { /* ignore */ }
+
+      if (preset?.date && flower.orderDateFieldId) {
+        fill(flower.orderDateFieldId, preset.date, true)
+      }
+      const recipientName = preset?.recipientName || profile.recipients[0]?.name || ''
+      const recipientPhone = preset?.recipientPhone || profile.recipients[0]?.phone || ''
+      const address = preset?.address || profile.recipients[0]?.address || ''
+      if (recipientName.trim() || address.trim()) {
+        const other = context.values[flower.orderRecipientOtherFieldId!]
+        if (other == null || other === '' || other === false) {
+          context.change(flower.orderRecipientOtherFieldId!, true as never)
+        }
+        fill(flower.orderRecipientNameFieldId, recipientName, Boolean(preset?.recipientName))
+        fill(flower.orderRecipientPhoneFieldId, recipientPhone, Boolean(preset?.recipientPhone))
+        fill(flower.orderAddressFieldId, address, Boolean(preset?.address))
       }
     })
     return () => { cancelled = true }

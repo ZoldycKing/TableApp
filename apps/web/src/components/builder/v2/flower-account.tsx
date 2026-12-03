@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import {
@@ -8,26 +8,45 @@ import {
   loadFlowerAccountAction,
   loadFlowerAccountOrderCartAction,
   saveFlowerAccountDatesAction,
+  saveFlowerAccountProfileAction,
   saveFlowerAccountRecipientsAction,
+  saveFlowerAccountRemindersAction,
   type FlowerAccountOrderDto,
   type FlowerAccountProfileDto,
+  type FlowerAccountRemindersMap,
 } from '@/app/flower-account-actions'
 import {
   flowerMemorableDateLabel,
   flowerNewId,
+  flowerNextMemorableOccurrence,
   type FlowerClientRecipient,
   type FlowerMemorableDate,
 } from '@/lib/flower-clients-shared'
-import { flowerPhotoStatusTone } from '@/lib/flower-extras-shared'
 import { emptyFlowerBasket, writeFlowerBasket } from '@/lib/flower-basket'
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
-import { DateField, Switch } from '@/components/ui'
+import { DateField, EmptyState, Switch, ruCount } from '@/components/ui'
 import { ProtoIcon } from '../prototype/icons'
+import { FlowerBouquetArt } from './flower-bouquet-art'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
 import css from './flower-account.module.css'
 
+export const FLOWER_ACCOUNT_ORDER_PRESET_KEY = 'flower-account-order-preset'
+
 const OCCASION_CHIPS = ['День рождения', 'Годовщина', '8 марта', 'День матери'] as const
+
+function statusTone(label: string): 'green' | 'amber' | 'muted' | 'danger' {
+  if (label === 'Выполнен' || label === 'Доставлен') return 'green'
+  if (label === 'Отменён') return 'danger'
+  if (label === 'Собирается' || label === 'В доставке' || label === 'Новый') return 'amber'
+  return 'muted'
+}
+
+function dateMetaLine(item: FlowerMemorableDate) {
+  const base = flowerMemorableDateLabel(item)
+  if (!item.forWhom) return base
+  return `${base} · для ${item.forWhom}`
+}
 
 function DateModal(props: {
   initial: FlowerMemorableDate | null
@@ -168,6 +187,54 @@ function RecipientModal(props: {
   )
 }
 
+function RowMoreMenu(props: {
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [open])
+  return (
+    <div className={css.more} ref={root}>
+      <button
+        type="button"
+        className={css.moreBtn}
+        aria-label="Ещё действия"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(value => !value)}
+      >
+        <ProtoIcon name="more" size={16} />
+      </button>
+      {open ? createPortal(
+        <div
+          className={css.moreMenu}
+          role="menu"
+          style={(() => {
+            const rect = root.current?.getBoundingClientRect()
+            if (!rect) return undefined
+            return {
+              top: rect.bottom + 4,
+              left: Math.min(rect.right - 160, window.innerWidth - 176),
+            }
+          })()}
+        >
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); props.onEdit() }}>Изменить</button>
+          <button type="button" role="menuitem" data-danger onClick={() => { setOpen(false); props.onDelete() }}>Удалить</button>
+        </div>,
+        document.body,
+      ) : null}
+    </div>
+  )
+}
+
 function PhoneGate(props: {
   slug: string
   initialName: string
@@ -212,40 +279,72 @@ function PhoneGate(props: {
   )
 }
 
+function goStorefront(app: AppV2, navigate?: (id: string) => void) {
+  const id = app.flower?.storefrontScreenId
+  if (id && navigate) {
+    navigate(id)
+    return
+  }
+  if (id) {
+    window.location.href = `/a/${encodeURIComponent(app.slug)}?screen=${encodeURIComponent(id)}`
+    return
+  }
+  window.location.href = `/a/${encodeURIComponent(app.slug)}`
+}
+
 function OrderCard(props: {
   app: AppV2
   order: FlowerAccountOrderDto
   onRepeat: (order: FlowerAccountOrderDto) => void
   busy: boolean
 }) {
-  const tone = flowerPhotoStatusTone(props.order.photoStatus)
+  const slug = props.app.slug
+  const photoActive = Boolean(
+    props.order.photoToken
+    && (props.order.photoStatus === 'sent' || props.order.photoStatus === 'confirmed' || props.order.photoStatus === 'change'),
+  )
+  const photoHref = props.order.photoToken
+    ? `/f/${encodeURIComponent(slug)}/photo/${encodeURIComponent(props.order.photoToken)}`
+    : null
+  const metaParts = [props.order.dayLabel, props.order.slotLabel, props.order.totalLabel].filter(Boolean)
   return (
     <li className={css.card}>
       <div className={css.thumb} aria-hidden>
         {props.order.photoUrl
           ? <img src={props.order.photoUrl} alt="" loading="lazy" />
-          : <ProtoIcon name="heart" size={22} />}
+          : props.order.catalogArtKey
+            ? <FlowerBouquetArt glyph={{ key: props.order.catalogArtKey, icon: 'flower' }} size="line" />
+            : <FlowerBouquetArt glyph={{ key: 'bloom', icon: 'flower' }} size="line" />}
       </div>
       <div className={css.body}>
         <div className={css.head}>
           <span className={css.number}>{props.order.number}</span>
-          <span className={css.meta}>{props.order.dayLabel} · {props.order.totalLabel}</span>
-        </div>
-        {props.order.composition ? <p className={css.composition}>{props.order.composition}</p> : null}
-        {props.order.photoStatusLabel ? (
-          <span className={css.badge} data-tone={tone || undefined} data-flower-photo-status={props.order.photoStatus}>
-            {props.order.photoStatusLabel}
+          <span className={css.badge} data-tone={statusTone(props.order.statusLabel)}>
+            {props.order.statusLabel}
           </span>
-        ) : null}
+        </div>
+        <span className={css.meta}>{metaParts.join(' · ')}</span>
+        {props.order.composition ? <p className={css.composition}>{props.order.composition}</p> : null}
         <div className={css.actions}>
+          {photoActive && photoHref ? (
+            <a
+              className={css.photoLink}
+              href={photoHref}
+              target="_blank"
+              rel="noreferrer"
+              data-flower-photo-link
+            >
+              Фото букета — посмотреть
+            </a>
+          ) : null}
           <button
             type="button"
-            className={css.secondary}
+            className={css.repeatBtn}
             disabled={props.busy}
             data-flower-repeat-order
             onClick={() => props.onRepeat(props.order)}
           >
-            Повторить заказ
+            Повторить
           </button>
         </div>
       </div>
@@ -301,16 +400,30 @@ export function FlowerAccountOrdersScreen({ app }: { app: AppV2 }) {
     })
   }
 
+  const meta = profile && !profile.needsPhone
+    ? ruCount(profile.orders.length, 'заказ', 'заказа', 'заказов')
+    : undefined
+
   return (
     <div className={css.root} data-flower-account-orders>
-      <ListScreenShell title="Мои заказы" meta={profile ? `${profile.orders.length}` : undefined}>
+      <ListScreenShell title="Мои заказы" meta={meta}>
         {loading ? <p className={css.empty}>Загружаем заказы…</p> : null}
         {error ? <p className={css.error}>{error}</p> : null}
         {profile?.needsPhone && slug ? (
           <PhoneGate slug={slug} initialName={profile.name} onLinked={setProfile} />
         ) : null}
         {profile && !profile.needsPhone && !profile.orders.length ? (
-          <p className={css.empty}>Пока нет заказов. Выберите букет на витрине.</p>
+          <EmptyState
+            align="center"
+            title="Пока нет заказов"
+            hint="Выберите букет на витрине — здесь появится история."
+            icon={<FlowerBouquetArt glyph={{ key: 'rose', icon: 'flower' }} size="line" />}
+            action={(
+              <button type="button" className={css.primary} onClick={() => goStorefront(app, published?.navigate)}>
+                В магазин
+              </button>
+            )}
+          />
         ) : null}
         {profile && profile.orders.length ? (
           <ul className={css.list}>
@@ -332,12 +445,12 @@ export function FlowerAccountOrdersScreen({ app }: { app: AppV2 }) {
 }
 
 export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
-  void app
   const published = usePublishedV2()
   const slug = published?.slug
   const { profile, setProfile, error, loading } = useAccountProfile(slug)
   const [dates, setDates] = useState<FlowerMemorableDate[]>([])
   const [recipients, setRecipients] = useState<FlowerClientRecipient[]>([])
+  const [reminders, setReminders] = useState<FlowerAccountRemindersMap>({})
   const [editingDate, setEditingDate] = useState<FlowerMemorableDate | null | undefined>(undefined)
   const [editingRecipient, setEditingRecipient] = useState<FlowerClientRecipient | null | undefined>(undefined)
   const [saveError, setSaveError] = useState('')
@@ -346,6 +459,7 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
     if (!profile) return
     setDates(profile.dates)
     setRecipients(profile.recipients)
+    setReminders(profile.reminders)
   }, [profile])
 
   const persistDates = (next: FlowerMemorableDate[]) => {
@@ -368,6 +482,33 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
     })
   }
 
+  const persistReminders = (next: FlowerAccountRemindersMap) => {
+    if (!slug) return
+    setReminders(next)
+    setSaveError('')
+    void saveFlowerAccountRemindersAction(slug, next).then(result => {
+      if (!result.ok) setSaveError(result.error)
+      else setProfile(current => current ? { ...current, reminders: next } : current)
+    })
+  }
+
+  const orderForDate = (item: FlowerMemorableDate) => {
+    const nextDay = flowerNextMemorableOccurrence(item)
+    const matchRecipient = recipients.find(entry =>
+      item.forWhom
+      && entry.name.toLocaleLowerCase('ru-RU').includes(item.forWhom.toLocaleLowerCase('ru-RU')),
+    ) || recipients[0]
+    try {
+      sessionStorage.setItem(FLOWER_ACCOUNT_ORDER_PRESET_KEY, JSON.stringify({
+        date: nextDay,
+        recipientName: matchRecipient?.name || item.forWhom || '',
+        recipientPhone: matchRecipient?.phone || '',
+        address: matchRecipient?.address || '',
+      }))
+    } catch { /* ignore */ }
+    goStorefront(app, published?.navigate)
+  }
+
   return (
     <div className={css.root} data-flower-account-dates>
       <ListScreenShell title="Памятные даты">
@@ -381,53 +522,78 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
             <section className={css.section}>
               <div className={css.sectionHead}>
                 <h3>Даты</h3>
-                <button type="button" className={css.primary} onClick={() => setEditingDate(null)}>Добавить</button>
+                <button type="button" className={css.secondary} onClick={() => setEditingDate(null)}>Добавить</button>
               </div>
-              {!dates.length ? <p className={css.empty}>Пока нет памятных дат</p> : (
+              {!dates.length ? (
+                <EmptyState
+                  align="center"
+                  title="Нет памятных дат"
+                  hint="Добавьте день рождения или годовщину — напомним заранее."
+                  action={(
+                    <button type="button" className={css.secondary} onClick={() => setEditingDate(null)}>
+                      Добавить дату
+                    </button>
+                  )}
+                />
+              ) : (
                 <ul className={css.list}>
-                  {dates.map(item => (
-                    <li key={item.id} className={css.dateCard}>
-                      <strong>{item.title}</strong>
-                      <span className={css.meta}>{flowerMemorableDateLabel(item)}</span>
-                      {item.forWhom ? <span className={css.meta}>для: {item.forWhom}</span> : null}
-                      <div className={css.rowActions}>
-                        <button type="button" className={css.linkBtn} onClick={() => setEditingDate(item)}>Изменить</button>
+                  {dates.map(item => {
+                    const remindOn = Boolean(reminders[item.id]?.remindDays)
+                    return (
+                      <li key={item.id} className={css.dateCard}>
+                        <div className={css.dateTop}>
+                          <strong>{item.title}</strong>
+                          <RowMoreMenu
+                            onEdit={() => setEditingDate(item)}
+                            onDelete={() => persistDates(dates.filter(entry => entry.id !== item.id))}
+                          />
+                        </div>
+                        <span className={css.meta}>{dateMetaLine(item)}</span>
+                        <div className={css.remindRow}>
+                          <Switch
+                            label="Напомнить за 3 дня"
+                            checked={remindOn}
+                            onChecked={checked => {
+                              const next = { ...reminders }
+                              if (checked) next[item.id] = { remindDays: 3 }
+                              else delete next[item.id]
+                              persistReminders(next)
+                            }}
+                          />
+                        </div>
                         <button
                           type="button"
-                          className={css.linkBtn}
-                          onClick={() => persistDates(dates.filter(entry => entry.id !== item.id))}
+                          className={css.primary}
+                          data-flower-order-for-date
+                          onClick={() => orderForDate(item)}
                         >
-                          Удалить
+                          Заказать букет к дате
                         </button>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </section>
 
-            <section className={css.section}>
+            <section className={`${css.section} ${css.recipientsSection}`}>
               <div className={css.sectionHead}>
                 <h3>Получатели и адреса</h3>
                 <button type="button" className={css.secondary} onClick={() => setEditingRecipient(null)}>Добавить</button>
               </div>
-              {!recipients.length ? <p className={css.empty}>Сохранённых получателей пока нет</p> : (
+              {!recipients.length ? <p className={css.emptyInline}>Сохранённых получателей пока нет</p> : (
                 <ul className={css.list}>
                   {recipients.map(item => (
                     <li key={item.id} className={css.recipientCard}>
-                      <strong>{item.name}</strong>
+                      <div className={css.dateTop}>
+                        <strong>{item.name}</strong>
+                        <RowMoreMenu
+                          onEdit={() => setEditingRecipient(item)}
+                          onDelete={() => persistRecipients(recipients.filter(entry => entry.id !== item.id))}
+                        />
+                      </div>
                       {item.phone ? <span className={css.meta}>{item.phone}</span> : null}
                       {item.address ? <span className={css.meta}>{item.address}</span> : null}
-                      <div className={css.rowActions}>
-                        <button type="button" className={css.linkBtn} onClick={() => setEditingRecipient(item)}>Изменить</button>
-                        <button
-                          type="button"
-                          className={css.linkBtn}
-                          onClick={() => persistRecipients(recipients.filter(entry => entry.id !== item.id))}
-                        >
-                          Удалить
-                        </button>
-                      </div>
                     </li>
                   ))}
                 </ul>
@@ -448,6 +614,9 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
               : [...dates, item]
             setEditingDate(undefined)
             persistDates(next)
+            if (!editingDate) {
+              persistReminders({ ...reminders, [item.id]: { remindDays: 3 } })
+            }
           }}
         />
       ) : null}
@@ -464,6 +633,76 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
           }}
         />
       ) : null}
+    </div>
+  )
+}
+
+export function FlowerAccountProfileScreen({ app }: { app: AppV2 }) {
+  void app
+  const published = usePublishedV2()
+  const slug = published?.slug
+  const { profile, setProfile, error, loading } = useAccountProfile(slug)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    if (!profile) return
+    setName(profile.name)
+    setPhone(profile.phone)
+  }, [profile])
+
+  return (
+    <div className={css.root} data-flower-account-profile>
+      <ListScreenShell title="Профиль" meta="Имя и телефон для заказов">
+        {loading ? <p className={css.empty}>Загружаем…</p> : null}
+        {error ? <p className={css.error}>{error}</p> : null}
+        {profile?.needsPhone && slug ? (
+          <PhoneGate slug={slug} initialName={profile.name} onLinked={setProfile} />
+        ) : null}
+        {profile && !profile.needsPhone ? (
+          <section className={css.profileSection}>
+            <div className={css.field}>
+              <label htmlFor="flower-account-profile-name">Имя</label>
+              <input id="flower-account-profile-name" value={name} onChange={event => setName(event.target.value)} />
+            </div>
+            <div className={css.field}>
+              <label htmlFor="flower-account-profile-phone">Телефон</label>
+              <input id="flower-account-profile-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} />
+            </div>
+            <div className={css.field}>
+              <label htmlFor="flower-account-profile-email">Почта</label>
+              <input id="flower-account-profile-email" value={profile.email} readOnly disabled />
+            </div>
+            {saveError ? <p className={css.error}>{saveError}</p> : null}
+            {saved ? <p className={css.ok} role="status">Сохранено</p> : null}
+            <button
+              type="button"
+              className={css.primary}
+              disabled={busy || !slug}
+              onClick={() => {
+                if (!slug) return
+                setBusy(true)
+                setSaveError('')
+                setSaved(false)
+                void saveFlowerAccountProfileAction(slug, { name, phone }).then(result => {
+                  setBusy(false)
+                  if (!result.ok) {
+                    setSaveError(result.error)
+                    return
+                  }
+                  setProfile(result.data)
+                  setSaved(true)
+                })
+              }}
+            >
+              Сохранить
+            </button>
+          </section>
+        ) : null}
+      </ListScreenShell>
     </div>
   )
 }

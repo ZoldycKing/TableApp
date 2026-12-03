@@ -335,6 +335,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const clientScreenId = newId('screen')
   const accountOrdersScreenId = newId('screen')
   const accountDatesScreenId = newId('screen')
+  const accountProfileScreenId = newId('screen')
   const storefrontNode = newId('component')
   const storefrontSource = newId('component')
   const storefrontGoodsNode = newId('component')
@@ -713,6 +714,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         audience: clientsAndTeam,
         contextTableId: null,
         // Runtime-only (FlowerAccountDatesScreen).
+        rootIds: [],
+        events: { enter: null },
+      },
+      {
+        id: accountProfileScreenId,
+        name: 'Профиль',
+        menuLabel: 'Профиль',
+        icon: 'user',
+        navigation: true,
+        audience: clientsAndTeam,
+        contextTableId: null,
+        // Runtime-only (FlowerAccountProfileScreen).
         rootIds: [],
         events: { enter: null },
       },
@@ -1498,6 +1511,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       clientScreenId,
       accountOrdersScreenId,
       accountDatesScreenId,
+      accountProfileScreenId,
       clientNameFieldId: clientName,
       clientPhoneFieldId: clientPhone,
       clientNoteFieldId: clientNote,

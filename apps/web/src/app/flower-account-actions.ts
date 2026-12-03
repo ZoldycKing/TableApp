@@ -1,6 +1,6 @@
 'use server'
 
-import { businessCustomers, rows } from '@tableapp/db'
+import { appUsers, businessCustomers, rows } from '@tableapp/db'
 import type { AppV2, AppV2Actor, AppV2Json } from '@tableapp/schema/app-v2'
 import { canOpenAppV2Screen } from '@tableapp/schema/app-v2'
 import { and, eq, isNull } from 'drizzle-orm'
@@ -17,8 +17,10 @@ import {
   flowerNormalizePhone,
   parseFlowerClientRecipients,
   parseFlowerMemorableDates,
+  parseFlowerReminderDismissals,
   serializeFlowerClientRecipients,
   serializeFlowerMemorableDates,
+  serializeFlowerReminderDismissals,
   type FlowerClientRecipient,
   type FlowerMemorableDate,
 } from '@/lib/flower-clients-shared'
@@ -27,6 +29,7 @@ import {
   parseFlowerPhotoStatus,
   type FlowerPhotoStatus,
 } from '@/lib/flower-extras-shared'
+import { flowerGlyphForComposition, type FlowerGlyphKey } from '@/lib/flower-glyph'
 import { flowerMoney } from '@/lib/flower-money'
 import { parseFlowerCart } from '@/lib/flower-order-shared'
 import { flowerReportCalendarDay } from '@/lib/flower-reports-shared'
@@ -38,24 +41,31 @@ export type FlowerAccountOrderDto = {
   id: string
   number: string
   dayLabel: string
+  slotLabel: string
   totalLabel: string
   composition: string
   statusLabel: string
+  photoToken: string
   photoUrl: string | null
   photoStatus: FlowerPhotoStatus
   photoStatusLabel: string
+  catalogArtKey: FlowerGlyphKey | null
   recipient: string
   address: string
   cartJson: string
 }
 
+export type FlowerAccountRemindersMap = Record<string, { remindDays: number }>
+
 export type FlowerAccountProfileDto = {
   phone: string
   phoneDisplay: string
   name: string
+  email: string
   needsPhone: boolean
   dates: FlowerMemorableDate[]
   recipients: FlowerClientRecipient[]
+  reminders: FlowerAccountRemindersMap
   orders: FlowerAccountOrderDto[]
 }
 
@@ -73,6 +83,53 @@ function flowerPhotoStatusClientLabel(status: FlowerPhotoStatus): string {
   return flowerPhotoStatusLabel(status)
 }
 
+function orderStatusLabel(flower: NonNullable<AppV2['flower']>, raw: string): string {
+  const value = raw.trim()
+  if (!value) return '—'
+  if (value === flower.orderStatusNew || value === 'Новый') return 'Новый'
+  if (value === flower.orderStatusCollecting || value === 'Собирается') return 'Собирается'
+  if (value === flower.orderStatusReady || value === 'Готов') return 'Собирается'
+  if (value === flower.orderStatusInDelivery || value === 'В доставке') return 'В доставке'
+  if (
+    value === flower.orderStatusDone
+    || value === flower.orderStatusDelivered
+    || value === 'Выполнен'
+    || value === 'Доставлен'
+  ) return 'Выполнен'
+  if (value === flower.orderStatusCancelled || value === 'Отменён') return 'Отменён'
+  const lower = value.toLowerCase()
+  if (lower.includes('нов')) return 'Новый'
+  if (lower.includes('сбор') || lower.includes('готов')) return 'Собирается'
+  if (lower.includes('доставк')) return 'В доставке'
+  if (lower.includes('выполн') || lower.includes('доставлен')) return 'Выполнен'
+  if (lower.includes('отмен')) return 'Отменён'
+  return value
+}
+
+const REMIND_PREFIX = 'remind:'
+
+function parseAccountReminders(raw: unknown): FlowerAccountRemindersMap {
+  const flat = parseFlowerReminderDismissals(raw)
+  const out: FlowerAccountRemindersMap = {}
+  for (const key of Object.keys(flat)) {
+    if (!key.startsWith(REMIND_PREFIX)) continue
+    const dateId = key.slice(REMIND_PREFIX.length)
+    if (dateId) out[dateId] = { remindDays: 3 }
+  }
+  return out
+}
+
+function mergeRemindersIntoRaw(raw: unknown, reminders: FlowerAccountRemindersMap): string {
+  const next = { ...parseFlowerReminderDismissals(raw) }
+  for (const key of Object.keys(next)) {
+    if (key.startsWith(REMIND_PREFIX)) delete next[key]
+  }
+  for (const [dateId, value] of Object.entries(reminders)) {
+    if (value?.remindDays) next[`${REMIND_PREFIX}${dateId}`] = true
+  }
+  return serializeFlowerReminderDismissals(next)
+}
+
 function isTeam(actor: AppV2Actor) {
   return actor.roleIds.includes('owner') || actor.roleIds.includes('staff')
 }
@@ -80,7 +137,12 @@ function isTeam(actor: AppV2Actor) {
 function requireAccountAccess(app: AppV2, actor: AppV2Actor) {
   const cfg = app.flower
   if (!cfg) throw new RowWriteError('denied', 'Склад цветка не настроен')
-  const screens = [cfg.accountOrdersScreenId, cfg.accountDatesScreenId, cfg.clientsScreenId].filter(Boolean) as string[]
+  const screens = [
+    cfg.accountOrdersScreenId,
+    cfg.accountDatesScreenId,
+    cfg.accountProfileScreenId,
+    cfg.clientsScreenId,
+  ].filter(Boolean) as string[]
   if (!actor.authenticated || !screens.some(screenId => canOpenAppV2Screen(app, actor, screenId))) {
     throw new RowWriteError('denied', 'Нет доступа')
   }
@@ -102,6 +164,15 @@ async function resolveLinkedPhone(tx: Transaction, workspaceId: string, email: s
   }
 }
 
+async function syncAppUserName(tx: Transaction, appId: string, email: string, name: string) {
+  const trimmed = name.trim()
+  if (!trimmed) return
+  await tx.update(appUsers).set({ name: trimmed }).where(and(
+    eq(appUsers.appId, appId),
+    eq(appUsers.email, email.trim().toLowerCase()),
+  ))
+}
+
 async function loadProfileForActor(
   tx: Transaction,
   app: AppV2,
@@ -114,9 +185,10 @@ async function loadProfileForActor(
   const phone = linked.phone
   const phoneKey = flowerNormalizePhone(phone)
 
-  let name = linked.name
+  let name = linked.name || String(actor.name || '').trim()
   let dates: FlowerMemorableDate[] = []
   let recipients: FlowerClientRecipient[] = []
+  let reminders: FlowerAccountRemindersMap = {}
   const orders: FlowerAccountOrderDto[] = []
 
   if (phoneKey && flower.clientsTableId && flower.clientPhoneFieldId) {
@@ -131,9 +203,10 @@ async function loadProfileForActor(
     if (match) {
       const data = match.data as Record<string, unknown>
       const clientName = String(data[flower.clientNameFieldId!] ?? '').trim()
-      if (clientName) name = name || clientName
+      if (clientName) name = clientName
       dates = parseFlowerMemorableDates(data[flower.clientDatesFieldId!])
       recipients = parseFlowerClientRecipients(data[flower.clientRecipientsFieldId!])
+      reminders = parseAccountReminders(data[flower.clientRemindersFieldId!])
     }
   }
 
@@ -148,25 +221,34 @@ async function loadProfileForActor(
       const day = flowerReportCalendarDay(data[flower.orderDateFieldId!] ?? data[flower.orderCreatedAtFieldId!] ?? '')
       const photoStatus = parseFlowerPhotoStatus(data[flower.orderPhotoStatusFieldId!])
       const photoToken = String(data[flower.orderPhotoTokenFieldId!] ?? '').trim()
-      // Prefer the token photo route (same as the client confirm page) — /api/files
-      // needs a table grant the client cabinet does not use for ownership-by-phone.
+      const mediaUrl = builderV2MediaItems(data[flower.orderPhotoFieldId!], slug).find(item => item.image)?.url ?? null
       const photoUrl = photoToken
         ? `/api/flower-photo/${encodeURIComponent(slug)}/${encodeURIComponent(photoToken)}`
-        : (builderV2MediaItems(data[flower.orderPhotoFieldId!], slug).find(item => item.image)?.url ?? null)
+        : mediaUrl
       const statusRaw = String(data[flower.orderStatusFieldId!] ?? '').trim()
+      const cartJson = String(data[flower.orderCartFieldId!] ?? '')
+      const cart = parseFlowerCart(cartJson)
+      const first = cart.items[0]
+      const composition = String(data[flower.orderCompositionFieldId!] ?? first?.compositionText ?? '')
+      const glyph = first
+        ? flowerGlyphForComposition(first.name, first.compositionText || composition)
+        : (composition ? flowerGlyphForComposition(composition, composition) : null)
       orders.push({
         id: row.id,
         number: String(data[flower.orderNumberFieldId!] ?? '—'),
         dayLabel: dayLabel(day),
+        slotLabel: String(data[flower.orderSlotFieldId!] ?? '').trim(),
         totalLabel: flowerMoney(Number(data[flower.orderTotalFieldId!] ?? 0)),
-        composition: String(data[flower.orderCompositionFieldId!] ?? ''),
-        statusLabel: statusRaw || '—',
+        composition,
+        statusLabel: orderStatusLabel(flower, statusRaw),
+        photoToken,
         photoUrl,
         photoStatus,
         photoStatusLabel: flowerPhotoStatusClientLabel(photoStatus),
+        catalogArtKey: glyph?.key ?? null,
         recipient: String(data[flower.orderRecipientNameFieldId!] ?? data[flower.orderClientNameFieldId!] ?? ''),
         address: String(data[flower.orderAddressFieldId!] ?? ''),
-        cartJson: String(data[flower.orderCartFieldId!] ?? ''),
+        cartJson,
       })
     }
     orders.sort((a, b) => b.number.localeCompare(a.number, 'ru'))
@@ -176,9 +258,11 @@ async function loadProfileForActor(
     phone,
     phoneDisplay: phone ? flowerFormatPhoneDisplay(phone) : '',
     name,
+    email,
     needsPhone: !phoneKey,
     dates,
     recipients,
+    reminders,
     orders,
   }
 }
@@ -213,6 +297,7 @@ export async function linkFlowerAccountPhoneAction(
       if (!phoneKey) throw new RowWriteError('invalid', 'Укажите телефон')
       const displayName = String(name || '').trim() || 'Клиент'
       await updateBusinessCustomerContact(write.tx, current.app.workspaceId, email, displayName, phone.trim())
+      await syncAppUserName(write.tx, current.app.id, email, displayName)
       await upsertFlowerClient(write, current.app, current.actor, {
         name: displayName,
         phone: phone.trim(),
@@ -318,6 +403,61 @@ export async function saveFlowerAccountRecipientsAction(
     return { ok: true }
   } catch (error) {
     return { ok: false, error: error instanceof RowWriteError ? error.message : error instanceof Error ? error.message : 'Не удалось сохранить получателей' }
+  }
+}
+
+export async function saveFlowerAccountRemindersAction(
+  slug: string,
+  reminders: FlowerAccountRemindersMap,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const definition = await publishedV2Definition(slug)
+    if (!definition) throw new RowWriteError('missing', 'Приложение недоступно')
+    await writeRows(definition.app.workspaceId, async write => {
+      const current = await publishedV2Context(slug, write.tx, true)
+      const { flower, client, data } = await resolveOwnedClientRow(write, current.app, current.actor)
+      const next = mergeRemindersIntoRaw(data[flower.clientRemindersFieldId!], reminders)
+      await updateRow(write, flower.clientsTableId!, client.id, {
+        [flower.clientRemindersFieldId!]: next as AppV2Json,
+      }, { id: current.actor.id!, kind: 'app_user' }, { baseVersion: client.version })
+    })
+    revalidatePath(`/a/${slug}`)
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: error instanceof RowWriteError ? error.message : error instanceof Error ? error.message : 'Не удалось сохранить напоминания' }
+  }
+}
+
+export async function saveFlowerAccountProfileAction(
+  slug: string,
+  input: { name: string; phone: string },
+): Promise<{ ok: true; data: FlowerAccountProfileDto } | { ok: false; error: string }> {
+  try {
+    const definition = await publishedV2Definition(slug)
+    if (!definition) throw new RowWriteError('missing', 'Приложение недоступно')
+    await writeRows(definition.app.workspaceId, async write => {
+      const current = await publishedV2Context(slug, write.tx, true)
+      requireAccountAccess(current.app, current.actor)
+      const email = current.actor.email!
+      const displayName = String(input.name || '').trim()
+      const phone = String(input.phone || '').trim()
+      if (!displayName) throw new RowWriteError('invalid', 'Укажите имя')
+      if (!flowerNormalizePhone(phone)) throw new RowWriteError('invalid', 'Укажите телефон')
+      await updateBusinessCustomerContact(write.tx, current.app.workspaceId, email, displayName, phone)
+      await syncAppUserName(write.tx, current.app.id, email, displayName)
+      await upsertFlowerClient(write, current.app, current.actor, {
+        name: displayName,
+        phone,
+      })
+    })
+    revalidatePath(`/a/${slug}`)
+    return await withPublishedV2Read(async (tx: Transaction) => {
+      const current = await publishedV2Context(slug, tx)
+      const data = await loadProfileForActor(tx, current.app, current.actor, slug)
+      return { ok: true as const, data }
+    })
+  } catch (error) {
+    return { ok: false, error: error instanceof RowWriteError ? error.message : error instanceof Error ? error.message : 'Не удалось сохранить профиль' }
   }
 }
 

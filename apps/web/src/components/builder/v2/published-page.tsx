@@ -16,10 +16,19 @@ export async function PublishedBuilderV2Page({slug,query}:{slug:string;query:{sc
     if(data.login||query.login==='1'){
       const meta = data.login ? data : data.app
       const logo = builderV2LogoUrl(meta)
-      return <BuilderV2Theme as="main" app={meta} className={ui.preview}>
+      const shopName = ('flower' in meta && meta.flower?.shopName) || meta.name
+      const storefrontId = 'flower' in meta ? meta.flower?.storefrontScreenId : undefined
+      const storeHref = storefrontId
+        ? `/a/${encodeURIComponent(slug)}?screen=${encodeURIComponent(storefrontId)}`
+        : `/a/${encodeURIComponent(slug)}`
+      return <BuilderV2Theme as="main" app={meta} className={`${ui.preview} ${ui.publishedLoginStage}`}>
         <div className={ui.publishedLogin} data-v2-login>
-          {logo && <div className={ui.loginMark}><BuilderV2AppMark logo={logo} mark={meta.appearance?.mark} name={meta.name} accent={meta.theme.accent}/></div>}
+          <div className={ui.loginMark}>
+            <BuilderV2AppMark logo={logo} mark={meta.appearance?.mark} name={shopName} accent={meta.theme.accent}/>
+            <strong>{shopName}</strong>
+          </div>
           <AppLogin slug={slug} appName={meta.name} accent={meta.theme.accent} initialError={query.error??null} purpose="app"/>
+          <a className={ui.loginStoreBack} href={storeHref}>Вернуться в магазин</a>
         </div>
       </BuilderV2Theme>
     }

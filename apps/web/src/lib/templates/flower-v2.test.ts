@@ -113,6 +113,7 @@ describe('flower template v2 installation', () => {
     expect(app.flower?.clientsScreenId).toBe(clients!.id)
     const accountOrders = app.screens.find(screen => screen.name === 'Мои заказы')
     const accountDates = app.screens.find(screen => screen.name === 'Памятные даты')
+    const accountProfile = app.screens.find(screen => screen.name === 'Профиль')
     expect(accountOrders).toMatchObject({
       menuLabel: 'Мои заказы',
       icon: 'receipt',
@@ -127,8 +128,16 @@ describe('flower template v2 installation', () => {
       audience: { kind: 'roles', roleIds: ['client', 'owner', 'staff'] },
       rootIds: [],
     })
+    expect(accountProfile).toMatchObject({
+      menuLabel: 'Профиль',
+      icon: 'user',
+      navigation: true,
+      audience: { kind: 'roles', roleIds: ['client', 'owner', 'staff'] },
+      rootIds: [],
+    })
     expect(app.flower?.accountOrdersScreenId).toBe(accountOrders!.id)
     expect(app.flower?.accountDatesScreenId).toBe(accountDates!.id)
+    expect(app.flower?.accountProfileScreenId).toBe(accountProfile!.id)
     expect(app.flower?.clientsTableId).toBeTruthy()
     expect(app.flower?.writeOffsScreenId).toBe(writeoffs!.id)
     expect(app.flower?.bouquetsScreenId).toBe(bouquets!.id)

@@ -894,6 +894,7 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
       if (flower.clientScreenId && !screens.has(flower.clientScreenId)) issue('flower_client_screen', path, 'Карточка клиента удалена')
       if (flower.accountOrdersScreenId && !screens.has(flower.accountOrdersScreenId)) issue('flower_account_orders_screen', path, 'Экран заказов клиента удалён')
       if (flower.accountDatesScreenId && !screens.has(flower.accountDatesScreenId)) issue('flower_account_dates_screen', path, 'Экран памятных дат удалён')
+      if (flower.accountProfileScreenId && !screens.has(flower.accountProfileScreenId)) issue('flower_account_profile_screen', path, 'Экран профиля клиента удалён')
       if (flower.checkoutFormId && nodes.get(flower.checkoutFormId)?.type !== 'form') issue('flower_checkout_form_missing', path, 'Форма оформления заказа удалена')
       if (flower.clientsTableId) {
         table(flower.clientsTableId, path)

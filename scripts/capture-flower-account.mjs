@@ -15,8 +15,10 @@ mkdirSync(outDir, { recursive: true })
 mkdirSync(artDir, { recursive: true })
 
 const clientCookie = fixture.clientCookie
+const emptyClientCookie = fixture.emptyClientCookie
 const orders = fixture.accountOrdersUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const dates = fixture.accountDatesUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+const profile = (fixture.accountProfileUrl || fixture.accountDatesUrl).replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const storefront = fixture.storefrontUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 const login = fixture.loginUrl.replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 
@@ -119,6 +121,13 @@ try {
     await settle(page, 800)
     await shot(page, 'dates-1440-dark')
 
+    await setViewport(page, 390, 844)
+    await gotoReady(page, profile)
+    await forceLight(page)
+    await page.waitForSelector('[data-flower-account-profile]', { timeout: 20000 }).catch(() => {})
+    await settle(page, 800)
+    await shot(page, 'profile-390')
+
     await setViewport(page, 1440, 900)
     await gotoReady(page, storefront)
     await forceLight(page)
@@ -126,6 +135,28 @@ try {
     await settle(page, 800)
     await shot(page, 'header-entry-1440')
 
+    await setViewport(page, 390, 844)
+    await gotoReady(page, storefront)
+    await forceLight(page)
+    await page.waitForSelector('[data-flower-client-header]', { timeout: 20000 }).catch(() => {})
+    await settle(page, 800)
+    await shot(page, 'header-entry-390')
+
+    await context.close()
+  }
+
+  // Empty orders (second client with no order history)
+  if (emptyClientCookie) {
+    const context = await browser.newContext()
+    const { name, value } = cookieParts(emptyClientCookie)
+    await context.addCookies([{ name, value, domain: '127.0.0.1', path: '/' }])
+    const page = await context.newPage()
+    await setViewport(page, 390, 844)
+    await gotoReady(page, orders)
+    await forceLight(page)
+    await page.waitForSelector('[data-flower-account-orders]', { timeout: 20000 }).catch(() => {})
+    await settle(page, 800)
+    await shot(page, 'orders-empty-390')
     await context.close()
   }
 } finally {

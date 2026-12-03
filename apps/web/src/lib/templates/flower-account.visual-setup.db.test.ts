@@ -18,9 +18,14 @@ const userId = 'usr_floweraccountvisual'
 const workspaceId = 'wsp_floweraccountvisual'
 const ownerEmail = 'owner-flower-account@example.invalid'
 const clientEmail = 'client-flower-account@example.invalid'
-const clientPhone = '+7 900 111-22-33'
+const emptyClientEmail = 'empty-flower-account@example.invalid'
+/** Demo client «Алексей» from cvety seed. */
+const clientPhone = '+7 900 333-44-55'
+const clientName = 'Алексей'
+const emptyClientPhone = '+7 900 999-00-11'
 const ownerSessionId = 'ses_floweraccount_owner'
 const clientSessionId = 'ses_floweraccount_client'
+const emptyClientSessionId = 'ses_floweraccount_empty'
 const identity = vi.hoisted(() => ({ member: null as import('../session').Member | null }))
 vi.mock('@/lib/session', async original => ({ ...await original<typeof import('../session')>(), currentMember: async () => identity.member }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -39,7 +44,7 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     await database.db.delete(database.businessCustomers).where(eq(database.businessCustomers.workspaceId, workspaceId))
     await database.db.delete(database.workspaceMembers).where(eq(database.workspaceMembers.workspaceId, workspaceId))
     await database.db.delete(database.workspaces).where(eq(database.workspaces.id, workspaceId))
-    for (const email of [ownerEmail, clientEmail]) {
+    for (const email of [ownerEmail, clientEmail, emptyClientEmail]) {
       await database.db.delete(database.staffSessions).where(eq(database.staffSessions.email, email))
     }
     await database.db.delete(database.sessions).where(eq(database.sessions.userId, userId))
@@ -61,6 +66,7 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     await database.db.insert(database.staffSessions).values([
       { id: ownerSessionId, email: ownerEmail, expiresAt: new Date(Date.now() + SESSION_TTL_MS) },
       { id: clientSessionId, email: clientEmail, expiresAt: new Date(Date.now() + SESSION_TTL_MS) },
+      { id: emptyClientSessionId, email: emptyClientEmail, expiresAt: new Date(Date.now() + SESSION_TTL_MS) },
     ])
   })
 
@@ -85,12 +91,15 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     const flower = read.app.flower!
     expect(flower.accountOrdersScreenId).toBeTruthy()
     expect(flower.accountDatesScreenId).toBeTruthy()
+    expect(flower.accountProfileScreenId).toBeTruthy()
 
     const accountOrders = read.app.screens.find(screen => screen.id === flower.accountOrdersScreenId)
     const accountDates = read.app.screens.find(screen => screen.id === flower.accountDatesScreenId)
+    const accountProfile = read.app.screens.find(screen => screen.id === flower.accountProfileScreenId)
     const storefront = read.app.screens.find(screen => screen.id === flower.storefrontScreenId)
     expect(accountOrders?.menuLabel).toBe('Мои заказы')
     expect(accountDates?.menuLabel).toBe('Памятные даты')
+    expect(accountProfile?.menuLabel).toBe('Профиль')
 
     const { storeAttachment } = await import('../file-upload')
     const png = await flowerDemoBouquetPng()
@@ -117,46 +126,95 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     ))
     const clientOrders = orderRows.filter(row => {
       const data = row.data as Record<string, unknown>
-      return String(data[flower.orderClientPhoneFieldId!] ?? '').includes('900 111-22-33')
-        || String(data[flower.orderClientPhoneFieldId!] ?? '').includes('9001112233')
+      const phone = String(data[flower.orderClientPhoneFieldId!] ?? '')
+      return phone.includes('900 333-44-55') || phone.includes('9003334455')
     })
-    expect(clientOrders.length).toBeGreaterThanOrEqual(2)
+    expect(clientOrders.length).toBeGreaterThanOrEqual(1)
 
-    const [first, second] = clientOrders
-    expect(first && second).toBeTruthy()
+    const collecting = clientOrders.find(row => {
+      const data = row.data as Record<string, unknown>
+      const status = String(data[flower.orderStatusFieldId!] ?? '')
+      return status === flower.orderStatusCollecting || status === 'Собирается'
+    }) || clientOrders[0]!
+
     await database.db.update(database.rows).set({
       data: {
-        ...(first!.data as Record<string, unknown>),
-        [flower.orderPhotoFieldId!]: photoCell,
-        [flower.orderPhotoTokenFieldId!]: 'demo_account_photo_confirmed',
-        [flower.orderPhotoStatusFieldId!]: 'Клиент одобрил',
-        [flower.orderPhotoCommentFieldId!]: '',
-      },
-    }).where(eq(database.rows.id, first!.id))
-    await database.db.update(database.rows).set({
-      data: {
-        ...(second!.data as Record<string, unknown>),
+        ...(collecting.data as Record<string, unknown>),
+        [flower.orderStatusFieldId!]: flower.orderStatusCollecting || 'Собирается',
         [flower.orderPhotoFieldId!]: photoCell,
         [flower.orderPhotoTokenFieldId!]: 'demo_account_photo_sent',
-        [flower.orderPhotoStatusFieldId!]: 'Фото отправлено',
+        [flower.orderPhotoStatusFieldId!]: flower.orderPhotoStatusSent || 'Фото отправлено',
         [flower.orderPhotoCommentFieldId!]: '',
       },
-    }).where(eq(database.rows.id, second!.id))
+    }).where(eq(database.rows.id, collecting.id))
+
+    const second = clientOrders.find(row => row.id !== collecting.id)
+    if (second) {
+      await database.db.update(database.rows).set({
+        data: {
+          ...(second.data as Record<string, unknown>),
+          [flower.orderPhotoFieldId!]: photoCell,
+          [flower.orderPhotoTokenFieldId!]: 'demo_account_photo_confirmed',
+          [flower.orderPhotoStatusFieldId!]: flower.orderPhotoStatusConfirmed || 'Клиент одобрил',
+          [flower.orderPhotoCommentFieldId!]: '',
+        },
+      }).where(eq(database.rows.id, second.id))
+    }
 
     await database.db.update(database.attachments).set({
       referenced: true,
       tableId: flower.ordersTableId!,
-      rowId: clientOrders[0]!.id,
+      rowId: collecting.id,
       fieldId: flower.orderPhotoFieldId!,
     }).where(eq(database.attachments.key, stored.key))
 
-    await database.db.insert(database.businessCustomers).values({
-      id: newId('businessCustomer'),
-      workspaceId,
-      email: clientEmail,
-      name: 'Ирина',
-      phone: clientPhone,
-    }).onConflictDoNothing()
+    // Enrich Алексей CRM card for dates + recipients shots.
+    const clientRows = await database.db.select().from(database.rows).where(and(
+      eq(database.rows.tableId, flower.clientsTableId!),
+      isNull(database.rows.deletedAt),
+    ))
+    const alexey = clientRows.find(row => {
+      const data = row.data as Record<string, unknown>
+      const phone = String(data[flower.clientPhoneFieldId!] ?? '')
+      return phone.includes('900 333-44-55') || phone.includes('9003334455')
+    })
+    expect(alexey).toBeTruthy()
+    if (alexey) {
+      await database.db.update(database.rows).set({
+        data: {
+          ...(alexey.data as Record<string, unknown>),
+          [flower.clientNameFieldId!]: clientName,
+          [flower.clientDatesFieldId!]: JSON.stringify([
+            { id: 'md_c2a', title: 'День рождения', day: 5, month: 12, year: 1988, forWhom: 'Алексей' },
+            { id: 'md_c2b', title: 'День рождения мамы', day: 6, month: 12, year: null, forWhom: 'мама' },
+          ]),
+          [flower.clientRecipientsFieldId!]: JSON.stringify([
+            { id: 'rc_c2a', name: 'Мама', phone: '+7 900 000-11-22', address: 'Москва, ул. Садовая, 3' },
+          ]),
+          [flower.clientRemindersFieldId!]: JSON.stringify({
+            'remind:md_c2a': true,
+            'remind:md_c2b': true,
+          }),
+        },
+      }).where(eq(database.rows.id, alexey.id))
+    }
+
+    await database.db.insert(database.businessCustomers).values([
+      {
+        id: newId('businessCustomer'),
+        workspaceId,
+        email: clientEmail,
+        name: clientName,
+        phone: clientPhone,
+      },
+      {
+        id: newId('businessCustomer'),
+        workspaceId,
+        email: emptyClientEmail,
+        name: 'Гость',
+        phone: emptyClientPhone,
+      },
+    ]).onConflictDoNothing()
 
     const published = {
       ...read.app,
@@ -165,6 +223,7 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
         members: [
           { email: ownerEmail, roleIds: ['owner'] as string[], company: '' },
           { email: clientEmail, roleIds: ['client'] as string[], company: '' },
+          { email: emptyClientEmail, roleIds: ['client'] as string[], company: '' },
         ],
       },
     }
@@ -174,22 +233,61 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
       publishedAt: new Date(),
     }).where(eq(database.apps.id, installed.appId))
 
+    // Ensure actor.name shows «Алексей» (not truncated email).
+    await database.db.insert(database.appUsers).values([
+      {
+        id: newId('appUser'),
+        appId: installed.appId,
+        email: clientEmail,
+        name: clientName,
+      },
+      {
+        id: newId('appUser'),
+        appId: installed.appId,
+        email: emptyClientEmail,
+        name: 'Гость',
+      },
+    ]).onConflictDoNothing()
+
+    // Empty-orders client CRM row (phone with no orders).
+    await database.db.insert(database.rows).values({
+      id: newId('row'),
+      tableId: flower.clientsTableId!,
+      position: 'z9',
+      sample: false,
+      data: {
+        [flower.clientNameFieldId!]: 'Гость',
+        [flower.clientPhoneFieldId!]: emptyClientPhone,
+        [flower.clientNoteFieldId!]: '',
+        [flower.clientDatesFieldId!]: '[]',
+        [flower.clientRecipientsFieldId!]: '[]',
+        [flower.clientRemindersFieldId!]: '{}',
+      },
+      version: 1,
+    })
+
     const base = `http://127.0.0.1:3917/a/${installed.appSlug}`
     writeFileSync('/tmp/flower-account.json', JSON.stringify({
       appId: installed.appId,
       slug: installed.appSlug,
       ownerCookie: `tableapp_staff=${ownerSessionId}`,
       clientCookie: `tableapp_staff=${clientSessionId}`,
+      emptyClientCookie: `tableapp_staff=${emptyClientSessionId}`,
       storefrontUrl: `${base}?screen=${storefront!.id}`,
       accountOrdersUrl: `${base}?screen=${accountOrders!.id}`,
       accountDatesUrl: `${base}?screen=${accountDates!.id}`,
+      accountProfileUrl: `${base}?screen=${accountProfile!.id}`,
       loginUrl: `${base}?login=1`,
       homeUrl: base,
       accountOrdersScreenId: accountOrders!.id,
       accountDatesScreenId: accountDates!.id,
+      accountProfileScreenId: accountProfile!.id,
       storefrontScreenId: storefront!.id,
       clientEmail,
       clientPhone,
+      clientName,
+      emptyClientEmail,
+      emptyClientPhone,
     }, null, 2))
   })
 })

@@ -657,6 +657,8 @@ export const appV2Schema = z.strictObject({
     accountOrdersScreenId: id.optional(),
     /** Client account: memorable dates + saved recipients. */
     accountDatesScreenId: id.optional(),
+    /** Client account: name / phone / email profile. */
+    accountProfileScreenId: id.optional(),
     clientNameFieldId: id.optional(),
     clientPhoneFieldId: id.optional(),
     clientNoteFieldId: id.optional(),

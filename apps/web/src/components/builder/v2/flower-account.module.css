@@ -21,7 +21,7 @@
 .root :global([data-shell-panel]) {
   padding: 4px var(--flower-pad-x) 24px !important;
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
 @container (max-width: 759px) {
@@ -72,6 +72,11 @@
   box-sizing: border-box;
 }
 
+.field input:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+
 .primary,
 .secondary {
   min-height: 36px;
@@ -82,6 +87,7 @@
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
+  width: fit-content;
 }
 
 .primary {
@@ -127,10 +133,16 @@
   flex-shrink: 0;
 }
 
-.thumb img {
+.thumb img,
+.thumb :global([data-art]) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.thumb :global([data-art]) {
+  display: grid;
+  place-items: center;
 }
 
 .body {
@@ -143,7 +155,7 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 8px 10px;
   min-width: 0;
 }
@@ -195,11 +207,45 @@
   background: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
 }
 
+.badge[data-tone='danger'] {
+  color: var(--v2-danger, var(--sc-danger));
+  border-color: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 35%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 10%, var(--v2-surface, var(--sc-bg-elevated)));
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+
+.photoLink {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--v2-accent, var(--sc-accent));
+  text-decoration: none;
+}
+
+.photoLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.repeatBtn {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .empty {
@@ -210,16 +256,33 @@
   font-size: 13px;
 }
 
+.emptyInline {
+  margin: 0;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13px;
+}
+
 .error {
   margin: 0;
   color: var(--v2-danger, var(--sc-danger));
   font-size: 13px;
 }
 
+.ok {
+  margin: 0;
+  color: var(--v2-success, var(--sc-success));
+  font-size: 13px;
+}
+
 .section {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
+}
+
+.recipientsSection {
+  margin-top: 20px;
+  padding-top: 12px;
 }
 
 .sectionHead {
@@ -238,7 +301,7 @@
 .dateCard,
 .recipientCard {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   padding: 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
@@ -251,22 +314,85 @@
   font-size: 14px;
 }
 
-.rowActions {
+.dateTop {
   display: flex;
-  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 6px;
 }
 
-.linkBtn {
-  padding: 0;
+.remindRow {
+  display: flex;
+  align-items: center;
+}
+
+.dateCard > .primary {
+  width: 100%;
+  justify-self: stretch;
+  text-align: center;
+}
+
+.more {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.moreBtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   border: 0;
+  border-radius: 8px;
   background: transparent;
-  color: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-muted, var(--sc-text-muted));
+  cursor: pointer;
+}
+
+.moreBtn:hover {
+  background: var(--v2-bg, var(--sc-bg));
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.moreMenu {
+  position: fixed;
+  z-index: 95;
+  min-width: 160px;
+  display: grid;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--v2-ink, #000) 12%, transparent);
+}
+
+.moreMenu button {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  text-align: left;
   cursor: pointer;
+}
+
+.moreMenu button:hover {
+  background: var(--v2-bg, var(--sc-bg));
+}
+
+.moreMenu button[data-danger] {
+  color: var(--v2-danger, var(--sc-danger));
+}
+
+.profileSection {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
 }
 
 .backdropCentered {
@@ -336,5 +462,16 @@
   .thumb {
     width: 56px;
     height: 56px;
+  }
+  .repeatBtn {
+    margin-left: 0;
+  }
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .repeatBtn {
+    width: fit-content;
+    align-self: flex-end;
   }
 }

@@ -432,7 +432,7 @@
   border-radius: 12px;
   background: var(--v2-surface, var(--sc-bg-elevated));
   /* --v2-muted maps to ink-2 here; tertiary text reads as the empty hint. */
-  color: var(--sc-text-3, #6e7076);
+  color: var(--sc-text-3);
   font-size: 13px;
   line-height: 1.45;
 }

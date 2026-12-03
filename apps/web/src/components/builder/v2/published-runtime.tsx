@@ -10,6 +10,7 @@ import type {loadPublishedV2Page} from '@/lib/builder-v2-published-page'
 import {PublishedV2Context,type PublishedV2Transport} from './published-context'
 import {AppV2Renderer} from './view'
 import {BuilderV2AppFrame,BuilderV2Theme,BuilderV2Account} from './app-frame'
+import {FlowerCabinetUser} from './flower-cabinet-chrome'
 import {BuilderV2WorkflowNotice} from './workflow-feedback'
 import { listShellScreen } from './list-shell'
 import ui from './view.module.css'
@@ -84,7 +85,9 @@ export function PublishedV2Runtime({data}:{data:Data}){
         fullScreen scrollKey={recordId ?? ''} app={app} screenId={screenId} sectionId={sectionId} title={frameTitle}
         profile={builderV2HeaderProfile(app, screenId, tables, record)}
         back={showBack ? () => { enterNavigation.current.prepare(); history.back(backTarget!) } : undefined}
-        headerAction={<>{headerAccessory}<BuilderV2Account email={actor.email} authenticated={actor.authenticated} slug={slug} /></>}
+        headerAction={isClientOnly && app.flower
+          ? <FlowerCabinetUser name={clientDisplayName || actor.name} email={actor.email} />
+          : <>{headerAccessory}<BuilderV2Account email={actor.email} authenticated={actor.authenticated} slug={slug} /></>}
         accountProfile={isClientOnly
           ? { name: clientDisplayName || (actor.name && actor.name.trim()) || actor.email || 'Клиент', role: 'Клиент' }
           : undefined}

@@ -33,7 +33,6 @@ import { flowerGlyphForComposition, type FlowerGlyphKey } from '@/lib/flower-gly
 import { flowerMoney } from '@/lib/flower-money'
 import { parseFlowerCart } from '@/lib/flower-order-shared'
 import { flowerReportCalendarDay } from '@/lib/flower-reports-shared'
-import { builderV2MediaItems } from '@/components/builder/v2/media-values'
 import { RowWriteError, updateRow, writeRows, type RowTransaction } from '@/lib/row-mutations'
 import type { Transaction } from '@/lib/db-transaction'
 
@@ -246,10 +245,10 @@ async function loadProfileForActor(
       const day = flowerReportCalendarDay(data[flower.orderDateFieldId!] ?? data[flower.orderCreatedAtFieldId!] ?? '')
       const photoStatus = orderPhotoStatus(flower, data[flower.orderPhotoStatusFieldId!])
       const photoToken = String(data[flower.orderPhotoTokenFieldId!] ?? '').trim()
-      const mediaUrl = builderV2MediaItems(data[flower.orderPhotoFieldId!], slug).find(item => item.image)?.url ?? null
+      // Cabinet thumbs: only a photo from the approval flow (token), never catalogue art / media fallback.
       const photoUrl = photoToken
         ? `/api/flower-photo/${encodeURIComponent(slug)}/${encodeURIComponent(photoToken)}`
-        : mediaUrl
+        : null
       const statusRaw = String(data[flower.orderStatusFieldId!] ?? '').trim()
       const cartJson = String(data[flower.orderCartFieldId!] ?? '')
       const cart = parseFlowerCart(cartJson)

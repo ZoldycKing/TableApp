@@ -24,10 +24,10 @@ import {
   type FlowerMemorableDate,
 } from '@/lib/flower-clients-shared'
 import { emptyFlowerBasket, writeFlowerBasket } from '@/lib/flower-basket'
+import { parseFlowerCart } from '@/lib/flower-order-shared'
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
 import { DateField, EmptyState, Switch, ruCount } from '@/components/ui'
 import { ProtoIcon } from '../prototype/icons'
-import { FlowerBouquetArt } from './flower-bouquet-art'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
 import css from './flower-account.module.css'
@@ -293,6 +293,45 @@ function goStorefront(app: AppV2, navigate?: (id: string) => void) {
   window.location.href = `/a/${encodeURIComponent(app.slug)}`
 }
 
+function canRepeatOrder(statusLabel: string) {
+  return statusLabel === 'Доставлен' || statusLabel === 'Выполнен'
+}
+
+function CompositionList({ order }: { order: FlowerAccountOrderDto }) {
+  const [expanded, setExpanded] = useState(false)
+  const cart = parseFlowerCart(order.cartJson)
+  const lines = cart.items.length
+    ? cart.items
+    : order.composition
+      ? [{ name: order.composition, qty: 1, compositionText: '', kind: 'bouquet' as const, productId: '', price: 0 }]
+      : []
+  if (!lines.length) return null
+  const visible = expanded ? lines : lines.slice(0, 3)
+  const rest = lines.length - visible.length
+  return (
+    <div className={css.compositionList}>
+      <ul>
+        {visible.map((line, index) => (
+          <li key={`${line.productId || line.name}-${index}`}>
+            <span className={css.lineTitle}>
+              {line.name}
+              {line.qty > 1 ? ` × ${line.qty}` : ''}
+            </span>
+            {line.kind === 'bouquet' && line.compositionText ? (
+              <span className={css.lineStem}>{line.compositionText}</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {rest > 0 && !expanded ? (
+        <button type="button" className={css.moreLines} onClick={() => setExpanded(true)}>
+          ещё {rest}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 function OrderCard(props: {
   app: AppV2
   order: FlowerAccountOrderDto
@@ -308,6 +347,8 @@ function OrderCard(props: {
     ? `/f/${encodeURIComponent(slug)}/photo/${encodeURIComponent(props.order.photoToken)}`
     : null
   const metaParts = [props.order.dayLabel, props.order.slotLabel, props.order.totalLabel].filter(Boolean)
+  const showRepeat = canRepeatOrder(props.order.statusLabel)
+  const realPhoto = Boolean(props.order.photoToken && props.order.photoUrl)
   const repeatBtn = (placement: 'desktop' | 'mobile') => (
     <button
       type="button"
@@ -320,13 +361,11 @@ function OrderCard(props: {
     </button>
   )
   return (
-    <li className={css.card}>
-      <div className={css.thumb} aria-hidden>
-        {props.order.photoUrl
-          ? <img src={props.order.photoUrl} alt="" loading="lazy" />
-          : props.order.catalogArtKey
-            ? <FlowerBouquetArt glyph={{ key: props.order.catalogArtKey, icon: 'flower' }} size="line" />
-            : <FlowerBouquetArt glyph={{ key: 'bloom', icon: 'flower' }} size="line" />}
+    <li className={css.card} data-flower-order-card>
+      <div className={css.thumb} aria-hidden data-empty={!realPhoto || undefined}>
+        {realPhoto
+          ? <img src={props.order.photoUrl!} alt="" loading="lazy" />
+          : <span className={css.thumbPlaceholder}><ProtoIcon name="flower2" size={26} /></span>}
       </div>
       <div className={css.body}>
         <div className={css.head}>
@@ -338,10 +377,17 @@ function OrderCard(props: {
           >
             {props.order.statusLabel}
           </span>
-          {repeatBtn('desktop')}
+          {showRepeat ? repeatBtn('desktop') : null}
         </div>
-        <span className={css.meta}>{metaParts.join(' · ')}</span>
-        {props.order.composition ? <p className={css.composition}>{props.order.composition}</p> : null}
+        <span className={css.meta}>
+          {metaParts.map((part, index) => (
+            <span key={`${part}-${index}`}>
+              {index > 0 ? <span className={css.metaSep} aria-hidden> · </span> : null}
+              <span className={css.metaSeg}>{part}</span>
+            </span>
+          ))}
+        </span>
+        <CompositionList order={props.order} />
         <div className={css.actions}>
           {photoActive && photoHref ? (
             <a
@@ -354,7 +400,7 @@ function OrderCard(props: {
               Фото букета — посмотреть
             </a>
           ) : null}
-          {repeatBtn('mobile')}
+          {showRepeat ? repeatBtn('mobile') : null}
         </div>
       </div>
     </li>
@@ -426,7 +472,7 @@ export function FlowerAccountOrdersScreen({ app }: { app: AppV2 }) {
             align="center"
             title="Пока нет заказов"
             hint="Выберите букет на витрине — здесь появится история."
-            icon={<FlowerBouquetArt glyph={{ key: 'rose', icon: 'flower' }} size="line" />}
+            icon={<span className={css.thumbPlaceholder}><ProtoIcon name="flower2" size={28} /></span>}
             action={(
               <button type="button" className={css.primary} onClick={() => goStorefront(app, published?.navigate)}>
                 В магазин
@@ -561,27 +607,29 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
                             />
                           </div>
                           <span className={css.meta}>{dateMetaLine(item)}</span>
-                          <div className={css.remindRow}>
-                            <Switch
-                              label="Напомнить за 3 дня"
-                              checked={remindOn}
-                              onChecked={checked => {
-                                const next = { ...reminders }
-                                if (checked) next[item.id] = { remindDays: 3 }
-                                else delete next[item.id]
-                                persistReminders(next)
-                              }}
-                            />
+                          <div className={css.dateActions}>
+                            <div className={css.remindRow}>
+                              <Switch
+                                label="Напомнить за 3 дня"
+                                checked={remindOn}
+                                onChecked={checked => {
+                                  const next = { ...reminders }
+                                  if (checked) next[item.id] = { remindDays: 3 }
+                                  else delete next[item.id]
+                                  persistReminders(next)
+                                }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              className={isNearest ? css.primary : css.secondary}
+                              data-flower-order-for-date
+                              data-primary={isNearest || undefined}
+                              onClick={() => orderForDate(item)}
+                            >
+                              Заказать букет к дате
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            className={isNearest ? css.primary : css.secondary}
-                            data-flower-order-for-date
-                            data-primary={isNearest || undefined}
-                            onClick={() => orderForDate(item)}
-                          >
-                            Заказать букет к дате
-                          </button>
                         </li>
                       )
                     })
@@ -668,6 +716,11 @@ export function FlowerAccountProfileScreen({ app }: { app: AppV2 }) {
     setPhone(profile.phone)
   }, [profile])
 
+  const dirty = Boolean(profile) && (
+    name.trim() !== (profile?.name || '').trim()
+    || phone.trim() !== (profile?.phone || '').trim()
+  )
+
   return (
     <div className={css.root} data-flower-account-profile>
       <ListScreenShell title="Профиль" meta="Имя и телефон для заказов">
@@ -677,7 +730,7 @@ export function FlowerAccountProfileScreen({ app }: { app: AppV2 }) {
           <PhoneGate slug={slug} initialName={profile.name} onLinked={setProfile} />
         ) : null}
         {profile && !profile.needsPhone ? (
-          <section className={css.profileSection}>
+          <section className={css.profileCard}>
             <div className={css.field}>
               <label htmlFor="flower-account-profile-name">Имя</label>
               <input id="flower-account-profile-name" value={name} onChange={event => setName(event.target.value)} />
@@ -689,15 +742,16 @@ export function FlowerAccountProfileScreen({ app }: { app: AppV2 }) {
             <div className={css.field}>
               <label htmlFor="flower-account-profile-email">Почта</label>
               <input id="flower-account-profile-email" value={profile.email} readOnly disabled />
+              <p className={css.fieldHint}>На эту почту приходит код для входа</p>
             </div>
             {saveError ? <p className={css.error}>{saveError}</p> : null}
             {saved ? <p className={css.ok} role="status">Сохранено</p> : null}
             <button
               type="button"
               className={css.primary}
-              disabled={busy || !slug}
+              disabled={busy || !slug || !dirty}
               onClick={() => {
-                if (!slug) return
+                if (!slug || !dirty) return
                 setBusy(true)
                 setSaveError('')
                 setSaved(false)

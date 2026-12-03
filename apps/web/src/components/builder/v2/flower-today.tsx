@@ -4,11 +4,17 @@ import { useCallback, useEffect, useState } from 'react'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import { formatRuDate, ruCount } from '@/components/ui'
 import {
+  dismissFlowerReminderAction,
+  loadFlowerClientHolidaysAction,
+  type FlowerClientHolidayDto,
+} from '@/app/flower-client-actions'
+import {
   loadFlowerTodayAction,
   updatePublishedFlowerOrderStatusAction,
   type FlowerTodayPayload,
 } from '@/app/flower-order-actions'
 import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
+import { FlowerClientHolidaysBlock } from './flower-clients'
 import { FlowerOrderShortageModal } from './flower-orders-board'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
@@ -33,6 +39,7 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
   const [shortages, setShortages] = useState<{ orderId: string; items: { name: string; qty: number; available: number }[] } | null>(null)
+  const [holidays, setHolidays] = useState<FlowerClientHolidayDto[]>([])
 
   const dayFull = formatRuDate(FLOWER_TODAY_DAY) || '03.12.2026'
   const dayLabel = dayFull.slice(0, 5)
@@ -42,15 +49,20 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
       setLoading(false)
       setError('')
       setData(EMPTY)
+      setHolidays([])
       return
     }
     setLoading(true)
     setError('')
-    const result = await loadFlowerTodayAction(published.slug)
+    const [result, holidayResult] = await Promise.all([
+      loadFlowerTodayAction(published.slug),
+      flower?.clientsTableId ? loadFlowerClientHolidaysAction(published.slug) : Promise.resolve({ ok: true as const, data: [] }),
+    ])
     if (result.ok) setData(result.data)
     else setError(result.error)
+    if (holidayResult.ok) setHolidays(holidayResult.data)
     setLoading(false)
-  }, [published?.slug])
+  }, [published?.slug, flower?.clientsTableId])
 
   useEffect(() => { void reload() }, [reload, published?.revision, published?.dataVersion])
 
@@ -89,6 +101,30 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
           <span className={css.kpi}><small>Заказы</small><strong>{ruCount(data.orderCount, 'заказ', 'заказа', 'заказов')}</strong></span>
           <span className={css.kpi}><small>В работе</small><strong>{data.inProgress}</strong></span>
         </div>
+
+        {holidays.length ? (
+          <FlowerClientHolidaysBlock
+            holidays={holidays}
+            onOpenClient={id => {
+              if (!published || !flower?.clientScreenId) return
+              published.navigate(flower.clientScreenId, id)
+            }}
+            onRepeat={id => {
+              if (!published || !flower?.clientScreenId) return
+              published.navigate(flower.clientScreenId, id)
+            }}
+            onDismiss={item => {
+              if (!published?.slug) return
+              void dismissFlowerReminderAction(published.slug, {
+                clientId: item.clientId,
+                dateId: item.dateId,
+                year: item.year,
+              }).then(result => {
+                if (result.ok) void reload()
+              })
+            }}
+          />
+        ) : null}
 
         <section className={css.section} aria-labelledby="flower-assemble-heading">
           <h2 id="flower-assemble-heading">Собрать в ближайшие 2 часа</h2>

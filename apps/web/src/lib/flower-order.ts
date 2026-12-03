@@ -17,6 +17,8 @@ import {
   parseFlowerCart,
   type FlowerCartLine,
 } from './flower-order-shared'
+import { flowerOccasionFromCheckout } from './flower-clients-shared'
+import { upsertFlowerClient } from './flower-clients'
 import { createRow, lockedRow, RowWriteError, updateRow, type RowTransaction } from './row-mutations'
 
 type FlowerConfig = NonNullable<AppV2['flower']>
@@ -345,17 +347,32 @@ export async function createFlowerOrder(
 
   const preferredId = `row_${createHash('sha256').update(`flower-order:${app.id}:${submission}`).digest('hex').slice(0, 22)}`
 
+  let orderId = ''
   try {
     const created = await createRow(write, cfg.ordersTableId, orderData, actorKind(actor), {
       origin: 'runtime',
       id: preferredId,
     })
-    return { id: created.id }
+    orderId = created.id
   } catch (error) {
     if (error instanceof Error && /duplicate|unique/i.test(error.message)) {
       const created = await createRow(write, cfg.ordersTableId, orderData, actorKind(actor), { origin: 'runtime' })
-      return { id: created.id }
+      orderId = created.id
+    } else {
+      throw error
     }
-    throw error
   }
+
+  if (app.flower?.clientsTableId) {
+    await upsertFlowerClient(write, app, actor, {
+      name: clientName,
+      phone: clientPhone,
+      memorable: cart.occasion ? flowerOccasionFromCheckout(cart.occasion) : null,
+      recipient: recipientOther && recipientName
+        ? { name: recipientName, phone: recipientPhone, address }
+        : null,
+    })
+  }
+
+  return { id: orderId }
 }

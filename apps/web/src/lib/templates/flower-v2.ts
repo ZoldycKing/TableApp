@@ -110,7 +110,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const bouquetsTable = built.tables.find(table => table.name === 'Букеты')
   const salesTable = built.tables.find(table => table.name === 'Продажи')
   const ordersTable = built.tables.find(table => table.name === 'Заказы')
-  if (!itemsTable || !batchesTable || !movementsTable || !receiptsTable || !bouquetsTable || !salesTable || !ordersTable) {
+  const clientsTable = built.tables.find(table => table.name === 'Клиенты')
+  if (!itemsTable || !batchesTable || !movementsTable || !receiptsTable || !bouquetsTable || !salesTable || !ordersTable || !clientsTable) {
     throw new Error('В шаблоне цветов нет таблиц склада')
   }
 
@@ -118,6 +119,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const batchesTableId = batchesTable.id
   const movementsTableId = movementsTable.id
   const receiptsTableId = receiptsTable.id
+  const clientsTableId = clientsTable.id
   const bouquetsTableId = bouquetsTable.id
   const salesTableId = salesTable.id
   const ordersTableId = ordersTable.id
@@ -219,9 +221,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const salePayment = fieldByName(salesTableId, 'Оплата')
   const saleDate = fieldByName(salesTableId, 'Дата')
   const saleSeller = fieldByName(salesTableId, 'Продавец')
+  const saleClientName = optionalFieldByName(salesTableId, 'Клиент')
+  const saleClientPhone = optionalFieldByName(salesTableId, 'Телефон клиента')
   const paymentCash = choice(salesTableId, salePayment, 'Наличные')
   const paymentCard = choice(salesTableId, salePayment, 'Карта')
   const paymentTransfer = choice(salesTableId, salePayment, 'Перевод')
+
+  const clientName = fieldByName(clientsTableId, 'Имя')
+  const clientPhone = fieldByName(clientsTableId, 'Телефон')
+  const clientNote = fieldByName(clientsTableId, 'Заметка')
+  const clientDates = fieldByName(clientsTableId, 'Памятные даты JSON')
+  const clientRecipients = fieldByName(clientsTableId, 'Получатели JSON')
+  const clientReminders = fieldByName(clientsTableId, 'Напоминания JSON')
 
   const orderNumber = fieldByName(ordersTableId, 'Номер')
   const orderCreatedAt = fieldByName(ordersTableId, 'Создан')
@@ -304,6 +315,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const orderSuccessScreenId = newId('screen')
   const ordersScreenId = newId('screen')
   const todayScreenId = newId('screen')
+  const clientsScreenId = newId('screen')
+  const clientScreenId = newId('screen')
   const storefrontNode = newId('component')
   const storefrontSource = newId('component')
   const storefrontGoodsNode = newId('component')
@@ -388,7 +401,10 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     saleCost,
     saleMargin,
     saleSeller,
+    ...(saleClientName ? [saleClientName] : []),
+    ...(saleClientPhone ? [saleClientPhone] : []),
   ]
+  const clientCreateFields = [clientName, clientPhone, clientNote, clientDates, clientRecipients, clientReminders]
   // Cart/submission stay in the form tree for place_flower_order; UI hides them later.
   const checkoutInputs = [
     input(orderFulfillment, 'Получение', true),
@@ -616,6 +632,30 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         audience: team,
         contextTableId: null,
         rootIds: [ordersNode],
+        events: { enter: null },
+      },
+      {
+        id: clientsScreenId,
+        name: 'Клиенты',
+        menuLabel: 'Клиенты',
+        icon: 'users',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        // Runtime-only (FlowerClientsScreen).
+        rootIds: [],
+        events: { enter: null },
+      },
+      {
+        id: clientScreenId,
+        name: 'Клиент',
+        icon: 'user',
+        navigation: false,
+        audience: team,
+        contextTableId: clientsTableId,
+        recordTitleFieldId: clientName,
+        // Runtime-only card (FlowerClientCard).
+        rootIds: [],
         events: { enter: null },
       },
       {
@@ -1228,6 +1268,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
             }),
             grant(team, {
               read: { fieldIds: columns(ordersTableId).map(item => item.id), rows: { kind: 'all' } },
+              create: { fieldIds: columns(ordersTableId).map(item => item.id) },
+              update: { fieldIds: columns(ordersTableId).map(item => item.id), rows: { kind: 'all' } },
+            }),
+          ],
+        },
+        {
+          tableId: clientsTableId,
+          grants: [
+            grant(team, {
+              read: { fieldIds: columns(clientsTableId).map(item => item.id), rows: { kind: 'all' } },
+              create: { fieldIds: clientCreateFields },
+              update: { fieldIds: clientCreateFields, rows: { kind: 'all' } },
             }),
           ],
         },
@@ -1336,9 +1388,20 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       salePaymentFieldId: salePayment,
       saleDateFieldId: saleDate,
       saleSellerFieldId: saleSeller,
+      ...(saleClientName ? { saleClientNameFieldId: saleClientName } : {}),
+      ...(saleClientPhone ? { saleClientPhoneFieldId: saleClientPhone } : {}),
       paymentCash,
       paymentCard,
       paymentTransfer,
+      clientsTableId,
+      clientsScreenId,
+      clientScreenId,
+      clientNameFieldId: clientName,
+      clientPhoneFieldId: clientPhone,
+      clientNoteFieldId: clientNote,
+      clientDatesFieldId: clientDates,
+      clientRecipientsFieldId: clientRecipients,
+      clientRemindersFieldId: clientReminders,
       ordersTableId,
       storefrontScreenId,
       checkoutScreenId,

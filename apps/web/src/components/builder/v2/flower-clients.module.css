@@ -1,0 +1,328 @@
+.root {
+  --flower-pad-x: var(--shell-pad-x, 28px);
+  container-type: inline-size;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.root :global([data-layout='list'] > header) {
+  padding-inline: var(--flower-pad-x) !important;
+}
+.root :global([data-shell-panel]) {
+  padding: 16px var(--flower-pad-x) 24px !important;
+  display: grid;
+  gap: 14px;
+}
+@container (max-width: 759px) {
+  .root :global([data-layout='list'] > header) {
+    padding-inline: 0 !important;
+  }
+  .root :global([data-shell-panel]) {
+    padding-inline: 0 !important;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.search {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chip[data-active] {
+  border-color: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-accent, var(--sc-accent));
+}
+
+.primary {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-on-accent, var(--sc-on-accent));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tableWrap {
+  overflow: auto;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--v2-line, var(--sc-border));
+  font-size: 13px;
+  vertical-align: top;
+}
+
+.table th {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--v2-muted, var(--sc-text-muted));
+  background: var(--v2-bg, var(--sc-bg));
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody tr:hover td {
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 6%, transparent);
+}
+
+.name {
+  font-weight: 650;
+}
+
+.muted {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 12px;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 13px;
+}
+
+.error {
+  margin: 0;
+  color: var(--v2-danger, var(--sc-danger));
+  font-size: 13px;
+}
+
+.cards {
+  display: none;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 12px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+@container (max-width: 700px) {
+  .tableWrap { display: none; }
+  .cards { display: grid; }
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--v2-ink, var(--sc-text)) 35%, transparent);
+}
+
+.drawer {
+  width: min(100%, 560px);
+  max-height: min(92vh, 760px);
+  overflow: auto;
+  display: grid;
+  gap: 16px;
+  padding: 18px 16px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
+}
+
+.drawer h2,
+.modal h2,
+.modal h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+}
+
+.section h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v2-muted, var(--sc-text-muted));
+}
+
+.field input,
+.field textarea {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-bg, var(--sc-bg));
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.field textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.list li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 10px;
+  background: var(--v2-bg, var(--sc-bg));
+}
+
+.listActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ghost,
+.danger,
+.secondary {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.danger {
+  color: var(--v2-danger, var(--sc-danger));
+  border-color: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 35%, var(--v2-line, var(--sc-border)));
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.modal {
+  width: min(100%, 420px);
+  max-height: min(90vh, 640px);
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  padding: 18px 16px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
+}
+
+.yearToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.holidays {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.holidays h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}

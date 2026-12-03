@@ -1,0 +1,84 @@
+.wrap {
+  position: relative;
+  display: inline-grid;
+}
+
+.iconBtn {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  position: relative;
+}
+
+.dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--v2-danger, var(--sc-danger));
+}
+
+.panel {
+  position: fixed;
+  top: 56px;
+  right: 12px;
+  z-index: 100;
+  width: min(calc(100vw - 24px), 320px);
+  max-height: min(60vh, 360px);
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 16%, transparent);
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.panel strong {
+  font-size: 13px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.list li {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--v2-bg, var(--sc-bg));
+  font-size: 12px;
+}
+
+.dismiss {
+  justify-self: start;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--v2-muted, var(--sc-text-muted));
+}

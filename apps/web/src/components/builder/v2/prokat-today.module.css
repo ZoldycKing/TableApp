@@ -6,9 +6,9 @@
   --ln2: var(--sc-border);
   --soft: var(--sc-bg-hover);
   --surface: var(--sc-bg-elevated);
-  --bad: var(--sc-danger);
+  --bad: var(--sc-danger-text);
   --bad2: var(--sc-danger-soft);
-  --bad-line: var(--sc-danger);
+  --bad-line: var(--sc-danger-text);
   --bar-fill: var(--sc-text);
   --btn-fg: var(--sc-bg-elevated);
   min-width: 0;

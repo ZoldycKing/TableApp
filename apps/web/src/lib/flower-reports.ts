@@ -144,7 +144,8 @@ export async function buildFlowerReportsPayload(
       const rawDate = data[cfg.orderDateFieldId]
       const date = dayOf(rawDate)
       const rawCreated = cfg.orderCreatedAtFieldId ? data[cfg.orderCreatedAtFieldId] : undefined
-      const hour = flowerReportHour(rawDate) ?? flowerReportHour(rawCreated)
+      // Prefer createdAt: order date is often date-only (Moscow midnight).
+      const hour = flowerReportHour(rawCreated) ?? flowerReportHour(rawDate)
       const statusRaw = cfg.orderStatusFieldId ? choiceLabel(ordersTable, cfg.orderStatusFieldId, data[cfg.orderStatusFieldId]) : ''
       const status = statusTarget(cfg, cfg.orderStatusFieldId ? text(data[cfg.orderStatusFieldId]) : statusRaw)
       const fulfillmentId = cfg.orderFulfillmentFieldId ? text(data[cfg.orderFulfillmentFieldId]) : ''

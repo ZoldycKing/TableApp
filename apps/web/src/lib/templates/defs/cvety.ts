@@ -841,7 +841,7 @@ export const cvety: TemplateDef = {
             manualPrice: false,
             margin: 677,
             payment: 'Карта',
-            date: '2026-12-03T10:20:00',
+            date: '2026-12-03T09:20:00',
             seller: 'Катя',
             clientName: 'Ирина',
             clientPhone: '+7 900 111-22-33',
@@ -859,7 +859,7 @@ export const cvety: TemplateDef = {
             manualPrice: false,
             margin: 305,
             payment: 'Наличные',
-            date: '2026-12-03T15:40:00',
+            date: '2026-12-03T17:40:00',
             seller: 'Марина',
           },
         },
@@ -1119,7 +1119,7 @@ export const cvety: TemplateDef = {
           key: 'o1',
           values: {
             number: 'З-1000',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T09:50:00',
             fulfillment: 'Доставка',
             date: '2026-12-03',
             slot: '11:00–14:00',
@@ -1145,7 +1145,7 @@ export const cvety: TemplateDef = {
           key: 'o2',
           values: {
             number: 'З-1001',
-            createdAt: '2026-12-03T11:15:00',
+            createdAt: '2026-12-03T11:10:00',
             fulfillment: 'Самовывоз',
             date: '2026-12-03',
             slot: '14:00–18:00',
@@ -1175,7 +1175,7 @@ export const cvety: TemplateDef = {
           key: 'o3',
           values: {
             number: 'З-1002',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T10:25:00',
             fulfillment: 'Доставка',
             date: '2026-12-03',
             slot: '09:00–11:00',
@@ -1201,7 +1201,7 @@ export const cvety: TemplateDef = {
           key: 'o4',
           values: {
             number: 'З-1003',
-            createdAt: '2026-12-03T13:05:00',
+            createdAt: '2026-12-03T13:35:00',
             fulfillment: 'Самовывоз',
             date: '2026-12-03',
             slot: '14:00–18:00',
@@ -1227,7 +1227,7 @@ export const cvety: TemplateDef = {
           key: 'o5',
           values: {
             number: 'З-1004',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T15:15:00',
             fulfillment: 'Доставка',
             date: '2026-12-03',
             slot: '18:00–21:00',
@@ -1253,7 +1253,7 @@ export const cvety: TemplateDef = {
           key: 'o6',
           values: {
             number: 'З-1005',
-            createdAt: '2026-12-03T18:25:00',
+            createdAt: '2026-12-03T19:05:00',
             fulfillment: 'Самовывоз',
             date: '2026-12-03',
             slot: '11:00–14:00',

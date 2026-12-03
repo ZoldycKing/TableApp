@@ -146,6 +146,7 @@ function moscowDateParts(ms: number) {
     month: read('month'),
     day: read('day'),
     hour: Number(read('hour')),
+    minute: Number(read('minute')),
   }
 }
 
@@ -183,8 +184,10 @@ export function flowerReportHour(value: unknown): number | null {
     if (zoned) {
       const ms = Date.parse(raw)
       if (!Number.isFinite(ms)) return null
-      const hour = moscowDateParts(ms).hour
-      return Number.isFinite(hour) && hour >= 0 && hour <= 23 ? hour : null
+      const wall = moscowDateParts(ms)
+      // Date-only fields persist as Moscow midnight (e.g. 21:00Z) — not a real sale hour.
+      if (wall.hour === 0 && wall.minute === 0) return null
+      return Number.isFinite(wall.hour) && wall.hour >= 0 && wall.hour <= 23 ? wall.hour : null
     }
     const hour = Number(iso[4])
     return Number.isFinite(hour) && hour >= 0 && hour <= 23 ? hour : null

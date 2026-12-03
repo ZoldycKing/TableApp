@@ -351,12 +351,10 @@
 .numCell {
   color: var(--v2-ink, var(--sc-text)) !important;
   -webkit-text-fill-color: var(--v2-ink, var(--sc-text));
-  font-family: var(--font-scatta-mono), var(--sc-font-mono), ui-monospace, monospace;
+  font: inherit;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: geometricPrecision;
   /* Kill LCD subpixel fringing that makes thin «1» read as blue vs «4». */
   filter: grayscale(1);
   text-decoration: none;

@@ -30,6 +30,7 @@ import {
   type FlowerMemorableDate,
 } from '@/lib/flower-clients-shared'
 import { flowerMoney } from '@/lib/flower-money'
+import { flowerReportCalendarDay } from '@/lib/flower-reports-shared'
 import { RowWriteError, writeRows } from '@/lib/row-mutations'
 import type { Transaction } from '@/lib/db-transaction'
 
@@ -102,13 +103,7 @@ function requireFlowerAccess(app: AppV2, actor: Awaited<ReturnType<typeof publis
 }
 
 function dayOf(value: unknown) {
-  const raw = String(value ?? '').trim()
-  if (!raw) return ''
-  const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-  if (plain) return plain[0]
-  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})T/)
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
-  return raw.slice(0, 10)
+  return flowerReportCalendarDay(value)
 }
 
 function dayLabel(raw: string) {
@@ -158,7 +153,9 @@ function collectSpendByPhone(app: AppV2, tables: SoftTable[]) {
       const phone = String(row.values[flower.saleClientPhoneFieldId] ?? '')
       const day = dayOf(row.values[flower.saleDateFieldId!] ?? '')
       const total = Number(row.values[flower.salePriceFieldId!] ?? 0)
-      const composition = String(row.values[flower.saleCompositionTextFieldId!] ?? row.values[flower.saleNameFieldId!] ?? '')
+      const name = String(row.values[flower.saleNameFieldId!] ?? '').trim()
+      const text = String(row.values[flower.saleCompositionTextFieldId!] ?? '').trim()
+      const composition = name && text ? `1× ${name} — ${text}` : text || name
       bump(phone, day, total, composition)
     }
   }

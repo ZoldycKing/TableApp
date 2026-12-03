@@ -43,6 +43,8 @@ describe('flower-reports-shared', () => {
     expect(flowerReportHour('2026-12-03T12:40:00.000Z')).toBe(15)
     expect(flowerReportHour('2026-12-03T07:20:00.000Z')).toBe(10)
     expect(flowerReportHour('2026-12-03T15:40:00')).toBe(15)
+    // Date-only → Moscow midnight must not fake an hour bucket.
+    expect(flowerReportHour('2026-12-02T21:00:00.000Z')).toBeNull()
     expect(flowerReportHour('2026-12-03')).toBeNull()
   })
 

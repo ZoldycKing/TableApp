@@ -722,6 +722,83 @@
   margin-inline: auto;
   box-sizing: border-box;
 }
+/* Flower client cabinet: storefront chrome, ~960px reading column, soft page wash. */
+.container[data-flower-cabinet],
+.container[data-flower-cabinet] .frame {
+  background: var(--v2-page, var(--sc-bg-surface));
+}
+.container[data-flower-cabinet] .content,
+.container[data-flower-cabinet] .content[data-flower-cabinet],
+.frame[data-flower-cabinet] .content {
+  max-width: 960px;
+}
+.flowerCabBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 0 0 auto;
+  color: inherit;
+  text-decoration: none;
+}
+.flowerCabBrandText {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 14rem;
+}
+/* Bottom tab bar keeps icons; shop brand lives in the phone header. */
+.frame[data-flower-cabinet] .navigation .flowerCabBrand {
+  display: none;
+}
+.frame[data-flower-cabinet] .body {
+  background: var(--v2-page, var(--sc-bg-surface));
+}
+@media (max-width: 480px) {
+  .header .flowerCabBrandText {
+    display: none;
+  }
+}
+@container builder-app (min-width: 1024px) {
+  .frame[data-flower-cabinet][data-shell-topnav] .navigation {
+    background: var(--v2-surface, var(--sc-bg-elevated));
+    border-bottom: 1px solid var(--v2-line, var(--sc-border));
+  }
+  .frame[data-flower-cabinet][data-shell-topnav] .chromeBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    max-width: 1100px;
+  }
+  .frame[data-flower-cabinet][data-shell-topnav] .navigation .flowerCabBrand {
+    display: inline-flex;
+    justify-self: start;
+    grid-column: 1;
+  }
+  .frame[data-flower-cabinet][data-shell-topnav] .navItems {
+    justify-self: center;
+    grid-column: 2;
+    flex: 0 1 auto;
+    justify-content: center;
+  }
+  .frame[data-flower-cabinet][data-shell-topnav] .headerAction {
+    display: block;
+    justify-self: end;
+    grid-column: 3;
+    margin-left: 0;
+  }
+  .frame[data-flower-cabinet][data-shell-topnav] .navigation button svg {
+    display: none;
+  }
+  .frame[data-flower-cabinet][data-shell-topnav] .navigation button {
+    font-size: 14px;
+    font-weight: 650;
+  }
+}
 .storeBack {
   display: inline-flex;
   align-items: center;

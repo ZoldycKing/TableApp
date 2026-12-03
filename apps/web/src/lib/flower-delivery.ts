@@ -154,15 +154,14 @@ export function flowerDeliverySlotByLabel(config: FlowerDeliveryConfig, label: s
   return config.slots.find(slot => flowerDeliverySlotLabel(slot) === needle || slot.id === needle || slot.label === needle)
 }
 
-/** Short customer-facing reason for an unavailable slot (tooltip). */
+/** Short customer-facing reason for an unavailable slot (chip subtitle / tooltip). */
 export function flowerSlotShortReason(reason: string) {
   const text = reason.trim()
-  if (!text) return 'Недоступно'
-  if (/закончил|прошл/i.test(text)) return 'Уже прошло'
-  if (/заказать минимум/i.test(text)) return 'Слишком поздно для заказа'
-  if (/нет мест/i.test(text)) return 'Нет мест'
+  if (!text) return 'Уже недоступен'
+  if (/закончил|прошл|заказать минимум/i.test(text)) return 'Уже недоступен'
+  if (/нет мест/i.test(text)) return 'Мест нет'
   if (/в этот день/i.test(text)) return 'В этот день не работает'
-  return 'Недоступно'
+  return 'Уже недоступен'
 }
 
 /** Owner-side validation before saving delivery settings. Returns a Russian message or null. */

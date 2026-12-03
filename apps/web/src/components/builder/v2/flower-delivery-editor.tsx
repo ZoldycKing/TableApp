@@ -11,6 +11,7 @@ import {
 } from '@/lib/flower-delivery'
 import { ProtoIcon } from '../prototype/icons'
 import { DayToggles, NumberInput } from './flower-delivery-fields'
+import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
 import css from './flower-delivery.module.css'
 
@@ -55,15 +56,18 @@ function SlotRow({ slot, index, count, onPatch, onMove, onRemove }: {
     </div>
     <div className={css.cell} data-area="limit">
       <span className={css.mobileLabel}>Лимит</span>
-      <NumberInput label={`${name}: лимит заказов`} value={slot.maxOrders} max={10_000} allowEmpty placeholder="∞" onValue={value => onPatch({ maxOrders: value })} />
+      <NumberInput label={`${name}: лимит заказов`} value={slot.maxOrders} max={10_000} allowEmpty placeholder="—" onValue={value => onPatch({ maxOrders: value })} />
     </div>
     <div className={css.cell} data-area="days">
       <span className={css.mobileLabel}>Дни</span>
       <DayToggles label={`${name}: дни недели`} days={slot.days} onChange={days => onPatch({ days })} />
     </div>
-    <div className={css.foot}>
-      <span data-area="on"><Switch label={`${name}: показывать покупателю`} labelHidden checked={slot.enabled} onChecked={enabled => onPatch({ enabled })} /></span>
-      <span className={css.tools} data-area="tools">
+    <div className={css.cell} data-area="on">
+      <span className={css.mobileLabel}>Вкл</span>
+      <Switch label={`${name}: показывать покупателю`} labelHidden checked={slot.enabled} onChecked={enabled => onPatch({ enabled })} />
+    </div>
+    <div className={css.cell} data-area="tools">
+      <span className={css.tools}>
         <button type="button" aria-label={`${name}: выше`} title="Выше" disabled={index === 0} onClick={() => onMove(-1)}><ProtoIcon name="up" /></button>
         <button type="button" aria-label={`${name}: ниже`} title="Ниже" disabled={index === count - 1} onClick={() => onMove(1)}><ProtoIcon name="down" /></button>
         <button type="button" aria-label={`${name}: удалить`} title="Удалить" disabled={count <= 1} onClick={onRemove}><ProtoIcon name="trash" /></button>
@@ -113,50 +117,66 @@ export function FlowerDeliveryEditor({ app }: { app: AppV2 }) {
     } catch { setError('Не удалось сохранить. Повторите попытку.') }
     finally { setPending(false) }
   }
-  return <section className={css.editor} aria-label="Доставка" data-flower-delivery-editor>
-    <div className={css.head}>
-      <h2>Доставка</h2>
-      <p>Интервалы, которые покупатель выбирает при оформлении заказа.</p>
-    </div>
-    <div className={css.card}>
-      <h3>Приём заказов</h3>
-      <div className={css.settings}>
-        <div className={css.field}>
-          <span className={css.fieldLabel}>Принимать заказ за, мин до начала</span>
-          <NumberInput label="Принимать заказ не позднее чем за, минут" value={config.minLeadMinutes} max={10_080} onValue={value => save({ minLeadMinutes: value ?? 0 })} />
-        </div>
-        <div className={css.field}>
-          <span className={css.fieldLabel}>Самовывоз</span>
-          <div className={css.times}>
-            <TimeField label="Самовывоз с" value={config.pickupStart} onValue={pickupStart => save({ pickupStart })} />
-            <TimeField label="Самовывоз до" value={config.pickupEnd} onValue={pickupEnd => save({ pickupEnd })} />
+  const saveDisabled = !published || !dirty || pending || Boolean(problem)
+  const status = error ? <p role="alert" className={css.error}>{error}</p>
+    : dirty && problem ? <p role="alert" className={css.error}>{problem}</p>
+    : !published ? <span className={css.status}>В предпросмотре конструктора настройки не сохраняются.</span>
+    : notice ? <span className={css.status} role="status">{notice}</span>
+    : dirty ? <span className={css.status}>Есть несохранённые изменения</span>
+    : null
+
+  return <div className={css.editor} data-flower-delivery-editor>
+    <ListScreenShell
+      title="Доставка"
+      meta="Интервалы, которые покупатель выбирает при оформлении заказа."
+      actions={<button type="button" className={css.save} disabled={saveDisabled} onClick={() => void submit()}>{pending ? 'Сохраняем…' : 'Сохранить'}</button>}
+      footer={status}
+    >
+      <div className={css.card}>
+        <h3>Приём заказов</h3>
+        <div className={css.acceptRow}>
+          <div className={css.field}>
+            <span className={css.fieldLabel}>Принимать заказ не позже чем за</span>
+            <div className={css.lead}>
+              <NumberInput label="Принимать заказ не позже чем за, минут" value={config.minLeadMinutes} max={10_080} onValue={value => save({ minLeadMinutes: value ?? 0 })} />
+              <span className={css.unit}>мин</span>
+            </div>
+          </div>
+          <div className={css.field}>
+            <span className={css.fieldLabel}>Самовывоз с</span>
+            <TimeField label="Самовывоз с" labelHidden value={config.pickupStart} onValue={pickupStart => save({ pickupStart })} />
+          </div>
+          <div className={css.field}>
+            <span className={css.fieldLabel}>до</span>
+            <TimeField label="Самовывоз до" labelHidden value={config.pickupEnd} onValue={pickupEnd => save({ pickupEnd })} />
           </div>
         </div>
+        <p className={css.hint}>Сегодняшний интервал закрывается, когда до его начала остаётся меньше этого времени.</p>
       </div>
-      <p className={css.hint}>Сегодняшний интервал закрывается, когда до его начала остаётся меньше этого времени.</p>
-    </div>
-    <div className={css.card}>
-      <h3>Интервалы доставки</h3>
-      <div className={css.columns} aria-hidden>
-        <span>Название</span><span>С</span><span>До</span><span>Цена</span><span>Лимит</span><span>Дни</span><span>Вкл</span><span />
+      <div className={css.card}>
+        <h3>Интервалы доставки</h3>
+        <div className={css.slotTable}>
+          <div className={css.columns} aria-hidden>
+            <span>Название</span>
+            <span>С</span>
+            <span>До</span>
+            <span>Цена</span>
+            <span>Лимит</span>
+            <span>Дни</span>
+            <span>Вкл</span>
+            <span />
+          </div>
+          <ul className={css.table} aria-label="Интервалы доставки">
+            {config.slots.map((slot, index) => <SlotRow key={slot.id} slot={slot} index={index} count={config.slots.length}
+              onPatch={patch => patchSlot(index, patch)} onMove={delta => move(index, delta)}
+              onRemove={() => save({ slots: config.slots.filter((_, at) => at !== index) })} />)}
+          </ul>
+        </div>
+        <div className={css.actions}>
+          <button type="button" className={css.add} disabled={config.slots.length >= MAX_SLOTS} onClick={add}><ProtoIcon name="plus" />Добавить интервал</button>
+          <span className={css.hint}>{config.slots.length >= MAX_SLOTS ? `Достигнут предел — ${MAX_SLOTS} интервалов.` : 'Лимит — число заказов на интервал в день; пусто — без лимита.'}</span>
+        </div>
       </div>
-      <ul className={css.table} aria-label="Интервалы доставки">
-        {config.slots.map((slot, index) => <SlotRow key={slot.id} slot={slot} index={index} count={config.slots.length}
-          onPatch={patch => patchSlot(index, patch)} onMove={delta => move(index, delta)}
-          onRemove={() => save({ slots: config.slots.filter((_, at) => at !== index) })} />)}
-      </ul>
-      <div className={css.actions}>
-        <button type="button" className={css.add} disabled={config.slots.length >= MAX_SLOTS} onClick={add}><ProtoIcon name="plus" />Добавить интервал</button>
-        <span className={css.hint}>{config.slots.length >= MAX_SLOTS ? `Достигнут предел — ${MAX_SLOTS} интервалов.` : 'Лимит — число заказов на интервал в день; пусто — без лимита.'}</span>
-      </div>
-    </div>
-    <div className={css.footer}>
-      <button type="button" className={css.save} disabled={!published || !dirty || pending || Boolean(problem)} onClick={() => void submit()}>{pending ? 'Сохраняем…' : 'Сохранить'}</button>
-      {error ? <p role="alert" className={css.error}>{error}</p>
-        : dirty && problem ? <p role="alert" className={css.error}>{problem}</p>
-        : !published ? <span className={css.status}>В предпросмотре конструктора настройки не сохраняются.</span>
-        : notice ? <span className={css.status} role="status">{notice}</span>
-        : dirty ? <span className={css.status}>Есть несохранённые изменения</span> : null}
-    </div>
-  </section>
+    </ListScreenShell>
+  </div>
 }

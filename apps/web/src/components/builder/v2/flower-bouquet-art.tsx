@@ -19,7 +19,13 @@ export function FlowerBouquetArt({
       data-art=""
       aria-hidden
     >
-      <svg className={ui.flowerBouquetArt} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Line thumbs crop the wide eucalyptus wings so the bouquet still reads as flowers, not antlers. */}
+      <svg
+        className={ui.flowerBouquetArt}
+        viewBox={size === 'line' ? '28 12 64 88' : '0 0 120 120'}
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
         {glyph.key === 'rose' ? <RoseBouquet />
           : glyph.key === 'tulip' ? <TulipBouquet />
             : glyph.key === 'chrys' || glyph.key === 'bloom' ? <ChrysBouquet />

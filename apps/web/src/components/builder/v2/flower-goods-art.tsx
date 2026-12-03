@@ -25,21 +25,16 @@ function Shadow({ cx = 80, rx = 38 }: { cx?: number; rx?: number }) {
 
 function CandleArt() {
   return <g {...G}>
-    <Shadow rx={30} />
-    {/* Glass jar */}
-    <path className={ui.flowerArtChrysStroke} d="M52 78h56v40c0 10-8 18-18 18H70c-10 0-18-8-18-18V78z" strokeWidth="2.6" />
-    <path className={ui.flowerArtKraftFold} d="M56 86h48" strokeWidth="1.6" opacity="0.35" />
-    <path className={ui.flowerArtKraftFold} d="M58 118h44" strokeWidth="1.6" opacity="0.25" />
-    {/* Wax fill */}
-    <path className={ui.flowerArtRibbon} d="M58 96h44v22c0 6-5 10-10 10H68c-5 0-10-4-10-10V96z" />
-    <ellipse className={ui.flowerArtRibbonTail} cx="80" cy="96" rx="22" ry="5" />
-    {/* Lid / rim */}
-    <rect className={ui.flowerArtChrysStroke} x="48" y="70" width="64" height="10" rx="3" strokeWidth="2.4" />
-    <ellipse className={ui.flowerArtKraft} cx="80" cy="70" rx="32" ry="5" />
-    {/* Wick + flame */}
-    <path className={ui.flowerArtKraftFold} d="M80 96V62" strokeWidth="2.2" />
-    <ellipse className={ui.flowerArtRose} cx="80" cy="52" rx="9" ry="14" />
-    <ellipse className={ui.flowerArtRoseLight} cx="80" cy="48" rx="4" ry="7" />
+    <Shadow rx={24} />
+    {/* Plain wax cylinder */}
+    <rect className={ui.flowerArtKraft} x="56" y="62" width="48" height="66" rx="8" />
+    <ellipse className={ui.flowerArtKraft} cx="80" cy="62" rx="24" ry="7" />
+    <ellipse className={ui.flowerArtRibbonTail} cx="80" cy="62" rx="18" ry="4.5" opacity="0.55" />
+    <path className={ui.flowerArtKraftFold} d="M64 84h32M64 102h32" strokeWidth="1.6" opacity="0.28" />
+    {/* Wick + small flame */}
+    <path className={ui.flowerArtKraftFold} d="M80 62V48" strokeWidth="2.2" />
+    <path className={ui.flowerArtRose} d="M80 48c-4.5-.2-7-5.5-3.8-10.5 1.6 2.6 3.6 3.8 3.8 6.2.2-2.4 2.2-3.6 3.8-6.2C87 42.5 84.5 47.8 80 48z" />
+    <ellipse className={ui.flowerArtRoseLight} cx="80" cy="42" rx="2.2" ry="3.6" />
   </g>
 }
 
@@ -126,20 +121,20 @@ function BalloonArt() {
 
 function VaseArt() {
   return <g {...G}>
-    <Shadow rx={30} />
-    <path className={ui.flowerArtStem} d="M76 74C72 58 66 48 56 40M84 74c2-14 8-26 20-34M80 74V36" strokeWidth="2.6" />
-    <ellipse className={ui.flowerArtLeafFill} cx="62" cy="62" rx="10" ry="4.6" transform="rotate(-38 62 62)" />
-    <ellipse className={ui.flowerArtLeafFill} cx="98" cy="60" rx="10" ry="4.6" transform="rotate(38 98 60)" />
-    <circle className={ui.flowerArtRoseDeep} cx="80" cy="30" r="13" />
-    <circle className={ui.flowerArtRose} cx="80" cy="30" r="10" />
-    <path className={ui.flowerArtRoseLight} d="M73 30c0-5 4-8 8-7 4 1 6 5 4 8-3-3-8-3-12-1z" />
-    <circle className={ui.flowerArtTulip} cx="54" cy="38" r="9" />
-    <circle className={ui.flowerArtTulipLight} cx="106" cy="38" r="9" />
-    <path className={ui.flowerArtTulipDeep} d="M66 70h28c0 10 16 18 16 40 0 14-8 22-18 22H68c-10 0-18-8-18-22 0-22 16-30 16-40z" />
-    <ellipse className={ui.flowerArtTulipDeep} cx="80" cy="70" rx="14" ry="4" />
-    <path className={ui.flowerArtChrysPetal} d="M58 100c-2 8 0 16 4 22" strokeWidth="3" opacity="0.5" />
-    <path className={ui.flowerArtKraftFold} d="M54 98h52" strokeWidth="1.6" opacity="0.5" />
-    <path className={ui.flowerArtKraftFold} d="M52 108h56" strokeWidth="1.6" opacity="0.5" />
+    <Shadow rx={36} />
+    <path className={ui.flowerArtStem} d="M74 68C68 48 58 36 44 28M86 68c6-18 16-32 32-40M80 68V24" strokeWidth="3.2" />
+    <ellipse className={ui.flowerArtLeafFill} cx="56" cy="54" rx="14" ry="6" transform="rotate(-36 56 54)" />
+    <ellipse className={ui.flowerArtLeafFill} cx="104" cy="52" rx="14" ry="6" transform="rotate(36 104 52)" />
+    <circle className={ui.flowerArtRoseDeep} cx="80" cy="24" r="16" />
+    <circle className={ui.flowerArtRose} cx="80" cy="24" r="12" />
+    <path className={ui.flowerArtRoseLight} d="M72 24c0-6 5-10 10-9 5 1 7 6 5 10-4-4-10-4-15-1z" />
+    <circle className={ui.flowerArtTulip} cx="48" cy="34" r="12" />
+    <circle className={ui.flowerArtTulipLight} cx="112" cy="34" r="12" />
+    <path className={ui.flowerArtTulipDeep} d="M60 64h40c2 12 20 22 20 46 0 16-10 26-22 26H62c-12 0-22-10-22-26 0-24 20-34 20-46z" />
+    <ellipse className={ui.flowerArtTulipDeep} cx="80" cy="64" rx="20" ry="6" />
+    <path className={ui.flowerArtChrysPetal} d="M50 98c-3 10 0 20 5 28" strokeWidth="3.4" opacity="0.5" />
+    <path className={ui.flowerArtKraftFold} d="M48 92h64" strokeWidth="1.8" opacity="0.45" />
+    <path className={ui.flowerArtKraftFold} d="M46 106h68" strokeWidth="1.8" opacity="0.45" />
   </g>
 }
 

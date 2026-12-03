@@ -6,10 +6,10 @@ describe('flower delivery slot reasons', () => {
     const now = new Date('2026-12-03T15:00:00')
     const states = flowerDeliverySlotsForDay(FLOWER_DELIVERY_DEFAULT, '2026-12-03', { now, today: '2026-12-03', ordersBySlot: { slot_eve: 6 } })
     const reasons = new Map(states.map(state => [state.slot.id, flowerSlotShortReason(state.reason)]))
-    expect(reasons.get('slot_am')).toBe('Уже прошло')
-    expect(reasons.get('slot_pm')).toBe('Слишком поздно для заказа')
-    expect(reasons.get('slot_eve')).toBe('Нет мест')
-    expect(flowerSlotShortReason('')).toBe('Недоступно')
+    expect(reasons.get('slot_am')).toBe('Уже недоступен')
+    expect(reasons.get('slot_pm')).toBe('Уже недоступен')
+    expect(reasons.get('slot_eve')).toBe('Мест нет')
+    expect(flowerSlotShortReason('')).toBe('Уже недоступен')
   })
 
   it('validates owner input', () => {

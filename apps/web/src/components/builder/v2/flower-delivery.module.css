@@ -1,15 +1,16 @@
 .editor {
   container-type: inline-size;
   display: grid;
-  gap: 16px;
   min-width: 0;
-  max-width: none;
   width: 100%;
-  padding: 4px 0 24px;
   color: var(--v2-ink, var(--sc-text));
 }
-.head h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; line-height: 1.3; }
-.head p, .hint { margin: 0; color: var(--v2-muted, var(--sc-text-muted)); font-size: 13px; line-height: 1.4; }
+
+.editor :global([class*='shell']) {
+  gap: 14px;
+}
+
+.hint { margin: 0; color: var(--v2-muted, var(--sc-text-muted)); font-size: 13px; line-height: 1.4; }
 
 .card {
   display: grid;
@@ -20,12 +21,37 @@
   border-radius: 12px;
   background: var(--v2-surface, var(--sc-bg-elevated));
 }
+.card + .card { margin-top: 12px; }
 .card h3 { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.3; }
-.settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; }
-.field { display: grid; gap: 6px; min-width: 0; }
-.fieldLabel { color: var(--v2-muted, var(--sc-text-muted)); font-size: 12px; font-weight: 600; line-height: 1.2; }
-.times { display: flex; gap: 8px; }
-.times > * { width: 104px; }
+
+.acceptRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  align-items: end;
+}
+.field { display: grid; gap: 6px; min-width: 0; align-content: end; }
+.fieldLabel {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  min-height: 2.5em;
+  display: flex;
+  align-items: flex-end;
+}
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.unit {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 
 .number {
   width: 100%;
@@ -46,10 +72,9 @@
 .number::-webkit-outer-spin-button, .number::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .number:focus-visible { outline: 2px solid var(--v2-accent, var(--sc-accent)); outline-offset: 1px; }
 .numberWrap { position: relative; display: block; min-width: 0; }
-.numberWrap .number { padding-right: 28px; }
+.numberWrap[data-suffix] .number { padding-right: 28px; }
 .suffix { position: absolute; top: 0; right: 10px; display: grid; height: 40px; align-items: center; color: var(--v2-muted, var(--sc-text-muted)); font-size: 13px; pointer-events: none; }
 .stepper { display: inline-grid; grid-template-columns: 40px 88px 40px; gap: 4px; }
-
 .stepper button {
   display: grid;
   place-items: center;
@@ -73,7 +98,6 @@
   width: max-content;
   max-width: 100%;
 }
-
 .days button {
   flex: none;
   box-sizing: border-box;
@@ -81,30 +105,50 @@
   min-width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid var(--v2-line, var(--sc-border));
+  border: 1.5px solid var(--v2-line, var(--sc-border));
   border-radius: 8px;
   background: transparent;
   color: var(--v2-muted, var(--sc-text-muted));
   font: inherit;
   font-size: 12px;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
-
 .days button[aria-pressed='true'] {
   border-color: var(--v2-accent, var(--sc-accent));
-  background: var(--v2-accent-soft, var(--sc-accent-soft));
-  color: var(--v2-ink, var(--sc-text));
+  background: var(--v2-accent, var(--sc-accent));
+  color: var(--v2-on-accent, var(--sc-on-accent));
 }
 
+.slotTable {
+  --slot-grid: minmax(132px, 1.35fr) 88px 88px 92px 72px 220px 40px 96px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.columns {
+  display: none;
+  grid-template-columns: var(--slot-grid);
+  gap: 8px;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 12px;
+  font-weight: 600;
+}
 .table { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.columns { display: none; }
 
 .row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: 'name name' 'from to' 'price limit' 'days days' 'foot foot';
+  grid-template-areas:
+    'name name'
+    'from to'
+    'price limit'
+    'days days'
+    'on tools';
   gap: 10px;
   align-items: end;
   min-width: 0;
@@ -113,7 +157,7 @@
   border-radius: 10px;
 }
 .row[data-off] { background: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 6%, transparent); }
-.row[data-off] .cell { opacity: 0.6; }
+.row[data-off] .cell:not([data-area='on']):not([data-area='tools']) { opacity: 0.6; }
 .cell { min-width: 0; }
 .cell[data-area='name'] { grid-area: name; }
 .cell[data-area='from'] { grid-area: from; }
@@ -121,7 +165,8 @@
 .cell[data-area='price'] { grid-area: price; }
 .cell[data-area='limit'] { grid-area: limit; }
 .cell[data-area='days'] { grid-area: days; overflow-x: auto; }
-.foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cell[data-area='on'] { grid-area: on; display: flex; align-items: center; min-height: 40px; }
+.cell[data-area='tools'] { grid-area: tools; display: flex; align-items: center; justify-content: flex-end; min-height: 40px; }
 .mobileLabel { display: block; margin-bottom: 4px; color: var(--v2-muted, var(--sc-text-muted)); font-size: 12px; font-weight: 600; }
 
 .text {
@@ -139,7 +184,6 @@
 }
 .text:focus-visible { outline: 2px solid var(--v2-accent, var(--sc-accent)); outline-offset: 1px; }
 .tools { display: inline-flex; align-items: center; gap: 2px; }
-
 .tools button {
   display: grid;
   place-items: center;
@@ -153,12 +197,12 @@
   cursor: pointer;
 }
 .tools button:hover:not(:disabled) { background: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 14%, transparent); color: var(--v2-ink, var(--sc-text)); }
-.tools button:disabled { opacity: 0.35; cursor: not-allowed; }
+.tools button:disabled { opacity: 0.28; cursor: not-allowed; color: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 55%, transparent); }
 .tag { margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--v2-accent-soft, var(--sc-accent-soft)); font-size: 11px; font-weight: 600; }
 .error { margin: 0; color: var(--sc-danger); font-size: 13px; }
+.status { color: var(--v2-muted, var(--sc-text-muted)); font-size: 13px; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-
 .add {
   display: inline-flex;
   align-items: center;
@@ -175,20 +219,9 @@
 }
 .add:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.footer {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  background: var(--v2-bg, var(--sc-bg-page, transparent));
-}
-
 .save {
-  min-height: 44px;
-  padding: 0 20px;
+  min-height: 40px;
+  padding: 0 18px;
   border: 0;
   border-radius: 10px;
   background: var(--v2-accent, var(--sc-accent));
@@ -198,26 +231,32 @@
   cursor: pointer;
 }
 .save:disabled { opacity: 0.45; cursor: not-allowed; }
-.status { color: var(--v2-muted, var(--sc-text-muted)); font-size: 13px; }
 
-@container (min-width: 820px) {
-  .columns, .row {
+/* TimeField stacks fill the cell and stay 40px tall. */
+.cell :global([class*='stack']),
+.field :global([class*='stack']) { width: 100%; }
+.cell :global([class*='trigger']),
+.field :global([class*='trigger']) { width: 100%; min-height: 40px; height: 40px; }
+
+@container (max-width: 720px) {
+  .acceptRow { grid-template-columns: 1fr; }
+  .fieldLabel { min-height: 0; }
+}
+
+@container (min-width: 900px) {
+  .columns {
     display: grid;
-    grid-template-columns: minmax(140px, 1.3fr) 96px 96px 88px 80px 226px 44px max-content;
+  }
+  .row {
+    grid-template-columns: var(--slot-grid);
     grid-template-areas: none;
     gap: 8px;
     align-items: center;
+    padding: 8px 12px;
   }
-
-  .columns {
-    padding: 0 12px;
-    color: var(--v2-muted, var(--sc-text-muted));
-    font-size: 12px;
-    font-weight: 600;
-  }
-  .row { padding: 8px 12px; }
-  .cell[data-area], .foot { grid-area: auto; }
+  .cell[data-area] { grid-area: auto; }
   .cell[data-area='days'] { overflow: visible; }
+  .cell[data-area='on'],
+  .cell[data-area='tools'] { min-height: 0; }
   .mobileLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .foot { display: contents; }
 }

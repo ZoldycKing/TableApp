@@ -53,7 +53,11 @@ export function NumberInput({ label, value, onValue, max, allowEmpty = false, pl
       if (next <= max) onValue(next)
     }}
     onBlur={() => { if (text === '' && !allowEmpty) setText(String(value ?? 0)) }} />
-  if (!step) return <span className={`${css.numberWrap} ${className ?? ''}`}>{input}{suffix ? <span className={css.suffix}>{suffix}</span> : null}</span>
+  if (!step) {
+    return <span className={`${css.numberWrap} ${className ?? ''}`} data-suffix={suffix ? true : undefined}>
+      {input}{suffix ? <span className={css.suffix}>{suffix}</span> : null}
+    </span>
+  }
   return <span className={`${css.stepper} ${className ?? ''}`}>
     <button type="button" aria-label={`${label}: меньше`} disabled={(value ?? 0) <= 0} onClick={() => apply((value ?? 0) - step)}>−</button>
     {input}

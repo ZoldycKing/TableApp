@@ -5854,8 +5854,14 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 }
 .flowerCheckoutChips[data-grid] {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
+  gap: 8px;
+}
+@media (min-width: 900px) {
+  .flowerCheckoutChips[data-grid] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .flowerCheckoutChipCell {
   display: flex;
@@ -5871,7 +5877,7 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   gap: 2px;
   min-width: 0;
   min-height: 40px;
-  padding: 6px 14px;
+  padding: 8px 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
   background: var(--v2-surface, var(--sc-bg-elevated));
@@ -5882,13 +5888,17 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   white-space: nowrap;
   cursor: pointer;
 }
-.flowerCheckoutChip[data-priced] { min-height: 52px; }
+.flowerCheckoutChip[data-priced],
+.flowerCheckoutChip[data-unavailable] { min-height: 56px; }
 .flowerCheckoutChipLabel { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.flowerCheckoutChipPrice {
+.flowerCheckoutChipPrice,
+.flowerCheckoutChipReason {
   color: var(--v2-muted, var(--sc-text-muted));
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
 }
 .flowerCheckoutChip[data-active] {
   border-color: var(--v2-accent, var(--sc-accent));
@@ -5901,12 +5911,15 @@ html[data-theme='dark'] .flowerKassaMobileBar {
 }
 .flowerCheckoutChip[data-unavailable] {
   border-style: dashed;
-  background: transparent;
-  color: var(--v2-muted, var(--sc-text-muted));
-  opacity: 0.55;
+  border-color: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 55%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 8%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--sc-p-ink-500, var(--sc-text-muted));
   pointer-events: none;
 }
-.flowerCheckoutChipCell[data-unavailable] { cursor: not-allowed; }
+.flowerCheckoutChip[data-unavailable] .flowerCheckoutChipReason {
+  color: var(--sc-p-ink-500, var(--sc-text-muted));
+}
+.flowerCheckoutChipCell[data-unavailable] { cursor: not-allowed; pointer-events: none; }
 .flowerCheckoutSwitch {
   padding: 4px 0;
 }
@@ -6242,8 +6255,10 @@ html[data-theme='dark'] .flowerCheckoutStickyBar {
   height: 100%;
 }
 .flowerCatalogThumb[data-goods] svg {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
+  transform: scale(1.08);
+  transform-origin: center;
 }
 .flowerCatalogRowCopy {
   display: grid;

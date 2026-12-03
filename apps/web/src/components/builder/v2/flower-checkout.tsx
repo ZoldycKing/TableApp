@@ -83,47 +83,37 @@ function ChipGroup({
   grid?: boolean
 }) {
   const errorId = useId()
-  const [note, setNote] = useState('')
-  useEffect(() => { setNote('') }, [value, options.length])
   return (
     <div className={ui.flowerCheckoutField} data-invalid={Boolean(error) || undefined}>
       <span className={ui.flowerCheckoutLabel}>{label}</span>
       <div className={ui.flowerCheckoutChips} data-grid={grid || undefined} role="radiogroup" aria-label={label} aria-describedby={error ? errorId : undefined}>
         {options.map(option => {
           const unavailable = Boolean(option.disabled)
-          const chip = (
-            <button
-              type="button"
-              role="radio"
-              aria-checked={value === option.id}
-              disabled={disabled || unavailable}
-              title={unavailable ? undefined : option.title}
-              className={ui.flowerCheckoutChip}
-              data-active={value === option.id || undefined}
-              data-unavailable={unavailable || undefined}
-              data-priced={option.price ? true : undefined}
-              onClick={() => onChange(option.id)}
-            >
-              <span className={ui.flowerCheckoutChipLabel}>{option.label}</span>
-              {option.price ? <span className={ui.flowerCheckoutChipPrice}>{option.price}</span> : null}
-            </button>
-          )
-          if (!unavailable) return <span key={option.id} className={ui.flowerCheckoutChipCell}>{chip}</span>
-          const reason = option.title || 'Недоступно'
+          const reason = unavailable ? (option.title || 'Уже недоступен') : undefined
           return (
-            <span
-              key={option.id}
-              className={ui.flowerCheckoutChipCell}
-              data-unavailable
-              title={reason}
-              onClick={() => setNote(`${option.label}: ${reason}`)}
-            >
-              {chip}
+            <span key={option.id} className={ui.flowerCheckoutChipCell} data-unavailable={unavailable || undefined}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={value === option.id}
+                aria-disabled={unavailable || undefined}
+                disabled={disabled || unavailable}
+                title={reason || option.title}
+                className={ui.flowerCheckoutChip}
+                data-active={!unavailable && value === option.id || undefined}
+                data-unavailable={unavailable || undefined}
+                data-priced={!unavailable && option.price ? true : undefined}
+                onClick={() => { if (!unavailable) onChange(option.id) }}
+              >
+                <span className={ui.flowerCheckoutChipLabel}>{option.label}</span>
+                {unavailable
+                  ? <span className={ui.flowerCheckoutChipReason}>{reason}</span>
+                  : option.price ? <span className={ui.flowerCheckoutChipPrice}>{option.price}</span> : null}
+              </button>
             </span>
           )
         })}
       </div>
-      {note ? <span className={ui.hint} role="status">{note}</span> : null}
       {error ? <span className={ui.dataError} id={errorId} role="alert">{error}</span> : null}
     </div>
   )
@@ -467,6 +457,7 @@ export function FlowerCheckoutEditor() {
 
 function LineThumb({ name, composition }: { name: string; composition: string }) {
   const glyph = flowerGlyphForComposition(name, composition)
+  // Full bouquet art (same as storefront), sized down via the line thumb frame.
   return <FlowerBouquetArt glyph={glyph} size="line" />
 }
 

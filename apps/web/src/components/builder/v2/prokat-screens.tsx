@@ -616,12 +616,21 @@ function liveTodaySubtitle(itemsOut: number, now: number) {
   return `${weekday}${weekday ? ', ' : ''}${label} · ${ruCount(itemsOut, 'предмет', 'предмета', 'предметов')} в прокате`
 }
 
+/** Left stamp for urgent rows: relative word or short DD.MM (never full year). */
+function urgentDayStamp(iso: unknown, now: number) {
+  if (sameMoscowDay(iso, now)) return 'сегодня'
+  if (sameMoscowDay(iso, now - 86_400_000)) return 'вчера'
+  const full = formatProkatDate(iso)
+  if (!full || full === '—') return 'срок'
+  const match = /^(\d{2})\.(\d{2})\.\d{4}$/.exec(full)
+  return match ? `${match[1]}.${match[2]}` : full
+}
+
 function liveUrgentTasks(items: readonly ProkatListItem[], now: number): DemoTodayTask[] {
-  const yesterday = now - 86_400_000
   return items.map(item => ({
     id: item.id,
     kind: 'call' as const,
-    stamp: sameMoscowDay(item.to, yesterday) ? 'вчера' : (formatProkatDate(item.to) || 'срок'),
+    stamp: urgentDayStamp(item.to, now),
     title: item.title || item.number,
     detail: `${item.clientName || 'Без клиента'} · не вернул ${formatProkatDateTime(item.to)}`,
     action: 'Позвонить',

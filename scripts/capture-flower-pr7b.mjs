@@ -93,6 +93,11 @@ try {
     await shot(page, 'order-photo-1440')
   }
   await shot(page, 'board-photo-status-1440')
+  await shot(page, 'orders-board-1440')
+  await setViewport(page, 1024, 900)
+  await settle(page, 500)
+  await shot(page, 'orders-board-1024')
+  await setViewport(page, 1440)
 
   await gotoReady(page, photo)
   await forceLight(page)

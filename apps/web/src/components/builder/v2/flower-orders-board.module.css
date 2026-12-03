@@ -9,13 +9,23 @@
   color: var(--v2-ink, var(--sc-text));
 }
 
+/* Match Товары page-header rhythm: ~20–24px header→toolbar, ~16px toolbar→board. */
 .root :global([data-layout='list'] > header) {
   padding-inline: var(--flower-pad-x) !important;
 }
+/* Loosen title → subtitle (shared shell uses a 2px copy gap). */
+.root :global([data-layout='list'] > header > div) {
+  gap: 8px;
+}
 .root :global([data-shell-panel]) {
-  padding: 16px var(--flower-pad-x) 24px !important;
+  /* shell gap 14px + pad-top 8px ≈ 22px to the toolbar */
+  padding: 8px var(--flower-pad-x) 24px !important;
+}
+.root :global([data-shell-panel] .body),
+.root :global([data-shell-panel] > div:first-child) {
   display: grid;
   gap: 16px;
+  min-width: 0;
 }
 @container (max-width: 759px) {
   .root :global([data-layout='list'] > header) {

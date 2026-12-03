@@ -113,6 +113,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   })
 
   const itemName = fieldByName(itemsTableId, 'Наименование')
+  const itemBarcode = fieldByName(itemsTableId, 'Штрихкод')
   const itemType = fieldByName(itemsTableId, 'Тип')
   const itemCost = fieldByName(itemsTableId, 'Себестоимость')
   const itemStock = fieldByName(itemsTableId, 'Остаток')
@@ -233,6 +234,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const writeOffFormId = newId('component')
   const writeOffsNode = newId('component')
   const writeOffsSource = newId('component')
+  const saleMovesNode = newId('component')
+  const saleMovesSource = newId('component')
   const writeOffButton = newId('component')
   const saveWriteOff = newId('action')
   const createWriteOffStep = newId('action')
@@ -426,13 +429,14 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       },
       {
         id: kassaScreenId,
-        name: 'Касса',
-        menuLabel: 'Касса',
+        name: 'Продажа в зале',
+        menuLabel: 'Продажа в зале',
         icon: 'wallet',
         navigation: true,
         audience: team,
         contextTableId: null,
-        rootIds: [saleFormId],
+        // saleMovesNode is a data-only collection for «Часто продают» (hidden in the form UI).
+        rootIds: [saleFormId, saleMovesNode],
         events: { enter: null },
       },
       {
@@ -615,6 +619,21 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         events: { itemPress: null },
       },
       {
+        id: saleMovesNode,
+        name: 'Продажи склада',
+        type: 'collection',
+        // Data-only helper for «Часто продают»; UI hides collection roots on flower-kassa.
+        visibleTo: null,
+        visibleWhen: null,
+        sourceId: saleMovesSource,
+        layout: 'list',
+        titleFieldId: movementName,
+        subtitleFieldId: movementDate,
+        cardDetailFieldId: movementQty,
+        itemIds: [],
+        events: { itemPress: null },
+      },
+      {
         id: bouquetFormId,
         name: 'Букет',
         type: 'form',
@@ -643,7 +662,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       },
       {
         id: saleFormId,
-        name: 'Касса',
+        name: 'Продажа в зале',
         type: 'form',
         visibleTo: team,
         visibleWhen: null,
@@ -725,8 +744,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         viewId: null,
         filter: null,
         sorts: [{ fieldId: itemName, direction: 'asc' }],
-        searchFieldIds: [itemName, itemType],
-        pageSize: 40,
+        searchFieldIds: [itemName, itemType, ...(itemBarcode ? [itemBarcode] : [])],
+        pageSize: 100,
       },
       {
         id: writeOffsSource,
@@ -736,6 +755,15 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         sorts: [{ fieldId: movementDate, direction: 'desc' }],
         searchFieldIds: [movementName, movementReason, movementAuthor],
         pageSize: 40,
+      },
+      {
+        id: saleMovesSource,
+        tableId: movementsTableId,
+        viewId: null,
+        filter: { op: 'eq', left: { kind: 'row', fieldId: movementKind }, right: { kind: 'literal', value: typeSale } },
+        sorts: [{ fieldId: movementDate, direction: 'desc' }],
+        searchFieldIds: [movementName],
+        pageSize: 100,
       },
       {
         id: bouquetsSource,
@@ -976,6 +1004,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       itemAgeFieldId: itemAge,
       itemFreshnessFieldId: itemFreshness,
       itemOldestFieldId: itemOldestAt,
+      ...(itemBarcode ? { itemBarcodeFieldId: itemBarcode } : {}),
       typeFlower,
       typeGreen,
       typePack,

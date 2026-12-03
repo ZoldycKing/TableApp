@@ -493,6 +493,10 @@ export const appV2Schema = z.strictObject({
     itemAgeFieldId: id,
     itemFreshnessFieldId: id,
     itemOldestFieldId: id,
+    /** Optional barcode / SKU for counter search and scanners. */
+    itemBarcodeFieldId: id.optional(),
+    /** Optional product photo on the item row. */
+    itemPhotoFieldId: id.optional(),
     typeFlower: id,
     typeGreen: id,
     typePack: id,

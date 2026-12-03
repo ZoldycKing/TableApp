@@ -325,9 +325,11 @@ export function builderV2FlowerClientSurface(app: Pick<AppV2, 'flower'>, screenI
     || screenId === flower.checkoutScreenId
     || screenId === flower.orderSuccessScreenId
 }
-export function builderV2MenuLabel(screen:AppV2['screens'][number], app?: Pick<AppV2, 'inventory'|'booking'|'support'>, opts?: { phone?: boolean }) {
+export function builderV2MenuLabel(screen:AppV2['screens'][number], app?: Pick<AppV2, 'inventory'|'booking'|'support'|'flower'>, opts?: { phone?: boolean }) {
   if (app?.inventory?.movementsScreenId === screen.id) return 'История склада'
   if (app?.booking?.listScreenId === screen.id && (!screen.menuLabel?.trim() || screen.menuLabel === 'Записи')) return 'Расписание'
+  // Old flower apps may still say «Касса» — keep the route/id, rename the label.
+  if (app?.flower?.kassaScreenId === screen.id) return 'Продажа в зале'
   const label = screen.menuLabel?.trim()||screen.name
   if (opts?.phone && app?.support && label === 'Кабинет клиента') return 'Кабинет'
   return label

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { purchaseMoney } from '@/lib/purchase-format'
 import {
@@ -15,7 +15,16 @@ import {
   flowerSalePositionsWord,
   flowerSalePaymentLabel,
 } from '@/lib/flower-sale-shared'
+import {
+  flowerSaleBarcodeMatch,
+  flowerSaleMatchesQuery,
+  readFlowerSalePins,
+  toggleFlowerSalePin,
+  type FlowerSaleHallCategory,
+  type FlowerSaleHallSort,
+} from '@/lib/flower-sale-hall'
 import { flowerGlyphForItem, type FlowerGlyphKind } from '@/lib/flower-glyph'
+import { useVirtualRows } from '@/lib/use-virtual-rows'
 import { Switch } from '@/components/ui'
 import { useBuilderV2FormContext } from './form-preview'
 import { usePublishedV2 } from './published-context'
@@ -34,6 +43,9 @@ type StockTile = {
   typeId: string
   kind: FlowerGlyphKind
   freshnessLabel: string
+  barcode: string
+  photoUrl: string
+  sold7d: number
 }
 
 type BouquetRow = {
@@ -45,7 +57,7 @@ type BouquetRow = {
   price: number
 }
 
-type CategoryFilter = 'all' | 'flower' | 'green' | 'pack'
+type CategoryFilter = FlowerSaleHallCategory
 
 type SoldSnapshot = {
   price: number
@@ -75,6 +87,47 @@ function bouquetsCollectionNode(context: NonNullable<ReturnType<typeof useBuilde
   })
 }
 
+function movementsCollectionNode(context: NonNullable<ReturnType<typeof useBuilderV2FormContext>>, flower: NonNullable<NonNullable<ReturnType<typeof useBuilderV2FormContext>>['app']['flower']>) {
+  const candidates = context.app.nodes.filter(node => {
+    if (node.type !== 'collection') return false
+    const source = context.app.sources.find(entry => entry.id === node.sourceId)
+    return Boolean(source && source.tableId === flower.movementsTableId)
+  })
+  // Prefer the sale-movements source (not write-offs-only).
+  const saleOnly = candidates.find(node => {
+    const source = context.app.sources.find(entry => entry.id === node.sourceId)
+    if (!source?.filter || source.filter.op !== 'eq') return false
+    const right = 'right' in source.filter ? source.filter.right : null
+    return Boolean(right && right.kind === 'literal' && right.value === flower.typeSale)
+  })
+  return saleOnly ?? candidates[0]
+}
+
+async function readAllCollectionRows(
+  published: NonNullable<ReturnType<typeof usePublishedV2>>,
+  request: { nodeId: string; screenId: string },
+) {
+  const rows: import('@/lib/builder-v2-data-types').BuilderV2DataRecord[] = []
+  let cursor: string | undefined
+  for (let page = 0; page < 20; page += 1) {
+    const result = await published.readData({ ...request, ...(cursor ? { cursor } : {}) })
+    if (!result.ok) return result
+    rows.push(...result.page.rows)
+    if (!result.page.next) return { ok: true as const, rows }
+    cursor = result.page.next
+  }
+  return { ok: true as const, rows }
+}
+
+const SALE_DAY = '2026-12-03'
+
+function daysBetween(isoDay: string, today = SALE_DAY) {
+  const a = Date.parse(`${isoDay}T12:00:00Z`)
+  const b = Date.parse(`${today}T12:00:00Z`)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 999
+  return Math.round((b - a) / 86_400_000)
+}
+
 function tileKind(typeId: string, flower: NonNullable<NonNullable<ReturnType<typeof useBuilderV2FormContext>>['app']['flower']>): FlowerGlyphKind {
   if (typeId === flower.typePack) return 'pack'
   if (typeId === flower.typeGreen) return 'green'
@@ -95,9 +148,7 @@ function writeoffLine(line: Line) {
   return `${n}× ${name}`
 }
 
-const SALE_DAY = '2026-12-03'
-
-/** Counter-sale editor: stock tiles + bouquet panel, payment, sell / save-as-tech-card. */
+/** Counter sale: search + compact stock list + bouquet panel. */
 export function FlowerKassaEditor() {
   const context = useBuilderV2FormContext()
   const published = usePublishedV2()
@@ -107,6 +158,9 @@ export function FlowerKassaEditor() {
   const priceId = useId()
   const saveTechId = useId()
   const portalMarker = useRef<HTMLSpanElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const listRoot = useRef<HTMLDivElement>(null)
+  const sortWrapRef = useRef<HTMLDivElement>(null)
   const hydrated = useRef(false)
   const submitSnapshotRef = useRef<SoldSnapshot | null>(null)
   const [frame, setFrame] = useState<HTMLElement | null>(null)
@@ -119,6 +173,11 @@ export function FlowerKassaEditor() {
   const [payment, setPayment] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
+  const [sort, setSort] = useState<FlowerSaleHallSort>('frequent')
+  const [sortOpen, setSortOpen] = useState(false)
+  const [showOos, setShowOos] = useState(false)
+  const [highlight, setHighlight] = useState(0)
+  const [pins, setPins] = useState<string[]>([])
   const [tiles, setTiles] = useState<StockTile[]>([])
   const [lookup, setLookup] = useState('')
   const [lookupReady, setLookupReady] = useState(false)
@@ -227,8 +286,17 @@ export function FlowerKassaEditor() {
   }, [context?.success])
 
   useEffect(() => {
-    if (!published || !flower) return
-    const itemsNode = context ? itemsCollectionNode(context, flower) : undefined
+    if (!context?.app.id) return
+    setPins(readFlowerSalePins(context.app.id))
+  }, [context?.app.id])
+
+  useEffect(() => {
+    searchRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    if (!published || !flower || !context) return
+    const itemsNode = itemsCollectionNode(context, flower)
     if (!itemsNode) {
       setLookup('Список позиций недоступен')
       setTiles([])
@@ -236,8 +304,29 @@ export function FlowerKassaEditor() {
       return
     }
     setLookupReady(false)
-    const timer = setTimeout(() => {
-      void published.readData({ nodeId: itemsNode.id, screenId: flower.skladScreenId, search: query.trim() }).then(result => {
+    const movementsNode = movementsCollectionNode(context, flower)
+    const saleScreenId = flower.kassaScreenId || flower.skladScreenId
+    const load = async () => {
+      try {
+        const soldByItem = new Map<string, number>()
+        if (movementsNode && flower.typeSale && flower.movementItemFieldId && flower.movementQtyFieldId && flower.movementDateFieldId && flower.movementKindFieldId) {
+          const moves = await readAllCollectionRows(published, {
+            nodeId: movementsNode.id,
+            screenId: saleScreenId,
+          })
+          if (moves.ok) {
+            for (const row of moves.rows) {
+              if (String(row.values[flower.movementKindFieldId]) !== flower.typeSale) continue
+              const day = String(row.values[flower.movementDateFieldId] || '').slice(0, 10)
+              if (daysBetween(day) > 7) continue
+              const itemId = String(row.values[flower.movementItemFieldId] || '')
+              const qty = Math.abs(Number(row.values[flower.movementQtyFieldId]))
+              if (!itemId || !Number.isFinite(qty)) continue
+              soldByItem.set(itemId, (soldByItem.get(itemId) ?? 0) + qty)
+            }
+          }
+        }
+        const result = await readAllCollectionRows(published, { nodeId: itemsNode.id, screenId: flower.skladScreenId })
         if (!result.ok) {
           setLookup(result.error)
           setTiles([])
@@ -245,7 +334,9 @@ export function FlowerKassaEditor() {
           return
         }
         setLookup('')
-        const loaded = result.page.rows.map(row => {
+        const barcodeField = flower.itemBarcodeFieldId
+        const photoField = flower.itemPhotoFieldId
+        const loaded = result.rows.map(row => {
           const cost = Number(row.values[flower.itemCostFieldId])
           const stock = Number(row.values[flower.itemStockFieldId])
           const typeId = String(row.values[flower.itemTypeFieldId] ?? '')
@@ -253,6 +344,9 @@ export function FlowerKassaEditor() {
           const freshnessLabel = kind === 'pack'
             ? ''
             : String(row.display[flower.itemFreshnessFieldId] || '').trim()
+          const barcode = barcodeField ? String(row.values[barcodeField] ?? row.display[barcodeField] ?? '').trim() : ''
+          const photoRaw = photoField ? row.values[photoField] : null
+          const photoUrl = typeof photoRaw === 'string' && /^https?:\/\//.test(photoRaw) ? photoRaw : ''
           return {
             itemId: row.id,
             name: row.display[flower.itemNameFieldId] || 'Позиция',
@@ -261,18 +355,21 @@ export function FlowerKassaEditor() {
             typeId,
             kind,
             freshnessLabel,
-          }
-        }).filter(tile => tile.stock > 0)
+            barcode,
+            photoUrl,
+            sold7d: soldByItem.get(row.id) ?? 0,
+          } satisfies StockTile
+        })
         setTiles(loaded)
         setLookupReady(true)
-      }).catch(() => {
+      } catch {
         setLookup('Не удалось загрузить позиции')
         setTiles([])
         setLookupReady(true)
-      })
-    }, 120)
-    return () => clearTimeout(timer)
-  }, [query, published?.revision, published?.dataVersion, flower?.skladScreenId, Boolean(context)])
+      }
+    }
+    void load()
+  }, [published?.revision, published?.dataVersion, flower?.skladScreenId, Boolean(context)])
 
   useEffect(() => {
     if (!techOpen || !published || !flower || !context) return
@@ -311,6 +408,50 @@ export function FlowerKassaEditor() {
     })
   }, [techOpen, published?.revision, published?.dataVersion, flower?.bouquetsScreenId, Boolean(context)])
 
+  const categoryTypeId = flower
+    ? (category === 'flower'
+      ? flower.typeFlower
+      : category === 'green'
+        ? flower.typeGreen
+        : category === 'pack'
+          ? flower.typePack
+          : null)
+    : null
+  const filteredTiles = useMemo(() => {
+    let list = tiles.filter(tile => {
+      if (!showOos && tile.stock <= 0) return false
+      if (categoryTypeId && tile.typeId !== categoryTypeId) return false
+      return flowerSaleMatchesQuery(tile.name, tile.barcode, query)
+    })
+    list = [...list].sort((a, b) => {
+      if (sort === 'alpha') return a.name.localeCompare(b.name, 'ru')
+      if (sort === 'stock') return b.stock - a.stock || a.name.localeCompare(b.name, 'ru')
+      return b.sold7d - a.sold7d || a.name.localeCompare(b.name, 'ru')
+    })
+    return list
+  }, [tiles, showOos, categoryTypeId, query, sort])
+  const highlightIndex = Math.min(highlight, Math.max(0, filteredTiles.length - 1))
+  const virtualKeys = useMemo(() => filteredTiles.map(tile => tile.itemId), [filteredTiles])
+  const virtual = useVirtualRows(listRoot, virtualKeys, 44, [highlightIndex])
+
+  useEffect(() => {
+    if (!sortOpen) return
+    const close = (event: MouseEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (sortWrapRef.current && !sortWrapRef.current.contains(target)) setSortOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [sortOpen])
+
+  useEffect(() => {
+    const key = filteredTiles[highlightIndex]?.itemId
+    if (!key || !listRoot.current) return
+    const row = listRoot.current.querySelector(`[data-virtual-key="${CSS.escape(key)}"]`)
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [highlightIndex, filteredTiles])
+
   if (!context || !flower || !compositionFieldId || !nameFieldId) return null
 
   const compositionInput = context.app.nodes.find(node =>
@@ -336,17 +477,22 @@ export function FlowerKassaEditor() {
     priceOverride: manualPrice && Number.isFinite(priceNum) ? priceNum : null,
   })
 
-  const categoryTypeId = category === 'flower'
-    ? flower.typeFlower
-    : category === 'green'
-      ? flower.typeGreen
-      : category === 'pack'
-        ? flower.typePack
-        : null
-  const visibleTiles = tiles.filter(tile => !categoryTypeId || tile.typeId === categoryTypeId)
+  const categoryCounts = {
+    all: tiles.length,
+    flower: tiles.filter(tile => tile.typeId === flower.typeFlower).length,
+    green: tiles.filter(tile => tile.typeId === flower.typeGreen).length,
+    pack: tiles.filter(tile => tile.typeId === flower.typePack).length,
+  }
   const tileById = new Map(tiles.map(tile => [tile.itemId, tile]))
   const qtyByItem = new Map(lines.map(line => [line.itemId, line.qty]))
   const empty = lines.length === 0
+  const pinnedTiles = pins.map(id => tileById.get(id)).filter((tile): tile is StockTile => Boolean(tile))
+  const favoriteTiles = (pinnedTiles.length
+    ? pinnedTiles
+    : [...tiles].filter(tile => tile.stock > 0).sort((a, b) => b.sold7d - a.sold7d || a.name.localeCompare(b.name, 'ru'))
+  ).slice(0, 12)
+  const favoritesAreAuto = pinnedTiles.length === 0
+  const sortLabel = sort === 'alpha' ? 'По алфавиту' : sort === 'stock' ? 'По остатку' : 'Часто продают'
 
   const paymentChoices = [
     { id: flower.paymentCash, label: 'Наличные' },
@@ -579,7 +725,7 @@ export function FlowerKassaEditor() {
     <span className={ui.flowerKassaEmptyIcon} aria-hidden>
       <ProtoIcon name="flower" size={28} />
     </span>
-    <p>Нажмите на цветок слева</p>
+    <p>Найдите позицию слева или выберите из избранного</p>
     {mobile ? <button type="button" className={styles.secondary} onClick={() => setTechOpen(true)}>
       Начать с техкарты
     </button> : null}
@@ -696,70 +842,234 @@ export function FlowerKassaEditor() {
     frame ?? document.body,
   ) : null
 
-  const categoryChips: { id: CategoryFilter; label: string }[] = [
-    { id: 'all', label: 'Все' },
-    { id: 'flower', label: 'Цветы' },
-    { id: 'green', label: 'Зелень' },
-    { id: 'pack', label: 'Упаковка' },
+  const categoryChips: { id: CategoryFilter; label: string; count: number }[] = [
+    { id: 'all', label: 'Все', count: categoryCounts.all },
+    { id: 'flower', label: 'Цветы', count: categoryCounts.flower },
+    { id: 'green', label: 'Зелень', count: categoryCounts.green },
+    { id: 'pack', label: 'Упаковка', count: categoryCounts.pack },
   ]
+
+  const commitSearch = () => {
+    const barcodeHit = flowerSaleBarcodeMatch(tiles, query)
+    if (barcodeHit && barcodeHit.stock > 0) {
+      addTile(barcodeHit)
+      setQuery('')
+      setHighlight(0)
+      return
+    }
+    const tile = filteredTiles[highlightIndex]
+    if (tile && tile.stock > 0) addTile(tile)
+  }
+
+  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setHighlight(index => Math.min(filteredTiles.length - 1, index + 1))
+      return
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setHighlight(index => Math.max(0, index - 1))
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      commitSearch()
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      setQuery('')
+      setHighlight(0)
+    }
+  }
+
+  const renderStockRow = (tile: StockTile, index: number, opts?: { favorite?: boolean }) => {
+    const glyph = flowerGlyphForItem(tile.name, tile.kind)
+    const stem = flowerSaleStemPrice(tile.cost, Number.isFinite(markupNum) ? markupNum : (flower.defaultMarkupPercent ?? 100))
+    const selectedQty = qtyByItem.get(tile.itemId) ?? 0
+    const pinned = pins.includes(tile.itemId)
+    const oos = tile.stock <= 0
+    return <div
+      key={tile.itemId}
+      className={ui.flowerSaleRow}
+      data-virtual-key={opts?.favorite ? undefined : tile.itemId}
+      data-highlight={!opts?.favorite && index === highlightIndex || undefined}
+      data-oos={oos || undefined}
+      ref={opts?.favorite ? undefined : virtual.measure}
+    >
+      <button
+        type="button"
+        className={ui.flowerSaleRowMain}
+        disabled={oos}
+        aria-label={oos ? `${tile.name}, нет в наличии` : `Добавить: ${tile.name}`}
+        onClick={() => { if (!oos) addTile(tile) }}
+      >
+        {tile.photoUrl
+          ? <img className={ui.flowerSaleRowPhoto} src={tile.photoUrl} alt="" width={28} height={28} />
+          : <span className={ui.flowerSaleRowDot} data-tint={glyph.key} aria-hidden />}
+        <span className={ui.flowerSaleRowCopy}>
+          <strong>{tile.name}</strong>
+          <span className={ui.flowerSaleRowMeta}>
+            {tile.freshnessLabel
+              ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(tile.freshnessLabel)}>{tile.freshnessLabel}</span>
+              : null}
+            <span>{tile.stock} шт</span>
+            <span>{purchaseMoney(stem)}/шт</span>
+          </span>
+        </span>
+        {selectedQty > 0 ? <span className={ui.flowerSaleRowQty} aria-hidden>×{selectedQty}</span> : null}
+      </button>
+      <button
+        type="button"
+        className={ui.flowerSaleRowPin}
+        aria-label={pinned ? `Убрать из избранного: ${tile.name}` : `В избранное: ${tile.name}`}
+        aria-pressed={pinned}
+        onClick={() => setPins(toggleFlowerSalePin(context.app.id, tile.itemId))}
+      >
+        <ProtoIcon name={pinned ? 'pinFilled' : 'pin'} size={16} />
+      </button>
+      <button
+        type="button"
+        className={ui.flowerSaleRowAdd}
+        disabled={oos}
+        aria-label={`Добавить: ${tile.name}`}
+        onClick={() => { if (!oos) addTile(tile) }}
+      >
+        <ProtoIcon name="plus" size={18} />
+      </button>
+    </div>
+  }
 
   return <>
     <span ref={portalMarker} hidden />
-    <div className={ui.flowerKassaEditor} data-flower-field="kassa">
+    <div className={ui.flowerKassaEditor} data-flower-field="kassa" data-flower-sale-hall="">
       <div className={ui.flowerKassaLayout}>
         <section className={ui.flowerKassaStock} aria-label="Позиции склада">
-          <label className={ui.purchaseEditorSearch} htmlFor={searchId}>
-            <span>Поиск</span>
+          <label className={ui.flowerSaleSearch} htmlFor={searchId}>
+            <ProtoIcon name="search" size={18} />
+            <span className="sr-only">Поиск</span>
             <input
+              ref={searchRef}
               id={searchId}
-              type="search"
-              placeholder="Название"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              placeholder="Название или штрихкод"
               value={query}
               maxLength={200}
-              onChange={event => setQuery(event.target.value)}
+              autoComplete="off"
+              autoFocus
+              onChange={event => { setQuery(event.target.value); setHighlight(0) }}
+              onKeyDown={onSearchKeyDown}
             />
           </label>
-          <div className={`${ui.flowerKassaChips} ${ui.flowerKassaChipScroll}`} role="group" aria-label="Категория">
-            {categoryChips.map(chip => <button
-              key={chip.id}
-              type="button"
-              className={ui.flowerKassaChip}
-              data-active={category === chip.id || undefined}
-              aria-pressed={category === chip.id}
-              onClick={() => setCategory(chip.id)}
-            >
-              {chip.label}
-            </button>)}
-          </div>
-          {visibleTiles.length ? <div className={ui.flowerKassaTileGrid}>
-            {visibleTiles.map(tile => {
-              const glyph = flowerGlyphForItem(tile.name, tile.kind)
-              const stem = flowerSaleStemPrice(tile.cost, Number.isFinite(markupNum) ? markupNum : (flower.defaultMarkupPercent ?? 100))
-              const selectedQty = qtyByItem.get(tile.itemId) ?? 0
-              return <button
-                key={tile.itemId}
+
+          {favoriteTiles.length ? <div className={ui.flowerSaleFavorites} aria-label={favoritesAreAuto ? 'Часто продают' : 'Избранное'}>
+            <div className={ui.flowerSaleFavoritesHead}>
+              <strong>{favoritesAreAuto ? 'Часто продают' : 'Избранное'}</strong>
+            </div>
+            <div className={ui.flowerSaleFavoritesScroll}>
+              {favoriteTiles.map(tile => {
+                const glyph = flowerGlyphForItem(tile.name, tile.kind)
+                const selectedQty = qtyByItem.get(tile.itemId) ?? 0
+                return <button
+                  key={tile.itemId}
+                  type="button"
+                  className={ui.flowerSaleFavoriteChip}
+                  disabled={tile.stock <= 0}
+                  onClick={() => { if (tile.stock > 0) addTile(tile) }}
+                >
+                  {tile.photoUrl
+                    ? <img src={tile.photoUrl} alt="" width={20} height={20} />
+                    : <span className={ui.flowerSaleRowDot} data-tint={glyph.key} aria-hidden />}
+                  <span>{tile.name}</span>
+                  <small>{tile.stock} шт</small>
+                  {selectedQty > 0 ? <em>×{selectedQty}</em> : null}
+                </button>
+              })}
+            </div>
+          </div> : null}
+
+          <div className={ui.flowerSaleToolbar}>
+            <div className={`${ui.flowerKassaChips} ${ui.flowerKassaChipScroll}`} role="group" aria-label="Категория">
+              {categoryChips.map(chip => <button
+                key={chip.id}
                 type="button"
-                className={ui.flowerKassaTile}
-                data-flower-kassa-tile={tile.itemId}
-                data-tint={glyph.key}
-                data-selected={selectedQty > 0 || undefined}
-                aria-label={`Добавить: ${tile.name}`}
-                onClick={() => addTile(tile)}
+                className={ui.flowerKassaChip}
+                data-active={category === chip.id || undefined}
+                aria-pressed={category === chip.id}
+                onClick={() => { setCategory(chip.id); setHighlight(0) }}
               >
-                {selectedQty > 0 ? <span className={ui.flowerKassaTileBadge} aria-hidden>×{selectedQty}</span> : null}
-                <span className={ui.flowerKassaTileGlyph} data-tint={glyph.key} aria-hidden>
-                  <ProtoIcon name={glyph.icon} size={22} />
-                </span>
-                <strong>{tile.name}</strong>
-                <small>{tile.stock} шт · {purchaseMoney(stem)}</small>
-                {tile.freshnessLabel
-                  ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(tile.freshnessLabel)}>{tile.freshnessLabel}</span>
-                  : null}
+                {chip.label} · {chip.count}
+              </button>)}
+            </div>
+            <div className={ui.flowerSaleSortWrap} ref={sortWrapRef}>
+              <button
+                type="button"
+                className={ui.flowerSaleSortButton}
+                aria-haspopup="listbox"
+                aria-expanded={sortOpen}
+                onClick={() => setSortOpen(open => !open)}
+              >
+                <ProtoIcon name="sort" size={16} />
+                <span>{sortLabel}</span>
               </button>
+              {sortOpen ? <div className={ui.flowerSaleSortMenu} role="listbox" aria-label="Сортировка">
+                {([
+                  ['frequent', 'Часто продают'],
+                  ['alpha', 'По алфавиту'],
+                  ['stock', 'По остатку'],
+                ] as const).map(([id, label]) => <button
+                  key={id}
+                  type="button"
+                  role="option"
+                  aria-selected={sort === id}
+                  data-active={sort === id || undefined}
+                  onClick={() => { setSort(id); setSortOpen(false); setHighlight(0) }}
+                >{label}</button>)}
+              </div> : null}
+            </div>
+          </div>
+
+          <div className={ui.flowerSaleOosToggle}>
+            <Switch
+              label="Показать закончившиеся"
+              checked={showOos}
+              onChecked={next => { setShowOos(next); setHighlight(0) }}
+            />
+          </div>
+
+          {filteredTiles.length ? <div
+            ref={listRoot}
+            className={ui.flowerSaleList}
+            onScroll={virtual.onScroll}
+            role="listbox"
+            aria-label="Склад"
+          >
+            {virtual.items.map((item, i) => {
+              const tile = filteredTiles[item.index]
+              if (!tile) return null
+              const previous = virtual.items[i - 1]
+              const gap = previous ? item.start - (previous.start + previous.size) : item.start
+              return <div key={tile.itemId}>
+                {gap > 0 ? <div aria-hidden style={{ height: gap }} /> : null}
+                {renderStockRow(tile, item.index)}
+              </div>
             })}
-          </div> : <p className={ui.hint}>
-            {lookup || (!lookupReady ? 'Загружаем склад…' : query.trim() ? 'Ничего не нашлось.' : published ? 'Нет позиций в наличии.' : 'Склад откроется в опубликованном приложении.')}
-          </p>}
+            {virtual.items.length && virtual.total > virtual.items.at(-1)!.start + virtual.items.at(-1)!.size ? (
+              <div aria-hidden style={{ height: virtual.total - virtual.items.at(-1)!.start - virtual.items.at(-1)!.size }} />
+            ) : null}
+          </div> : <div className={ui.flowerSaleEmpty}>
+            <p>{lookup || (!lookupReady ? 'Загружаем склад…' : query.trim() ? 'Ничего не нашли' : published ? 'Нет позиций в наличии.' : 'Склад откроется в опубликованном приложении.')}</p>
+            {query.trim() && flower.priemkaScreenId ? <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => published?.navigate(flower.priemkaScreenId)}
+            >
+              Принять товар
+            </button> : null}
+          </div>}
         </section>
 
         {!mobile ? <aside className={ui.flowerKassaBouquet} aria-label="Текущий букет">

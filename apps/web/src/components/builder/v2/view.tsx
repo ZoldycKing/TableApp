@@ -3086,6 +3086,8 @@ export function AppV2Renderer(props: AppV2RendererProps) {
       const node = nodes.get(id)
       if (node?.type === 'button' && shellHiddenButtons.has(id)) return false
       if (node?.type === 'button' && shellKind !== 'inventory-items' && shellKind !== 'flower-items' && shellKind !== 'flower-writeoffs' && shellKind !== 'flower-bouquets') return false
+      // Sale-hall keeps a hidden movements collection for «Часто продают» ranking.
+      if (shellKind === 'flower-kassa' && node?.type === 'collection') return false
       return true
     })
     : rootIds
@@ -3198,7 +3200,11 @@ export function AppV2Renderer(props: AppV2RendererProps) {
   const shellBody = shellKind === 'flower-receipt' || shellKind === 'flower-kassa' ? (
     <ListScreenShell
       title={listShellTitle(shellKind)}
-      meta={shellMeta ?? (shellKind === 'flower-receipt' ? 'Партии и закупочные цены' : undefined)}
+      meta={shellMeta ?? (shellKind === 'flower-receipt'
+        ? 'Партии и закупочные цены'
+        : shellKind === 'flower-kassa'
+          ? 'Найдите позицию или нажмите на избранное, чтобы собрать букет'
+          : undefined)}
     >
       {listCanvas}
     </ListScreenShell>

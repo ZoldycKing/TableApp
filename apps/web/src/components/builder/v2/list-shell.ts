@@ -114,7 +114,7 @@ export function listShellTitle(kind: ListShellKind): string {
     case 'flower-receipt': return 'Приёмка'
     case 'flower-writeoffs': return 'Списания'
     case 'flower-bouquets': return 'Букеты'
-    case 'flower-kassa': return 'Касса'
+    case 'flower-kassa': return 'Продажа в зале'
     case 'flower-sales': return 'Продажи'
     case 'flower-orders': return 'Заказы'
     case 'crm-board': return 'Сделки'
@@ -460,7 +460,7 @@ export function buildListShellMeta(input: ShellMetricsInput): string | undefined
     return formatShellCount(total, 'букет', 'букета', 'букетов')
   }
   if (kind === 'flower-kassa') {
-    return 'Соберите букет из остатка'
+    return 'Найдите позицию или нажмите на избранное, чтобы собрать букет'
   }
   if (kind === 'flower-sales') {
     return formatShellCount(total, 'продажа', 'продажи', 'продаж')
@@ -1229,7 +1229,7 @@ export function listShellMetaForCount(kind: ListShellKind, count: number): strin
     case 'flower-receipt': return 'Партии и закупочные цены'
     case 'flower-writeoffs': return formatShellCount(count, 'списание', 'списания', 'списаний')
     case 'flower-bouquets': return formatShellCount(count, 'букет', 'букета', 'букетов')
-    case 'flower-kassa': return 'Соберите букет из остатка'
+    case 'flower-kassa': return 'Найдите позицию или нажмите на избранное, чтобы собрать букет'
     case 'flower-sales': return formatShellCount(count, 'продажа', 'продажи', 'продаж')
     case 'flower-orders': return formatShellCount(count, 'заказ', 'заказа', 'заказов')
     case 'crm-clients': return formatShellCount(count, 'клиент', 'клиента', 'клиентов')

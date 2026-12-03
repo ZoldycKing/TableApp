@@ -67,7 +67,10 @@ describe('flower storefront smoke', () => {
   it('renders hero, category chips, and bouquet cards from template rows', () => {
     const { app, flower, rows } = fixture()
     render(<FlowerStorefrontShell app={app} rows={rows} onCheckout={vi.fn()} />)
-    expect(screen.getByText(flower.shopName || 'Цветочный магазин')).toBeTruthy()
+    const shopName = flower.shopName || 'Цветочный магазин'
+    // Client header + hero both surface the brand intentionally.
+    expect(screen.getAllByText(shopName).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('button', { name: shopName })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Все' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Розы' })).toBeTruthy()
     expect(screen.getAllByRole('article').length).toBeGreaterThan(0)

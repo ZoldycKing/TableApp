@@ -229,15 +229,18 @@ async function buildTodayPayload(
 
   assembleSoon.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.countdown.localeCompare(b.countdown, 'ru'))
 
+  let currentClaimed = false
   const slots: FlowerTodaySlotDto[] = delivery.slots
     .filter(slot => slot.enabled)
     .map(slot => {
       const label = flowerDeliverySlotLabel(slot)
+      const isCurrent = !currentClaimed && flowerSlotIsCurrent(label, nowMs)
+      if (isCurrent) currentClaimed = true
       return {
         label,
         count: slotCounts.get(label) ?? slotCounts.get(slot.label) ?? 0,
         max: slot.maxOrders,
-        current: flowerSlotIsCurrent(label, nowMs),
+        current: isCurrent,
       }
     })
 

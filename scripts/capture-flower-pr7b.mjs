@@ -81,17 +81,23 @@ try {
   await setViewport(page, 1440)
   await gotoReady(page, orders)
   await forceLight(page)
-  const collecting = page.locator('[data-flower-order-card]').filter({ hasText: 'Фото отправлено' }).first()
-  if (await collecting.count()) {
-    await collecting.locator('[data-flower-order-card-open]').click()
-    await settle(page, 800)
+  const orderPhotoCard = page.locator('[data-flower-order-card="З-1001"]')
+  if (await orderPhotoCard.count()) {
+    await orderPhotoCard.locator('[data-flower-order-card-open]').click()
+    await page.waitForSelector('[data-flower-order-detail]', { timeout: 8000 })
+    await settle(page, 700)
     await shot(page, 'order-photo-1440')
+    await setViewport(page, 390, 844)
+    await settle(page, 500)
+    await shot(page, 'order-photo-390')
+    await setViewport(page, 1440)
+    await settle(page, 400)
     const close = page.locator('[data-flower-order-detail]').getByRole('button', { name: 'Закрыть' })
     if (await close.count()) await close.click()
     else await page.keyboard.press('Escape').catch(() => {})
     await settle(page, 600)
   } else {
-    await shot(page, 'order-photo-1440')
+    console.warn('З-1001 card missing; skipping order-photo shots')
   }
   await shot(page, 'board-photo-status-1440')
   await shot(page, 'orders-board-1440')

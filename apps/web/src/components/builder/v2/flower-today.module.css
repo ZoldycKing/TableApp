@@ -9,9 +9,13 @@
   color: var(--v2-ink, var(--sc-text));
 }
 
-/* Match Товары page-header rhythm: standard shell header padding + gap. */
+/* Match Товары page-header rhythm: shell gap 14 + tight header pad. */
+.root :global([data-layout='list']) {
+  gap: 14px !important;
+}
 .root :global([data-layout='list'] > header) {
   padding-inline: var(--flower-pad-x) !important;
+  padding-bottom: 4px !important;
 }
 .root :global([data-shell-panel]) {
   padding: 0 var(--flower-pad-x) 24px !important;
@@ -21,7 +25,7 @@
 .root :global([data-shell-panel] > div:first-child) {
   display: grid;
   gap: 32px;
-  padding-top: 4px;
+  padding-top: 0;
 }
 @container (max-width: 759px) {
   .root :global([data-layout='list'] > header) {
@@ -169,6 +173,7 @@
 
 .slotGrid {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -177,10 +182,9 @@
 
 .slotRow {
   display: grid;
-  grid-template-columns: minmax(7rem, 11rem) auto;
-  gap: 10px 14px;
-  align-items: center;
-  padding: 8px 12px;
+  gap: 4px;
+  align-content: start;
+  padding: 10px 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 10px;
   background: var(--v2-surface, var(--sc-bg-elevated));
@@ -196,24 +200,26 @@
   font-size: 13px;
   font-weight: 650;
   min-width: 0;
+  line-height: 1.3;
 }
 
 .slotCount {
-  justify-self: start;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--v2-accent, var(--sc-accent));
+  font-weight: 500;
+  color: var(--v2-muted, var(--sc-text-muted));
   white-space: nowrap;
   cursor: pointer;
   text-align: left;
+  justify-self: start;
 }
 
 .slotCount:hover {
+  color: var(--v2-accent, var(--sc-accent));
   text-decoration: underline;
 }
 
@@ -291,16 +297,7 @@
   color: var(--v2-danger, var(--sc-danger));
 }
 
-@container (min-width: 900px) {
-  .slotGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @container (min-width: 1200px) {
-  .slotGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .soonHead {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 5.5rem 6.5rem 7.5rem;
@@ -325,10 +322,6 @@
   .assembleCopy { grid-area: copy; }
   .countdown { grid-area: badge; justify-self: start; }
   .action { grid-area: action; justify-self: end; }
-
-  .slotRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 
   .soonRow {
     grid-template-columns: minmax(0, 1fr) auto;

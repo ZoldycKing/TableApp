@@ -653,8 +653,10 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
                 {renderColumn(mobileCol, { hideTitle: true })}
               </>
             ) : (
-              <div className={css.board}>
-                {columns.map(column => renderColumn(column, { droppable: true }))}
+              <div className={css.boardShell}>
+                <div className={css.board}>
+                  {columns.map(column => renderColumn(column, { droppable: true }))}
+                </div>
               </div>
             )}
           </>

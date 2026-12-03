@@ -62,6 +62,24 @@ export function flowerGlyphForItem(
   return { key: 'bloom', icon: 'flower' }
 }
 
+export type FlowerDotTint = FlowerGlyphKey | 'white' | 'pink' | 'blue'
+
+/** Dot tint for sale-hall rows: colour words in the name win over the species tint. */
+export function flowerSaleDotTint(
+  name: string,
+  kind: FlowerGlyphKind = 'unknown',
+): FlowerDotTint {
+  const hay = haystack(name)
+  if (/бел|white/.test(hay)) return 'white'
+  if (/розов|pink/.test(hay)) return 'pink'
+  if (/красн|бордов|red/.test(hay)) return 'rose'
+  if (/син|голуб|пленк|blue/.test(hay)) return 'blue'
+  if (/крафт|kraft/.test(hay)) return 'kraft'
+  if (/эвкалипт/.test(hay)) return 'eucalyptus'
+  if (/зел[её]н|рускус|папоротник|green/.test(hay)) return 'leaf'
+  return flowerGlyphForItem(name, kind).key
+}
+
 /** Main flower of a bouquet / sale composition for list avatars. */
 export function flowerGlyphForComposition(name: string, composition = ''): FlowerGlyph {
   const hay = haystack(name, composition)

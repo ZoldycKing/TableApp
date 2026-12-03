@@ -27,7 +27,7 @@ import {
   type FlowerSaleHallSort,
 } from '@/lib/flower-sale-hall'
 import { normalizeFlowerCatalogCategories } from '@/lib/flower-catalog-shared'
-import { flowerGlyphForItem, type FlowerGlyphKind } from '@/lib/flower-glyph'
+import { flowerSaleDotTint, type FlowerGlyphKind } from '@/lib/flower-glyph'
 import { useVirtualRows } from '@/lib/use-virtual-rows'
 import { Switch } from '@/components/ui'
 import { useBuilderV2FormContext } from './form-preview'
@@ -887,7 +887,7 @@ export function FlowerKassaEditor() {
   }
 
   const renderStockRow = (tile: StockTile, index: number, opts?: { favorite?: boolean }) => {
-    const glyph = flowerGlyphForItem(tile.name, tile.kind)
+    const dotTint = flowerSaleDotTint(tile.name, tile.kind)
     const stem = flowerSaleStemPrice(tile.cost, Number.isFinite(markupNum) ? markupNum : (flower.defaultMarkupPercent ?? 100))
     const selectedQty = qtyByItem.get(tile.itemId) ?? 0
     const pinned = pins.includes(tile.itemId)
@@ -910,7 +910,7 @@ export function FlowerKassaEditor() {
       >
         {tile.photoUrl
           ? <img className={ui.flowerSaleRowPhoto} src={tile.photoUrl} alt="" width={28} height={28} />
-          : <span className={ui.flowerSaleRowDot} data-tint={glyph.key} aria-hidden />}
+          : <span className={ui.flowerSaleRowDot} data-tint={dotTint} aria-hidden />}
         <span className={ui.flowerSaleRowCopy}>
           <strong>{tile.name}</strong>
           <span className={ui.flowerSaleRowMeta}>
@@ -975,7 +975,7 @@ export function FlowerKassaEditor() {
             </div>
             <div className={ui.flowerSaleFavoritesScroll}>
               {favoriteTiles.map(tile => {
-                const glyph = flowerGlyphForItem(tile.name, tile.kind)
+                const dotTint = flowerSaleDotTint(tile.name, tile.kind)
                 const selectedQty = qtyByItem.get(tile.itemId) ?? 0
                 return <button
                   key={tile.itemId}
@@ -986,8 +986,8 @@ export function FlowerKassaEditor() {
                 >
                   {tile.photoUrl
                     ? <img src={tile.photoUrl} alt="" width={20} height={20} />
-                    : <span className={ui.flowerSaleRowDot} data-tint={glyph.key} aria-hidden />}
-                  <span>{tile.name}</span>
+                    : <span className={ui.flowerSaleRowDot} data-tint={dotTint} aria-hidden />}
+                  <span className={ui.flowerSaleFavoriteName}>{tile.name}</span>
                   <small>{tile.stock} шт</small>
                   {selectedQty > 0 ? <em>×{selectedQty}</em> : null}
                 </button>

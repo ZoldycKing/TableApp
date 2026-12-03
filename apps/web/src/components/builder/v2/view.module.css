@@ -4246,17 +4246,17 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   gap: 8px;
   flex: 0 0 auto;
   min-height: 40px;
-  max-width: 220px;
-  padding: 0 12px 0 10px;
+  max-width: 320px;
+  padding: 6px 12px 6px 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  border-radius: 999px;
+  border-radius: 18px;
   background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
+  text-align: left;
 }
 .flowerSaleFavoriteChip:disabled { opacity: 0.45; cursor: not-allowed; }
 .flowerSaleFavoriteChip img {
@@ -4265,9 +4265,16 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   border-radius: 999px;
   object-fit: cover;
 }
-.flowerSaleFavoriteChip > span {
+.flowerSaleFavoriteName {
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .flowerSaleFavoriteChip > small {
   color: var(--v2-muted, var(--sc-text-muted));
@@ -4384,12 +4391,17 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerSaleRowDot[data-tint='rose'] { background: var(--sc-st-overdue-text); }
 .flowerSaleRowDot[data-tint='tulip'] { background: color-mix(in srgb, var(--sc-st-overdue-text) 58%, var(--v2-surface)); }
 .flowerSaleRowDot[data-tint='chrys'],
-.flowerSaleRowDot[data-tint='bloom'],
-.flowerSaleRowDot[data-tint='white'] { background: color-mix(in srgb, var(--sc-st-review-text) 45%, var(--v2-muted)); }
+.flowerSaleRowDot[data-tint='bloom'] { background: color-mix(in srgb, var(--sc-st-review-text) 45%, var(--v2-muted)); }
+.flowerSaleRowDot[data-tint='white'] {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--v2-muted, var(--sc-text-muted)) 70%, transparent);
+}
+.flowerSaleRowDot[data-tint='pink'] { background: #f472b6; }
+.flowerSaleRowDot[data-tint='blue'] { background: #38bdf8; }
 .flowerSaleRowDot[data-tint='eucalyptus'],
 .flowerSaleRowDot[data-tint='leaf'] { background: var(--sc-success-text); }
+.flowerSaleRowDot[data-tint='kraft'] { background: #a67c52; }
 .flowerSaleRowDot[data-tint='ribbon'],
-.flowerSaleRowDot[data-tint='kraft'],
 .flowerSaleRowDot[data-tint='gift'] { background: var(--sc-st-progress-text); }
 .flowerSaleRowPhoto {
   width: 28px;

@@ -7,6 +7,9 @@ import type { BuiltTemplate } from './build'
 const writable = new Set(['text', 'long_text', 'number', 'email', 'phone', 'url', 'date', 'datetime', 'checkbox', 'single_select', 'multi_select', 'relation', 'image', 'attachment'])
 const roles = { kind: 'roles' as const }
 const team: AppV2Audience = { ...roles, roleIds: ['owner', 'staff'] }
+const clients: AppV2Audience = { ...roles, roleIds: ['client'] }
+/** Owner/staff may open account screens for preview alongside the client. */
+const clientsAndTeam: AppV2Audience = { ...roles, roleIds: [...clients.roleIds, 'owner', 'staff'] }
 
 /** Flower shop starter installs as editable builder v2. */
 export function isFlowerTemplate(templateId: string) {
@@ -330,6 +333,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const todayScreenId = newId('screen')
   const clientsScreenId = newId('screen')
   const clientScreenId = newId('screen')
+  const accountOrdersScreenId = newId('screen')
+  const accountDatesScreenId = newId('screen')
   const storefrontNode = newId('component')
   const storefrontSource = newId('component')
   const storefrontGoodsNode = newId('component')
@@ -501,10 +506,14 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     purpose: 'business',
     appearance: { navigation: 'sidebar', icon: 'box', density: 'regular', corners: 'rounded', mark: 'flowers' },
     theme: { accent: 'scatta', scheme: 'light', logoKey: null, iconKey: null },
-    roles: [{ id: 'owner', name: 'Владелец' }, { id: 'staff', name: 'Сотрудник' }],
+    roles: [
+      { id: 'owner', name: 'Владелец' },
+      { id: 'staff', name: 'Сотрудник' },
+      { id: 'client', name: 'Клиент' },
+    ],
     authentication: {
-      mode: 'invite_only',
-      defaultRoleId: null,
+      mode: 'verified_email',
+      defaultRoleId: 'client',
       members: [{ email: meta.email.trim().toLowerCase(), roleIds: ['owner'], company: '' }],
     },
     homeScreenId: todayScreenId,
@@ -680,6 +689,30 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         contextTableId: clientsTableId,
         recordTitleFieldId: clientName,
         // Runtime-only card (FlowerClientCard).
+        rootIds: [],
+        events: { enter: null },
+      },
+      {
+        id: accountOrdersScreenId,
+        name: 'Мои заказы',
+        menuLabel: 'Мои заказы',
+        icon: 'receipt',
+        navigation: true,
+        audience: clientsAndTeam,
+        contextTableId: null,
+        // Runtime-only (FlowerAccountOrdersScreen).
+        rootIds: [],
+        events: { enter: null },
+      },
+      {
+        id: accountDatesScreenId,
+        name: 'Памятные даты',
+        menuLabel: 'Памятные даты',
+        icon: 'calendar',
+        navigation: true,
+        audience: clientsAndTeam,
+        contextTableId: null,
+        // Runtime-only (FlowerAccountDatesScreen).
         rootIds: [],
         events: { enter: null },
       },
@@ -1463,6 +1496,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       clientsTableId,
       clientsScreenId,
       clientScreenId,
+      accountOrdersScreenId,
+      accountDatesScreenId,
       clientNameFieldId: clientName,
       clientPhoneFieldId: clientPhone,
       clientNoteFieldId: clientNote,

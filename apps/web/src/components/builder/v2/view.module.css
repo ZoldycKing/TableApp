@@ -5193,6 +5193,30 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   min-width: 0;
   padding: 4px 0 8px;
 }
+.flowerClientTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.flowerClientCabinet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--v2-control-radius, 10px);
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
 .flowerCheckout > .flowerClientHeader {
   max-width: 1040px;
 }

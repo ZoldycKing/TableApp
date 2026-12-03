@@ -51,8 +51,8 @@ describe('flower template v2 installation', () => {
     expect(app.flower).toBeTruthy()
     expect(app.flower?.receiptsTableId).toBe(built.tables.find(t => t.name === 'Приёмки')!.id)
     expect(app.appearance?.mark).toBe('flowers')
-    expect(app.roles.map(role => role.id)).toEqual(['owner', 'staff'])
-    expect(app.authentication).toMatchObject({ mode: 'invite_only', defaultRoleId: null })
+    expect(app.roles.map(role => role.id)).toEqual(['owner', 'staff', 'client'])
+    expect(app.authentication).toMatchObject({ mode: 'verified_email', defaultRoleId: 'client' })
 
     const sklad = app.screens.find(screen => screen.name === 'Склад цветка')
     const priemka = app.screens.find(screen => screen.name === 'Приёмка')
@@ -111,6 +111,24 @@ describe('flower template v2 installation', () => {
     const clients = app.screens.find(screen => screen.name === 'Клиенты')
     expect(clients).toMatchObject({ menuLabel: 'Клиенты', icon: 'users', navigation: true })
     expect(app.flower?.clientsScreenId).toBe(clients!.id)
+    const accountOrders = app.screens.find(screen => screen.name === 'Мои заказы')
+    const accountDates = app.screens.find(screen => screen.name === 'Памятные даты')
+    expect(accountOrders).toMatchObject({
+      menuLabel: 'Мои заказы',
+      icon: 'receipt',
+      navigation: true,
+      audience: { kind: 'roles', roleIds: ['client', 'owner', 'staff'] },
+      rootIds: [],
+    })
+    expect(accountDates).toMatchObject({
+      menuLabel: 'Памятные даты',
+      icon: 'calendar',
+      navigation: true,
+      audience: { kind: 'roles', roleIds: ['client', 'owner', 'staff'] },
+      rootIds: [],
+    })
+    expect(app.flower?.accountOrdersScreenId).toBe(accountOrders!.id)
+    expect(app.flower?.accountDatesScreenId).toBe(accountDates!.id)
     expect(app.flower?.clientsTableId).toBeTruthy()
     expect(app.flower?.writeOffsScreenId).toBe(writeoffs!.id)
     expect(app.flower?.bouquetsScreenId).toBe(bouquets!.id)

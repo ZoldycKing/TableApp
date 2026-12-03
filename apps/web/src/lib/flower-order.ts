@@ -19,6 +19,7 @@ import {
 } from './flower-order-shared'
 import { flowerOccasionFromCheckout } from './flower-clients-shared'
 import { upsertFlowerClient } from './flower-clients'
+import { updateBusinessCustomerContact } from './business-customer'
 import { createRow, lockedRow, RowWriteError, updateRow, type RowTransaction } from './row-mutations'
 
 type FlowerConfig = NonNullable<AppV2['flower']>
@@ -372,6 +373,10 @@ export async function createFlowerOrder(
         ? { name: recipientName, phone: recipientPhone, address }
         : null,
     })
+  }
+
+  if (actor.authenticated && actor.email) {
+    await updateBusinessCustomerContact(write.tx, app.workspaceId, actor.email, clientName, clientPhone)
   }
 
   return { id: orderId }

@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import {createContext,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import type {AppV2} from '@tableapp/schema/app-v2'
+import {canOpenAppV2Screen} from '@tableapp/schema/app-v2'
 import {ProtoIcon} from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import {BuilderThemeContext} from '../prototype/theme-context'
@@ -16,6 +17,7 @@ import { BuilderV2RecordAvatar } from './record-visuals'
 import { BookingJourneyProvider } from './booking-journey'
 import { FlowerNotificationsBell } from './flower-notifications'
 import { PhoneMockup } from '@/components/phone-mockup'
+import { usePublishedV2 } from './published-context'
 
 /** Desktop and phone toggles in the builder override width. Published apps measure themselves. */
 export const AppFrameDeviceContext = createContext<'auto' | 'desktop' | 'phone'>('auto')
@@ -50,7 +52,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const phoneCap=4
   const phoneFirst = ['Главная', 'Сегодня', 'Брони', 'Записи', 'Занятость', 'Расписание', 'Клиенты']
   const flowerClient = builderV2FlowerClientSurface(app, screenId)
-  const menu = flowerClient ? [] : builderV2Menu(app)
+  const published = usePublishedV2()
+  const menu = flowerClient ? [] : builderV2Menu(app).filter(screen => !published?.actor || canOpenAppV2Screen(app, published.actor, screen.id))
   const forceDesktop = deviceMode === 'desktop'
   const forcePhone = deviceMode === 'phone' || phone
   // SSR and the first client render must match — never read matchMedia in useState.

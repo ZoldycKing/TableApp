@@ -22,6 +22,7 @@ import {
   writeFlowerBasket,
   type FlowerBasket,
 } from '@/lib/flower-basket'
+import { loadFlowerAccountAction } from '@/app/flower-account-actions'
 import { builderCalendarDate } from '@/lib/builder-v2-calendar'
 import { flowerSlotShortReason } from '@/lib/flower-delivery'
 import { flowerMoney } from '@/lib/flower-money'
@@ -189,6 +190,9 @@ export function FlowerCheckoutEditor() {
   const [occasionTitle, setOccasionTitle] = useState('')
   const [occasionDate, setOccasionDate] = useState(FLOWER_STOREFRONT_TODAY)
 
+  const published = usePublishedV2()
+  const [accountPrefillDone, setAccountPrefillDone] = useState(false)
+
   useEffect(() => {
     if (!context || !flower || hydrated) return
     if (!context.state || context.disabled) return
@@ -216,6 +220,43 @@ export function FlowerCheckoutEditor() {
       context.change(flower.orderSlotFieldId, firstOpen)
     }
   }, [context, flower, hydrated])
+
+  useEffect(() => {
+    if (!context || !flower || accountPrefillDone || !context.state || context.disabled) return
+    if (!published?.actor?.authenticated || !published.slug) {
+      setAccountPrefillDone(true)
+      return
+    }
+    let cancelled = false
+    void loadFlowerAccountAction(published.slug).then(result => {
+      if (cancelled) return
+      setAccountPrefillDone(true)
+      if (!result.ok) return
+      const profile = result.data
+      const fill = (fieldId: string | undefined, value: string) => {
+        if (!fieldId || !value.trim()) return
+        const current = context.values[fieldId]
+        if (current == null || current === '') context.change(fieldId, value as never)
+      }
+      fill(flower.orderClientNameFieldId, profile.name)
+      fill(flower.orderClientPhoneFieldId, profile.phone)
+      const recipient = profile.recipients[0]
+      if (recipient) {
+        if (recipient.name.trim()) {
+          const other = context.values[flower.orderRecipientOtherFieldId!]
+          if (other == null || other === '' || other === false) {
+            context.change(flower.orderRecipientOtherFieldId!, true as never)
+          }
+          fill(flower.orderRecipientNameFieldId, recipient.name)
+          fill(flower.orderRecipientPhoneFieldId, recipient.phone)
+          fill(flower.orderAddressFieldId, recipient.address)
+        } else if (recipient.address.trim()) {
+          fill(flower.orderAddressFieldId, recipient.address)
+        }
+      }
+    })
+    return () => { cancelled = true }
+  }, [accountPrefillDone, context, flower, published])
 
   useEffect(() => {
     if (!context || !flower?.orderCartFieldId || !context.state || context.disabled) return
@@ -272,7 +313,6 @@ export function FlowerCheckoutEditor() {
   const submitLabel = context.disabled
     ? 'Сохраняем…'
     : `Оформить заказ · ${flowerMoney(total)}`
-  const published = usePublishedV2()
   const goStorefront = () => {
     if (!flower.storefrontScreenId) return
     if (published) published.navigate(flower.storefrontScreenId)

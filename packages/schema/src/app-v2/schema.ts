@@ -653,6 +653,10 @@ export const appV2Schema = z.strictObject({
     clientsTableId: id.optional(),
     clientsScreenId: id.optional(),
     clientScreenId: id.optional(),
+    /** Client account: order history (storefront cabinet). */
+    accountOrdersScreenId: id.optional(),
+    /** Client account: memorable dates + saved recipients. */
+    accountDatesScreenId: id.optional(),
     clientNameFieldId: id.optional(),
     clientPhoneFieldId: id.optional(),
     clientNoteFieldId: id.optional(),

@@ -713,6 +713,35 @@
 .container[data-device-force="desktop"] :global([class*="contentWidth"]) {
   max-width: 1200px;
 }
+/* Client cabinet: narrower reading width, not owner admin density. */
+.container[data-client-cabinet] .content,
+.container[data-client-cabinet] .content[data-client-cabinet],
+.frame[data-client-cabinet] .content {
+  max-width: 880px;
+  width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+.storeBack {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 2px;
+  color: var(--v2-accent, var(--sc-accent));
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.storeBack:hover { text-decoration: underline; text-underline-offset: 3px; }
+.navStack > .storeBack {
+  margin: 4px 12px 8px;
+  width: fit-content;
+}
+.mobileTools .storeBack {
+  margin-right: 4px;
+  font-size: 12px;
+}
 /* Beat phone @container rules that still match a narrow canvas before min-width expands it. */
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .navigation {
   height: 100%;

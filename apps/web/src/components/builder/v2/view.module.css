@@ -1305,10 +1305,113 @@
 .preview button:disabled:not(:where([data-app-frame] *)) { cursor: default; opacity: .5; }
 .publishedIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
 .publishedIdentity span { overflow-wrap: anywhere; color: var(--v2-muted, #687568); font-size: 12px; }
-.publishedLogin { max-width: 440px; margin: 48px auto; padding: 24px; border: 1px solid var(--v2-line, var(--sc-border)); border-radius: var(--v2-frame-radius, 16px); background: var(--v2-surface, #fff); }
-.loginMark { display: flex; justify-content: center; }
+.publishedLoginStage {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+.publishedLogin {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: var(--v2-frame-radius, 16px);
+  background: var(--v2-surface, #fff);
+  display: grid;
+  gap: 8px;
+  justify-items: stretch;
+}
+.loginMark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.loginMark strong {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--v2-ink, var(--sc-text));
+}
+.loginStoreBack {
+  display: inline-flex;
+  justify-content: center;
+  margin-top: 8px;
+  color: var(--v2-accent, var(--sc-accent));
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.loginStoreBack:hover { text-decoration: underline; text-underline-offset: 3px; }
 .publishedContent { display: grid; align-content: start; gap: 16px; }
-.publishedLogin :is(h1,p,a) { margin-bottom: 16px; }
+/* AppLogin ships with its own card padding; flush it to the published card. */
+.publishedLogin form {
+  margin: 0;
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  box-sizing: border-box;
+}
+.publishedLogin :is(h1, p) {
+  margin: 0 0 12px;
+}
+.publishedLogin form > :last-child {
+  margin-bottom: 0;
+}
+.publishedLogin a:not(.loginStoreBack) { margin-bottom: 12px; }
+.flowerClientCabinet[data-authenticated] {
+  gap: 8px;
+  padding-inline: 8px 12px;
+}
+.flowerClientAvatar {
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  /* Keep the logo mark; hide brand text. Avatar stays visible (it is a span). */
+  .flowerClientBrandText,
+  .flowerClientCabinetLabel,
+  .flowerClientCartLabel {
+    display: none;
+  }
+  .flowerClientBrand {
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 0;
+  }
+  .flowerClientCabinet[data-authenticated] {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    justify-content: center;
+    align-items: center;
+  }
+  .flowerClientCabinet[data-guest] {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    border-radius: 999px;
+    justify-content: center;
+  }
+  .flowerClientCart {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: 999px;
+  }
+}
 .inspectorLabel { display: flex; align-items: center; gap: 8px; }
 .screenPreviewButton { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v2-accent, var(--sc-accent)); text-decoration: underline; text-underline-offset: 4px; }
 .dropTarget { outline: 2px solid var(--v2-accent, #8eaa81); outline-offset: 2px; border-radius: 8px; }
@@ -5193,6 +5296,30 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   min-width: 0;
   padding: 4px 0 8px;
 }
+.flowerClientTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.flowerClientCabinet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--v2-control-radius, 10px);
+  border: 1px solid var(--v2-line, var(--sc-border));
+  background: transparent;
+  color: var(--v2-ink, var(--sc-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
 .flowerCheckout > .flowerClientHeader {
   max-width: 1040px;
 }
@@ -5217,10 +5344,15 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   cursor: pointer;
   text-align: left;
 }
-.flowerClientBrand > span {
+.flowerClientBrandText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.flowerClientCabinetLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .flowerClientCart {
   position: relative;

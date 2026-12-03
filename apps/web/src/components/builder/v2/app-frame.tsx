@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import {createContext,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import type {AppV2} from '@tableapp/schema/app-v2'
+import {canOpenAppV2Screen} from '@tableapp/schema/app-v2'
 import {ProtoIcon} from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import {BuilderThemeContext} from '../prototype/theme-context'
@@ -16,6 +17,7 @@ import { BuilderV2RecordAvatar } from './record-visuals'
 import { BookingJourneyProvider } from './booking-journey'
 import { FlowerNotificationsBell } from './flower-notifications'
 import { PhoneMockup } from '@/components/phone-mockup'
+import { usePublishedV2 } from './published-context'
 
 /** Desktop and phone toggles in the builder override width. Published apps measure themselves. */
 export const AppFrameDeviceContext = createContext<'auto' | 'desktop' | 'phone'>('auto')
@@ -50,7 +52,15 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const phoneCap=4
   const phoneFirst = ['Главная', 'Сегодня', 'Брони', 'Записи', 'Занятость', 'Расписание', 'Клиенты']
   const flowerClient = builderV2FlowerClientSurface(app, screenId)
-  const menu = flowerClient ? [] : builderV2Menu(app)
+  const published = usePublishedV2()
+  const menu = flowerClient ? [] : builderV2Menu(app).filter(screen => !published?.actor || canOpenAppV2Screen(app, published.actor, screen.id))
+  const clientOnly = Boolean(
+    published?.actor?.authenticated
+    && published.actor.roleIds.includes('client')
+    && !published.actor.roleIds.some(id => id === 'owner' || id === 'staff'),
+  )
+  // Width/chrome tweaks for cabinet screens only — not the public storefront.
+  const clientCabinet = clientOnly && !flowerClient
   const forceDesktop = deviceMode === 'desktop'
   const forcePhone = deviceMode === 'phone' || phone
   // SSR and the first client render must match — never read matchMedia in useState.
@@ -91,6 +101,11 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const clientPageHref = app.flower?.storefrontScreenId
     ? `/a/${encodeURIComponent(app.slug)}?screen=${encodeURIComponent(app.flower.storefrontScreenId)}`
     : `/a/${encodeURIComponent(app.slug)}`
+  const storeLink = clientCabinet ? (
+    <a className={css.storeBack} href={clientPageHref} data-flower-store-back>
+      ← В магазин
+    </a>
+  ) : null
   useEffect(() => {
     if (contained && body.current) body.current.scrollTop = 0
   }, [contained, screenId, scrollKey])
@@ -162,8 +177,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const mark = <BuilderV2AppMark logo={builderV2LogoUrl(app, draftLogo)} mark={app.appearance?.mark} name={app.name} accent={app.theme.accent} />
   const account = headerAction ? <span className={css.headerAction}>{headerAction}</span> : null
   const resolvedDevice = forcePhone || (!forceDesktop && compact) ? 'phone' : 'desktop'
-  const frame = <div className={css.container} data-app-frame="" data-phone={forcePhone || undefined} data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-contained={contained || undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>
-    <section className={`${styles.surface} ${css.frame}`} data-navigation={navigation} data-shell-topnav={shellTopNav || undefined} data-template={app.support ? 'support' : app.prokat ? 'prokat' : undefined}>
+  const frame = <div className={css.container} data-app-frame="" data-client-cabinet={clientCabinet || undefined} data-phone={forcePhone || undefined} data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-contained={contained || undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>
+    <section className={`${styles.surface} ${css.frame}`} data-navigation={navigation} data-shell-topnav={shellTopNav || undefined} data-client-cabinet={clientCabinet || undefined} data-template={app.support ? 'support' : app.prokat ? 'prokat' : undefined}>
     {showChromeHeader ? <header className={`${styles.appHeader} ${css.header}`} data-brand-only={mobileBrandOnly || undefined}>
       <div className={`${css.chromeBar} ${presentation.contentWidth}`}>
         {back && !shellTopNav ? <button type="button" className={presentation.iconControl} onClick={back} aria-label="Назад" title="Назад"><ProtoIcon name="back" /></button> : <span className={css.headerMark}>{mark}</span>}
@@ -176,16 +191,29 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
             <h1 className={presentation.pageTitle}>{title.replaceAll('-', '\u2011')}</h1>
           </div> : calendarScreen || (compact && title) ? <h1 className="sr-only">{screenTitle || title}</h1> : null}
         {navigation === 'sidebar' && !compact ? null : compact ? null : account}
-        {compact ? <span className={css.mobileTools}>{account}<button type="button" className={css.iconBtn} aria-label="Поиск" onClick={()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}><ProtoIcon name="search" size={16}/></button>{app.flower?.clientsTableId ? <FlowerNotificationsBell app={app} /> : <button type="button" className={css.iconBtn} aria-label="Уведомления"><ProtoIcon name="bell" size={16}/></button>}</span> : null}
+        {compact ? (
+          <span className={css.mobileTools}>
+            {clientCabinet ? storeLink : null}
+            {/* Client cabinet already has Профиль in the nav — skip the admin-style CF avatar. */}
+            {clientCabinet ? null : account}
+            {!clientCabinet ? (
+              <>
+                <button type="button" className={css.iconBtn} aria-label="Поиск" onClick={()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}><ProtoIcon name="search" size={16}/></button>
+                {app.flower?.clientsTableId ? <FlowerNotificationsBell app={app} /> : <button type="button" className={css.iconBtn} aria-label="Уведомления"><ProtoIcon name="bell" size={16}/></button>}
+              </>
+            ) : null}
+          </span>
+        ) : null}
       </div>
     </header> : null}
-    <div ref={body} className={css.body} role={contained ? 'region' : undefined} aria-label={contained ? 'Содержимое экрана' : undefined} tabIndex={contained ? 0 : undefined}><AppFrameDeviceContext.Provider value={resolvedDevice}><div ref={contents} className={`${styles.appContent} ${css.content} ${presentation.contentWidth}`}>{notice}{children}</div></AppFrameDeviceContext.Provider></div>
+    <div ref={body} className={css.body} role={contained ? 'region' : undefined} aria-label={contained ? 'Содержимое экрана' : undefined} tabIndex={contained ? 0 : undefined}><AppFrameDeviceContext.Provider value={resolvedDevice}><div ref={contents} className={`${styles.appContent} ${css.content} ${presentation.contentWidth}`} data-client-cabinet={clientCabinet || undefined}>{notice}{children}</div></AppFrameDeviceContext.Provider></div>
     {showNav&&<nav className={css.navigation} aria-label="Разделы приложения">
       <div className={navigation === 'sidebar' ? css.navStack : `${css.chromeBar} ${presentation.contentWidth}`}>
-        <div className={css.workspace}>{mark}<div><strong>{appName}</strong><small>Кабинет владельца</small></div><span className={css.workspaceSwitch} aria-hidden="true"><ProtoIcon name="down" size={14}/></span></div>
-        <div className={css.navItems} ref={navItems}>{listed.map((screen,index)=><div key={screen.id} data-nav-item="" hidden={index>=limit}>{navButton(screen)}</div>)}<div className={css.more} data-nav-more="" ref={root} hidden={!overflow}><button type="button" ref={trigger} aria-expanded={more} aria-controls={menuId} aria-current={activeExtra?'true':undefined} onClick={()=>setMore(!more)}><ProtoIcon name="more" size={22}/><span>Ещё</span></button>{more&&<div className={css.morePanel} id={menuId} role="region" aria-label="Другие разделы"><strong>Разделы</strong>{rest.map(screen=>navButton(screen,true))}{compact ? <><Link className={css.extraItem} href={`/apps/${app.id}`}>Конструктор</Link><Link className={css.extraItem} href={clientPageHref}>Страница для клиентов</Link></> : null}</div>}</div></div>
-        {navigation === 'sidebar' && !compact ? <div className={css.railLinks}><span>Приложение</span><Link href={`/apps/${app.id}`}><ProtoIcon name="apps" size={16}/>Конструктор</Link>{settingsScreen?navButton(settingsScreen):null}<div className={css.plan}><a href={clientPageHref}><strong>Страница для клиентов</strong><span>{app.slug}.scatta.ru</span></a><button type="button" aria-label="Скопировать адрес" onClick={()=>void navigator.clipboard?.writeText(typeof window!=='undefined'?`${window.location.origin}${clientPageHref}`:`https://${app.slug}.scatta.ru`)}><ProtoIcon name="copy" size={14}/></button></div></div> : null}
-        {navigation === 'sidebar' && !compact ? <div className={css.me}><Avatar id={accountProfile?.name || app.slug} size={24}/><div><strong>{accountProfile?.name || 'Владелец'}</strong><small>{accountProfile?.role || 'Владелец'}</small></div><button type="button" aria-label="Меню профиля"><ProtoIcon name="more" size={16}/></button></div> : null}
+        <div className={css.workspace}>{mark}<div><strong>{appName}</strong><small>{accountProfile?.role === 'Клиент' ? 'Личный кабинет' : 'Кабинет владельца'}</small></div><span className={css.workspaceSwitch} aria-hidden="true"><ProtoIcon name="down" size={14}/></span></div>
+        {clientCabinet && navigation === 'sidebar' && !compact ? storeLink : null}
+        <div className={css.navItems} ref={navItems}>{listed.map((screen,index)=><div key={screen.id} data-nav-item="" hidden={index>=limit}>{navButton(screen)}</div>)}<div className={css.more} data-nav-more="" ref={root} hidden={!overflow}><button type="button" ref={trigger} aria-expanded={more} aria-controls={menuId} aria-current={activeExtra?'true':undefined} onClick={()=>setMore(!more)}><ProtoIcon name="more" size={22}/><span>Ещё</span></button>{more&&<div className={css.morePanel} id={menuId} role="region" aria-label="Другие разделы"><strong>Разделы</strong>{rest.map(screen=>navButton(screen,true))}{compact && !clientCabinet ? <><Link className={css.extraItem} href={`/apps/${app.id}`}>Конструктор</Link><Link className={css.extraItem} href={clientPageHref}>Страница для клиентов</Link></> : null}</div>}</div></div>
+        {navigation === 'sidebar' && !compact && !clientCabinet ? <div className={css.railLinks}><span>Приложение</span><Link href={`/apps/${app.id}`}><ProtoIcon name="apps" size={16}/>Конструктор</Link>{settingsScreen?navButton(settingsScreen):null}<div className={css.plan}><a href={clientPageHref}><strong>Страница для клиентов</strong><span>{app.slug}.scatta.ru</span></a><button type="button" aria-label="Скопировать адрес" onClick={()=>void navigator.clipboard?.writeText(typeof window!=='undefined'?`${window.location.origin}${clientPageHref}`:`https://${app.slug}.scatta.ru`)}><ProtoIcon name="copy" size={14}/></button></div></div> : null}
+        {navigation === 'sidebar' && !compact ? <div className={css.me}><Avatar id={accountProfile?.name || app.slug} size={24} label={accountProfile?.name || undefined}/><div><strong>{accountProfile?.name || 'Владелец'}</strong><small>{accountProfile?.role || 'Владелец'}</small></div><button type="button" aria-label="Меню профиля"><ProtoIcon name="more" size={16}/></button></div> : null}
         {shellTopNav ? account : null}
       </div>
     </nav>}

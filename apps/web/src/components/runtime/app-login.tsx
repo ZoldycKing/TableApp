@@ -19,6 +19,7 @@ export function AppLogin({
   purpose = 'checkout',
   embedded = false,
   entry,
+  heading,
 }: {
   slug: string
   appName: string
@@ -30,6 +31,8 @@ export function AppLogin({
   purpose?: 'checkout' | 'question' | 'app'
   embedded?: boolean
   entry?: AppEntry
+  /** Overrides the default form title (e.g. when the shop mark already shows the name). */
+  heading?: string
 }) {
   const router = useRouter()
   const [ready,setReady]=useState(purpose!=='app')
@@ -151,7 +154,12 @@ export function AppLogin({
         })
       }}
     >
-      {!embedded ? <h1 className="text-lg font-semibold">{question ? 'Написать бизнесу' : onDone ? 'Подтвердите почту' : appName}</h1> : null}
+      {!embedded ? (
+        <h1 className="text-lg font-semibold">
+          {heading
+            ?? (question ? 'Написать бизнесу' : onDone ? 'Подтвердите почту' : appName)}
+        </h1>
+      ) : null}
       <p className="text-sm text-[var(--color-ink-muted)]">
         {question ? 'Подтвердите почту одноразовым кодом, чтобы написать вопрос бизнесу. Пароль не нужен; повторно создавать аккаунт у другого бизнеса не потребуется.' : onDone ? 'Подтвердите почту, затем заполните форму. Пароль не нужен.' : 'Введите почту — пришлём код для входа. Пароль не нужен.'}
       </p>

@@ -27,7 +27,7 @@ export async function PublishedBuilderV2Page({slug,query}:{slug:string;query:{sc
             <BuilderV2AppMark logo={logo} mark={meta.appearance?.mark} name={shopName} accent={meta.theme.accent}/>
             <strong>{shopName}</strong>
           </div>
-          <AppLogin slug={slug} appName={meta.name} accent={meta.theme.accent} initialError={query.error??null} purpose="app"/>
+          <AppLogin slug={slug} appName={meta.name} accent={meta.theme.accent} initialError={query.error??null} purpose="app" heading="Вход в личный кабинет"/>
           <a className={ui.loginStoreBack} href={storeHref}>Вернуться в магазин</a>
         </div>
       </BuilderV2Theme>

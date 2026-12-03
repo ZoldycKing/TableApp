@@ -4,6 +4,8 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { newId } from '@tableapp/schema'
 import { readAppDefinition } from '@tableapp/schema/app-definition'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { addCalendarDays } from '../flower-reports-shared'
+import { FLOWER_TODAY_DAY } from '../flower-today-shared'
 import { flowerDemoBouquetPng } from './flower-demo-photo'
 
 const envCandidates = [
@@ -17,7 +19,7 @@ for (const envFile of envCandidates) {
 const userId = 'usr_floweraccountvisual'
 const workspaceId = 'wsp_floweraccountvisual'
 const ownerEmail = 'owner-flower-account@example.invalid'
-const clientEmail = 'client-flower-account@example.invalid'
+const clientEmail = 'alexey@example.ru'
 const emptyClientEmail = 'empty-flower-account@example.invalid'
 /** Demo client «Алексей» from cvety seed. */
 const clientPhone = '+7 900 333-44-55'
@@ -127,23 +129,29 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
     // Reassign several demo orders to Алексей so the cabinet shows a real list.
     const pool = orderRows.slice(0, 6)
     expect(pool.length).toBeGreaterThanOrEqual(3)
+    // 1–2 active orders today; the rest are past history across recent weeks.
+    const dayOffsets = [0, 0, -4, -11, -18, -25]
     const statusCycle = [
       flower.orderStatusCollecting || 'Собирается',
-      flower.orderStatusNew || 'Новый',
       flower.orderStatusInDelivery || 'В доставке',
       flower.orderStatusDone || flower.orderStatusDelivered || 'Выполнен',
-      flower.orderStatusReady || 'Готов',
-      flower.orderStatusNew || 'Новый',
+      flower.orderStatusDone || flower.orderStatusDelivered || 'Выполнен',
+      flower.orderStatusDone || flower.orderStatusDelivered || 'Выполнен',
+      flower.orderStatusDone || flower.orderStatusDelivered || 'Выполнен',
     ]
+    const slotCycle = ['10:00–12:00', '14:00–16:00', '12:00–14:00', '16:00–18:00', '10:00–12:00', '18:00–20:00']
     for (const [index, row] of pool.entries()) {
       const data = row.data as Record<string, unknown>
       const withPhoto = index < 2
+      const day = addCalendarDays(FLOWER_TODAY_DAY, dayOffsets[index] ?? -7)
       await database.db.update(database.rows).set({
         data: {
           ...data,
           [flower.orderClientNameFieldId!]: clientName,
           [flower.orderClientPhoneFieldId!]: clientPhone,
           [flower.orderStatusFieldId!]: statusCycle[index] || statusCycle[0],
+          [flower.orderDateFieldId!]: day,
+          ...(flower.orderSlotFieldId ? { [flower.orderSlotFieldId]: slotCycle[index] || slotCycle[0] } : {}),
           ...(withPhoto ? {
             [flower.orderPhotoFieldId!]: photoCell,
             [flower.orderPhotoTokenFieldId!]: index === 0 ? 'demo_account_photo_sent' : 'demo_account_photo_confirmed',
@@ -181,11 +189,12 @@ describe.skipIf(!process.env.DATABASE_URL)('flower account visual setup', () => 
           ...(alexey.data as Record<string, unknown>),
           [flower.clientNameFieldId!]: clientName,
           [flower.clientDatesFieldId!]: JSON.stringify([
-            { id: 'md_c2a', title: 'День рождения', day: 5, month: 12, year: 1988, forWhom: 'Алексей' },
+            { id: 'md_c2a', title: 'Годовщина свадьбы', day: 5, month: 12, year: 2018, forWhom: 'жена' },
             { id: 'md_c2b', title: 'День рождения мамы', day: 6, month: 12, year: null, forWhom: 'мама' },
           ]),
           [flower.clientRecipientsFieldId!]: JSON.stringify([
             { id: 'rc_c2a', name: 'Мама', phone: '+7 900 000-11-22', address: 'Москва, ул. Садовая, 3' },
+            { id: 'rc_c2b', name: 'Жена', phone: '+7 900 000-22-33', address: 'Москва, ул. Цветочная, 8' },
           ]),
           [flower.clientRemindersFieldId!]: JSON.stringify({
             'remind:md_c2a': true,

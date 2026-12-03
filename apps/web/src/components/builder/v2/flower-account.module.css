@@ -174,10 +174,13 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.35;
+  max-height: calc(1.35em * 2);
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .badge {
@@ -218,6 +221,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+  margin-top: 0;
+}
+
+.actions:has(.photoLink) {
   margin-top: 6px;
 }
 
@@ -234,7 +241,6 @@
 }
 
 .repeatBtn {
-  margin-left: auto;
   min-height: 32px;
   padding: 0 12px;
   border-radius: 8px;
@@ -246,6 +252,16 @@
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.repeatDesktop {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.repeatMobile {
+  display: none;
+  margin-left: auto;
 }
 
 .empty {
@@ -301,7 +317,7 @@
 .dateCard,
 .recipientCard {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   padding: 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
@@ -324,12 +340,15 @@
 .remindRow {
   display: flex;
   align-items: center;
+  margin-top: -2px;
 }
 
-.dateCard > .primary {
+.dateCard > .primary,
+.dateCard > .secondary {
   width: 100%;
   justify-self: stretch;
   text-align: center;
+  margin-top: 4px;
 }
 
 .more {
@@ -463,15 +482,22 @@
     width: 56px;
     height: 56px;
   }
-  .repeatBtn {
-    margin-left: 0;
+  .repeatDesktop {
+    display: none;
+  }
+  .repeatMobile {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
   }
   .actions {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
   }
-  .repeatBtn {
+  .repeatMobile {
     width: fit-content;
-    align-self: flex-end;
   }
 }

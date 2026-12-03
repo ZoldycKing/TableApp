@@ -1347,11 +1347,40 @@
 }
 .loginStoreBack:hover { text-decoration: underline; text-underline-offset: 3px; }
 .publishedContent { display: grid; align-content: start; gap: 16px; }
-.publishedLogin :is(h1,p) { margin-bottom: 16px; }
-.publishedLogin a:not(.loginStoreBack) { margin-bottom: 16px; }
+/* AppLogin ships with its own card padding; flush it to the published card. */
+.publishedLogin form {
+  margin: 0;
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  box-sizing: border-box;
+}
+.publishedLogin :is(h1, p) {
+  margin: 0 0 12px;
+}
+.publishedLogin form > :last-child {
+  margin-bottom: 0;
+}
+.publishedLogin a:not(.loginStoreBack) { margin-bottom: 12px; }
 .flowerClientCabinet[data-authenticated] {
   gap: 8px;
   padding-inline: 8px 12px;
+}
+@media (max-width: 480px) {
+  /* Initials-only chip; keep brand readable without truncating the shop name. */
+  .flowerClientCabinet[data-authenticated] {
+    padding-inline: 6px;
+    gap: 0;
+  }
+  .flowerClientCabinet[data-authenticated] > span {
+    display: none;
+  }
+  .flowerClientBrand > span {
+    display: none;
+  }
+  .flowerClientCart > span:not(.flowerClientCartBadge) {
+    display: none;
+  }
 }
 .inspectorLabel { display: flex; align-items: center; gap: 8px; }
 .screenPreviewButton { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v2-accent, var(--sc-accent)); text-decoration: underline; text-underline-offset: 4px; }

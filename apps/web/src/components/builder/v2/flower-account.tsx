@@ -17,6 +17,7 @@ import {
 } from '@/app/flower-account-actions'
 import {
   flowerMemorableDateLabel,
+  flowerNearestMemorable,
   flowerNewId,
   flowerNextMemorableOccurrence,
   type FlowerClientRecipient,
@@ -45,7 +46,7 @@ function statusTone(label: string): 'green' | 'amber' | 'muted' | 'danger' {
 function dateMetaLine(item: FlowerMemorableDate) {
   const base = flowerMemorableDateLabel(item)
   if (!item.forWhom) return base
-  return `${base} · для ${item.forWhom}`
+  return `${base} · Кому: ${item.forWhom}`
 }
 
 function DateModal(props: {
@@ -88,8 +89,8 @@ function DateModal(props: {
           {submitted && !title.trim() ? <span className={css.error}>Укажите повод</span> : null}
         </div>
         <div className={css.field}>
-          <label htmlFor="flower-account-md-for">Для кого</label>
-          <input id="flower-account-md-for" value={forWhom} onChange={event => setForWhom(event.target.value)} placeholder="мама, коллега…" />
+          <label htmlFor="flower-account-md-for">Кому</label>
+          <input id="flower-account-md-for" value={forWhom} onChange={event => setForWhom(event.target.value)} placeholder="мама, жена, коллега…" />
         </div>
         <DateField
           label="Дата"
@@ -307,6 +308,17 @@ function OrderCard(props: {
     ? `/f/${encodeURIComponent(slug)}/photo/${encodeURIComponent(props.order.photoToken)}`
     : null
   const metaParts = [props.order.dayLabel, props.order.slotLabel, props.order.totalLabel].filter(Boolean)
+  const repeatBtn = (placement: 'desktop' | 'mobile') => (
+    <button
+      type="button"
+      className={`${css.repeatBtn} ${placement === 'desktop' ? css.repeatDesktop : css.repeatMobile}`}
+      disabled={props.busy}
+      data-flower-repeat-order={placement}
+      onClick={() => props.onRepeat(props.order)}
+    >
+      Повторить
+    </button>
+  )
   return (
     <li className={css.card}>
       <div className={css.thumb} aria-hidden>
@@ -326,6 +338,7 @@ function OrderCard(props: {
           >
             {props.order.statusLabel}
           </span>
+          {repeatBtn('desktop')}
         </div>
         <span className={css.meta}>{metaParts.join(' · ')}</span>
         {props.order.composition ? <p className={css.composition}>{props.order.composition}</p> : null}
@@ -341,15 +354,7 @@ function OrderCard(props: {
               Фото букета — посмотреть
             </a>
           ) : null}
-          <button
-            type="button"
-            className={css.repeatBtn}
-            disabled={props.busy}
-            data-flower-repeat-order
-            onClick={() => props.onRepeat(props.order)}
-          >
-            Повторить
-          </button>
+          {repeatBtn('mobile')}
         </div>
       </div>
     </li>
@@ -541,41 +546,46 @@ export function FlowerAccountDatesScreen({ app }: { app: AppV2 }) {
                 />
               ) : (
                 <ul className={css.list}>
-                  {dates.map(item => {
-                    const remindOn = Boolean(reminders[item.id]?.remindDays)
-                    return (
-                      <li key={item.id} className={css.dateCard}>
-                        <div className={css.dateTop}>
-                          <strong>{item.title}</strong>
-                          <RowMoreMenu
-                            onEdit={() => setEditingDate(item)}
-                            onDelete={() => persistDates(dates.filter(entry => entry.id !== item.id))}
-                          />
-                        </div>
-                        <span className={css.meta}>{dateMetaLine(item)}</span>
-                        <div className={css.remindRow}>
-                          <Switch
-                            label="Напомнить за 3 дня"
-                            checked={remindOn}
-                            onChecked={checked => {
-                              const next = { ...reminders }
-                              if (checked) next[item.id] = { remindDays: 3 }
-                              else delete next[item.id]
-                              persistReminders(next)
-                            }}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          className={css.primary}
-                          data-flower-order-for-date
-                          onClick={() => orderForDate(item)}
-                        >
-                          Заказать букет к дате
-                        </button>
-                      </li>
-                    )
-                  })}
+                  {(() => {
+                    const nearestId = flowerNearestMemorable(dates)?.id
+                    return dates.map(item => {
+                      const remindOn = Boolean(reminders[item.id]?.remindDays)
+                      const isNearest = item.id === nearestId
+                      return (
+                        <li key={item.id} className={css.dateCard}>
+                          <div className={css.dateTop}>
+                            <strong>{item.title}</strong>
+                            <RowMoreMenu
+                              onEdit={() => setEditingDate(item)}
+                              onDelete={() => persistDates(dates.filter(entry => entry.id !== item.id))}
+                            />
+                          </div>
+                          <span className={css.meta}>{dateMetaLine(item)}</span>
+                          <div className={css.remindRow}>
+                            <Switch
+                              label="Напомнить за 3 дня"
+                              checked={remindOn}
+                              onChecked={checked => {
+                                const next = { ...reminders }
+                                if (checked) next[item.id] = { remindDays: 3 }
+                                else delete next[item.id]
+                                persistReminders(next)
+                              }}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            className={isNearest ? css.primary : css.secondary}
+                            data-flower-order-for-date
+                            data-primary={isNearest || undefined}
+                            onClick={() => orderForDate(item)}
+                          >
+                            Заказать букет к дате
+                          </button>
+                        </li>
+                      )
+                    })
+                  })()}
                 </ul>
               )}
             </section>

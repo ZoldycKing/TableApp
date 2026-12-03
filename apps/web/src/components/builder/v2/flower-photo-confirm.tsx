@@ -98,6 +98,7 @@ export function FlowerPhotoConfirmClient(props: {
                 onChange={event => setComment(event.target.value)}
                 maxLength={2000}
                 rows={4}
+                placeholder="Например: больше эвкалипта, без лилий"
                 aria-label="Что поменять?"
               />
             </label>

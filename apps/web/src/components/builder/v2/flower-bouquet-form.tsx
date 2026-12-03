@@ -41,6 +41,8 @@ export function FlowerBouquetEditor() {
   const [replaceId, setReplaceId] = useState<string | null>(null)
   const [occasions, setOccasions] = useState<FlowerOccasionId[]>([])
   const hydrated = useRef(false)
+  const addBtnRef = useRef<HTMLButtonElement>(null)
+  const pickerAnchorRef = useRef<HTMLElement | null>(null)
 
   const compositionFieldId = flower?.bouquetCompositionFieldId
   const nameFieldId = flower?.bouquetNameFieldId
@@ -152,10 +154,12 @@ export function FlowerBouquetEditor() {
   }
   const openAdd = () => {
     setReplaceId(null)
+    pickerAnchorRef.current = addBtnRef.current
     setPickerOpen(true)
   }
-  const openReplace = (itemId: string) => {
+  const openReplace = (itemId: string, anchor: HTMLElement | null) => {
     setReplaceId(itemId)
+    pickerAnchorRef.current = anchor || addBtnRef.current
     setPickerOpen(true)
   }
   const pick = (hit: { id: string; name: string; cost: number; stock: number }) => {
@@ -182,10 +186,6 @@ export function FlowerBouquetEditor() {
     sync({ lines: lines.map(entry => entry.itemId === itemId ? { ...entry, qty: next } : entry) })
   }
 
-  const excludeIds = replaceId
-    ? lines.filter(line => line.itemId !== replaceId).map(line => line.itemId)
-    : lines.map(line => line.itemId)
-
   const summary = <aside className={ui.flowerBouquetSummaryPane} aria-live="polite">
     <div className={ui.flowerBouquetSummary}>
       <div><span>Себестоимость</span><strong>{purchaseMoney(priced.cost)}</strong></div>
@@ -201,10 +201,13 @@ export function FlowerBouquetEditor() {
   </aside>
 
   const addButton = <button
+    ref={addBtnRef}
     type="button"
     className={`${styles.secondary} ${ui.flowerBouquetAdd}`}
     onClick={openAdd}
     disabled={!published}
+    aria-expanded={pickerOpen && !replaceId}
+    aria-haspopup="listbox"
   >
     <ProtoIcon name="plus" size={16} />
     Добавить цветок
@@ -279,7 +282,7 @@ export function FlowerBouquetEditor() {
                 type="button"
                 className={ui.flowerItemPick}
                 aria-label={`Выбрать позицию: ${line.name}`}
-                onClick={() => openReplace(line.itemId)}
+                onClick={event => openReplace(line.itemId, event.currentTarget)}
               >
                 <strong>{line.name}</strong>
                 <ProtoIcon name="down" size={16} />
@@ -349,10 +352,22 @@ export function FlowerBouquetEditor() {
     </div>
     <FlowerStockItemPicker
       open={pickerOpen}
+      anchorRef={pickerAnchorRef}
       title={replaceId ? 'Заменить позицию' : 'Добавить цветок'}
-      excludeIds={excludeIds}
+      composed={replaceId
+        ? lines.filter(line => line.itemId !== replaceId).map(line => ({
+          itemId: line.itemId,
+          qty: line.qty,
+          stock: line.stock,
+        }))
+        : lines.map(line => ({
+          itemId: line.itemId,
+          qty: line.qty,
+          stock: line.stock,
+        }))}
       onClose={closePicker}
       onPick={item => pick(item)}
+      onQtyChange={(itemId, qty) => setQty(itemId, qty)}
     />
   </div>
 }

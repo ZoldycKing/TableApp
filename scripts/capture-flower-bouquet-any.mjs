@@ -110,6 +110,8 @@ async function withAuthedPage(fixture, run) {
   }
 }
 
+console.log('seeding flower-bouquet-any fixture…')
+rerunVisualSetup()
 let fixture = loadFixture()
 
 await withAuthedPage(fixture, async (page, u) => {
@@ -123,14 +125,21 @@ await withAuthedPage(fixture, async (page, u) => {
   await page.waitForSelector('[data-flower-stock-picker]', { timeout: 10000 })
   await settle(page, 800)
   await shot(page, 'picker-open-1440')
-  await page.locator('[data-flower-stock-picker]').getByRole('button', { name: 'Закрыть' }).click()
-  await page.waitForSelector('[data-flower-stock-picker]', { state: 'detached', timeout: 8000 })
-  await settle(page, 500)
+  await page.locator('[data-flower-stock-picker-dismiss]').click({ force: true }).catch(() => {})
+  await page.waitForSelector('[data-flower-stock-picker]', { state: 'detached', timeout: 8000 }).catch(() => {})
+  await settle(page, 400)
 
   await setViewport(page, 390, 844)
   await settle(page, 500)
   if (!(await page.locator('[data-flower-day-bouquet]').count())) await openDayBuilder(page)
   await shot(page, 'builder-390')
+  await page.getByRole('button', { name: 'Добавить цветок' }).first().click()
+  await page.waitForSelector('[data-flower-stock-picker]', { timeout: 10000 })
+  await settle(page, 700)
+  await shot(page, 'picker-open-390')
+  await page.locator('[data-flower-stock-picker-dismiss]').click({ force: true }).catch(() => {})
+  await page.waitForSelector('[data-flower-stock-picker]', { state: 'detached', timeout: 8000 }).catch(() => {})
+  await settle(page, 300)
 
   await setViewport(page, 1440)
   await settle(page, 400)

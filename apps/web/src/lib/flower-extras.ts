@@ -231,6 +231,8 @@ export type FlowerDayBouquetSuggestLine = FlowerBouquetLine & {
   soon: boolean
 }
 
+export type FlowerBouquetStockPickKind = 'flower' | 'greenery' | 'wrap'
+
 export type FlowerBouquetStockPickItem = {
   id: string
   name: string
@@ -239,6 +241,42 @@ export type FlowerBouquetStockPickItem = {
   retail: number
   ageDays: number
   soon: boolean
+  kind: FlowerBouquetStockPickKind
+}
+
+function bouquetAgeDays(cfg: NonNullable<AppV2['flower']>, data: Record<string, unknown>) {
+  const stored = Math.max(0, Math.trunc(asNumber(data[cfg.itemAgeFieldId], 0)))
+  if (stored > 0) return stored
+  if (!cfg.itemOldestFieldId) return 0
+  const raw = String(data[cfg.itemOldestFieldId] ?? '')
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!match) return 0
+  const oldest = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  const todayMatch = FLOWER_TODAY_DAY.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!todayMatch) return 0
+  const today = Date.UTC(Number(todayMatch[1]), Number(todayMatch[2]) - 1, Number(todayMatch[3]))
+  return Math.max(0, Math.round((today - oldest) / 86_400_000))
+}
+
+function bouquetPickKind(
+  cfg: NonNullable<AppV2['flower']>,
+  data: Record<string, unknown>,
+): FlowerBouquetStockPickKind | null {
+  const typeRaw = cfg.itemTypeFieldId ? String(data[cfg.itemTypeFieldId] ?? '') : ''
+  const isFlower = typeRaw === cfg.typeFlower || typeRaw === 'Цветок'
+  const isGreen = typeRaw === cfg.typeGreen || typeRaw === 'Зелень'
+  const isPack = typeRaw === cfg.typePack || typeRaw === 'Упаковка'
+  if (isFlower) return 'flower'
+  if (isGreen) return 'greenery'
+  if (!isPack) return null
+  const name = String(data[cfg.itemNameFieldId] ?? '')
+  const category = cfg.itemCatalogCategoryFieldId
+    ? String(data[cfg.itemCatalogCategoryFieldId] ?? '').trim()
+    : ''
+  // Exclude non-bouquet goods (vases, candles, toys…) even when typed as Упаковка.
+  if (/ваза|свеч|кружк|мишк|зайч|конфет|макарон|открытк|шар |^шар|набор конфет/i.test(name)) return null
+  if (/ваз|свеч|кружк|игруш|сладост|открыт|шар/i.test(category)) return null
+  return 'wrap'
 }
 
 async function loadBouquetStockCatalog(write: TxOnly, app: AppV2): Promise<FlowerBouquetStockPickItem[]> {
@@ -258,9 +296,12 @@ async function loadBouquetStockCatalog(write: TxOnly, app: AppV2): Promise<Flowe
     for (const id of ids) remainingByItem.set(id, (remainingByItem.get(id) ?? 0) + rem)
   }
   const markup = cfg.defaultMarkupPercent ?? 100
+  const kindOrder = { flower: 0, greenery: 1, wrap: 2 } as const
   return itemRows
     .map(row => {
       const data = row.data as Record<string, unknown>
+      const kind = bouquetPickKind(cfg, data)
+      if (!kind) return null
       const freshness = cfg.itemFreshnessFieldId ? String(data[cfg.itemFreshnessFieldId] ?? '') : ''
       const stock = remainingByItem.get(row.id) ?? asNumber(data[cfg.itemStockFieldId], 0)
       const cost = Math.max(0, asNumber(data[cfg.itemCostFieldId], 0))
@@ -272,12 +313,18 @@ async function loadBouquetStockCatalog(write: TxOnly, app: AppV2): Promise<Flowe
         stock,
         cost,
         retail,
-        ageDays: Math.max(0, Math.trunc(asNumber(data[cfg.itemAgeFieldId], 0))),
+        ageDays: bouquetAgeDays(cfg, data),
         soon: Boolean(cfg.freshnessSoon) && freshness === cfg.freshnessSoon,
-      }
+        kind,
+      } satisfies FlowerBouquetStockPickItem
     })
-    .filter(item => item.stock > 0)
-    .sort((a, b) => Number(b.soon) - Number(a.soon) || b.ageDays - a.ageDays || a.name.localeCompare(b.name, 'ru'))
+    .filter((item): item is FlowerBouquetStockPickItem => item != null && item.stock > 0)
+    .sort((a, b) => (
+      kindOrder[a.kind] - kindOrder[b.kind]
+      || Number(b.soon) - Number(a.soon)
+      || b.ageDays - a.ageDays
+      || a.name.localeCompare(b.name, 'ru')
+    ))
 }
 
 /** All in-stock nomenclature rows for bouquet composition pickers. */

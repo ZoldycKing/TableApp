@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import { formatRuDate, ruCount } from '@/components/ui'
@@ -65,6 +65,7 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
   const [dayBusy, setDayBusy] = useState(false)
   const [dayError, setDayError] = useState('')
   const [stockPickerOpen, setStockPickerOpen] = useState(false)
+  const addFlowerRef = useRef<HTMLButtonElement>(null)
 
   const dayFull = formatRuDate(FLOWER_TODAY_DAY) || '03.12.2026'
   const dayLabel = dayFull.slice(0, 5)
@@ -374,10 +375,13 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
                   ))}
                 </ul>
                 <button
+                  ref={addFlowerRef}
                   type="button"
                   className={css.addFlower}
                   disabled={dayBusy}
-                  onClick={() => setStockPickerOpen(true)}
+                  aria-expanded={stockPickerOpen}
+                  aria-haspopup="listbox"
+                  onClick={() => setStockPickerOpen(open => !open)}
                 >
                   <ProtoIcon name="plus" size={16} />
                   Добавить цветок
@@ -444,8 +448,13 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
           </div>
           <FlowerStockItemPicker
             open={stockPickerOpen}
+            anchorRef={addFlowerRef}
             title="Добавить цветок"
-            excludeIds={dayBuilder.lines.map(line => line.itemId)}
+            composed={dayBuilder.lines.map(line => ({
+              itemId: line.itemId,
+              qty: line.qty,
+              stock: line.stock,
+            }))}
             onClose={() => setStockPickerOpen(false)}
             onPick={item => {
               if (dayBuilder.lines.some(line => line.itemId === item.id)) return
@@ -462,6 +471,18 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
                   soon: item.soon,
                 },
               ]
+              setDayBuilder({
+                ...dayBuilder,
+                lines,
+                basePrice: flowerDayBouquetBaseFromLines(lines),
+              })
+            }}
+            onQtyChange={(itemId, qty) => {
+              const lines = dayBuilder.lines.map(entry => (
+                entry.itemId === itemId
+                  ? { ...entry, qty: Math.min(entry.stock, Math.max(1, qty)) }
+                  : entry
+              ))
               setDayBuilder({
                 ...dayBuilder,
                 lines,

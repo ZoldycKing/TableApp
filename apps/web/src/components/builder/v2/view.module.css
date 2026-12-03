@@ -5861,6 +5861,7 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   min-width: 0;
 }
 .flowerCheckoutChips[data-grid] .flowerCheckoutChipCell { display: grid; }
+.flowerCheckoutChips[data-grid] .flowerCheckoutChip { width: 100%; }
 .flowerCheckoutChip {
   display: inline-flex;
   flex-direction: column;

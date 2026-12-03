@@ -117,8 +117,9 @@ await forceLight(owner)
 await owner.locator('[data-flower-sale-hall]').first().waitFor({ state: 'visible', timeout: 30000 })
 const search = owner.locator('[data-flower-sale-hall] input').first()
 await search.fill('')
-await settle(owner, 300)
-await search.fill('бел')
+await settle(owner, 400)
+// Prefer rows that show distinct colour dots (white / pink / red / kraft).
+await search.fill('роза')
 await settle(owner, 500)
 await shot(owner, 'sale-1440')
 

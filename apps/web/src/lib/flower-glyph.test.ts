@@ -8,6 +8,7 @@ describe('flowerSaleDotTint', () => {
     expect(flowerSaleDotTint('Альстромерия розовая')).toBe('pink')
     expect(flowerSaleDotTint('Гортензия розовая')).toBe('pink')
     expect(flowerSaleDotTint('Роза красная, 60 см')).toBe('rose')
+    expect(flowerSaleDotTint('Лента атласная бордо')).toBe('rose')
     expect(flowerSaleDotTint('Гортензия голубая')).toBe('blue')
     expect(flowerSaleDotTint('Пленка синяя')).toBe('blue')
     expect(flowerSaleDotTint('Бумага крафт')).toBe('kraft')

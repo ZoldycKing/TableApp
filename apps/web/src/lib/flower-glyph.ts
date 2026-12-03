@@ -72,7 +72,7 @@ export function flowerSaleDotTint(
   const hay = haystack(name)
   if (/бел|white/.test(hay)) return 'white'
   if (/розов|pink/.test(hay)) return 'pink'
-  if (/красн|бордов|red/.test(hay)) return 'rose'
+  if (/красн|бордо|red/.test(hay)) return 'rose'
   if (/син|голуб|пленк|blue/.test(hay)) return 'blue'
   if (/крафт|kraft/.test(hay)) return 'kraft'
   if (/эвкалипт/.test(hay)) return 'eucalyptus'

@@ -194,7 +194,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
         {compact ? (
           <span className={css.mobileTools}>
             {clientCabinet ? storeLink : null}
-            {account}
+            {/* Client cabinet already has Профиль in the nav — skip the admin-style CF avatar. */}
+            {clientCabinet ? null : account}
             {!clientCabinet ? (
               <>
                 <button type="button" className={css.iconBtn} aria-label="Поиск" onClick={()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}><ProtoIcon name="search" size={16}/></button>

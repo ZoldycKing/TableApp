@@ -1,5 +1,6 @@
 /** Flower PR7b: photo confirm, bouquet of the day, storefront filters/deadline. */
 
+import { flowerBouquetRoundPrice } from './flower-bouquet-shared'
 import { FLOWER_TODAY_DAY } from './flower-today-shared'
 import {
   flowerDeliverySlotsForDay,
@@ -118,6 +119,22 @@ export function flowerDayBouquetDay(value: unknown) {
 export function flowerDayBouquetActive(day: string | null | undefined, today = FLOWER_TODAY_DAY) {
   const normalized = flowerDayBouquetDay(day)
   return Boolean(normalized && normalized === today)
+}
+
+/** Retail-based day-bouquet list price before discount (sum of unit retail × qty). */
+export function flowerDayBouquetBaseFromLines(
+  lines: readonly { qty: number; cost: number; retail?: number }[],
+  markupPercent = 100,
+) {
+  const markup = Number.isFinite(markupPercent) ? Math.max(0, markupPercent) : 100
+  const sum = lines.reduce((total, line) => {
+    const qty = Math.max(0, line.qty)
+    const retail = Number.isFinite(line.retail) && (line.retail ?? 0) > 0
+      ? Number(line.retail)
+      : flowerBouquetRoundPrice(Math.max(0, line.cost) * (1 + markup / 100))
+    return total + retail * qty
+  }, 0)
+  return flowerBouquetRoundPrice(sum)
 }
 
 export function flowerDayBouquetPrice(basePrice: number, discountPercent: number) {

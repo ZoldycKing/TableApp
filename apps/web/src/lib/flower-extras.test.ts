@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FLOWER_DELIVERY_DEFAULT } from './flower-delivery'
 import {
   flowerDayBouquetActive,
+  flowerDayBouquetBaseFromLines,
   flowerDayBouquetPrice,
   flowerNewPhotoToken,
   flowerPhotoStatusLabel,
@@ -30,6 +31,10 @@ describe('flower extras shared', () => {
     expect(flowerDayBouquetPrice(1000, 20)).toBe(800)
     expect(flowerDayBouquetActive('2026-12-03', '2026-12-03')).toBe(true)
     expect(flowerDayBouquetActive('2026-12-02', '2026-12-03')).toBe(false)
+    expect(flowerDayBouquetBaseFromLines([
+      { qty: 2, cost: 100, retail: 250 },
+      { qty: 1, cost: 40, retail: 0 },
+    ], 100)).toBe(580)
   })
 
   it('matches price presets', () => {

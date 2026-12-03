@@ -5,11 +5,13 @@ import { canOpenAppV2Screen } from '@tableapp/schema/app-v2'
 import { revalidatePath } from 'next/cache'
 import { publishedV2Context, publishedV2Definition, withPublishedV2Read } from '@/lib/builder-v2-published'
 import {
+  listFlowerBouquetStockItems,
   loadFlowerPhotoByToken,
   respondFlowerOrderPhoto,
   saveFlowerDayBouquet,
   saveFlowerOrderPhoto,
   suggestFlowerDayBouquet,
+  type FlowerBouquetStockPickItem,
   type FlowerDayBouquetSuggestLine,
   type FlowerPhotoPublicDto,
 } from '@/lib/flower-extras'
@@ -121,6 +123,26 @@ export async function suggestFlowerDayBouquetAction(
     })
   } catch (error) {
     return { ok: false, error: error instanceof RowWriteError ? error.message : 'Не удалось подобрать состав.' }
+  }
+}
+
+export async function listFlowerBouquetStockAction(
+  slug: string,
+): Promise<{ ok: true; items: FlowerBouquetStockPickItem[] } | { ok: false; error: string }> {
+  if (typeof slug !== 'string' || !slug || slug.length > 200) return { ok: false, error: 'Приложение недоступно' }
+  try {
+    return await withPublishedV2Read(async tx => {
+      const current = await publishedV2Context(slug, tx)
+      requireTeam(current, [
+        current.app.flower?.todayScreenId,
+        current.app.flower?.bouquetsScreenId,
+        current.app.flower?.skladScreenId,
+      ])
+      const items = await listFlowerBouquetStockItems({ tx }, current.app)
+      return { ok: true as const, items }
+    })
+  } catch (error) {
+    return { ok: false, error: error instanceof RowWriteError ? error.message : 'Не удалось загрузить склад.' }
   }
 }
 

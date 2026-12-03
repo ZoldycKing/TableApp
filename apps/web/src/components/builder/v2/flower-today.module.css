@@ -281,8 +281,12 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.ghost:disabled {
   cursor: not-allowed;
-  opacity: 0.75;
+  opacity: 0.55;
 }
 
 .status {
@@ -343,14 +347,35 @@
 
 .modal {
   width: min(100%, 420px);
+  max-height: min(720px, calc(100vh - 32px));
   display: grid;
-  gap: 12px;
-  padding: 18px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 0;
   border-radius: 16px;
   border: 1px solid var(--v2-line, var(--sc-border));
   background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
+  overflow: hidden;
+}
+
+.modalScroll {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 18px 18px 12px;
+  overflow: auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modalSticky {
+  display: grid;
+  gap: 10px;
+  padding: 12px 18px 18px;
+  border-top: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--v2-surface, var(--sc-bg-elevated));
 }
 
 .modal h2 {
@@ -403,14 +428,53 @@
 }
 
 .dayLineCopy strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .dayLineCopy small {
   color: var(--v2-muted, var(--sc-text-muted));
   font-size: 11px;
+}
+
+.oldBatchBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sc-warning-soft);
+  color: var(--sc-warning-text);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.addFlower {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--v2-line, var(--sc-border));
+  background: transparent;
+  color: var(--v2-accent, var(--sc-accent));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.addFlower:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .dayLineControls {

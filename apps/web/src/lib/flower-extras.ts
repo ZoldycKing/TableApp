@@ -7,6 +7,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { rows } from '@tableapp/db'
 import {
   flowerDayBouquetActive,
+  flowerDayBouquetBaseFromLines,
   flowerDayBouquetPrice,
   flowerNewPhotoToken,
   flowerPhotoStatusChoiceName,
@@ -15,6 +16,7 @@ import {
 } from './flower-extras-shared'
 import {
   flowerBouquetPricing,
+  flowerBouquetRoundPrice,
   parseFlowerBouquetLines,
   serializeFlowerBouquetLines,
   type FlowerBouquetLine,
@@ -209,16 +211,29 @@ export async function respondFlowerOrderPhoto(
   return { status: decision }
 }
 
-export type FlowerDayBouquetSuggestLine = FlowerBouquetLine & { cost: number; stock: number }
+export type FlowerDayBouquetSuggestLine = FlowerBouquetLine & {
+  cost: number
+  stock: number
+  /** Unit retail (витрина) when known; else 0 → fall back to cost×markup. */
+  retail: number
+  ageDays: number
+  /** Freshness «Скоро продать» → «старая партия» badge. */
+  soon: boolean
+}
 
-/** Suggest day-bouquet lines from soon-to-sell items (oldest batches first via item age). */
-export async function suggestFlowerDayBouquet(
-  write: TxOnly,
-  app: AppV2,
-  seedItemId?: string,
-): Promise<{ lines: FlowerDayBouquetSuggestLine[]; basePrice: number; discount: number; name: string }> {
+export type FlowerBouquetStockPickItem = {
+  id: string
+  name: string
+  stock: number
+  cost: number
+  retail: number
+  ageDays: number
+  soon: boolean
+}
+
+async function loadBouquetStockCatalog(write: TxOnly, app: AppV2): Promise<FlowerBouquetStockPickItem[]> {
   const cfg = app.flower
-  if (!cfg?.itemsTableId || !cfg.bouquetsTableId) throw new RowWriteError('denied', 'Букеты не настроены')
+  if (!cfg?.itemsTableId) return []
   const itemRows = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.itemsTableId), isNull(rows.deletedAt)))
   const batchRows = cfg.batchesTableId
     ? await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.batchesTableId), isNull(rows.deletedAt)))
@@ -232,38 +247,48 @@ export async function suggestFlowerDayBouquet(
     if (!(rem > 0)) continue
     for (const id of ids) remainingByItem.set(id, (remainingByItem.get(id) ?? 0) + rem)
   }
-  const soon = itemRows
+  const markup = cfg.defaultMarkupPercent ?? 100
+  return itemRows
     .map(row => {
       const data = row.data as Record<string, unknown>
       const freshness = cfg.itemFreshnessFieldId ? String(data[cfg.itemFreshnessFieldId] ?? '') : ''
       const stock = remainingByItem.get(row.id) ?? asNumber(data[cfg.itemStockFieldId], 0)
-      const cost = asNumber(data[cfg.itemCostFieldId], 0)
-      const age = asNumber(data[cfg.itemAgeFieldId], 0)
+      const cost = Math.max(0, asNumber(data[cfg.itemCostFieldId], 0))
+      const retailRaw = cfg.itemRetailPriceFieldId ? asNumber(data[cfg.itemRetailPriceFieldId], 0) : 0
+      const retail = retailRaw > 0 ? retailRaw : flowerBouquetRoundPrice(cost * (1 + markup / 100))
       return {
         id: row.id,
         name: String(data[cfg.itemNameFieldId] ?? 'Позиция'),
         stock,
         cost,
-        age,
-        soon: freshness === cfg.freshnessSoon,
+        retail,
+        ageDays: Math.max(0, Math.trunc(asNumber(data[cfg.itemAgeFieldId], 0))),
+        soon: Boolean(cfg.freshnessSoon) && freshness === cfg.freshnessSoon,
       }
     })
-    .filter(item => item.soon && item.stock > 0)
-    .sort((a, b) => b.age - a.age || a.name.localeCompare(b.name, 'ru'))
+    .filter(item => item.stock > 0)
+    .sort((a, b) => Number(b.soon) - Number(a.soon) || b.ageDays - a.ageDays || a.name.localeCompare(b.name, 'ru'))
+}
 
-  const picked: typeof soon = []
+/** All in-stock nomenclature rows for bouquet composition pickers. */
+export async function listFlowerBouquetStockItems(write: TxOnly, app: AppV2) {
+  if (!app.flower?.itemsTableId) throw new RowWriteError('denied', 'Склад не настроен')
+  return loadBouquetStockCatalog(write, app)
+}
+
+/** Suggest day-bouquet lines from soon-to-sell items (oldest batches first via item age). */
+export async function suggestFlowerDayBouquet(
+  write: TxOnly,
+  app: AppV2,
+  seedItemId?: string,
+): Promise<{ lines: FlowerDayBouquetSuggestLine[]; basePrice: number; discount: number; name: string }> {
+  const cfg = app.flower
+  if (!cfg?.itemsTableId || !cfg.bouquetsTableId) throw new RowWriteError('denied', 'Букеты не настроены')
+  const catalog = await loadBouquetStockCatalog(write, app)
+  const soon = catalog.filter(item => item.soon)
+  const picked: FlowerBouquetStockPickItem[] = []
   if (seedItemId) {
-    const seed = soon.find(item => item.id === seedItemId) || itemRows.map(row => {
-      const data = row.data as Record<string, unknown>
-      return {
-        id: row.id,
-        name: String(data[cfg.itemNameFieldId] ?? 'Позиция'),
-        stock: remainingByItem.get(row.id) ?? asNumber(data[cfg.itemStockFieldId], 0),
-        cost: asNumber(data[cfg.itemCostFieldId], 0),
-        age: asNumber(data[cfg.itemAgeFieldId], 0),
-        soon: true,
-      }
-    }).find(item => item.id === seedItemId)
+    const seed = catalog.find(item => item.id === seedItemId)
     if (seed && seed.stock > 0) picked.push(seed)
   }
   for (const item of soon) {
@@ -271,31 +296,28 @@ export async function suggestFlowerDayBouquet(
     if (picked.length >= 4) break
     picked.push(item)
   }
-  if (!picked.length) throw new RowWriteError('invalid', 'Нет позиций «Скоро продать» с остатком')
+  if (!picked.length) {
+    // Fallback: any in-stock item so the builder can open even without «Скоро продать».
+    for (const item of catalog) {
+      if (picked.length >= 3) break
+      picked.push(item)
+    }
+  }
+  if (!picked.length) throw new RowWriteError('invalid', 'На складе нет позиций с остатком')
 
   const lines: FlowerDayBouquetSuggestLine[] = picked.map(item => ({
     itemId: item.id,
     name: item.name,
     qty: Math.min(3, Math.max(1, Math.floor(item.stock))),
     cost: item.cost,
+    retail: item.retail,
     stock: item.stock,
+    ageDays: item.ageDays,
+    soon: item.soon,
   }))
-  const stockById = new Map<string, FlowerBouquetStockItem>(lines.map(line => [line.itemId, {
-    id: line.itemId,
-    name: line.name || 'Позиция',
-    cost: line.cost,
-    stock: line.stock,
-  }]))
-  const priced = flowerBouquetPricing({
-    lines,
-    stockById,
-    markupPercent: cfg.defaultMarkupPercent ?? 100,
-    manualPrice: false,
-    priceOverride: null,
-  })
   return {
     lines,
-    basePrice: priced.price,
+    basePrice: flowerDayBouquetBaseFromLines(lines, cfg.defaultMarkupPercent ?? 100),
     discount: 20,
     name: 'Букет дня',
   }
@@ -323,21 +345,20 @@ export async function saveFlowerDayBouquet(
   if (!lines.length) throw new RowWriteError('invalid', 'Добавьте состав букета дня')
   const discount = Math.min(90, Math.max(0, Number.isFinite(input.discountPercent) ? input.discountPercent : 20))
 
-  const itemIds = lines.map(line => line.itemId)
-  const found = await write.tx.select().from(rows).where(and(eq(rows.tableId, cfg.itemsTableId), isNull(rows.deletedAt)))
+  const catalog = await loadBouquetStockCatalog(write, app)
+  const byId = new Map(catalog.map(item => [item.id, item]))
   const stockById = new Map<string, FlowerBouquetStockItem>()
-  for (const row of found) {
-    if (!itemIds.includes(row.id)) continue
-    const data = row.data as Record<string, unknown>
-    stockById.set(row.id, {
-      id: row.id,
-      name: String(data[cfg.itemNameFieldId] ?? 'Позиция'),
-      cost: Math.max(0, asNumber(data[cfg.itemCostFieldId], 0)),
-      stock: Math.max(0, asNumber(data[cfg.itemStockFieldId], 0)),
-    })
-  }
+  const pricedLines: { qty: number; cost: number; retail: number }[] = []
   for (const line of lines) {
-    if (!stockById.has(line.itemId)) throw new RowWriteError('invalid', 'Позиция состава не найдена')
+    const item = byId.get(line.itemId)
+    if (!item) throw new RowWriteError('invalid', 'Позиция состава не найдена')
+    stockById.set(line.itemId, {
+      id: item.id,
+      name: item.name,
+      cost: item.cost,
+      stock: item.stock,
+    })
+    pricedLines.push({ qty: line.qty, cost: item.cost, retail: item.retail })
   }
   const priced = flowerBouquetPricing({
     lines,
@@ -346,9 +367,10 @@ export async function saveFlowerDayBouquet(
     manualPrice: false,
     priceOverride: null,
   })
+  const retailBase = flowerDayBouquetBaseFromLines(pricedLines, cfg.defaultMarkupPercent ?? 100)
   const basePrice = input.basePrice != null && Number.isFinite(input.basePrice) && input.basePrice! >= 0
     ? input.basePrice!
-    : priced.price
+    : retailBase
   const salePrice = flowerDayBouquetPrice(basePrice, discount)
 
   const patch: Record<string, AppV2Json> = {

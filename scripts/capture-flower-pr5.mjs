@@ -214,6 +214,33 @@ await gotoReady(owner, stock)
 await forceLight(owner)
 await shot(owner, 'stock-390')
 
+const priemka = (fixture.priemkaUrl || `${fixture.homeUrl}?screen=scr_t6o7mlm48tv0ijko`)
+  .replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
+console.log('Приёмка form 1440 light + dark + 390')
+await owner.setViewportSize({ width: 1440, height: 900 })
+await gotoReady(owner, priemka)
+await forceLight(owner)
+await owner.getByText(/Позиции|Дата|Поставщик/i).first().waitFor({ state: 'visible', timeout: 20000 })
+for (let i = 0; i < 3; i += 1) {
+  await owner.getByRole('button', { name: /Добавить позицию/ }).first().click()
+  await settle(owner, 450)
+  await owner.locator('button[class*="purchasePick"]:not([disabled])').first().click()
+  await settle(owner, 350)
+}
+await shot(owner, 'priemka-1440')
+await forceDark(owner)
+await shot(owner, 'priemka-1440-dark')
+await owner.setViewportSize({ width: 390, height: 844 })
+await gotoReady(owner, priemka)
+await forceLight(owner)
+for (let i = 0; i < 2; i += 1) {
+  await owner.getByRole('button', { name: /Добавить позицию/ }).first().click()
+  await settle(owner, 450)
+  await owner.locator('button[class*="purchasePick"]:not([disabled])').first().click()
+  await settle(owner, 350)
+}
+await shot(owner, 'priemka-390')
+
 console.log('Касса empty 1440')
 await owner.setViewportSize({ width: 1440, height: 900 })
 await gotoReady(owner, kassa)

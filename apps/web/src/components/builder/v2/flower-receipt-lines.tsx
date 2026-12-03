@@ -164,6 +164,15 @@ export function FlowerReceiptLinesEditor({ record }: { record?: AppV2Record }) {
       : item))
   }
 
+  const addButton = <button
+    type="button"
+    className={`${styles.secondary} ${ui.flowerBouquetAdd}`}
+    onClick={() => { setReplaceId(null); setSearchOpen(true) }}
+  >
+    <ProtoIcon name="plus" size={16} />
+    Добавить позицию
+  </button>
+
   return <div className={ui.purchaseEditor} data-flower-field="lines">
     <div className={ui.purchaseEditorHead}>
       <h3>Позиции</h3>
@@ -172,60 +181,69 @@ export function FlowerReceiptLinesEditor({ record }: { record?: AppV2Record }) {
     {error ? <p role="alert" className={ui.dataError}>{error}</p> : null}
     {!lines.length && !searchOpen ? <div className={ui.purchaseEditorEmpty}>
       <p>Добавьте позиции в приёмку</p>
-      <button type="button" className={styles.primary} onClick={() => { setReplaceId(null); setSearchOpen(true) }}>+ Добавить позицию</button>
+      {addButton}
     </div> : null}
-    {lines.length ? <ul className={ui.purchaseEditorLines}>
-      {lines.map(line => <li key={line.itemId} className={`${ui.purchaseEditorLine} ${ui.flowerReceiptLine}`}>
-        <div className={ui.purchaseEditorCopy}>
-          <button
-            type="button"
-            className={ui.flowerItemPick}
-            aria-label={`Выбрать позицию: ${line.name}`}
-            onClick={() => { setReplaceId(line.itemId); setSearchOpen(true); setQuery('') }}
-          >
-            <strong>{line.name}</strong>
-            <ProtoIcon name="down" size={16} />
-          </button>
-        </div>
-        <div className={ui.flowerReceiptFields}>
-          <label className={ui.purchaseEditorField} data-field="qty">
-            <span>Кол-во</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={String(line.qty)}
-              aria-label={`Количество: ${line.name}`}
-              onChange={event => updateQty(line.itemId, event.target.value)}
-            />
-          </label>
-          <label className={ui.purchaseEditorField} data-field="price">
-            <span>Цена</span>
-            <span className={ui.flowerPriceField}>
+    {lines.length ? <>
+      <div className={ui.flowerReceiptLinesHeader} aria-hidden="true">
+        <span>Позиция</span>
+        <span>Кол-во</span>
+        <span>Цена, ₽</span>
+        <span>Сумма</span>
+        <span />
+      </div>
+      <ul className={ui.purchaseEditorLines}>
+        {lines.map(line => <li key={line.itemId} className={`${ui.purchaseEditorLine} ${ui.flowerReceiptLine}`}>
+          <div className={ui.purchaseEditorCopy}>
+            <button
+              type="button"
+              className={ui.flowerItemPick}
+              aria-label={`Выбрать позицию: ${line.name}`}
+              onClick={() => { setReplaceId(line.itemId); setSearchOpen(true); setQuery('') }}
+            >
+              <strong>{line.name}</strong>
+              <ProtoIcon name="down" size={16} />
+            </button>
+          </div>
+          <div className={ui.flowerReceiptFields}>
+            <label className={ui.purchaseEditorField} data-field="qty">
+              <span>Кол-во</span>
               <input
                 type="text"
-                inputMode="decimal"
+                inputMode="numeric"
                 autoComplete="off"
-                value={line.price ? String(line.price) : ''}
-                placeholder="0"
-                aria-label={`Цена: ${line.name}`}
-                onChange={event => updatePrice(line.itemId, event.target.value)}
+                value={String(line.qty)}
+                aria-label={`Количество: ${line.name}`}
+                onChange={event => updateQty(line.itemId, event.target.value)}
               />
-              <em aria-hidden="true">₽</em>
-            </span>
-          </label>
-        </div>
-        <strong className={ui.purchaseEditorTotal}>{purchaseMoney(line.qty * line.price)}</strong>
-        <button
-          type="button"
-          className={ui.purchaseEditorRemove}
-          aria-label={`Убрать ${line.name}`}
-          onClick={() => sync(lines.filter(item => item.itemId !== line.itemId))}
-        >
-          <ProtoIcon name="trash" size={18} />
-        </button>
-      </li>)}
-    </ul> : null}
+            </label>
+            <label className={ui.purchaseEditorField} data-field="price">
+              <span>Цена</span>
+              <span className={ui.flowerPriceField}>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={line.price ? String(line.price) : ''}
+                  placeholder="0"
+                  aria-label={`Цена: ${line.name}`}
+                  onChange={event => updatePrice(line.itemId, event.target.value)}
+                />
+                <em aria-hidden="true">₽</em>
+              </span>
+            </label>
+          </div>
+          <strong className={ui.purchaseEditorTotal}>{purchaseMoney(line.qty * line.price)}</strong>
+          <button
+            type="button"
+            className={ui.purchaseEditorRemove}
+            aria-label={`Убрать ${line.name}`}
+            onClick={() => sync(lines.filter(item => item.itemId !== line.itemId))}
+          >
+            <ProtoIcon name="trash" size={18} />
+          </button>
+        </li>)}
+      </ul>
+    </> : null}
     {searchOpen ? <div className={ui.purchaseEditorSearchBlock}>
       <label className={ui.purchaseEditorSearch} htmlFor={searchId}>
         <span>{replaceId ? 'Заменить позицию' : 'Найти позицию'}</span>
@@ -256,7 +274,7 @@ export function FlowerReceiptLinesEditor({ record }: { record?: AppV2Record }) {
       </ul> : <p className={ui.hint}>
         {lookup || (!lookupReady ? 'Ищем позиции…' : query.trim() ? 'Ничего не нашлось. Уточните название.' : published ? 'Позиции не найдены.' : 'Список откроется в опубликованном приложении.')}
       </p>}
-    </div> : lines.length ? <button type="button" className={styles.secondary} onClick={() => { setReplaceId(null); setSearchOpen(true) }}>+ Добавить позицию</button> : null}
+    </div> : lines.length ? addButton : null}
     {lines.length ? <div className={`${ui.flowerReceiptTotal} ${ui.flowerReceiptTotalDesktop}`}>
       <span>Итого</span>
       <strong>{purchaseMoney(total)}</strong>

@@ -3108,19 +3108,57 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 
 /* Flower receipt lines: name+trash, then 50/50 qty|price, then sum. */
+.purchaseEditor:has(.flowerReceiptLine),
+.purchaseEditor:has(.flowerReceiptLinesHeader) {
+  --flower-receipt-cols: minmax(0, 1.2fr) 6.25rem 7.5rem 5.5rem 40px;
+}
+.flowerReceiptLinesHeader {
+  display: none;
+}
 .flowerReceiptLine {
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) 40px;
   grid-template-areas:
     "copy remove"
     "fields fields"
     "total total";
+  align-items: start;
+  column-gap: 10px;
+  row-gap: 8px;
+  padding: 0 0 12px;
 }
-.flowerReceiptLine > .purchaseEditorCopy { grid-area: copy; }
+.flowerReceiptLine > .purchaseEditorCopy {
+  grid-area: copy;
+  align-self: start;
+  min-width: 0;
+}
 .flowerReceiptLine > .flowerReceiptFields { grid-area: fields; }
 .flowerReceiptLine > .purchaseEditorTotal {
+  grid-area: total;
   justify-self: start;
+  align-self: center;
   white-space: nowrap;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.flowerReceiptLine > .purchaseEditorRemove {
+  grid-area: remove;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  justify-self: end;
+  align-self: start;
+}
+.flowerReceiptLine .flowerItemPick {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--v2-line, var(--sc-border));
+  border-radius: 10px;
+  background: var(--v2-surface, var(--sc-bg-elevated));
 }
 .flowerReceiptFields {
   display: grid;
@@ -3131,6 +3169,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerReceiptFields > .purchaseEditorField {
   grid-area: auto;
   min-width: 0;
+  gap: 4px;
 }
 .flowerReceiptFields > .purchaseEditorField > span:first-child {
   white-space: nowrap;
@@ -3138,8 +3177,13 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   text-overflow: ellipsis;
 }
 .flowerReceiptFields > .purchaseEditorField input {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
   appearance: textfield;
   -moz-appearance: textfield;
 }
@@ -3147,6 +3191,24 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerReceiptFields > .purchaseEditorField input::-webkit-inner-spin-button {
   appearance: none;
   margin: 0;
+}
+.flowerReceiptLine .flowerPriceField {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  border-radius: 10px;
+  padding-inline-end: 12px;
+  overflow: hidden;
+}
+.flowerReceiptLine .flowerPriceField > input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding-inline: 12px 0;
 }
 .flowerItemPick {
   display: inline-flex;
@@ -3208,8 +3270,9 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   background: transparent !important;
   box-shadow: none !important;
   outline: none !important;
-  min-height: 38px;
-  padding-inline: 10px 0;
+  min-height: 40px;
+  height: 40px;
+  padding-inline: 12px 0;
   appearance: textfield;
   -moz-appearance: textfield;
 }
@@ -3287,6 +3350,20 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .form[data-flower] .purchaseFields > :has([data-flower-field='comment']) {
   grid-column: 1 / -1;
 }
+/* Receipt: Дата + Поставщик each take half the row (same span as Comment). */
+.form[data-flower]:not([data-flower-writeoff]):not([data-flower-bouquet]):not([data-flower-kassa]):not([data-flower-checkout]) .purchaseFields {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 768px) {
+  .form[data-flower]:not([data-flower-writeoff]):not([data-flower-bouquet]):not([data-flower-kassa]):not([data-flower-checkout]) .purchaseFields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 12px 14px;
+  }
+  .form[data-flower]:not([data-flower-writeoff]):not([data-flower-bouquet]):not([data-flower-kassa]):not([data-flower-checkout]) .purchaseFields > :has([data-flower-field='date']),
+  .form[data-flower]:not([data-flower-writeoff]):not([data-flower-bouquet]):not([data-flower-kassa]):not([data-flower-checkout]) .purchaseFields > :has([data-flower-field='supplier']) {
+    grid-column: auto;
+  }
+}
 .form[data-flower][data-shell-title] .formTitle {
   display: none;
 }
@@ -3323,23 +3400,52 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   }
 }
 @media (min-width: 721px) {
+  .flowerStickyBar {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) {
+  .flowerReceiptLinesHeader {
+    display: grid;
+    grid-template-columns: var(--flower-receipt-cols, minmax(0, 1.2fr) 6.25rem 7.5rem 5.5rem 40px);
+    column-gap: 10px;
+    align-items: center;
+    padding: 0 0 8px;
+    color: var(--v2-muted, var(--sc-text-3));
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+  }
+  .flowerReceiptLinesHeader > span:nth-child(2),
+  .flowerReceiptLinesHeader > span:nth-child(3),
+  .flowerReceiptLinesHeader > span:nth-child(4) {
+    text-align: end;
+  }
   .flowerReceiptLine {
-    grid-template-columns: minmax(0, 1.2fr) auto auto 44px;
-    grid-template-areas: "copy fields total remove";
-    align-items: end;
+    grid-template-columns: var(--flower-receipt-cols);
+    grid-template-areas: "copy qty price total remove";
+    align-items: center;
+    row-gap: 0;
   }
   .flowerReceiptFields {
-    grid-template-columns: 6.25rem 7.5rem;
-    justify-content: start;
+    display: contents;
+  }
+  .flowerReceiptFields > .purchaseEditorField[data-field='qty'] { grid-area: qty; }
+  .flowerReceiptFields > .purchaseEditorField[data-field='price'] { grid-area: price; }
+  .flowerReceiptFields > .purchaseEditorField > span:first-child { display: none; }
+  .flowerReceiptFields > .purchaseEditorField {
+    gap: 0;
+  }
+  .flowerReceiptLine > .purchaseEditorCopy,
+  .flowerReceiptLine > .purchaseEditorRemove {
+    align-self: center;
   }
   .flowerReceiptLine > .purchaseEditorTotal {
     justify-self: end;
     align-self: center;
     min-width: 5.5rem;
     text-align: end;
-  }
-  .flowerStickyBar {
-    display: none !important;
+    font-variant-numeric: tabular-nums;
   }
 }
 

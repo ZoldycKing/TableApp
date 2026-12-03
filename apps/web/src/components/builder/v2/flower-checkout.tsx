@@ -22,6 +22,7 @@ import {
   type FlowerBasket,
 } from '@/lib/flower-basket'
 import { builderCalendarDate } from '@/lib/builder-v2-calendar'
+import { flowerSlotShortReason } from '@/lib/flower-delivery'
 import { flowerMoney } from '@/lib/flower-money'
 import { DateField, Switch } from '@/components/ui'
 import { formatRuDate } from '@/components/ui/format'
@@ -71,35 +72,58 @@ function ChipGroup({
   onChange,
   disabled,
   error,
+  grid,
 }: {
   label: string
   value: string
-  options: { id: string; label: string; disabled?: boolean; title?: string }[]
+  options: { id: string; label: string; price?: string; disabled?: boolean; title?: string }[]
   onChange: (id: string) => void
   disabled?: boolean
   error?: string
+  grid?: boolean
 }) {
   const errorId = useId()
+  const [note, setNote] = useState('')
+  useEffect(() => { setNote('') }, [value, options.length])
   return (
     <div className={ui.flowerCheckoutField} data-invalid={Boolean(error) || undefined}>
       <span className={ui.flowerCheckoutLabel}>{label}</span>
-      <div className={ui.flowerCheckoutChips} role="radiogroup" aria-label={label} aria-describedby={error ? errorId : undefined}>
-        {options.map(option => (
-          <button
-            key={option.id}
-            type="button"
-            role="radio"
-            aria-checked={value === option.id}
-            disabled={disabled || option.disabled}
-            title={option.disabled ? (option.title || 'Недоступно') : option.title}
-            className={ui.flowerCheckoutChip}
-            data-active={value === option.id || undefined}
-            onClick={() => onChange(option.id)}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className={ui.flowerCheckoutChips} data-grid={grid || undefined} role="radiogroup" aria-label={label} aria-describedby={error ? errorId : undefined}>
+        {options.map(option => {
+          const unavailable = Boolean(option.disabled)
+          const chip = (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={value === option.id}
+              disabled={disabled || unavailable}
+              title={unavailable ? undefined : option.title}
+              className={ui.flowerCheckoutChip}
+              data-active={value === option.id || undefined}
+              data-unavailable={unavailable || undefined}
+              data-priced={option.price ? true : undefined}
+              onClick={() => onChange(option.id)}
+            >
+              <span className={ui.flowerCheckoutChipLabel}>{option.label}</span>
+              {option.price ? <span className={ui.flowerCheckoutChipPrice}>{option.price}</span> : null}
+            </button>
+          )
+          if (!unavailable) return <span key={option.id} className={ui.flowerCheckoutChipCell}>{chip}</span>
+          const reason = option.title || 'Недоступно'
+          return (
+            <span
+              key={option.id}
+              className={ui.flowerCheckoutChipCell}
+              data-unavailable
+              title={reason}
+              onClick={() => setNote(`${option.label}: ${reason}`)}
+            >
+              {chip}
+            </span>
+          )
+        })}
       </div>
+      {note ? <span className={ui.hint} role="status">{note}</span> : null}
       {error ? <span className={ui.dataError} id={errorId} role="alert">{error}</span> : null}
     </div>
   )
@@ -218,15 +242,13 @@ export function FlowerCheckoutEditor() {
   const cardText = String(context.values[flower.orderCardTextFieldId!] ?? '')
   const payment = String(context.values[flower.orderPaymentFieldId!] ?? flower.orderPaymentOnReceive ?? '')
 
-  const slotOptions = flowerOrderSlotsForDay(day, DEMO_NOW, deliveryConfig).map(entry => {
-    const base = entry.price > 0 ? `${entry.slot} · ${flowerMoney(entry.price)}` : entry.slot
-    return {
-      id: entry.slot,
-      label: entry.disabled ? `${base} · недоступно` : base,
-      disabled: entry.disabled,
-      title: entry.disabled ? (entry.reason || 'Недоступно') : (entry.price > 0 ? `Доставка ${flowerMoney(entry.price)}` : 'Доставка бесплатно'),
-    }
-  })
+  const slotOptions = flowerOrderSlotsForDay(day, DEMO_NOW, deliveryConfig).map(entry => ({
+    id: entry.slot,
+    label: entry.slot,
+    price: entry.price > 0 ? flowerMoney(entry.price) : 'Бесплатно',
+    disabled: entry.disabled,
+    title: entry.disabled ? flowerSlotShortReason(entry.reason) : (entry.price > 0 ? `Доставка ${flowerMoney(entry.price)}` : 'Доставка бесплатно'),
+  }))
 
   const lines = basket.items
   const goodsTotal = flowerCartTotal(lines)
@@ -339,6 +361,7 @@ export function FlowerCheckoutEditor() {
             disabled={context.disabled}
             error={errorForField(context, flower.orderSlotFieldId)}
             options={slotOptions}
+            grid
             onChange={id => set(flower.orderSlotFieldId, id)}
           />
 

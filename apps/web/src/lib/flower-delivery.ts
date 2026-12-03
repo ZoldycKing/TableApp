@@ -153,3 +153,35 @@ export function flowerDeliverySlotByLabel(config: FlowerDeliveryConfig, label: s
   const needle = label.trim()
   return config.slots.find(slot => flowerDeliverySlotLabel(slot) === needle || slot.id === needle || slot.label === needle)
 }
+
+/** Short customer-facing reason for an unavailable slot (tooltip). */
+export function flowerSlotShortReason(reason: string) {
+  const text = reason.trim()
+  if (!text) return 'Недоступно'
+  if (/закончил|прошл/i.test(text)) return 'Уже прошло'
+  if (/заказать минимум/i.test(text)) return 'Слишком поздно для заказа'
+  if (/нет мест/i.test(text)) return 'Нет мест'
+  if (/в этот день/i.test(text)) return 'В этот день не работает'
+  return 'Недоступно'
+}
+
+/** Owner-side validation before saving delivery settings. Returns a Russian message or null. */
+export function flowerDeliveryError(config: FlowerDeliveryConfig): string | null {
+  if (!config.slots.length) return 'Добавьте хотя бы один интервал'
+  const pickupStart = parseHm(config.pickupStart)
+  const pickupEnd = parseHm(config.pickupEnd)
+  if (pickupStart == null || pickupEnd == null || pickupEnd <= pickupStart) return 'Самовывоз: время «До» должно быть позже «С»'
+  const ids = new Set<string>()
+  for (const [index, slot] of config.slots.entries()) {
+    const name = flowerDeliverySlotLabel(slot) || `Интервал ${index + 1}`
+    if (ids.has(slot.id)) return `«${name}»: повторяющийся интервал`
+    ids.add(slot.id)
+    const start = parseHm(slot.start)
+    const end = parseHm(slot.end)
+    if (start == null || end == null) return `«${name}»: укажите время`
+    if (!slot.express && end <= start) return `«${name}»: время «До» должно быть позже «С»`
+    if (!slot.label.trim()) return `«${name}»: укажите название`
+  }
+  if (!config.slots.some(slot => slot.enabled)) return 'Включите хотя бы один интервал'
+  return null
+}

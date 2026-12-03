@@ -5850,9 +5850,24 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   flex-wrap: wrap;
   gap: 8px;
 }
+.flowerCheckoutChips[data-grid] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+.flowerCheckoutChipCell {
+  display: flex;
+  min-width: 0;
+}
+.flowerCheckoutChips[data-grid] .flowerCheckoutChipCell { display: grid; }
 .flowerCheckoutChip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 6px 14px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: var(--v2-control-radius, var(--sc-radius-md, 10px));
   background: var(--v2-surface, var(--sc-bg-elevated));
@@ -5863,15 +5878,31 @@ html[data-theme='dark'] .flowerKassaMobileBar {
   white-space: nowrap;
   cursor: pointer;
 }
+.flowerCheckoutChip[data-priced] { min-height: 52px; }
+.flowerCheckoutChipLabel { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.flowerCheckoutChipPrice {
+  color: var(--v2-muted, var(--sc-text-muted));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
 .flowerCheckoutChip[data-active] {
   border-color: var(--v2-accent, var(--sc-accent));
   background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 12%, var(--v2-surface));
   color: var(--v2-accent, var(--sc-accent));
 }
+.flowerCheckoutChip[data-active] .flowerCheckoutChipPrice { color: inherit; }
 .flowerCheckoutChip:disabled {
-  opacity: 0.42;
   cursor: not-allowed;
 }
+.flowerCheckoutChip[data-unavailable] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--v2-muted, var(--sc-text-muted));
+  opacity: 0.55;
+  pointer-events: none;
+}
+.flowerCheckoutChipCell[data-unavailable] { cursor: not-allowed; }
 .flowerCheckoutSwitch {
   padding: 4px 0;
 }

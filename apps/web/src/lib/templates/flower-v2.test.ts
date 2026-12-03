@@ -110,6 +110,10 @@ describe('flower template v2 installation', () => {
     expect(app.flower?.orderSuccessScreenId).toBe(orderSuccess!.id)
     expect(app.flower?.ordersScreenId).toBe(orders!.id)
 
+    const delivery = app.screens.find(screen => screen.name === 'Доставка')
+    expect(delivery).toMatchObject({ menuLabel: 'Доставка', icon: 'truck', navigation: true, audience: { kind: 'roles', roleIds: ['owner', 'staff'] }, rootIds: [] })
+    expect(app.flower?.deliveryScreenId).toBe(delivery!.id)
+
     const catalogScreen = app.screens.find(screen => screen.name === 'Товары')
     expect(catalogScreen).toMatchObject({ menuLabel: 'Товары', icon: 'tag', navigation: true, audience: { kind: 'roles', roleIds: ['owner', 'staff'] } })
     expect(app.flower?.catalogScreenId).toBe(catalogScreen!.id)

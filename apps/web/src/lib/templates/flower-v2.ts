@@ -277,6 +277,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const ordersSource = newId('component')
   const catalogEnabled = Boolean(itemRetailPrice && itemStorefrontVisible && itemDescription && itemArtKey && itemCatalogCategory)
   const catalogScreenId = newId('screen')
+  const deliveryScreenId = newId('screen')
   const catalogProductScreenId = newId('screen')
   const catalogNode = newId('component')
   const catalogSource = newId('component')
@@ -567,6 +568,18 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         audience: team,
         contextTableId: null,
         rootIds: [ordersNode],
+        events: { enter: null },
+      },
+      {
+        // Runtime-only page (FlowerDeliveryEditor): no nodes, it edits app.flower.delivery.
+        id: deliveryScreenId,
+        name: 'Доставка',
+        menuLabel: 'Доставка',
+        icon: 'truck',
+        navigation: true,
+        audience: team,
+        contextTableId: null,
+        rootIds: [],
         events: { enter: null },
       },
       {
@@ -1320,6 +1333,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
       ...(itemArtKey ? { itemArtKeyFieldId: itemArtKey } : {}),
       ...(itemCatalogCategory ? { itemCatalogCategoryFieldId: itemCatalogCategory } : {}),
       ...(catalogEnabled ? { catalogScreenId, catalogProductScreenId, catalogCreateFormId, catalogEditFormId } : {}),
+      deliveryScreenId,
       delivery: FLOWER_DELIVERY_DEFAULT,
       catalogCategories: FLOWER_CATALOG_BUILTIN,
       shopTagline: 'Свежие букеты с доставкой и самовывозом',

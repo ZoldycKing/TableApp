@@ -636,6 +636,8 @@ export const appV2Schema = z.strictObject({
     catalogProductScreenId: id.optional(),
     catalogCreateFormId: id.optional(),
     catalogEditFormId: id.optional(),
+    /** Owner «Доставка» screen: edit delivery slots inside the running app. */
+    deliveryScreenId: id.optional(),
     /** Delivery slots configured by the business (checkout). */
     delivery: z.strictObject({
       minLeadMinutes: z.number().int().min(0).max(10_080),

@@ -624,6 +624,7 @@ import { FlowerKassaEditor } from './flower-kassa-form'
 import { FlowerCheckoutEditor, FlowerOrderSuccess } from './flower-checkout'
 import { FlowerStorefrontLive } from './flower-storefront'
 import { FlowerCatalogEditor, FlowerCatalogProductEditor } from './flower-catalog-editor'
+import { FlowerDeliveryEditor } from './flower-delivery-editor'
 import { FLOWER_SALE_DEFAULT_NAME, flowerSalePaymentLabel } from '@/lib/flower-sale-shared'
 import { flowerGlyphForComposition, flowerGlyphForItem, flowerPersonFirstName } from '@/lib/flower-glyph'
 import { flowerWriteoffAuthorLabel, flowerWriteoffReasonLabel } from '@/lib/flower-writeoff-shared'
@@ -2507,6 +2508,11 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         />
       </div>
     }
+  }
+  if (flower?.deliveryScreenId && screen?.id === flower.deliveryScreenId) {
+    return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-delivery-screen>
+      <FlowerDeliveryEditor app={props.app} />
+    </div>
   }
   if (!props.editing && flower?.storefrontScreenId && screen?.id === flower.storefrontScreenId) {
     const catalogNode = rootIds.map(id => nodes.get(id)).find((node): node is Extract<AppV2Node, { type: 'collection' }> => node?.type === 'collection' && node.layout === 'catalog')

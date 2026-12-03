@@ -114,10 +114,7 @@ function PhotoStatusBadge(props: { order: FlowerTodayOrderDto; withIcon?: boolea
   return (
     <span className={css.photoBadge} data-tone={tone || undefined} data-flower-photo-status={props.order.photoStatus}>
       {props.withIcon ? <ProtoIcon name="image" size={12} /> : null}
-      <span>
-        {label}
-        {props.order.photoStatus === 'change' && props.order.photoComment ? `: ${props.order.photoComment}` : null}
-      </span>
+      <span>{label}</span>
     </span>
   )
 }
@@ -225,6 +222,12 @@ function OrderDetailModal(props: {
           <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
           <PhotoStatusBadge order={props.order} withIcon />
         </div>
+        {props.order.photoStatus === 'change' && props.order.photoComment ? (
+          <p className={css.photoComment} data-flower-photo-comment role="status">
+            <strong>Клиент просит изменить</strong>
+            <span>{props.order.photoComment}</span>
+          </p>
+        ) : null}
 
         {canPhoto ? (
           <section className={css.photoBlock} data-flower-order-photo>

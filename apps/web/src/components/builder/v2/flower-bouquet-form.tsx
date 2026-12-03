@@ -16,6 +16,7 @@ import {
 import { Switch } from '@/components/ui'
 import { useBuilderV2FormContext } from './form-preview'
 import { usePublishedV2 } from './published-context'
+import { FlowerStockItemPicker } from './flower-stock-picker'
 import { ShopQtyStepper } from './shop-storefront'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
@@ -23,14 +24,11 @@ import ui from './view.module.css'
 
 type Line = FlowerBouquetLine & { cost: number; stock: number }
 
-type Hit = { itemId: string; name: string; cost: number; stock: number }
-
 /** Tech-card editor: name, photo, composition, markup / manual price, live pricing. */
 export function FlowerBouquetEditor() {
   const context = useBuilderV2FormContext()
   const published = usePublishedV2()
   const flower = context?.app.flower
-  const searchId = useId()
   const nameId = useId()
   const markupId = useId()
   const priceId = useId()
@@ -39,14 +37,12 @@ export function FlowerBouquetEditor() {
   const [markup, setMarkup] = useState(String(flower?.defaultMarkupPercent ?? 100))
   const [manualPrice, setManualPrice] = useState(false)
   const [priceText, setPriceText] = useState('')
-  const [query, setQuery] = useState('')
-  const [hits, setHits] = useState<Hit[]>([])
-  const [lookup, setLookup] = useState('')
-  const [lookupReady, setLookupReady] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [replaceId, setReplaceId] = useState<string | null>(null)
   const [occasions, setOccasions] = useState<FlowerOccasionId[]>([])
   const hydrated = useRef(false)
+  const addBtnRef = useRef<HTMLButtonElement>(null)
+  const pickerAnchorRef = useRef<HTMLElement | null>(null)
 
   const compositionFieldId = flower?.bouquetCompositionFieldId
   const nameFieldId = flower?.bouquetNameFieldId
@@ -129,52 +125,6 @@ export function FlowerBouquetEditor() {
     field?.scrollIntoView({ block: 'nearest' })
   }, [nameId])
 
-  useEffect(() => {
-    if (!published || !flower || !searchOpen) return
-    const itemsNode = context?.app.nodes.find(node => {
-      if (node.type !== 'collection' || node.layout !== 'list') return false
-      const source = context.app.sources.find(entry => entry.id === node.sourceId)
-      return Boolean(source && source.tableId === flower.itemsTableId && !source.screenTableId)
-    }) ?? context?.app.nodes.find(node => {
-      if (node.type !== 'collection') return false
-      const source = context.app.sources.find(entry => entry.id === node.sourceId)
-      return Boolean(source && source.tableId === flower.itemsTableId)
-    })
-    if (!itemsNode) {
-      setLookup('Список позиций недоступен')
-      setLookupReady(true)
-      return
-    }
-    setLookupReady(false)
-    const timer = setTimeout(() => {
-      void published.readData({ nodeId: itemsNode.id, screenId: flower.skladScreenId, search: query.trim() }).then(result => {
-        if (!result.ok) {
-          setLookup(result.error)
-          setHits([])
-          setLookupReady(true)
-          return
-        }
-        setLookup('')
-        setHits(result.page.rows.slice(0, 8).map(row => {
-          const cost = Number(row.values[flower.itemCostFieldId])
-          const stock = Number(row.values[flower.itemStockFieldId])
-          return {
-            itemId: row.id,
-            name: row.display[flower.itemNameFieldId] || 'Позиция',
-            cost: Number.isFinite(cost) && cost >= 0 ? cost : 0,
-            stock: Number.isFinite(stock) ? stock : 0,
-          }
-        }))
-        setLookupReady(true)
-      }).catch(() => {
-        setLookup('Не удалось загрузить позиции')
-        setHits([])
-        setLookupReady(true)
-      })
-    }, 120)
-    return () => clearTimeout(timer)
-  }, [query, searchOpen, published?.revision, published?.dataVersion, flower?.skladScreenId, Boolean(context)])
-
   if (!context || !flower || !compositionFieldId || !nameFieldId) return null
 
   const compositionInput = context.app.nodes.find(node =>
@@ -198,31 +148,42 @@ export function FlowerBouquetEditor() {
     manualPrice,
     priceOverride: manualPrice && Number.isFinite(priceNum) ? priceNum : null,
   })
-  const closeSearch = () => {
-    setSearchOpen(false)
-    setQuery('')
+  const closePicker = () => {
+    setPickerOpen(false)
     setReplaceId(null)
   }
-  const pick = (hit: Hit) => {
+  const openAdd = () => {
+    setReplaceId(null)
+    pickerAnchorRef.current = addBtnRef.current
+    setPickerOpen(true)
+  }
+  const openReplace = (itemId: string, anchor: HTMLElement | null) => {
+    setReplaceId(itemId)
+    pickerAnchorRef.current = anchor || addBtnRef.current
+    setPickerOpen(true)
+  }
+  const pick = (hit: { id: string; name: string; cost: number; stock: number }) => {
     if (replaceId) {
-      if (hit.itemId !== replaceId && lines.some(line => line.itemId === hit.itemId)) return
+      if (hit.id !== replaceId && lines.some(line => line.itemId === hit.id)) return
       sync({
         lines: lines.map(line => line.itemId === replaceId
-          ? { itemId: hit.itemId, name: hit.name, qty: line.qty, cost: hit.cost, stock: hit.stock }
+          ? { itemId: hit.id, name: hit.name, qty: Math.min(line.qty, Math.max(1, hit.stock)), cost: hit.cost, stock: hit.stock }
           : line),
       })
-      closeSearch()
+      closePicker()
       return
     }
-    if (lines.some(line => line.itemId === hit.itemId)) return
+    if (lines.some(line => line.itemId === hit.id)) return
     sync({
-      lines: [...lines, { itemId: hit.itemId, name: hit.name, qty: 1, cost: hit.cost, stock: hit.stock }],
+      lines: [...lines, { itemId: hit.id, name: hit.name, qty: 1, cost: hit.cost, stock: hit.stock }],
     })
-    closeSearch()
+    closePicker()
   }
   const setQty = (itemId: string, qty: number) => {
-    const next = Math.max(1, Math.min(1_000_000, Math.trunc(qty) || 1))
-    sync({ lines: lines.map(line => line.itemId === itemId ? { ...line, qty: next } : line) })
+    const line = lines.find(entry => entry.itemId === itemId)
+    const max = Math.max(1, line?.stock || 1)
+    const next = Math.max(1, Math.min(max, Math.trunc(qty) || 1))
+    sync({ lines: lines.map(entry => entry.itemId === itemId ? { ...entry, qty: next } : entry) })
   }
 
   const summary = <aside className={ui.flowerBouquetSummaryPane} aria-live="polite">
@@ -240,12 +201,16 @@ export function FlowerBouquetEditor() {
   </aside>
 
   const addButton = <button
+    ref={addBtnRef}
     type="button"
     className={`${styles.secondary} ${ui.flowerBouquetAdd}`}
-    onClick={() => { setReplaceId(null); setSearchOpen(true) }}
+    onClick={openAdd}
+    disabled={!published}
+    aria-expanded={pickerOpen && !replaceId}
+    aria-haspopup="listbox"
   >
     <ProtoIcon name="plus" size={16} />
-    Добавить позицию
+    Добавить цветок
   </button>
 
   return <div className={ui.flowerBouquetEditor} data-flower-field="bouquet">
@@ -305,7 +270,7 @@ export function FlowerBouquetEditor() {
         </div>
         {compositionError ? <p role="alert" className={ui.dataError}>{compositionError}</p> : null}
 
-        {!lines.length && !searchOpen ? <div className={ui.purchaseEditorEmpty}>
+        {!lines.length ? <div className={ui.purchaseEditorEmpty}>
           <p>Соберите букет из позиций склада</p>
           {addButton}
         </div> : null}
@@ -317,7 +282,7 @@ export function FlowerBouquetEditor() {
                 type="button"
                 className={ui.flowerItemPick}
                 aria-label={`Выбрать позицию: ${line.name}`}
-                onClick={() => { setReplaceId(line.itemId); setSearchOpen(true); setQuery('') }}
+                onClick={event => openReplace(line.itemId, event.currentTarget)}
               >
                 <strong>{line.name}</strong>
                 <ProtoIcon name="down" size={16} />
@@ -328,7 +293,7 @@ export function FlowerBouquetEditor() {
               <ShopQtyStepper
                 name={line.name || 'позиция'}
                 qty={line.qty}
-                max={Math.max(line.qty, line.stock || line.qty)}
+                max={Math.max(1, line.stock || line.qty)}
                 onChange={value => setQty(line.itemId, value)}
               />
             </div>
@@ -343,38 +308,7 @@ export function FlowerBouquetEditor() {
           </li>)}
         </ul> : null}
 
-        {searchOpen ? <div className={ui.purchaseEditorSearchBlock}>
-          <label className={ui.purchaseEditorSearch} htmlFor={searchId}>
-            <span>{replaceId ? 'Заменить позицию' : 'Найти позицию'}</span>
-            <input
-              id={searchId}
-              type="search"
-              placeholder="Название"
-              value={query}
-              maxLength={200}
-              autoFocus
-              onChange={event => setQuery(event.target.value)}
-            />
-          </label>
-          <button type="button" className={styles.textButton} onClick={closeSearch}>Скрыть поиск</button>
-          {hits.length ? <ul className={ui.purchasePicks}>
-            {hits.map(hit => {
-              const taken = !replaceId && lines.some(line => line.itemId === hit.itemId)
-                || Boolean(replaceId && hit.itemId !== replaceId && lines.some(line => line.itemId === hit.itemId))
-              return <li key={hit.itemId}>
-                <button type="button" className={ui.purchasePick} disabled={taken} onClick={() => pick(hit)}>
-                  <span className={ui.purchasePickCopy}>
-                    <strong>{hit.name}</strong>
-                    <small>{hit.stock} шт · {purchaseMoney(hit.cost)}</small>
-                  </span>
-                  <span className={ui.purchasePickAction}>{taken ? 'Уже в составе' : replaceId ? 'Выбрать' : 'Добавить'}</span>
-                </button>
-              </li>
-            })}
-          </ul> : <p className={ui.hint}>
-            {lookup || (!lookupReady ? 'Ищем позиции…' : query.trim() ? 'Ничего не нашлось.' : published ? 'Позиции не найдены.' : 'Список откроется в опубликованном приложении.')}
-          </p>}
-        </div> : lines.length ? addButton : null}
+        {lines.length ? addButton : null}
 
         <div className={`${ui.flowerBouquetPricing} ${ui.flowerKassaPricingRow}`}>
           <label className={ui.flowerWriteoffBlock} htmlFor={markupId}>
@@ -416,5 +350,24 @@ export function FlowerBouquetEditor() {
       </div>
       {summary}
     </div>
+    <FlowerStockItemPicker
+      open={pickerOpen}
+      anchorRef={pickerAnchorRef}
+      title={replaceId ? 'Заменить позицию' : 'Добавить цветок'}
+      composed={replaceId
+        ? lines.filter(line => line.itemId !== replaceId).map(line => ({
+          itemId: line.itemId,
+          qty: line.qty,
+          stock: line.stock,
+        }))
+        : lines.map(line => ({
+          itemId: line.itemId,
+          qty: line.qty,
+          stock: line.stock,
+        }))}
+      onClose={closePicker}
+      onPick={item => pick(item)}
+      onQtyChange={(itemId, qty) => setQty(itemId, qty)}
+    />
   </div>
 }

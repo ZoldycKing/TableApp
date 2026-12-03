@@ -1,5 +1,6 @@
 /** Flower PR7b: photo confirm, bouquet of the day, storefront filters/deadline. */
 
+import { flowerBouquetRoundPrice } from './flower-bouquet-shared'
 import { FLOWER_TODAY_DAY } from './flower-today-shared'
 import {
   flowerDeliverySlotsForDay,
@@ -28,9 +29,10 @@ export const FLOWER_PRICE_PRESETS = [
 
 export type FlowerPhotoStatus = 'none' | 'sent' | 'confirmed' | 'change'
 
+/** Staff-facing photo status labels (never show these on the client photo page). */
 export function flowerPhotoStatusLabel(status: FlowerPhotoStatus): string {
   if (status === 'sent') return 'Фото отправлено'
-  if (status === 'confirmed') return 'Клиент подтвердил'
+  if (status === 'confirmed') return 'Клиент одобрил'
   if (status === 'change') return 'Просит изменить'
   return ''
 }
@@ -45,9 +47,29 @@ export function flowerPhotoStatusTone(status: FlowerPhotoStatus): 'neutral' | 'g
 export function parseFlowerPhotoStatus(raw: unknown): FlowerPhotoStatus {
   const value = String(raw || '').trim()
   if (value === 'sent' || value === 'Фото отправлено') return 'sent'
-  if (value === 'confirmed' || value === 'Клиент подтвердил') return 'confirmed'
+  if (
+    value === 'confirmed'
+    || value === 'Клиент одобрил'
+    || value === 'Клиент подтвердил'
+  ) return 'confirmed'
   if (value === 'change' || value === 'Просит изменить') return 'change'
   return 'none'
+}
+
+/** Client-facing schedule line after photo approval (delivery vs pickup). */
+export function flowerPhotoClientScheduleLine(input: {
+  date: string
+  slot: string
+  pickup: boolean
+}) {
+  const dateLabel = (() => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(input.date || '').trim())
+    return match ? `${match[3]}.${match[2]}.${match[1]}` : String(input.date || '').trim()
+  })()
+  const slot = String(input.slot || '').trim()
+  const when = [dateLabel, slot].filter(Boolean).join(', ')
+  if (!when) return input.pickup ? 'Ждём вас' : 'Отправляем букет'
+  return input.pickup ? `Ждём вас ${when}` : `Доставим ${when}`
 }
 
 export function flowerPhotoStatusChoiceName(status: Exclude<FlowerPhotoStatus, 'none'>): string {
@@ -118,6 +140,22 @@ export function flowerDayBouquetDay(value: unknown) {
 export function flowerDayBouquetActive(day: string | null | undefined, today = FLOWER_TODAY_DAY) {
   const normalized = flowerDayBouquetDay(day)
   return Boolean(normalized && normalized === today)
+}
+
+/** Retail-based day-bouquet list price before discount (sum of unit retail × qty). */
+export function flowerDayBouquetBaseFromLines(
+  lines: readonly { qty: number; cost: number; retail?: number }[],
+  markupPercent = 100,
+) {
+  const markup = Number.isFinite(markupPercent) ? Math.max(0, markupPercent) : 100
+  const sum = lines.reduce((total, line) => {
+    const qty = Math.max(0, line.qty)
+    const retail = Number.isFinite(line.retail) && (line.retail ?? 0) > 0
+      ? Number(line.retail)
+      : flowerBouquetRoundPrice(Math.max(0, line.cost) * (1 + markup / 100))
+    return total + retail * qty
+  }, 0)
+  return flowerBouquetRoundPrice(sum)
 }
 
 export function flowerDayBouquetPrice(basePrice: number, discountPercent: number) {

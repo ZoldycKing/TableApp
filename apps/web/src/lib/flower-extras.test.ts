@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { FLOWER_DELIVERY_DEFAULT } from './flower-delivery'
 import {
   flowerDayBouquetActive,
+  flowerDayBouquetBaseFromLines,
   flowerDayBouquetPrice,
   flowerNewPhotoToken,
+  flowerPhotoClientScheduleLine,
   flowerPhotoStatusLabel,
   flowerPricePresetMatch,
   flowerStorefrontDeadlineLine,
@@ -16,8 +18,10 @@ describe('flower extras shared', () => {
   it('parses photo status labels and ids', () => {
     expect(parseFlowerPhotoStatus('Фото отправлено')).toBe('sent')
     expect(parseFlowerPhotoStatus('Клиент подтвердил')).toBe('confirmed')
+    expect(parseFlowerPhotoStatus('Клиент одобрил')).toBe('confirmed')
     expect(parseFlowerPhotoStatus('Просит изменить')).toBe('change')
-    expect(flowerPhotoStatusLabel('confirmed')).toBe('Клиент подтвердил')
+    expect(flowerPhotoStatusLabel('confirmed')).toBe('Клиент одобрил')
+    expect(flowerPhotoStatusLabel('change')).toBe('Просит изменить')
   })
 
   it('creates an unguessable photo token', () => {
@@ -26,10 +30,27 @@ describe('flower extras shared', () => {
     expect(token).toMatch(/^[0-9a-f]+$/)
   })
 
+  it('builds client photo schedule lines', () => {
+    expect(flowerPhotoClientScheduleLine({
+      date: '2026-12-03',
+      slot: '14:00–18:00',
+      pickup: false,
+    })).toBe('Доставим 03.12.2026, 14:00–18:00')
+    expect(flowerPhotoClientScheduleLine({
+      date: '2026-12-03',
+      slot: '14:00–18:00',
+      pickup: true,
+    })).toBe('Ждём вас 03.12.2026, 14:00–18:00')
+  })
+
   it('computes bouquet-of-the-day price and expiry', () => {
     expect(flowerDayBouquetPrice(1000, 20)).toBe(800)
     expect(flowerDayBouquetActive('2026-12-03', '2026-12-03')).toBe(true)
     expect(flowerDayBouquetActive('2026-12-02', '2026-12-03')).toBe(false)
+    expect(flowerDayBouquetBaseFromLines([
+      { qty: 2, cost: 100, retail: 250 },
+      { qty: 1, cost: 40, retail: 0 },
+    ], 100)).toBe(580)
   })
 
   it('matches price presets', () => {

@@ -275,7 +275,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   const orderPaymentOnReceive = choice(ordersTableId, orderPayment, 'При получении')
   const orderPaymentTransfer = choice(ordersTableId, orderPayment, 'Переводом')
   const orderPhotoStatusSent = orderPhotoStatus ? choice(ordersTableId, orderPhotoStatus, 'Фото отправлено') : undefined
-  const orderPhotoStatusConfirmed = orderPhotoStatus ? choice(ordersTableId, orderPhotoStatus, 'Клиент подтвердил') : undefined
+  const orderPhotoStatusConfirmed = orderPhotoStatus ? choice(ordersTableId, orderPhotoStatus, 'Клиент одобрил') : undefined
   const orderPhotoStatusChange = orderPhotoStatus ? choice(ordersTableId, orderPhotoStatus, 'Просит изменить') : undefined
 
   const typeFlower = choice(itemsTableId, itemType, 'Цветок')

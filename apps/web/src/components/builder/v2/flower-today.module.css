@@ -7,6 +7,8 @@
   width: 100%;
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   color: var(--v2-ink, var(--sc-text));
+  font-size: 15px;
+  line-height: 1.45;
 }
 
 /* Match Товары page-header rhythm: shell gap 14 + tight header pad. */
@@ -54,14 +56,14 @@
 }
 
 .kpi small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--v2-muted, var(--sc-text-muted));
   letter-spacing: 0.01em;
 }
 
 .kpi strong {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -74,14 +76,14 @@
 
 .section h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
   line-height: 1.3;
 }
 
 .empty {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--v2-muted, var(--sc-text-muted));
 }
 
@@ -122,12 +124,12 @@
 }
 
 .assembleCopy strong {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
 }
 
 .meta {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--v2-muted, var(--sc-text-muted));
   overflow: hidden;
   text-overflow: ellipsis;
@@ -138,12 +140,12 @@
   justify-self: end;
   padding: 4px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
-  background: var(--v2-bg, var(--sc-bg));
-  color: var(--v2-muted, var(--sc-text-muted));
-  border: 1px solid var(--v2-line, var(--sc-border));
+  background: var(--sc-flower-tint-soft, var(--v2-bg, var(--sc-bg)));
+  color: var(--sc-flower-tint-text, var(--v2-muted, var(--sc-text-muted)));
+  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--v2-line, var(--sc-border))) 22%, var(--v2-line, var(--sc-border)));
 }
 
 .countdown[data-overdue] {
@@ -197,7 +199,7 @@
 }
 
 .slotLabel {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 650;
   min-width: 0;
   line-height: 1.3;
@@ -209,7 +211,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--v2-muted, var(--sc-text-muted));
   white-space: nowrap;
@@ -249,7 +251,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 650;
   text-align: left;
   cursor: pointer;
@@ -265,9 +267,52 @@
 
 .soonQty,
 .soonDays {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--v2-muted, var(--sc-text-muted));
   white-space: nowrap;
+}
+
+.soonBouquet {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--v2-muted, var(--sc-text-muted));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.soonRow:hover .soonBouquet,
+.soonRow:focus-within .soonBouquet {
+  opacity: 1;
+}
+
+.soonBouquet:hover {
+  color: var(--v2-accent, var(--sc-accent));
+  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 8%, transparent);
+}
+
+.soonBouquet:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.soonBouquetLabel {
+  display: inline;
+}
+
+.soonBouquetIcon {
+  display: none;
 }
 
 .ghost {
@@ -278,7 +323,7 @@
   background: transparent;
   color: var(--v2-muted, var(--sc-text-muted));
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -328,11 +373,26 @@
   .action { grid-area: action; justify-self: end; }
 
   .soonRow {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
   .soonQty { grid-column: 1; grid-row: 2; }
   .soonDays { grid-column: 2; grid-row: 1; }
-  .ghost { grid-column: 2; grid-row: 2; }
+  .soonBouquet {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    opacity: 1;
+    min-width: 36px;
+    width: 36px;
+    padding: 0;
+  }
+  .soonBouquetLabel { display: none; }
+  .soonBouquetIcon { display: inline-grid; place-items: center; }
+}
+
+@media (hover: none) {
+  .soonBouquet {
+    opacity: 1;
+  }
 }
 
 .modalBackdrop {
@@ -358,6 +418,20 @@
   color: var(--v2-ink, var(--sc-text));
   box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
   overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .modalBackdrop {
+    place-items: end center;
+    padding: 0;
+  }
+  .modal {
+    width: 100%;
+    max-height: min(92vh, 760px);
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 .modalScroll {
@@ -413,11 +487,11 @@
 }
 
 .dayLines li {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.75rem;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
+  column-gap: 12px;
+  font-size: 15px;
   min-width: 0;
 }
 
@@ -425,7 +499,6 @@
   display: grid;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 auto;
 }
 
 .dayLineCopy strong {
@@ -435,6 +508,8 @@
   gap: 6px;
   min-width: 0;
   max-width: 100%;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .dayLineName {
@@ -448,7 +523,13 @@
 
 .dayLineCopy small {
   color: var(--v2-muted, var(--sc-text-muted));
-  font-size: 11px;
+  font-size: 13px;
+}
+
+.oldBatchNote {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--v2-muted, var(--sc-text-muted));
 }
 
 .oldBatchBadge {
@@ -492,8 +573,9 @@
 .dayLineControls {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-  flex: 0 0 auto;
+  width: 100%;
   align-self: center;
 }
 
@@ -610,20 +692,26 @@
 
 .dayPrice s {
   color: var(--v2-muted, var(--sc-text-muted));
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .dayPrice strong {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 780;
+  letter-spacing: -0.02em;
 }
 
-.dayPrice em {
+.todayOnlyChip {
   font-style: normal;
   font-size: 12px;
   font-weight: 650;
-  color: var(--v2-muted, var(--sc-text-muted));
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--sc-flower-tint-soft, var(--v2-soft, var(--sc-accent-soft)));
+  color: var(--sc-flower-tint-text, var(--v2-muted, var(--sc-text-muted)));
+  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--v2-line, var(--sc-border))) 22%, var(--v2-line, var(--sc-border)));
 }
 
 .modalActions {

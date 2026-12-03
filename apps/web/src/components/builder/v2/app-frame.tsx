@@ -22,9 +22,9 @@ import { usePublishedV2 } from './published-context'
 /** Desktop and phone toggles in the builder override width. Published apps measure themselves. */
 export const AppFrameDeviceContext = createContext<'auto' | 'desktop' | 'phone'>('auto')
 
-export function BuilderV2Theme({app,children,className='',as:Tag='div'}:{app:Pick<AppV2,'theme'|'appearance'>;children:ReactNode;className?:string;as?:'div'|'main'}) {
+export function BuilderV2Theme({app,children,className='',as:Tag='div'}:{app:Pick<AppV2,'theme'|'appearance'> & { flower?: AppV2['flower'] };children:ReactNode;className?:string;as?:'div'|'main'}) {
   const theme={className:css.theme??'',style:builderV2ThemeStyle(app.theme, app.appearance),scheme:app.theme.scheme,brandScope:true}
-  return <BuilderThemeContext.Provider value={theme}><Tag className={`${css.theme} ${className}`} data-scheme={theme.scheme} data-brand-scope="" style={theme.style}>{children}</Tag></BuilderThemeContext.Provider>
+  return <BuilderThemeContext.Provider value={theme}><Tag className={`${css.theme} ${className}`} data-scheme={theme.scheme} data-brand-scope="" data-flower-app={app.flower ? '' : undefined} style={theme.style}>{children}</Tag></BuilderThemeContext.Provider>
 }
 export function BuilderV2Account({email,authenticated,slug,preview=false}:{email?:string|null;authenticated:boolean;slug:string;preview?:boolean}) {
   const root=useRef<HTMLDetailsElement>(null)
@@ -188,8 +188,9 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   ) : null
   const account = headerAction ? <span className={css.headerAction}>{headerAction}</span> : null
   const resolvedDevice = forcePhone || (!forceDesktop && compact) ? 'phone' : 'desktop'
-  const frame = <div className={css.container} data-app-frame="" data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-phone={forcePhone || undefined} data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-contained={contained || undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>
-    <section className={`${styles.surface} ${css.frame}`} data-navigation={navigation} data-shell-topnav={shellTopNav || undefined} data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-template={app.support ? 'support' : app.prokat ? 'prokat' : undefined}>
+  const flowerApp = Boolean(app.flower)
+  const frame = <div className={css.container} data-app-frame="" data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-flower-app={flowerApp || undefined} data-phone={forcePhone || undefined} data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-contained={contained || undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>
+    <section className={`${styles.surface} ${css.frame}`} data-navigation={navigation} data-shell-topnav={shellTopNav || undefined} data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-flower-app={flowerApp || undefined} data-template={app.support ? 'support' : app.prokat ? 'prokat' : undefined}>
     {showChromeHeader ? <header className={`${styles.appHeader} ${css.header}`} data-brand-only={mobileBrandOnly || undefined}>
       <div className={`${css.chromeBar} ${presentation.contentWidth}`}>
         {flowerCabinet

@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BuilderThemeContext } from '../prototype/theme-context'
 import type { AppV2 } from '@tableapp/schema/app-v2'
 import {
   dismissFlowerReminderAction,
@@ -688,57 +689,129 @@ export function FlowerClientHolidaysBlock(props: {
   onRepeat: (item: import('@/app/flower-client-actions').FlowerClientHolidayDto) => void
   onDismiss: (item: import('@/app/flower-client-actions').FlowerClientHolidayDto) => void
 }) {
+  const theme = useContext(BuilderThemeContext)
   const [menuKey, setMenuKey] = useState<string | null>(null)
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 })
+  const menuTriggers = useRef(new Map<string, HTMLButtonElement>())
+  const menuId = useId()
+
+  useEffect(() => {
+    if (!menuKey) return
+    const onPointer = (event: PointerEvent) => {
+      const trigger = menuTriggers.current.get(menuKey)
+      if (trigger && event.target instanceof Node && trigger.contains(event.target)) return
+      const menu = document.getElementById(menuId)
+      if (menu && event.target instanceof Node && menu.contains(event.target)) return
+      setMenuKey(null)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuKey(null)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuKey, menuId])
+
   if (!props.holidays.length) return null
+
+  const openMenu = (key: string) => {
+    const trigger = menuTriggers.current.get(key)
+    if (trigger) {
+      const rect = trigger.getBoundingClientRect()
+      setMenuPos({ top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) })
+    }
+    setMenuKey(current => current === key ? null : key)
+  }
+
+  const active = menuKey
+    ? props.holidays.find(item => `${item.clientId}-${item.dateId}` === menuKey) || null
+    : null
+
   return (
     <section className={css.holidays} aria-labelledby="flower-holidays-heading" data-flower-client-holidays>
       <h2 id="flower-holidays-heading">Праздники клиентов</h2>
       <ul className={css.holidayRows}>
         {props.holidays.map(item => {
           const key = `${item.clientId}-${item.dateId}`
+          const isToday = item.daysUntil <= 0
           return (
-            <li key={key} className={css.holidayRow}>
+            <li key={key} className={css.holidayRow} data-today={isToday || undefined}>
               <button type="button" className={css.holidayCopy} onClick={() => props.onOpenClient(item.clientId)}>
                 <strong>{item.clientName}</strong>
                 <span className={css.muted}>{item.occasion}</span>
                 {item.lastBouquet ? <span className={css.muted}>{item.lastBouquet}</span> : null}
               </button>
-              <span className={css.relativeBadge}>{item.relativeLabel}</span>
+              <span className={css.relativeBadge} data-today={isToday || undefined}>{item.relativeLabel}</span>
               <div className={css.holidayActions}>
-                <a className={css.iconBtn} href={item.phoneHref} aria-label="Позвонить">
-                  <ProtoIcon name="call" size={16} />
-                </a>
-                <button type="button" className={css.ghost} onClick={() => props.onRepeat(item)}>Повторить заказ</button>
-                <div className={css.menuWrap}>
-                  <button
-                    type="button"
-                    className={css.iconBtn}
-                    aria-label="Ещё"
-                    aria-expanded={menuKey === key}
-                    onClick={() => setMenuKey(current => current === key ? null : key)}
-                  >
-                    <ProtoIcon name="more" size={16} />
+                {isToday ? (
+                  <button type="button" className={css.ghost} onClick={() => props.onRepeat(item)}>
+                    Повторить заказ
                   </button>
-                  {menuKey === key ? (
-                    <div className={css.menu} role="menu">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenuKey(null)
-                          props.onDismiss(item)
-                        }}
-                      >
-                        Скрыть
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
+                ) : null}
+                <button
+                  type="button"
+                  className={css.iconBtn}
+                  aria-label="Ещё"
+                  aria-expanded={menuKey === key}
+                  aria-controls={menuKey === key ? menuId : undefined}
+                  ref={node => {
+                    if (node) menuTriggers.current.set(key, node)
+                    else menuTriggers.current.delete(key)
+                  }}
+                  onClick={() => openMenu(key)}
+                >
+                  <ProtoIcon name="more" size={16} />
+                </button>
               </div>
             </li>
           )
         })}
       </ul>
+      {active && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              id={menuId}
+              className={`${css.menuPortal} ${theme?.className ?? ''}`}
+              role="menu"
+              data-scheme={theme?.scheme}
+              data-brand-scope={theme?.brandScope ? '' : undefined}
+              data-flower-app=""
+              style={{ ...theme?.style, top: menuPos.top, right: menuPos.right }}
+            >
+              {active.phoneHref ? (
+                <a role="menuitem" href={active.phoneHref} onClick={() => setMenuKey(null)}>
+                  Позвонить
+                </a>
+              ) : null}
+              {active.daysUntil > 0 ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuKey(null)
+                    props.onRepeat(active)
+                  }}
+                >
+                  Повторить заказ
+                </button>
+              ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuKey(null)
+                  props.onDismiss(active)
+                }}
+              >
+                Скрыть
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </section>
   )
 }

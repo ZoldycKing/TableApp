@@ -135,36 +135,36 @@ export function FlowerDeliveryEditor({ app }: { app: AppV2 }) {
       <div className={css.card}>
         <h3>Приём заказов</h3>
         <div className={css.acceptRow}>
-          <div className={css.field}>
-            <span className={css.fieldLabel}>Принимать заказ не позже чем за</span>
-            <div className={css.lead}>
+          <label className={css.field}>
+            <span className={css.fieldLabel}>Не позже чем за</span>
+            <span className={css.lead}>
               <NumberInput label="Принимать заказ не позже чем за, минут" value={config.minLeadMinutes} max={10_080} onValue={value => save({ minLeadMinutes: value ?? 0 })} />
               <span className={css.unit}>мин</span>
-            </div>
-          </div>
-          <div className={css.field}>
+            </span>
+          </label>
+          <label className={css.field}>
             <span className={css.fieldLabel}>Самовывоз с</span>
             <TimeField label="Самовывоз с" labelHidden value={config.pickupStart} onValue={pickupStart => save({ pickupStart })} />
-          </div>
-          <div className={css.field}>
+          </label>
+          <label className={css.field}>
             <span className={css.fieldLabel}>до</span>
             <TimeField label="Самовывоз до" labelHidden value={config.pickupEnd} onValue={pickupEnd => save({ pickupEnd })} />
-          </div>
+          </label>
         </div>
         <p className={css.hint}>Сегодняшний интервал закрывается, когда до его начала остаётся меньше этого времени.</p>
       </div>
       <div className={css.card}>
         <h3>Интервалы доставки</h3>
         <div className={css.slotTable}>
-          <div className={css.columns} aria-hidden>
-            <span>Название</span>
-            <span>С</span>
-            <span>До</span>
-            <span>Цена</span>
-            <span>Лимит</span>
-            <span>Дни</span>
-            <span>Вкл</span>
-            <span />
+          <div className={css.row} data-head aria-hidden>
+            <span className={css.cell} data-area="name">Название</span>
+            <span className={css.cell} data-area="from">С</span>
+            <span className={css.cell} data-area="to">До</span>
+            <span className={css.cell} data-area="price">Цена</span>
+            <span className={css.cell} data-area="limit">Лимит</span>
+            <span className={css.cell} data-area="days">Дни</span>
+            <span className={css.cell} data-area="on">Вкл</span>
+            <span className={css.cell} data-area="tools" />
           </div>
           <ul className={css.table} aria-label="Интервалы доставки">
             {config.slots.map((slot, index) => <SlotRow key={slot.id} slot={slot} index={index} count={config.slots.length}

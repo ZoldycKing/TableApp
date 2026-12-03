@@ -25,16 +25,15 @@ function Shadow({ cx = 80, rx = 38 }: { cx?: number; rx?: number }) {
 
 function CandleArt() {
   return <g {...G}>
-    <Shadow rx={24} />
-    {/* Plain wax cylinder */}
-    <rect className={ui.flowerArtKraft} x="56" y="62" width="48" height="66" rx="8" />
-    <ellipse className={ui.flowerArtKraft} cx="80" cy="62" rx="24" ry="7" />
-    <ellipse className={ui.flowerArtRibbonTail} cx="80" cy="62" rx="18" ry="4.5" opacity="0.55" />
-    <path className={ui.flowerArtKraftFold} d="M64 84h32M64 102h32" strokeWidth="1.6" opacity="0.28" />
-    {/* Wick + small flame */}
-    <path className={ui.flowerArtKraftFold} d="M80 62V48" strokeWidth="2.2" />
-    <path className={ui.flowerArtRose} d="M80 48c-4.5-.2-7-5.5-3.8-10.5 1.6 2.6 3.6 3.8 3.8 6.2.2-2.4 2.2-3.6 3.8-6.2C87 42.5 84.5 47.8 80 48z" />
-    <ellipse className={ui.flowerArtRoseLight} cx="80" cy="42" rx="2.2" ry="3.6" />
+    <Shadow rx={22} />
+    {/* Cream wax pillar — not a jar/pot */}
+    <rect className={ui.flowerArtChrys} x="58" y="64" width="44" height="62" rx="6" />
+    <path className={ui.flowerArtChrysStroke} d="M58 70v50c0 4 3 6 6 6h32c3 0 6-2 6-6V70" strokeWidth="2.4" />
+    <ellipse className={ui.flowerArtChrysPetal} cx="80" cy="64" rx="22" ry="7" />
+    <ellipse className={ui.flowerArtChrys} cx="80" cy="64" rx="16" ry="4.5" />
+    <path className={ui.flowerArtKraftFold} d="M80 64V50" strokeWidth="2.4" />
+    <path className={ui.flowerArtRose} d="M80 50c-3.6 0-5.8-4.6-2.8-8.8 1.2 2.2 2.8 3.2 2.8 5.2 0-2 1.6-3 2.8-5.2 3 4.2.8 8.8-2.8 8.8z" />
+    <ellipse className={ui.flowerArtRoseLight} cx="80" cy="45" rx="1.8" ry="3" />
   </g>
 }
 

@@ -19,10 +19,10 @@ export function FlowerBouquetArt({
       data-art=""
       aria-hidden
     >
-      {/* Line thumbs crop the wide eucalyptus wings so the bouquet still reads as flowers, not antlers. */}
+      {/* Line thumbs crop kraft/euca wings so the heads stay readable in 40px frames. */}
       <svg
         className={ui.flowerBouquetArt}
-        viewBox={size === 'line' ? '28 12 64 88' : '0 0 120 120'}
+        viewBox={size === 'line' ? '36 14 48 64' : '0 0 120 120'}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >

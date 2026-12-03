@@ -1,5 +1,11 @@
 import type { TemplateDef } from '../types'
 import { inDays } from '../types'
+import {
+  flowerDemoReportOrders,
+  flowerDemoReportSales,
+  flowerDemoReportWriteoffs,
+  flowerDemoTodayOrderPatches,
+} from '../flower-demo-reports'
 
 /**
  * Цветочный магазин (PR1): номенклатура, партии, журнал движений и многострочная приёмка.
@@ -25,6 +31,7 @@ import { inDays } from '../types'
  * PR5: витрина букетов (техкарты) + оформление заказа без списания склада.
  * PR6: Сегодня + доска заказов с FIFO при «Собирается».
  * PR7: Клиенты, памятные даты, напоминания и повтор заказа.
+ * PR8: Отчёты (KPI, график, таблицы) и согласованные демо-данные за 30 дней.
  */
 export const cvety: TemplateDef = {
   id: 'cvety',
@@ -41,6 +48,7 @@ export const cvety: TemplateDef = {
     'Продажа в зале: поиск по складу, избранное и букет со списанием',
     'Витрина букетов и оформление заказа для клиентов',
     'Клиенты с памятными датами и напоминаниями на Сегодня',
+    'Отчёты: выручка, маржа, списания и каналы за период',
   ],
   limits: [
     'Онлайн-оплата — отдельный платный модуль позже',
@@ -433,10 +441,10 @@ export const cvety: TemplateDef = {
           choices: [
             { name: 'Увял', color: 'orange' },
             { name: 'Брак', color: 'red' },
-            { name: 'Витрина', color: 'purple' },
+            { name: 'Сборка', color: 'purple' },
             { name: 'Прочее', color: 'gray' },
           ],
-          help: 'Причина списания: Увял / Брак / Витрина / Прочее. Для «Прочее» укажите комментарий.',
+          help: 'Причина списания: Увял / Брак / Сборка / Прочее. Для «Прочее» укажите комментарий.',
         },
         {
           key: 'cost',
@@ -458,10 +466,10 @@ export const cvety: TemplateDef = {
         { key: 'm1b', values: { name: 'Продажа · Роза красная, 60 см', kind: 'Продажа', item: { rowKey: 'i1' }, batch: { rowKey: 'b1' }, qty: -30, date: inDays(-3), note: 'Букеты выходного дня' } },
         { key: 'm1c', values: { name: 'Приход · Роза красная, 60 см', kind: 'Приход', item: { rowKey: 'i1' }, batch: { rowKey: 'b1b' }, qty: 40, date: inDays(-2), note: 'Довоз «ФлораОпт»' } },
         { key: 'm2', values: { name: 'Приход · Хризантема белая', kind: 'Приход', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: 60, date: inDays(-10), note: '' } },
-        { key: 'm2b', values: { name: 'Списание · Хризантема белая', kind: 'Списание', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: -25, date: inDays(-2), note: '', reason: 'Увял', cost: 1050, author: 'Анна' } },
+        { key: 'm2b', values: { name: 'Списание · Хризантема белая', kind: 'Списание', item: { rowKey: 'i2' }, batch: { rowKey: 'b2' }, qty: -25, date: inDays(-2), note: '', reason: 'Увял', cost: 1050, author: 'Катя' } },
         { key: 'm3', values: { name: 'Приход · Тюльпан розовый', kind: 'Приход', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: 50, date: inDays(-16), note: 'Партия с опта' } },
         { key: 'm3b', values: { name: 'Продажа · Тюльпан розовый', kind: 'Продажа', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: -32, date: inDays(-6), note: 'Витрина' } },
-        { key: 'm3c', values: { name: 'Списание · Тюльпан розовый', kind: 'Списание', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: -5, date: inDays(-1), note: 'Витрина перестояла', reason: 'Витрина', cost: 260, author: 'Ольга' } },
+        { key: 'm3c', values: { name: 'Списание · Тюльпан розовый', kind: 'Списание', item: { rowKey: 'i3' }, batch: { rowKey: 'b3' }, qty: -5, date: inDays(-1), note: 'Обрезка при сборке', reason: 'Сборка', cost: 260, author: 'Марина' } },
         { key: 'm4', values: { name: 'Приход · Эвкалипт', kind: 'Приход', item: { rowKey: 'i4' }, batch: { rowKey: 'b4' }, qty: 30, date: inDays(-4), note: '' } },
         { key: 'm4b', values: { name: 'Продажа · Эвкалипт', kind: 'Продажа', item: { rowKey: 'i4' }, batch: { rowKey: 'b4' }, qty: -8, date: inDays(-1), note: '' } },
         { key: 'm5', values: { name: 'Приход · Лента атласная бордо', kind: 'Приход', item: { rowKey: 'i5' }, batch: { rowKey: 'b5' }, qty: 100, date: inDays(-20), note: 'Рулоны' } },
@@ -479,6 +487,7 @@ export const cvety: TemplateDef = {
         { key: 'm14', values: { name: 'Продажа · Тюльпан микс', kind: 'Продажа', item: { rowKey: 'i17' }, batch: { rowKey: 'b17' }, qty: -15, date: inDays(-2), note: '' } },
         { key: 'm15', values: { name: 'Продажа · Роза розовая, 60 см', kind: 'Продажа', item: { rowKey: 'i10' }, batch: { rowKey: 'b10' }, qty: -7, date: inDays(-5), note: '' } },
         { key: 'm16', values: { name: 'Продажа · Лента атласная бордо', kind: 'Продажа', item: { rowKey: 'i5' }, batch: { rowKey: 'b5' }, qty: -6, date: inDays(-1), note: '' } },
+        ...flowerDemoReportWriteoffs(),
       ],
     },
     {
@@ -832,8 +841,8 @@ export const cvety: TemplateDef = {
             manualPrice: false,
             margin: 677,
             payment: 'Карта',
-            date: '2026-12-03',
-            seller: 'Анна',
+            date: '2026-12-03T09:20:00',
+            seller: 'Катя',
             clientName: 'Ирина',
             clientPhone: '+7 900 111-22-33',
           },
@@ -850,8 +859,8 @@ export const cvety: TemplateDef = {
             manualPrice: false,
             margin: 305,
             payment: 'Наличные',
-            date: '2026-12-03',
-            seller: 'Ольга',
+            date: '2026-12-03T17:40:00',
+            seller: 'Марина',
           },
         },
         {
@@ -867,7 +876,7 @@ export const cvety: TemplateDef = {
             margin: 513,
             payment: 'Перевод',
             date: '2026-12-02',
-            seller: 'Анна',
+            seller: 'Катя',
           },
         },
         {
@@ -883,7 +892,7 @@ export const cvety: TemplateDef = {
             margin: 407,
             payment: 'Карта',
             date: '2026-12-02',
-            seller: 'Ольга',
+            seller: 'Марина',
           },
         },
         {
@@ -899,7 +908,7 @@ export const cvety: TemplateDef = {
             margin: 277,
             payment: 'Наличные',
             date: '2026-12-01',
-            seller: 'Анна',
+            seller: 'Катя',
           },
         },
         {
@@ -915,9 +924,10 @@ export const cvety: TemplateDef = {
             margin: 552,
             payment: 'Карта',
             date: '2026-12-01',
-            seller: 'Ольга',
+            seller: 'Марина',
           },
         },
+        ...flowerDemoReportSales(),
       ],
     },
     {
@@ -1109,7 +1119,7 @@ export const cvety: TemplateDef = {
           key: 'o1',
           values: {
             number: 'З-1000',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T09:50:00',
             fulfillment: 'Доставка',
             date: '2026-12-03',
             slot: '11:00–14:00',
@@ -1135,7 +1145,7 @@ export const cvety: TemplateDef = {
           key: 'o2',
           values: {
             number: 'З-1001',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T11:10:00',
             fulfillment: 'Самовывоз',
             date: '2026-12-03',
             slot: '14:00–18:00',
@@ -1153,7 +1163,7 @@ export const cvety: TemplateDef = {
             total: 856,
             deliveryFee: 0,
             stockTake: '',
-            statusHistory: '2026-12-03T09:10:00.000Z\tcollecting\t',
+            statusHistory: flowerDemoTodayOrderPatches().o2!.statusHistory as string,
             submissionId: 'seed_o2',
             photo: null,
             photoToken: 'demo_photo_token_a7f3c9e2b1d84650af19e8c4d6b2a0f1',
@@ -1165,7 +1175,7 @@ export const cvety: TemplateDef = {
           key: 'o3',
           values: {
             number: 'З-1002',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T10:25:00',
             fulfillment: 'Доставка',
             date: '2026-12-03',
             slot: '09:00–11:00',
@@ -1191,7 +1201,7 @@ export const cvety: TemplateDef = {
           key: 'o4',
           values: {
             number: 'З-1003',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T13:35:00',
             fulfillment: 'Самовывоз',
             date: '2026-12-03',
             slot: '14:00–18:00',
@@ -1209,7 +1219,7 @@ export const cvety: TemplateDef = {
             total: 1100,
             deliveryFee: 0,
             stockTake: '',
-            statusHistory: '2026-12-03T08:40:00.000Z\tcollecting\t\n2026-12-03T09:05:00.000Z\tready\t',
+            statusHistory: flowerDemoTodayOrderPatches().o4!.statusHistory as string,
             submissionId: 'seed_o4',
           },
         },
@@ -1217,7 +1227,7 @@ export const cvety: TemplateDef = {
           key: 'o5',
           values: {
             number: 'З-1004',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T15:15:00',
             fulfillment: 'Доставка',
             date: '2026-12-03',
             slot: '18:00–21:00',
@@ -1235,7 +1245,7 @@ export const cvety: TemplateDef = {
             total: 3440,
             deliveryFee: 450,
             stockTake: '',
-            statusHistory: '2026-12-03T07:50:00.000Z\tcollecting\t\n2026-12-03T08:20:00.000Z\tready\t\n2026-12-03T09:00:00.000Z\tdelivery\t',
+            statusHistory: flowerDemoTodayOrderPatches().o5!.statusHistory as string,
             submissionId: 'seed_o5',
           },
         },
@@ -1243,7 +1253,7 @@ export const cvety: TemplateDef = {
           key: 'o6',
           values: {
             number: 'З-1005',
-            createdAt: '2026-12-03',
+            createdAt: '2026-12-03T19:05:00',
             fulfillment: 'Самовывоз',
             date: '2026-12-03',
             slot: '11:00–14:00',
@@ -1261,7 +1271,7 @@ export const cvety: TemplateDef = {
             total: 1020,
             deliveryFee: 0,
             stockTake: '',
-            statusHistory: '2026-12-03T08:00:00.000Z\tcollecting\t\n2026-12-03T08:30:00.000Z\tready\t\n2026-12-03T09:15:00.000Z\tdone\t',
+            statusHistory: flowerDemoTodayOrderPatches().o6!.statusHistory as string,
             submissionId: 'seed_o6',
           },
         },
@@ -1343,6 +1353,7 @@ export const cvety: TemplateDef = {
             submissionId: 'seed_o9',
           },
         },
+        ...flowerDemoReportOrders(),
       ],
     },
     {

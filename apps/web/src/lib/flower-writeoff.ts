@@ -68,7 +68,7 @@ function reasonChoiceId(cfg: FlowerConfig, raw: unknown): string {
 function reasonLabel(cfg: FlowerConfig, reasonId: string) {
   if (reasonId === cfg.reasonWilted) return 'Увял'
   if (reasonId === cfg.reasonDefect) return 'Брак'
-  if (reasonId === cfg.reasonDisplay) return 'Витрина'
+  if (reasonId === cfg.reasonDisplay) return 'Сборка'
   return 'Прочее'
 }
 

@@ -31,7 +31,7 @@ export function FlowerWriteoffEditor({ initialItemId }: { initialItemId?: string
     switch (value) {
       case 'Увял': return flower.reasonWilted
       case 'Брак': return flower.reasonDefect
-      case 'Витрина': return flower.reasonDisplay
+      case 'Сборка': return flower.reasonDisplay
       case 'Прочее': return flower.reasonOther
     }
   }

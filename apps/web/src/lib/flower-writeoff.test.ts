@@ -37,10 +37,11 @@ describe('parseFlowerWriteoff', () => {
   })
 
   it('shows person names instead of emails for authors', () => {
-    expect(flowerWriteoffAuthorLabel('Анна Цветкова')).toBe('Анна')
-    expect(flowerWriteoffAuthorLabel('owner@example.com')).toBe('Анна')
-    expect(flowerWriteoffAuthorLabel('staff@example.com')).toBe('Ольга')
-    expect(flowerWriteoffAuthorLabel('Ольга')).toBe('Ольга')
+    expect(flowerWriteoffAuthorLabel('Анна Цветкова')).toBe('Катя')
+    expect(flowerWriteoffAuthorLabel('owner@example.com')).toBe('Катя')
+    expect(flowerWriteoffAuthorLabel('staff@example.com')).toBe('Марина')
+    expect(flowerWriteoffAuthorLabel('Ольга')).toBe('Марина')
+    expect(flowerWriteoffAuthorLabel('Катя')).toBe('Катя')
   })
 
   it('requires a comment for «Прочее» and rejects oversize qty text', () => {

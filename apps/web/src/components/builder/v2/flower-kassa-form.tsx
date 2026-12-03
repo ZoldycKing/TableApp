@@ -32,6 +32,7 @@ import { useVirtualRows } from '@/lib/use-virtual-rows'
 import { Switch } from '@/components/ui'
 import { useBuilderV2FormContext } from './form-preview'
 import { usePublishedV2 } from './published-context'
+import { ShopQtyStepper } from './shop-storefront'
 import { builderV2StatusTone } from './record-presentation'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
@@ -628,22 +629,13 @@ export function FlowerKassaEditor() {
         <strong>{line.name}</strong>
         <span className={ui.flowerWriteoffMeta}>{line.stock} шт · {purchaseMoney(line.cost)}/шт</span>
       </div>
-      <div className={ui.flowerBouquetStepper} role="group" aria-label={`Количество: ${line.name}`}>
-        <button type="button" className={ui.flowerBouquetStepperBtn} aria-label={`Уменьшить: ${line.name}`} disabled={line.qty <= 1} onClick={() => setQty(line.itemId, line.qty - 1)}>−</button>
-        <input
-          className={ui.flowerBouquetStepperInput}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={String(line.qty)}
-          aria-label={`Количество: ${line.name}`}
-          onChange={event => {
-            const digits = event.target.value.replace(/\D/g, '')
-            if (!digits) return
-            setQty(line.itemId, Number(digits))
-          }}
+      <div className={ui.flowerBouquetStepper}>
+        <ShopQtyStepper
+          name={line.name || 'позиция'}
+          qty={line.qty}
+          max={Math.max(1, line.stock)}
+          onChange={value => setQty(line.itemId, value)}
         />
-        <button type="button" className={ui.flowerBouquetStepperBtn} aria-label={`Увеличить: ${line.name}`} disabled={line.qty >= line.stock} onClick={() => setQty(line.itemId, line.qty + 1)}>+</button>
       </div>
       <button
         type="button"

@@ -647,6 +647,8 @@ export const appV2Schema = z.strictObject({
     catalogEditFormId: id.optional(),
     /** Owner «Доставка» screen: edit delivery slots inside the running app. */
     deliveryScreenId: id.optional(),
+    /** Owner «Отчёты»: period KPIs, charts, breakdowns (PR8). */
+    reportsScreenId: id.optional(),
     /** CRM clients (PR7): list + card, memorable dates, reminders. */
     clientsTableId: id.optional(),
     clientsScreenId: id.optional(),

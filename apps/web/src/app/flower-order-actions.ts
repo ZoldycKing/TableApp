@@ -16,6 +16,7 @@ import {
   type FlowerOrderStatusTarget,
 } from '@/lib/flower-order-assemble'
 import { flowerAgeDays } from '@/lib/flower-receipt'
+import { flowerReportCalendarDay } from '@/lib/flower-reports-shared'
 import {
   FLOWER_TODAY_DAY,
   flowerOrderCompositionShort,
@@ -88,31 +89,8 @@ type StatusResult =
   | { ok: true }
   | { ok: false; error: string; shortages?: FlowerOrderNeed[] }
 
-/** Calendar day for flower date fields (plain YYYY-MM-DD or UTC-evening ISO of local midnight). */
 function dayOf(value: unknown) {
-  const raw = String(value ?? '').trim()
-  if (!raw) return ''
-  const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-  if (plain) return plain[0]
-  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
-  if (iso) {
-    let y = Number(iso[1])
-    let m = Number(iso[2])
-    let d = Number(iso[3])
-    const h = Number(iso[4])
-    // Local midnight east of UTC often persists as previous day 21:00Z / 22:00Z / …
-    if (h >= 12) {
-      const next = new Date(Date.UTC(y, m - 1, d + 1))
-      y = next.getUTCFullYear()
-      m = next.getUTCMonth() + 1
-      d = next.getUTCDate()
-    }
-    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-  }
-  const parsed = Date.parse(raw)
-  if (!Number.isFinite(parsed)) return raw.slice(0, 10)
-  const date = new Date(parsed)
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+  return flowerReportCalendarDay(value)
 }
 
 function num(value: unknown) {
@@ -245,12 +223,14 @@ async function buildTodayPayload(
     })
 
   let revenue = 0
+  let saleCount = 0
   if (cfg.salesTableId && cfg.saleDateFieldId && cfg.salePriceFieldId) {
     const saleRows = await tx.select().from(rows).where(and(eq(rows.tableId, cfg.salesTableId), isNull(rows.deletedAt)))
     for (const row of saleRows) {
       const data = row.data as Record<string, unknown>
       if (dayOf(data[cfg.saleDateFieldId]) !== FLOWER_TODAY_DAY) continue
       revenue += num(data[cfg.salePriceFieldId])
+      saleCount += 1
     }
   }
   // Paid orders today: transfer payment or already completed (sales + paid orders).
@@ -264,7 +244,8 @@ async function buildTodayPayload(
   }
 
   const todayOrders = orders.filter(order => order.date === FLOWER_TODAY_DAY && order.status !== 'cancelled')
-  const orderCount = todayOrders.length
+  // «Чеки» = hall sales + non-cancelled orders (matches Отчёты KPI / Каналы «Чеков»).
+  const orderCount = saleCount + todayOrders.length
   const inProgress = todayOrders.filter(order => order.status === 'collecting' || order.status === 'ready' || order.status === 'delivery').length
 
   const soonSell: FlowerSoonSellDto[] = []

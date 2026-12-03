@@ -1,6 +1,6 @@
 import type { AppV2, AppV2Json } from '@tableapp/schema/app-v2'
 
-export const FLOWER_WRITEOFF_REASONS = ['Увял', 'Брак', 'Витрина', 'Прочее'] as const
+export const FLOWER_WRITEOFF_REASONS = ['Увял', 'Брак', 'Сборка', 'Прочее'] as const
 export type FlowerWriteoffReason = (typeof FLOWER_WRITEOFF_REASONS)[number]
 
 /** Prefer a person name for journal «Кто списал»; never show a raw email. */
@@ -9,11 +9,18 @@ export function flowerWriteoffAuthorLabel(value: unknown): string {
   if (!raw) return '—'
   if (!raw.includes('@')) {
     const first = raw.split(/\s+/)[0] ?? raw
+    // Staff aliases — keep distinct from client holiday names (Анна, Ольга).
+    if (first === 'Анна') return 'Катя'
+    if (first === 'Ольга') return 'Марина'
     return first || '—'
   }
   const local = raw.slice(0, raw.indexOf('@')).trim().toLowerCase()
-  if (local.startsWith('owner') || local.includes('anna') || local.includes('цвет')) return 'Анна'
-  if (local.startsWith('staff') || local.includes('florist') || local.includes('olga') || local.includes('ольг')) return 'Ольга'
+  if (local.includes('kat') || local.includes('кат')) return 'Катя'
+  if (local.includes('marin') || local.includes('мар')) return 'Марина'
+  if (local.includes('anna')) return 'Катя'
+  if (local.includes('olga') || local.includes('olg')) return 'Марина'
+  if (local.startsWith('owner') || local.includes('цвет')) return 'Катя'
+  if (local.startsWith('staff') || local.includes('florist')) return 'Марина'
   const pretty = local.replace(/[._+-]+/g, ' ').trim()
   if (!pretty) return 'Сотрудник'
   return pretty.charAt(0).toUpperCase() + pretty.slice(1).split(/\s+/)[0]!
@@ -69,8 +76,9 @@ export function flowerWriteoffReasonLabel(cfg: FlowerConfig, value: unknown): st
   if (isReason(raw)) return raw
   if (raw === cfg.reasonWilted) return 'Увял'
   if (raw === cfg.reasonDefect) return 'Брак'
-  if (raw === cfg.reasonDisplay) return 'Витрина'
+  if (raw === cfg.reasonDisplay) return 'Сборка'
   if (raw === cfg.reasonOther) return 'Прочее'
+  if (raw === 'Витрина') return 'Сборка'
   if (raw.startsWith('Прочее')) return 'Прочее'
   return raw
 }
@@ -79,7 +87,7 @@ export function flowerWriteoffReasonChoiceId(cfg: FlowerConfig, reason: FlowerWr
   switch (reason) {
     case 'Увял': return cfg.reasonWilted
     case 'Брак': return cfg.reasonDefect
-    case 'Витрина': return cfg.reasonDisplay
+    case 'Сборка': return cfg.reasonDisplay
     case 'Прочее': return cfg.reasonOther
   }
 }

@@ -625,6 +625,7 @@ import { FlowerCheckoutEditor, FlowerOrderSuccess } from './flower-checkout'
 import { FlowerStorefrontLive } from './flower-storefront'
 import { FlowerCatalogEditor, FlowerCatalogProductEditor } from './flower-catalog-editor'
 import { FlowerDeliveryEditor } from './flower-delivery-editor'
+import { FlowerReportsScreen } from './flower-reports'
 import { FlowerTodayScreen } from './flower-today'
 import { FlowerOrdersBoard } from './flower-orders-board'
 import { FlowerClientsScreen } from './flower-clients'
@@ -1589,7 +1590,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
                   <span className={ui.statusBadge} data-tone={
                     reasonLabel === 'Увял' ? 'amber'
                       : reasonLabel === 'Брак' ? 'rose'
-                        : reasonLabel === 'Витрина' ? 'sky'
+                        : reasonLabel === 'Сборка' || reasonLabel === 'Витрина' ? 'sky'
                           : reasonLabel === 'Прочее' ? 'amber'
                             : builderV2StatusTone(reasonLabel)
                   }>{reasonLabel}</span>
@@ -2547,6 +2548,11 @@ export function AppV2Renderer(props: AppV2RendererProps) {
   if (flower?.deliveryScreenId && screen?.id === flower.deliveryScreenId) {
     return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-delivery-screen>
       <FlowerDeliveryEditor app={props.app} />
+    </div>
+  }
+  if (flower?.reportsScreenId && screen?.id === flower.reportsScreenId) {
+    return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-reports-screen>
+      <FlowerReportsScreen app={props.app} />
     </div>
   }
   if (!props.editing && flower?.storefrontScreenId && screen?.id === flower.storefrontScreenId) {

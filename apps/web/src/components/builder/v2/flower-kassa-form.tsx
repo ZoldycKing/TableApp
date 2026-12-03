@@ -95,6 +95,7 @@ function movementsCollectionNode(context: NonNullable<ReturnType<typeof useBuild
   })
   // Prefer the sale-movements source (not write-offs-only).
   const saleOnly = candidates.find(node => {
+    if (!('sourceId' in node)) return false
     const source = context.app.sources.find(entry => entry.id === node.sourceId)
     if (!source?.filter || source.filter.op !== 'eq') return false
     const right = 'right' in source.filter ? source.filter.right : null

@@ -47,6 +47,13 @@ export function parseSlotStart(slotLabel: string, nowMs = flowerTodayNow().getTi
   return parseHm(start)
 }
 
+export function parseSlotEnd(slotLabel: string): number | null {
+  const label = String(slotLabel || '').trim()
+  if (!label || /в течение/i.test(label)) return null
+  const end = label.split(/[–—-]/)[1]?.trim() ?? ''
+  return parseHm(end)
+}
+
 export function slotStartMs(day: string, slotLabel: string, nowMs = flowerTodayNow().getTime()): number | null {
   const mins = parseSlotStart(slotLabel, nowMs)
   if (mins == null) return null
@@ -80,11 +87,19 @@ export function flowerOrderRecipientDisplay(input: {
   return client || recipient || '—'
 }
 
+/** Short composition line for cards: «Классика 7 роз». */
+export function flowerOrderCompositionShort(composition: string) {
+  const raw = composition.trim()
+  if (!raw) return ''
+  const first = raw.split(/[;·|]/)[0]?.trim() ?? raw
+  return first.replace(/^\d+\s*[×x]\s*/i, '').replace(/\s*—\s*.*$/, '').trim() || first
+}
+
 export function flowerOrderStatusActionLabel(next: FlowerOrderStatusTarget): string | null {
-  if (next === 'collecting') return 'В сборку'
-  if (next === 'ready') return 'Готов'
-  if (next === 'delivery') return 'В доставку'
-  if (next === 'done') return 'Выполнен'
+  if (next === 'collecting') return 'Начать сборку'
+  if (next === 'ready') return 'Готово'
+  if (next === 'delivery') return 'Отдать курьеру'
+  if (next === 'done') return 'Доставлено'
   if (next === 'cancelled') return 'Отменить'
   return null
 }
@@ -108,4 +123,42 @@ export function parseFlowerOrderStatusHistory(raw: string) {
       note: note.trim(),
     }
   })
+}
+
+export function flowerOrderCompletionLabel(history: string) {
+  const lines = parseFlowerOrderStatusHistory(history).filter(line => line.status === 'done')
+  const last = lines[lines.length - 1]
+  if (!last?.at) return 'Выполнен'
+  const date = new Date(last.at)
+  if (!Number.isFinite(date.getTime())) return 'Выполнен'
+  return `в ${date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
+}
+
+export type FlowerPaymentTone = 'neutral' | 'transfer' | 'paid'
+
+export function flowerPaymentBadge(input: {
+  paymentLabel: string
+  status: FlowerOrderStatusTarget
+}): { label: string; tone: FlowerPaymentTone } {
+  const raw = input.paymentLabel.trim()
+  const transfer = /перевод/i.test(raw)
+  if (input.status === 'done') {
+    if (transfer || /оплач/i.test(raw)) return { label: 'Оплачен', tone: 'paid' }
+    return { label: 'Оплачен', tone: 'paid' }
+  }
+  if (transfer) return { label: 'Переводом', tone: 'transfer' }
+  if (/получен/i.test(raw)) return { label: 'Оплата при получении', tone: 'neutral' }
+  return { label: raw || 'Оплата', tone: 'neutral' }
+}
+
+/** Whether the demo clock sits inside this delivery slot window. */
+export function flowerSlotIsCurrent(slotLabel: string, nowMs = flowerTodayNow().getTime()) {
+  const now = new Date(nowMs)
+  const mins = now.getHours() * 60 + now.getMinutes()
+  // Express «в течение …» is always available — not a clock window to highlight.
+  if (/в течение/i.test(slotLabel)) return false
+  const start = parseSlotStart(slotLabel, nowMs)
+  const end = parseSlotEnd(slotLabel)
+  if (start == null || end == null) return false
+  return mins >= start && mins < end
 }

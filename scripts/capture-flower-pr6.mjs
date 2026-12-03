@@ -117,27 +117,25 @@ try {
   await setViewport(page, 1440)
   await shot(page, 'orders-board-1440')
 
+  await forceDark(page)
+  await shot(page, 'orders-board-1440-dark')
+  await forceLight(page)
+
+  await setViewport(page, 768, 900)
+  await settle(page, 500)
+  await shot(page, 'orders-board-768')
+
   await setViewport(page, 390, 844)
   await settle(page, 500)
   await shot(page, 'orders-board-390')
 
-  // Shortage modal via З-1000 or any «В сборку» that shortages; prefer З-1002 if still new, else force via today assemble
+  // Shortage modal — prefer tulip shortfall order from Сегодня
   await setViewport(page, 1440)
-  await gotoReady(page, orders)
-  await page.waitForSelector('[data-flower-orders-board]', { timeout: 20000 })
-  let modalOpen = false
-  const shortCard = page.locator('[data-flower-order-card="З-1002"]')
-  if (await shortCard.count()) {
-    const btn = shortCard.getByRole('button', { name: /В сборку|Готов/ }).first()
-    if (await btn.count()) {
-      // If already collecting, move back to new first is hard; try З-1000 assemble from today instead
-    }
-  }
   await gotoReady(page, today)
   await page.waitForSelector('[data-flower-today]', { timeout: 20000 })
+  let modalOpen = false
   const assembleBtn = page.getByRole('button', { name: 'Начать сборку' }).first()
   if (await assembleBtn.count()) {
-    // Click until shortage or none left — prefer overdue tulip order
     const rows = page.locator('[data-flower-today] li').filter({ has: page.getByRole('button', { name: 'Начать сборку' }) })
     const n = await rows.count()
     for (let i = 0; i < n; i += 1) {
@@ -154,27 +152,17 @@ try {
     }
   }
   if (!modalOpen) {
-    // Board: open З-1000 В сборку (roses usually in stock) — create shortage by using evaluate to show modal stub
-    await gotoReady(page, orders)
-    const newCard = page.locator('[data-flower-order-card="З-1000"]')
-    if (await newCard.count()) {
-      await newCard.getByRole('button', { name: 'В сборку' }).click()
-      await settle(page, 1000)
-      modalOpen = await page.locator('[data-flower-shortage-modal]').count() > 0
-    }
-  }
-  if (!modalOpen) {
-    // З-1002 needs 15 tulips / ~13 stock — move to Новый column tab then В сборку
     await gotoReady(page, orders)
     await setViewport(page, 1440)
-    const card1002 = page.locator('[data-flower-order-card="З-1002"]')
-    if (await card1002.count()) {
-      const assemble = card1002.getByRole('button', { name: 'В сборку' })
-      if (await assemble.count()) {
-        await assemble.click()
-        await settle(page, 1200)
-        modalOpen = await page.locator('[data-flower-shortage-modal]').count() > 0
-      }
+    for (const num of ['З-1002', 'З-1000']) {
+      const card = page.locator(`[data-flower-order-card="${num}"]`)
+      if (!(await card.count())) continue
+      const assemble = card.getByRole('button', { name: 'Начать сборку' })
+      if (!(await assemble.count())) continue
+      await assemble.click()
+      await settle(page, 1200)
+      modalOpen = await page.locator('[data-flower-shortage-modal]').count() > 0
+      if (modalOpen) break
     }
   }
   if (!modalOpen) throw new Error('shortage modal did not open')

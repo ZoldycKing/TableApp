@@ -18,6 +18,9 @@ import {
 import { flowerAgeDays } from '@/lib/flower-receipt'
 import {
   FLOWER_TODAY_DAY,
+  flowerOrderCompositionShort,
+  flowerOrderRecipientDisplay,
+  flowerSlotIsCurrent,
   flowerTodayNow,
   formatCountdown,
   slotStartMs,
@@ -46,12 +49,15 @@ export type FlowerTodayAssembleDto = {
   slot: string
   countdown: string
   overdue: boolean
+  recipient: string
+  composition: string
 }
 
 export type FlowerTodaySlotDto = {
   label: string
   count: number
   max: number | null
+  current: boolean
 }
 
 export type FlowerSoonSellDto = {
@@ -65,6 +71,7 @@ export type FlowerTodayPayload = {
   revenue: number
   revenueLabel: string
   orderCount: number
+  inProgress: number
   assembleSoon: FlowerTodayAssembleDto[]
   slots: FlowerTodaySlotDto[]
   soonSell: FlowerSoonSellDto[]
@@ -202,6 +209,8 @@ async function buildTodayPayload(
       slot: order.slot || '—',
       countdown,
       overdue,
+      recipient: flowerOrderRecipientDisplay(order),
+      composition: flowerOrderCompositionShort(order.composition),
     })
   }
 
@@ -215,6 +224,7 @@ async function buildTodayPayload(
         label,
         count: slotCounts.get(label) ?? slotCounts.get(slot.label) ?? 0,
         max: slot.maxOrders,
+        current: flowerSlotIsCurrent(label, nowMs),
       }
     })
 
@@ -237,7 +247,9 @@ async function buildTodayPayload(
     if (paid) revenue += order.total
   }
 
-  const orderCount = orders.filter(order => order.date === FLOWER_TODAY_DAY && order.status !== 'cancelled').length
+  const todayOrders = orders.filter(order => order.date === FLOWER_TODAY_DAY && order.status !== 'cancelled')
+  const orderCount = todayOrders.length
+  const inProgress = todayOrders.filter(order => order.status === 'collecting' || order.status === 'ready' || order.status === 'delivery').length
 
   const soonSell: FlowerSoonSellDto[] = []
   if (cfg.itemsTableId && cfg.freshnessSoon && cfg.itemFreshnessFieldId && cfg.itemNameFieldId) {
@@ -275,6 +287,7 @@ async function buildTodayPayload(
     revenue,
     revenueLabel: flowerMoney(revenue),
     orderCount,
+    inProgress,
     assembleSoon,
     slots,
     soonSell,

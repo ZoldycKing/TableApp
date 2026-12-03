@@ -1,10 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppV2 } from '@tableapp/schema/app-v2'
-import type { FlowerOrderNeed } from '@/lib/flower-order-assemble'
-import type { FlowerOrderStatusTarget } from '@/lib/flower-order-assemble'
+import type { FlowerOrderNeed, FlowerOrderStatusTarget } from '@/lib/flower-order-assemble'
 import {
   loadFlowerTodayAction,
   updatePublishedFlowerOrderStatusAction,
@@ -14,9 +13,11 @@ import { flowerMoney } from '@/lib/flower-money'
 import {
   BOARD_COLUMN_LABELS,
   BOARD_COLUMNS,
+  flowerOrderCompletionLabel,
   flowerOrderNextStatus,
   flowerOrderRecipientDisplay,
   flowerOrderStatusActionLabel,
+  flowerPaymentBadge,
   flowerTodayNow,
   formatCountdown,
   parseFlowerOrderStatusHistory,
@@ -24,6 +25,7 @@ import {
 } from '@/lib/flower-today-shared'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
+import { ProtoIcon } from '../prototype/icons'
 import css from './flower-orders-board.module.css'
 
 const NARROW_QUERY = '(max-width: 760px)'
@@ -87,11 +89,12 @@ function OrderDetailModal(props: { order: FlowerTodayOrderDto | null; onClose: (
   if (!props.order || typeof document === 'undefined') return null
   const history = parseFlowerOrderStatusHistory(props.order.history)
   const recipient = flowerOrderRecipientDisplay(props.order)
+  const payment = flowerPaymentBadge(props.order)
   return createPortal(
     <div className={css.modalBackdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onClose() }}>
       <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-order-detail-title" data-flower-order-detail>
         <h2 id="flower-order-detail-title">Заказ {props.order.number || '—'}</h2>
-        <p>{recipient} · {flowerMoney(props.order.total)} · {props.order.paymentLabel}</p>
+        <p>{recipient} · {flowerMoney(props.order.total)} · {payment.label}</p>
         <p>{props.order.composition || 'Без состава'}</p>
         <h3>История статусов</h3>
         {history.length ? (
@@ -114,19 +117,100 @@ function OrderDetailModal(props: { order: FlowerTodayOrderDto | null; onClose: (
   )
 }
 
+function ConfirmCancelModal(props: {
+  order: FlowerTodayOrderDto | null
+  pending?: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  if (!props.order || typeof document === 'undefined') return null
+  return createPortal(
+    <div className={css.modalBackdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) props.onCancel() }}>
+      <div className={css.modal} role="dialog" aria-modal="true" aria-labelledby="flower-cancel-title" data-flower-cancel-modal>
+        <h2 id="flower-cancel-title">Отменить заказ {props.order.number || ''}?</h2>
+        <p>Если сборка уже списала склад, позиции вернутся в партии.</p>
+        <div className={css.modalActions}>
+          <button type="button" onClick={props.onCancel} disabled={props.pending}>Назад</button>
+          <button type="button" className={css.danger} disabled={props.pending} onClick={props.onConfirm}>
+            {props.pending ? 'Отменяем…' : 'Отменить заказ'}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function MoreMenu(props: {
+  disabled?: boolean
+  onCancelOrder: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [open])
+  return (
+    <div className={css.more} ref={root}>
+      <button
+        type="button"
+        className={css.moreBtn}
+        aria-label="Ещё действия"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={props.disabled}
+        onClick={() => setOpen(value => !value)}
+      >
+        <ProtoIcon name="more" size={16} />
+      </button>
+      {open ? createPortal(
+        <div
+          className={css.moreMenu}
+          role="menu"
+          style={(() => {
+            const rect = root.current?.getBoundingClientRect()
+            if (!rect) return undefined
+            return { top: rect.bottom + 4, left: Math.min(rect.left, window.innerWidth - 180) }
+          })()}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            data-danger
+            onClick={() => { setOpen(false); props.onCancelOrder() }}
+          >
+            Отменить
+          </button>
+        </div>,
+        document.body,
+      ) : null}
+    </div>
+  )
+}
+
 function OrderCard(props: {
   order: FlowerTodayOrderDto
   draggable?: boolean
   onOpen: () => void
   onMove: (next: FlowerOrderStatusTarget) => void
+  onAskCancel: () => void
   busy: boolean
 }) {
   const nowMs = flowerTodayNow().getTime()
-  const startMs = slotStartMs(props.order.date, props.order.slot, nowMs)
+  const showCountdown = props.order.status === 'new' || props.order.status === 'collecting' || props.order.status === 'ready'
+  const startMs = showCountdown ? slotStartMs(props.order.date, props.order.slot, nowMs) : null
   const countdown = startMs != null ? formatCountdown(startMs, nowMs) : null
+  const doneLabel = props.order.status === 'done' ? flowerOrderCompletionLabel(props.order.history) : null
   const recipient = flowerOrderRecipientDisplay(props.order)
   const next = flowerOrderNextStatus(props.order.status)
   const nextLabel = next ? flowerOrderStatusActionLabel(next) : null
+  const payment = flowerPaymentBadge(props.order)
+
   return (
     <li
       className={css.card}
@@ -138,28 +222,29 @@ function OrderCard(props: {
       } : undefined}
     >
       <button type="button" className={css.cardHead} data-flower-order-card-open onClick={props.onOpen}>
-        <strong>{props.order.number || '—'}</strong>
+        <span className={css.cardTop}>
+          <strong>{props.order.number || '—'}</strong>
+          <span className={css.total}>{flowerMoney(props.order.total)}</span>
+        </span>
         <span className={css.muted}>
           {props.order.slot || '—'}
           {countdown ? <> · <span data-overdue={countdown.overdue || undefined}>{countdown.text}</span></> : null}
+          {doneLabel ? <> · {doneLabel}</> : null}
         </span>
         <span className={css.muted}>{recipient}</span>
-        <span className={css.muted}>{flowerMoney(props.order.total)}</span>
-        <span className={css.badge}>{props.order.paymentLabel}</span>
+        {props.order.composition ? <p className={css.summary}>{props.order.composition}</p> : null}
+        <span className={css.badge} data-tone={payment.tone}>{payment.label}</span>
       </button>
-      {props.order.composition ? <p className={css.summary}>{props.order.composition}</p> : null}
-      <div className={css.cardFoot}>
-        {nextLabel && next ? (
-          <button type="button" className={css.action} disabled={props.busy} onClick={() => props.onMove(next)}>
-            {nextLabel}
-          </button>
-        ) : null}
-        {props.order.status !== 'cancelled' && props.order.status !== 'done' ? (
-          <button type="button" className={css.action} data-danger disabled={props.busy} onClick={() => props.onMove('cancelled')}>
-            Отменить
-          </button>
-        ) : null}
-      </div>
+      {props.order.status !== 'cancelled' && props.order.status !== 'done' ? (
+        <div className={css.cardFoot}>
+          {nextLabel && next ? (
+            <button type="button" className={css.primaryAction} disabled={props.busy} onClick={() => props.onMove(next)}>
+              {nextLabel}
+            </button>
+          ) : <span />}
+          <MoreMenu disabled={props.busy} onCancelOrder={props.onAskCancel} />
+        </div>
+      ) : null}
     </li>
   )
 }
@@ -175,6 +260,7 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
   const [busy, setBusy] = useState(false)
   const [mobileCol, setMobileCol] = useState<FlowerOrderStatusTarget>('new')
   const [detail, setDetail] = useState<FlowerTodayOrderDto | null>(null)
+  const [cancelOrder, setCancelOrder] = useState<FlowerTodayOrderDto | null>(null)
   const [shortages, setShortages] = useState<{ orderId: string; next: FlowerOrderStatusTarget; items: FlowerOrderNeed[] } | null>(null)
   const [dragColumn, setDragColumn] = useState<FlowerOrderStatusTarget | null>(null)
 
@@ -220,6 +306,7 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
     setBusy(false)
     if (result.ok) {
       setShortages(null)
+      setCancelOrder(null)
       published.refresh('Статус обновлён')
       void reload()
       return
@@ -235,7 +322,6 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
     if (from === to) return false
     if (to === 'cancelled') return from !== 'done' && from !== 'cancelled'
     if (to === 'new') return from !== 'cancelled'
-    // Forward one step, or any forward jump that will assemble via «Собирается» path.
     if (from === 'new' && (to === 'collecting' || to === 'ready' || to === 'delivery' || to === 'done')) return true
     return flowerOrderNextStatus(from) === to || BOARD_COLUMNS.indexOf(to) > BOARD_COLUMNS.indexOf(from)
   }
@@ -248,6 +334,39 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
     const order = orders.find(item => item.id === id)
     if (!order || !canDrop(order.status, column)) return
     await commitStatus(id, column)
+  }
+
+  const columns = showCancelled ? (['cancelled'] as const) : BOARD_COLUMNS
+
+  const renderColumn = (column: FlowerOrderStatusTarget, opts?: { hideTitle?: boolean; droppable?: boolean }) => {
+    const list = byColumn.get(column) ?? []
+    return (
+      <section
+        key={column}
+        className={css.column}
+        data-drop={opts?.droppable && dragColumn === column || undefined}
+        onDragOver={opts?.droppable ? event => { event.preventDefault(); setDragColumn(column) } : undefined}
+        onDragLeave={opts?.droppable ? () => setDragColumn(value => value === column ? null : value) : undefined}
+        onDrop={opts?.droppable ? event => void onDrop(column)(event) : undefined}
+        aria-label={BOARD_COLUMN_LABELS[column]}
+      >
+        {!opts?.hideTitle ? <h3>{BOARD_COLUMN_LABELS[column]} · {list.length}</h3> : null}
+        <ul className={css.cards}>
+          {list.map(order => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              draggable={Boolean(opts?.droppable)}
+              busy={busy}
+              onOpen={() => setDetail(order)}
+              onMove={next => void commitStatus(order.id, next)}
+              onAskCancel={() => setCancelOrder(order)}
+            />
+          ))}
+        </ul>
+        {!list.length ? <p className={css.dropZone}>Перетащите сюда</p> : null}
+      </section>
+    )
   }
 
   return (
@@ -294,7 +413,7 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
             {narrow ? (
               <>
                 <div className={css.tabs} role="tablist" aria-label="Колонки доски">
-                  {[...BOARD_COLUMNS, ...(showCancelled ? (['cancelled'] as const) : [])].map(column => (
+                  {columns.map(column => (
                     <button
                       key={column}
                       type="button"
@@ -303,54 +422,15 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
                       data-active={mobileCol === column || undefined}
                       onClick={() => setMobileCol(column)}
                     >
-                      {BOARD_COLUMN_LABELS[column]}
+                      {BOARD_COLUMN_LABELS[column]} · {(byColumn.get(column) ?? []).length}
                     </button>
                   ))}
                 </div>
-                <section className={css.column} aria-label={BOARD_COLUMN_LABELS[mobileCol]}>
-                  <h3>{BOARD_COLUMN_LABELS[mobileCol]}</h3>
-                  <ul className={css.cards}>
-                    {(byColumn.get(mobileCol) ?? []).map(order => (
-                      <OrderCard
-                        key={order.id}
-                        order={order}
-                        busy={busy}
-                        onOpen={() => setDetail(order)}
-                        onMove={next => void commitStatus(order.id, next)}
-                      />
-                    ))}
-                  </ul>
-                  {!byColumn.get(mobileCol)?.length ? <p className={css.empty}>Пусто</p> : null}
-                </section>
+                {renderColumn(mobileCol, { hideTitle: true })}
               </>
             ) : (
               <div className={css.board}>
-                {(showCancelled ? (['cancelled'] as const) : BOARD_COLUMNS).map(column => (
-                  <section
-                    key={column}
-                    className={css.column}
-                    data-drop={dragColumn === column || undefined}
-                    onDragOver={event => { event.preventDefault(); setDragColumn(column) }}
-                    onDragLeave={() => setDragColumn(value => value === column ? null : value)}
-                    onDrop={event => void onDrop(column)(event)}
-                    aria-label={BOARD_COLUMN_LABELS[column]}
-                  >
-                    <h3>{BOARD_COLUMN_LABELS[column]}</h3>
-                    <ul className={css.cards}>
-                      {(byColumn.get(column) ?? []).map(order => (
-                        <OrderCard
-                          key={order.id}
-                          order={order}
-                          draggable
-                          busy={busy}
-                          onOpen={() => setDetail(order)}
-                          onMove={next => void commitStatus(order.id, next)}
-                        />
-                      ))}
-                    </ul>
-                    {!byColumn.get(column)?.length ? <p className={css.empty}>Пусто</p> : null}
-                  </section>
-                ))}
+                {columns.map(column => renderColumn(column, { droppable: true }))}
               </div>
             )}
           </>
@@ -358,6 +438,12 @@ export function FlowerOrdersBoard(props: { app: AppV2; ordersNodeId: string; scr
       </ListScreenShell>
 
       <OrderDetailModal order={detail} onClose={() => setDetail(null)} />
+      <ConfirmCancelModal
+        order={cancelOrder}
+        pending={busy}
+        onCancel={() => setCancelOrder(null)}
+        onConfirm={() => cancelOrder && void commitStatus(cancelOrder.id, 'cancelled')}
+      />
 
       {shortages ? (
         <FlowerOrderShortageModal

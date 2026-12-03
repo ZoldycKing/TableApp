@@ -95,6 +95,8 @@ function normalizePhotos(raw: unknown): Attachment[] {
 export type FlowerPhotoPublicDto = {
   number: string
   slot: string
+  date: string
+  pickup: boolean
   photoKey: string | null
   status: FlowerPhotoStatus
   comment: string
@@ -123,9 +125,17 @@ export async function loadFlowerPhotoByToken(
     else if (cfg.orderPhotoStatusConfirmed && statusRaw === cfg.orderPhotoStatusConfirmed) status = 'confirmed'
     else if (cfg.orderPhotoStatusChange && statusRaw === cfg.orderPhotoStatusChange) status = 'change'
   }
+  const fulfillmentId = cfg.orderFulfillmentFieldId ? String(data[cfg.orderFulfillmentFieldId] ?? '') : ''
+  const pickup = Boolean(
+    cfg.orderFulfillmentPickup && fulfillmentId === cfg.orderFulfillmentPickup,
+  )
+  const dateRaw = cfg.orderDateFieldId ? String(data[cfg.orderDateFieldId] ?? '') : ''
+  const dateMatch = dateRaw.match(/^(\d{4}-\d{2}-\d{2})/)
   return {
     number: cfg.orderNumberFieldId ? String(data[cfg.orderNumberFieldId] ?? '') : '',
     slot: cfg.orderSlotFieldId ? String(data[cfg.orderSlotFieldId] ?? '') : '',
+    date: dateMatch?.[1] || dateRaw.slice(0, 10),
+    pickup,
     photoKey: photos[0]?.key ?? null,
     status,
     comment: cfg.orderPhotoCommentFieldId ? String(data[cfg.orderPhotoCommentFieldId] ?? '') : '',

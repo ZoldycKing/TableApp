@@ -630,6 +630,30 @@
   background: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
 }
 
+.photoComment {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 35%, var(--v2-line, var(--sc-border)));
+  background: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 10%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--v2-ink, var(--sc-text));
+}
+
+.photoComment strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--v2-warning, var(--sc-warning));
+}
+
+.photoComment span {
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .photoBlock {
   display: grid;
   gap: 10px;

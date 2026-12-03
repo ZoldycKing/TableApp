@@ -1101,7 +1101,7 @@ export const cvety: TemplateDef = {
           type: 'single_select',
           choices: [
             { name: 'Фото отправлено', color: 'blue' },
-            { name: 'Клиент подтвердил', color: 'green' },
+            { name: 'Клиент одобрил', color: 'green' },
             { name: 'Просит изменить', color: 'yellow' },
           ],
           help: 'Статус подтверждения фото клиентом.',

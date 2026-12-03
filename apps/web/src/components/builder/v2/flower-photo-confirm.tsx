@@ -5,7 +5,10 @@ import {
   respondFlowerPhotoPublicAction,
 } from '@/app/flower-extras-actions'
 import type { FlowerPhotoPublicDto } from '@/lib/flower-extras'
-import { flowerPhotoStatusLabel, type FlowerPhotoStatus } from '@/lib/flower-extras-shared'
+import {
+  flowerPhotoClientScheduleLine,
+  type FlowerPhotoStatus,
+} from '@/lib/flower-extras-shared'
 import css from './flower-photo-confirm.module.css'
 
 export function FlowerPhotoConfirmClient(props: {
@@ -16,12 +19,20 @@ export function FlowerPhotoConfirmClient(props: {
   const [status, setStatus] = useState<FlowerPhotoStatus>(props.initial.status)
   const [commentMode, setCommentMode] = useState(false)
   const [comment, setComment] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [submitted, setSubmitted] = useState(
+    props.initial.status === 'confirmed' || props.initial.status === 'change',
+  )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const photoSrc = props.initial.photoKey
     ? `/api/flower-photo/${encodeURIComponent(props.slug)}/${encodeURIComponent(props.token)}`
     : null
+
+  const scheduleLine = flowerPhotoClientScheduleLine({
+    date: props.initial.date,
+    slot: props.initial.slot,
+    pickup: props.initial.pickup,
+  })
 
   const send = async (decision: 'confirmed' | 'change') => {
     setBusy(true)
@@ -41,7 +52,7 @@ export function FlowerPhotoConfirmClient(props: {
     setCommentMode(false)
   }
 
-  const alreadyDone = status === 'confirmed' || status === 'change'
+  const alreadyDone = submitted || status === 'confirmed' || status === 'change'
 
   return (
     <main className={css.page} data-flower-photo-confirm>
@@ -59,31 +70,44 @@ export function FlowerPhotoConfirmClient(props: {
           <div className={css.photoEmpty}>Флорист ещё собирает букет</div>
         )}
 
-        {alreadyDone || submitted ? (
-          <p className={css.done} data-tone={status === 'change' ? 'amber' : undefined} data-flower-photo-done>
-            {status === 'change'
-              ? 'Мы получили пожелание и свяжемся с вами.'
-              : 'Спасибо! Передали флористу'}
-            {status === 'change' && (comment || props.initial.comment)
-              ? ` «${comment || props.initial.comment}»`
-              : null}
-          </p>
+        {alreadyDone ? (
+          <div
+            className={css.done}
+            data-tone={status === 'change' ? 'amber' : undefined}
+            data-flower-photo-done={status === 'confirmed' ? 'approved' : 'change'}
+          >
+            {status === 'change' ? (
+              <>
+                <strong>Флорист получил ваш комментарий и пришлёт новое фото</strong>
+              </>
+            ) : (
+              <>
+                <strong>Отлично! Отправляем букет</strong>
+                <span>{scheduleLine}</span>
+              </>
+            )}
+          </div>
         ) : !photoSrc ? (
           <p className={css.meta} role="status">Кнопки станут доступны, когда появится фото.</p>
         ) : commentMode ? (
-          <div className={css.actions}>
+          <div className={css.actions} data-flower-photo-change-form>
             <label className={css.field}>
-              <span>Что изменить?</span>
+              <span>Что поменять?</span>
               <textarea
                 value={comment}
                 onChange={event => setComment(event.target.value)}
                 maxLength={2000}
                 rows={4}
-                aria-label="Комментарий к изменениям"
+                aria-label="Что поменять?"
               />
             </label>
             {error ? <p className={css.error} role="alert">{error}</p> : null}
-            <button type="button" className={css.primary} disabled={busy} onClick={() => void send('change')}>
+            <button
+              type="button"
+              className={css.primary}
+              disabled={busy || !comment.trim()}
+              onClick={() => void send('change')}
+            >
               {busy ? 'Отправляем…' : 'Отправить'}
             </button>
             <button type="button" className={css.ghost} disabled={busy} onClick={() => setCommentMode(false)}>
@@ -101,10 +125,6 @@ export function FlowerPhotoConfirmClient(props: {
             </button>
           </div>
         )}
-
-        {status !== 'none' && alreadyDone ? (
-          <p className={css.meta}>{flowerPhotoStatusLabel(status)}</p>
-        ) : null}
       </section>
     </main>
   )

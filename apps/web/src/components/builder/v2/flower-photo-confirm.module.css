@@ -141,10 +141,25 @@
 
 .done {
   margin: 0;
-  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--v2-success, var(--sc-success)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
   color: var(--v2-ink, var(--sc-text));
+  text-align: center;
+}
+
+.done strong {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.done span {
+  font-size: 14px;
+  color: var(--v2-muted, var(--sc-text-muted));
+  line-height: 1.4;
 }
 
 .done[data-tone='amber'] {

@@ -253,7 +253,8 @@
   width: 100%;
   min-height: 4px;
   border-radius: 6px 6px 2px 2px;
-  background: var(--bar-fill);
+  /* Softer than ink/foreground so dark charts don't glare. */
+  background: var(--sc-text-2);
 }
 .revBar > span {
   color: var(--g);

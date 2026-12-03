@@ -394,8 +394,8 @@
   .navigation {
     height: 84px;
     padding: 8px 6px 0;
-    background: rgba(255,255,255,.92);
-    border-top: 1px solid #ECECE8;
+    background: color-mix(in srgb, var(--sc-bg-elevated) 92%, transparent);
+    border-top: 1px solid var(--sc-border);
     backdrop-filter: blur(12px);
   }
   .navItems { display: flex; flex: none; width: 100%; gap: 0; }
@@ -411,14 +411,27 @@
     padding: 0;
     border-radius: 0;
     background: transparent;
-    color: #6E7076;
+    color: var(--sc-text-3);
     font-size: 11px;
     font-weight: 400;
     line-height: 1.15;
     box-shadow: none;
   }
   .navigation button svg { width: 22px; height: 22px; color: currentColor; }
-  .navigation button[aria-current] { background: transparent; color: #141516; font-weight: 500; border-radius: 0; box-shadow: none; }
+  .navigation button[aria-current] { background: transparent; color: var(--sc-accent); font-weight: 500; border-radius: 0; box-shadow: none; }
+  /* Beat dark-sidebar button color when the phone shell still has data-navigation=sidebar. */
+  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button,
+  .theme[data-scheme="dark"] .navigation button {
+    color: var(--sc-text-3);
+  }
+  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current],
+  .theme[data-scheme="dark"] .navigation button[aria-current] {
+    color: var(--sc-accent);
+  }
+  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current] svg,
+  .theme[data-scheme="dark"] .navigation button[aria-current] svg {
+    color: var(--sc-accent);
+  }
   .navigation button span { overflow: visible; text-overflow: unset; white-space: nowrap; }
   /* FAB at bottom:100px (h:54) — clear its top at scroll end without a blank sheet. */
   .container .content {
@@ -445,8 +458,8 @@
   .navigation {
     height: 84px;
     padding: 8px 6px 0;
-    background: rgba(255,255,255,.92);
-    border-top: 1px solid #ECECE8;
+    background: color-mix(in srgb, var(--sc-bg-elevated) 92%, transparent);
+    border-top: 1px solid var(--sc-border);
     backdrop-filter: blur(12px);
   }
   .navStack > :not(.navItems) { display: none; }
@@ -463,14 +476,26 @@
     padding: 0;
     border-radius: 0;
     background: transparent;
-    color: #6E7076;
+    color: var(--sc-text-3);
     font-size: 11px;
     font-weight: 400;
     line-height: 1.15;
     box-shadow: none;
   }
   .navigation button svg { width: 22px; height: 22px; color: currentColor; }
-  .navigation button[aria-current] { background: transparent; color: #141516; font-weight: 500; border-radius: 0; box-shadow: none; }
+  .navigation button[aria-current] { background: transparent; color: var(--sc-accent); font-weight: 500; border-radius: 0; box-shadow: none; }
+  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button,
+  .theme[data-scheme="dark"] .navigation button {
+    color: var(--sc-text-3);
+  }
+  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current],
+  .theme[data-scheme="dark"] .navigation button[aria-current] {
+    color: var(--sc-accent);
+  }
+  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current] svg,
+  .theme[data-scheme="dark"] .navigation button[aria-current] svg {
+    color: var(--sc-accent);
+  }
   .navigation button span { overflow: visible; text-overflow: unset; white-space: nowrap; }
 }
 

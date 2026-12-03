@@ -38,6 +38,9 @@
   padding: 12px var(--flower-pad-x) 28px !important;
   display: grid;
   gap: 12px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 @container (max-width: 759px) {

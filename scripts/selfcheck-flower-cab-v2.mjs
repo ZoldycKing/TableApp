@@ -64,14 +64,20 @@ try {
   })
   ok('desktop flower cabinet frame', desk.hasFrame)
   ok('desktop brand → shop', Boolean(desk.brandText && desk.brandHref.includes('screen=')), `${desk.brandText} ${desk.brandHref}`)
-  ok('desktop user chip', desk.userVisible)
+  const userVisible = await page.evaluate(() => {
+    return [...document.querySelectorAll('[data-flower-cabinet-user]')].some(el => {
+      const r = el.getBoundingClientRect()
+      return r.width > 20 && r.height > 20
+    })
+  })
+  ok('desktop user chip', userVisible)
   ok('desktop top nav', desk.navTop && desk.bodyBelowNav, JSON.stringify({ top: desk.navTop, below: desk.bodyBelowNav }))
   ok('desktop tabs', desk.tabLabels.includes('Мои заказы') && desk.tabLabels.includes('Памятные даты') && desk.tabLabels.includes('Профиль'), desk.tabLabels.join('|'))
   ok('content ~960', /960px|60rem/.test(desk.maxWidth) || desk.maxWidth === '960px', desk.maxWidth)
 
   // Orders card rules
   const orderInfo = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('[data-flower-account-orders] li')]
+    const cards = [...document.querySelectorAll('[data-flower-order-card]')]
     return cards.slice(0, 6).map(card => {
       const status = card.querySelector('[data-flower-order-status]')?.textContent?.trim() || ''
       const repeat = card.querySelectorAll('[data-flower-repeat-order]')

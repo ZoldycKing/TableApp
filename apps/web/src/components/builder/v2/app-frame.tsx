@@ -98,7 +98,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const shellTopNav = showNav && (navigation === 'tabs' || navigation === 'bottom')
   const showBrand = shellTopNav || !showNav
   // Compact mobile brand bar; desktop sidebar hides the header via CSS. Top-nav shells drop the empty band.
-  const showChromeHeader = flowerClient ? false
+  // Flower cabinet desktop already has brand + tabs + user in the top nav — don't also mount a hidden header chip.
+  const showChromeHeader = flowerClient || (flowerCabinet && shellTopNav && !compact && !forcePhone) ? false
     : forcePhone || compact || catalogDetail || profile || Boolean(title && !back) || !(shellTopNav || (navigation === 'sidebar' && !compact))
   const mobileBrandOnly = shellTopNav && !(catalogDetail || profile || (title && !back))
   const clientPageHref = app.flower?.storefrontScreenId

@@ -360,7 +360,7 @@ function OrderCard(props: {
     </button>
   )
   return (
-    <li className={css.card}>
+    <li className={css.card} data-flower-order-card>
       <div className={css.thumb} aria-hidden data-empty={!props.order.photoUrl || undefined}>
         {props.order.photoUrl
           ? <img src={props.order.photoUrl} alt="" loading="lazy" />

@@ -266,21 +266,21 @@
 }
 
 .badge[data-tone='green'] {
-  color: var(--v2-success, var(--sc-success));
-  border-color: color-mix(in srgb, var(--v2-success, var(--sc-success)) 35%, var(--v2-line, var(--sc-border)));
-  background: color-mix(in srgb, var(--v2-success, var(--sc-success)) 10%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--sc-success-text, var(--v2-success, var(--sc-success)));
+  border-color: color-mix(in srgb, var(--sc-success) 35%, var(--sc-border));
+  background: var(--sc-success-soft);
 }
 
 .badge[data-tone='amber'] {
-  color: var(--v2-warning, var(--sc-warning));
-  border-color: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 40%, var(--v2-line, var(--sc-border)));
-  background: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 12%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--sc-warning-text, var(--v2-warning, var(--sc-warning)));
+  border-color: color-mix(in srgb, var(--sc-warning) 40%, var(--sc-border));
+  background: var(--sc-warning-soft);
 }
 
 .badge[data-tone='danger'] {
-  color: var(--v2-danger, var(--sc-danger));
-  border-color: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 35%, var(--v2-line, var(--sc-border)));
-  background: color-mix(in srgb, var(--v2-danger, var(--sc-danger)) 10%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--sc-danger-text, var(--v2-danger, var(--sc-danger)));
+  border-color: color-mix(in srgb, var(--sc-danger) 35%, var(--sc-border));
+  background: var(--sc-danger-soft);
 }
 
 .actions {

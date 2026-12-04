@@ -748,19 +748,21 @@
   box-sizing: border-box;
 }
 /*
- * Flower apps (owner + client): warm page wash + soft sage tint for selected nav /
- * chips / placeholders. Solid blue primary (--sc-accent) stays for actions.
- * Other templates omit data-flower-app and keep default tokens.
+ * Flower apps: warm page wash + sage tint for chips/nav in LIGHT only.
+ * Dark uses the shared night palette (same bg/surface/border/text as every template).
+ * Chip aliases map to shared accent soft/text in dark so status chips stay readable.
  */
 .theme[data-flower-app] {
   --sc-flower-tint: var(--sc-logo-sage);
   --sc-flower-tint-soft: color-mix(in srgb, var(--sc-logo-sage) 14%, var(--sc-bg-elevated));
   --sc-flower-tint-text: var(--sc-logo-sage);
+  --sc-flower-card: var(--sc-bg-elevated);
+}
+
+.theme[data-flower-app][data-scheme="light"] {
   --sc-bg-page: var(--sc-bg-beige);
   --sc-bg-surface: color-mix(in srgb, var(--sc-bg-beige) 70%, var(--sc-p-paper-100));
   --sc-bg-hover: color-mix(in srgb, var(--sc-logo-sage) 6%, var(--sc-bg-surface));
-  /* Raised cards stay elevated white — warm tint is page/nav/chips only. */
-  --sc-flower-card: var(--sc-bg-elevated);
   --sc-accent-soft: var(--sc-flower-tint-soft);
   --v2-bg: var(--sc-bg-page);
   --v2-page: var(--sc-bg-surface);
@@ -770,30 +772,38 @@
   --pn-acc2: var(--sc-flower-tint-soft);
 }
 
+@media (prefers-color-scheme: light) {
+  .theme[data-flower-app][data-scheme="auto"] {
+    --sc-bg-page: var(--sc-bg-beige);
+    --sc-bg-surface: color-mix(in srgb, var(--sc-bg-beige) 70%, var(--sc-p-paper-100));
+    --sc-bg-hover: color-mix(in srgb, var(--sc-logo-sage) 6%, var(--sc-bg-surface));
+    --sc-accent-soft: var(--sc-flower-tint-soft);
+    --v2-bg: var(--sc-bg-page);
+    --v2-page: var(--sc-bg-surface);
+    --v2-soft: var(--sc-flower-tint-soft);
+    --v2-control: var(--sc-bg-elevated);
+    --pn-soft: var(--sc-bg-hover);
+    --pn-acc2: var(--sc-flower-tint-soft);
+  }
+}
+
+/* Dark: no warm surface remaps — inherit shared tokens. Chips → accent soft/text. */
 .theme[data-flower-app][data-scheme="dark"],
 :global([data-theme="dark"]) .theme[data-flower-app] {
-  --sc-flower-tint: var(--sc-p-sage-400);
-  --sc-flower-tint-soft: color-mix(in srgb, var(--sc-p-sage-400) 20%, var(--sc-p-night-2));
-  --sc-flower-tint-text: var(--sc-p-sage-400);
-  /* Warm-tinted night greys (not pure neutral). */
-  --sc-bg-page: color-mix(in srgb, var(--sc-p-paper-150) 11%, var(--sc-p-night-0));
-  --sc-bg-surface: color-mix(in srgb, var(--sc-p-paper-150) 9%, var(--sc-p-night-1));
-  --sc-bg-elevated: color-mix(in srgb, var(--sc-p-paper-150) 7%, var(--sc-p-night-2));
-  --sc-bg-hover: color-mix(in srgb, var(--sc-p-sage-400) 10%, var(--sc-p-night-3));
-  /* Raised card plane — visibly above warm page wash. */
-  --sc-flower-card: color-mix(in srgb, var(--sc-p-paper-150) 20%, var(--sc-p-night-3));
-  --sc-border: color-mix(in srgb, var(--sc-p-paper-150) 22%, var(--sc-p-night-5));
-  --sc-border-subtle: color-mix(in srgb, var(--sc-p-paper-150) 14%, var(--sc-p-night-4));
-  --sc-accent-soft: var(--sc-flower-tint-soft);
+  --sc-flower-tint: var(--sc-accent);
+  --sc-flower-tint-soft: var(--sc-accent-soft);
+  --sc-flower-tint-text: var(--sc-accent-text);
+  --sc-flower-card: var(--sc-bg-elevated);
   --v2-bg: var(--sc-bg-page);
   --v2-page: var(--sc-bg-surface);
-  --v2-surface: var(--sc-flower-card);
-  --v2-control: var(--sc-flower-card);
+  --v2-surface: var(--sc-bg-elevated);
+  --v2-control: var(--sc-bg-elevated);
   --v2-line: var(--sc-border);
-  --v2-soft: var(--sc-flower-tint-soft);
-  --pn-elevated: var(--sc-flower-card);
+  --v2-soft: var(--sc-accent-soft);
+  --v2-muted: var(--sc-text-2);
+  --pn-elevated: var(--sc-bg-elevated);
   --pn-soft: var(--sc-bg-hover);
-  --pn-acc2: var(--sc-flower-tint-soft);
+  --pn-acc2: var(--sc-accent-soft);
   --pn-ln: var(--sc-border);
 }
 

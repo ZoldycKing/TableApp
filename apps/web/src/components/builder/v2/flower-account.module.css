@@ -151,15 +151,16 @@
   height: 72px;
   border-radius: 12px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--v2-warning, var(--sc-warning)) 12%, var(--v2-page, var(--sc-bg-surface)));
+  /* Shared hover surface — no warning/warm wash (dark stays neutral night). */
+  background: var(--sc-bg-hover);
   display: grid;
   place-items: center;
-  color: var(--v2-muted, var(--sc-text-muted));
+  color: var(--sc-text-3, var(--sc-text-2));
   flex-shrink: 0;
 }
 
 .thumb:not([data-empty]) {
-  background: var(--v2-bg, var(--sc-bg));
+  background: var(--v2-bg, var(--sc-bg-page));
 }
 
 .thumb img {
@@ -173,8 +174,8 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  color: var(--v2-muted, var(--sc-text-muted));
-  opacity: 0.85;
+  color: var(--sc-text-3, var(--sc-text-2));
+  opacity: 0.9;
 }
 
 .body {

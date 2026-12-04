@@ -164,8 +164,8 @@
 .table th {
   font-size: 11px;
   font-weight: 650;
-  color: var(--v2-muted, var(--sc-text-muted));
-  background: var(--v2-bg, var(--sc-bg));
+  color: var(--v2-muted, var(--sc-text-2));
+  background: var(--v2-bg, var(--sc-bg-page));
 }
 
 .table tr:last-child td {
@@ -185,7 +185,7 @@
 }
 
 .muted {
-  color: var(--v2-muted, var(--sc-text-muted));
+  color: var(--v2-muted, var(--sc-text-2));
   font-size: 12px;
 }
 
@@ -193,13 +193,13 @@
   margin: 0;
   padding: 24px 12px;
   text-align: center;
-  color: var(--v2-muted, var(--sc-text-muted));
+  color: var(--v2-muted, var(--sc-text-2));
   font-size: 13px;
 }
 
 .emptyInline {
   margin: 0;
-  color: var(--v2-muted, var(--sc-text-muted));
+  color: var(--v2-muted, var(--sc-text-2));
   font-size: 13px;
 }
 
@@ -363,7 +363,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--v2-muted, var(--sc-text-muted));
+  color: var(--v2-muted, var(--sc-text-2));
   font: inherit;
   font-size: 13px;
   font-weight: 650;
@@ -389,7 +389,7 @@
 .field label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--v2-muted, var(--sc-text-muted));
+  color: var(--v2-muted, var(--sc-text-2));
 }
 
 .field input,
@@ -398,7 +398,7 @@
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--v2-bg, var(--sc-bg));
+  background: var(--v2-bg, var(--sc-bg-page));
   color: inherit;
   font: inherit;
   font-size: 14px;
@@ -637,9 +637,9 @@
   font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
-  background: var(--sc-flower-tint-soft, var(--v2-bg, var(--sc-bg)));
-  color: var(--sc-flower-tint-text, var(--v2-muted, var(--sc-text-muted)));
-  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--v2-line, var(--sc-border))) 22%, var(--v2-line, var(--sc-border)));
+  background: var(--sc-flower-tint-soft, var(--sc-accent-soft));
+  color: var(--sc-flower-tint-text, var(--sc-accent-text));
+  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--sc-accent)) 28%, var(--sc-border));
 }
 
 .holidayRepeat {
@@ -652,8 +652,8 @@
 }
 
 .relativeBadge[data-today] {
-  background: var(--sc-flower-tint-soft, var(--v2-soft, var(--sc-accent-soft)));
-  color: var(--sc-flower-tint-text, var(--v2-accent, var(--sc-accent)));
+  background: var(--sc-flower-tint-soft, var(--sc-accent-soft));
+  color: var(--sc-flower-tint-text, var(--sc-accent-text));
 }
 
 .menuPortal {

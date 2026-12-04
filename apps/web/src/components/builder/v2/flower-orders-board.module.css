@@ -93,8 +93,9 @@
 }
 
 .chip[data-active] {
-  border-color: var(--v2-accent, var(--sc-accent));
-  color: var(--v2-accent, var(--sc-accent));
+  /* accent-text stays readable on elevated in dark; solid --sc-accent is for fills. */
+  border-color: var(--sc-accent-text, var(--v2-accent, var(--sc-accent)));
+  color: var(--sc-accent-text, var(--v2-accent, var(--sc-accent)));
 }
 
 .boardShell {
@@ -340,9 +341,10 @@
   min-height: 34px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid var(--v2-accent, var(--sc-accent));
+  /* accent-text stays ≥4.5:1 on elevated in dark; solid --sc-accent is for fills. */
+  border: 1px solid var(--sc-accent-text, var(--v2-accent, var(--sc-accent)));
   background: transparent;
-  color: var(--v2-accent, var(--sc-accent));
+  color: var(--sc-accent-text, var(--v2-accent, var(--sc-accent)));
   font: inherit;
   font-size: 12px;
   font-weight: 650;
@@ -430,8 +432,8 @@
 }
 
 .tabs button[data-active] {
-  border-color: var(--v2-accent, var(--sc-accent));
-  color: var(--v2-accent, var(--sc-accent));
+  border-color: var(--sc-accent-text, var(--v2-accent, var(--sc-accent)));
+  color: var(--sc-accent-text, var(--v2-accent, var(--sc-accent)));
 }
 
 .list {

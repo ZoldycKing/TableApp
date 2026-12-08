@@ -1,8 +1,8 @@
-import {apps,appUsers,db} from '@tableapp/db'
+import {apps,appUsers,db,rows} from '@tableapp/db'
 import {newId} from '@tableapp/schema'
 import {readAppDefinition,validateAppV2Definition} from '@tableapp/schema/app-definition'
 import {canOpenAppV2Screen,type AppV2,type AppV2Actor} from '@tableapp/schema/app-v2'
-import {and,eq} from 'drizzle-orm'
+import {and,eq,isNull} from 'drizzle-orm'
 import {currentStaffEmail} from './app-session'
 import {currentAccount} from './session'
 import {builderV2Enabled,loadBuilderV2Catalog} from './builder-v2'
@@ -14,6 +14,34 @@ export function publishedV2Roles(app:AppV2,email:string) {
   const normalized=email.trim().toLowerCase(),declared=app.authentication.members.find(member=>member.email.trim().toLowerCase()===normalized)
   return {roleIds:declared?.roleIds??(app.authentication.mode==='verified_email'&&app.authentication.defaultRoleId?[app.authentication.defaultRoleId]:[]),company:declared?.company??''}
 }
+
+export { isClientOnlyActor } from './app-v2-actor'
+
+/** Client cabinet label: clients-table name, else phone, else email — never the workspace account seed. */
+export function serviceClientDisplayName(input:{name?:string|null;phone?:string|null;email:string}) {
+  const name=String(input.name??'').trim()
+  if(name)return name
+  const phone=String(input.phone??'').trim()
+  if(phone)return phone
+  return input.email.trim().toLowerCase()
+}
+
+async function resolveServiceClientProfile(app:AppV2,email:string,connection:Transaction|typeof db) {
+  const service=app.service
+  if(!service)return null
+  const clients=await connection.select({data:rows.data}).from(rows).where(and(eq(rows.tableId,service.clientsTableId),isNull(rows.deletedAt)))
+  const match=clients.find(row=>{
+    const data=(row.data??{}) as Record<string,unknown>
+    return String(data[service.client.email]??'').trim().toLowerCase()===email
+  })
+  if(!match)return null
+  const data=(match.data??{}) as Record<string,unknown>
+  return {
+    name:String(data[service.client.name]??'').trim(),
+    phone:String(data[service.client.phone]??'').trim(),
+  }
+}
+
 export async function publishedV2Definition(slug:string,connection:Transaction|typeof db=db,lock=false) {
   if(!builderV2Enabled()||typeof slug!=='string'||!slug||slug.length>200)return null
   const query=connection.select().from(apps).where(eq(apps.slug,slug)),[record]=lock?await query.for('share'):await query
@@ -29,13 +57,27 @@ export async function publishedV2Actor(app:AppV2,connection:Transaction|typeof d
   if(!email)return guest
   const {roleIds,company}=publishedV2Roles(app,email)
   if(!roleIds.length)return guest
+  const clientOnly=roleIds.includes('client')&&!roleIds.some(id=>id==='owner'||id==='staff')
+  const clientProfile=clientOnly&&app.service?await resolveServiceClientProfile(app,email,connection):null
+  const clientLabel=clientProfile?serviceClientDisplayName({...clientProfile,email}):null
   let [user]=await connection.select().from(appUsers).where(and(eq(appUsers.appId,app.id),eq(appUsers.email,email)))
   if(!user){
-    await connection.insert(appUsers).values({id:newId('appUser'),appId:app.id,email,name:account?.name??null}).onConflictDoNothing()
+    const seedName=clientLabel??(clientOnly?null:account?.name??null)
+    await connection.insert(appUsers).values({id:newId('appUser'),appId:app.id,email,name:seedName}).onConflictDoNothing()
     ;[user]=await connection.select().from(appUsers).where(and(eq(appUsers.appId,app.id),eq(appUsers.email,email)))
   }
   if(!user)return guest
-  return {authenticated:true,roleIds,id:user.id,email:user.email,name:user.name,company}
+  let name=user.name
+  if(clientLabel){
+    name=clientLabel
+    if(user.name!==clientLabel){
+      await connection.update(appUsers).set({name:clientLabel}).where(and(eq(appUsers.appId,app.id),eq(appUsers.email,email)))
+    }
+  }else if(clientOnly){
+    // No clients-row yet: keep a real name if present, else phone/email — never invent from workspace account.
+    name=serviceClientDisplayName({name:user.name,phone:null,email})
+  }
+  return {authenticated:true,roleIds,id:user.id,email:user.email,name,company}
 }
 export async function publishedV2Context(slug:string,connection:Transaction|typeof db=db,lock=false) {
   const definition=await publishedV2Definition(slug,connection,lock)

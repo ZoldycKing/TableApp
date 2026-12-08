@@ -8,6 +8,7 @@ import { projectProkatRows } from '@/lib/prokat-persist'
 import { templateExample } from '@/lib/templates/presentation'
 import { buildProkatV2App } from '@/lib/templates/prokat-v2'
 import { BuilderV2AppFrame, BuilderV2Theme } from './app-frame'
+import { PublishedV2Context, type PublishedV2Transport } from './published-context'
 import { ProkatRowsContext, type ProkatOpen } from './prokat-screens'
 import { AppV2Renderer } from './view'
 
@@ -110,11 +111,29 @@ export function ProkatDemo({ view = 'bookings', bare = false, scheme, phone = fa
     screens: withMessages.screens.filter(screen => canOpenAppV2Screen(withMessages, actor, screen.id) || screen.id === MESSAGES_SCREEN),
   }
   const navigate = (id: string, rowId?: string) => { setScreenId(id); setRecordId(rowId); setOpen(null) }
-  return <BuilderV2Theme app={themed}><ProkatRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true }}>
+  const transport: PublishedV2Transport = {
+    slug: themed.slug,
+    revision: 'demo',
+    actor,
+    readData: async () => ({ ok: false, error: 'Демо' }),
+    readRecord: async () => ({ ok: false, error: 'Демо' }),
+    inspectForm: async () => ({ ok: false, error: 'Демо' }),
+    submitForm: async () => ({ ok: false, error: 'Демо' }),
+    inspectButton: async () => ({ ok: false, error: 'Демо' }),
+    submitButton: async () => ({ ok: false, error: 'Демо' }),
+    inspectDelete: async () => ({ ok: false, error: 'Демо' }),
+    submitDelete: async () => ({ ok: false, error: 'Демо' }),
+    navigate,
+    back: id => navigate(id),
+    refresh: () => {},
+    tableName: () => '',
+    buttonState: () => undefined,
+  }
+  return <BuilderV2Theme app={themed}><PublishedV2Context value={transport}><ProkatRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true }}>
     <div data-prokat-root data-prokat-screen={view} data-preview-screen={screenId}>
       <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={phone} deviceMode={phone ? 'phone' : 'auto'} fullScreen={bare} onNavigate={navigate} accountProfile={{ name: who === 'client' ? 'Мария Петрова' : 'Анна Смирнова', role: who === 'owner' ? 'Руководитель' : who === 'client' ? 'Клиент' : 'Сотрудник' }} navBadges={navBadges(model, rows)}>
         <AppV2Renderer live app={visible} tables={model.tables} actor={actor} screenId={screenId} record={rows.find(row => row.id === recordId)} onNavigate={navigate} />
       </BuilderV2AppFrame>
     </div>
-  </ProkatRowsContext></BuilderV2Theme>
+  </ProkatRowsContext></PublishedV2Context></BuilderV2Theme>
 }

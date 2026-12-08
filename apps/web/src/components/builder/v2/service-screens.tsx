@@ -16,6 +16,7 @@ import { AppDialog } from './app-dialog'
 import { DateMenu } from './booking-calendar'
 import { DetailCardShell, DetailSection, ListScreenShell, ShellSearchField } from './layout-shell'
 import shell from './layout-shell.module.css'
+import { EmptyState } from '@/components/ui'
 import { ProtoIcon } from '../prototype/icons'
 import { usePublishedV2 } from './published-context'
 import { useBuilderV2NodeData } from './use-data'
@@ -459,14 +460,14 @@ function RepairList(props: ScreenProps) {
         </div>
       </> : null}
       {clientView ? <>
-        <div className={css.clientListSection}>
+        <section className={css.clientListSection}>
           <h3>Открытые · {open.length}</h3>
           <RepairRows items={open} now={props.now} onOpen={openRepair} clientFacing />
-        </div>
-        <div className={css.clientListSection}>
+        </section>
+        <section className={css.clientListSection}>
           <h3>Завершённые · {closed.length}</h3>
           <RepairRows items={closed} now={props.now} onOpen={openRepair} clientFacing />
-        </div>
+        </section>
       </> : <RepairRows items={filtered} now={props.now} onOpen={openRepair} desk={desk} onStatus={(id, name) => void runStatus(props, id, statusId(props, name), () => {})} />}
     </ListScreenShell>
     {createOpen && desk ? <CreateDialog {...props} onClose={() => setCreateOpen(false)} onDone={() => setCreateOpen(false)} /> : null}
@@ -474,10 +475,19 @@ function RepairList(props: ScreenProps) {
 }
 
 function RepairRows(props: { items: ServiceListItem[]; now: number; onOpen: (id: string) => void; desk?: boolean; onStatus?: (id: string, status: string) => void; keepCards?: boolean; clientFacing?: boolean }) {
-  if (!props.items.length) return <div className={css.empty}><p>Ремонтов в этом списке нет.</p></div>
+  if (!props.items.length) {
+    return props.clientFacing
+      ? <EmptyState title="Ремонтов в этом списке нет." icon={<ProtoIcon name="wrench" size={20} />} />
+      : <div className={css.empty}><p>Ремонтов в этом списке нет.</p></div>
+  }
   const showMaster = !props.clientFacing
   return <>
-    <ul className={css.cards} data-ticket-cards data-keep-cards={props.keepCards || undefined}>{props.items.map(item => (
+    <ul
+      className={css.cards}
+      data-ticket-cards
+      data-client-cards={props.clientFacing || undefined}
+      data-keep-cards={props.keepCards || props.clientFacing || undefined}
+    >{props.items.map(item => (
       <li key={item.id} className={css.ticketCard} data-ticket-card data-client={props.clientFacing || undefined}>
         <button type="button" className={css.card} onClick={() => props.onOpen(item.id)}>
           <span className={css.ticketCardTop}>

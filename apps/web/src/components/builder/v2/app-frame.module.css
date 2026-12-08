@@ -551,6 +551,7 @@
   background: rgba(20, 21, 22, .06);
 }
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .me {
+  display: flex;
   align-items: center;
   gap: 10px;
   margin-top: auto;
@@ -574,6 +575,19 @@
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Nav buttons are width:100%; the profile menu must stay icon-sized so the name can show. */
+.container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .me button {
+  flex: none;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sc-text-3);
+  box-shadow: none;
 }
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] :is(.headerMark, .headerIdentity) { display: none; }
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .navItems {

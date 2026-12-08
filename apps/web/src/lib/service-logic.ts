@@ -1,4 +1,5 @@
 import { instantToWallClock, wallClockToInstant } from '@tableapp/schema'
+import { ruCount } from '../components/ui/format'
 
 export const SERVICE_STATUSES = ['Новые', 'В работе', 'Ждём запчасти', 'Готово к выдаче', 'Выдано', 'Отменён'] as const
 export type ServiceStatusName = typeof SERVICE_STATUSES[number]
@@ -150,16 +151,15 @@ function formatDurationRu(ms: number) {
     return minutes ? `${hours} ч ${minutes} мин` : `${hours} ч`
   }
   const days = Math.floor(hours / 24)
-  return `${days} дн`
+  return ruCount(days, 'день', 'дня', 'дней')
 }
 
 /** Deadline chip for lists/headers — sage / amber / terracotta overdue; ready uses muted pickup wait. */
 export function serviceDeadlineCountdown(status: string, deadline: unknown, now: number): ServiceDeadlineCountdown {
   const pickup = waitingPickupDays(status, deadline, now)
   if (pickup != null) {
-    const label = pickup > 0 ? `Ждёт выдачи ${pickup} дн` : 'Ждёт выдачи'
-    const shortLabel = pickup > 0 ? `Ждёт выдачи ${pickup} дн` : 'Ждёт выдачи'
-    return { known: true, label, shortLabel, tone: 'ready' }
+    const wait = pickup > 0 ? `Ждёт выдачи ${ruCount(pickup, 'день', 'дня', 'дней')}` : 'Ждёт выдачи'
+    return { known: true, label: wait, shortLabel: wait, tone: 'ready' }
   }
   if (status === 'Выдано' || status === 'Отменён' || typeof deadline !== 'string' || !deadline) {
     return { known: false, label: '', shortLabel: '', tone: 'neutral' }
@@ -174,7 +174,7 @@ export function serviceDeadlineCountdown(status: string, deadline: unknown, now:
   const label = `Осталось ${formatDurationRu(remaining)}`
   const short = remaining < 86_400_000
     ? `Осталось ${formatDurationRu(remaining)}`
-    : `Осталось ${Math.ceil(remaining / 86_400_000)} дн`
+    : `Осталось ${ruCount(Math.ceil(remaining / 86_400_000), 'день', 'дня', 'дней')}`
   const amber = remaining < 3_600_000 || remaining <= 86_400_000 * 0.25
   return { known: true, label, shortLabel: short, tone: amber ? 'amber' : 'sage' }
 }

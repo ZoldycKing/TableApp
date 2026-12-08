@@ -46,6 +46,15 @@ describe('serviceDashboard', () => {
     expect(waitingPickupDays('Готово к выдаче', '2026-11-24T18:00:00+03:00', now)).toBe(0)
   })
 
+  it('uses full Russian day plurals in deadline countdown', () => {
+    const now = Date.parse('2026-11-24T12:00:00+03:00')
+    expect(serviceDeadlineCountdown('В работе', '2026-11-25T12:00:00+03:00', now).label).toBe('Осталось 1 день')
+    expect(serviceDeadlineCountdown('В работе', '2026-11-26T12:00:00+03:00', now).label).toBe('Осталось 2 дня')
+    expect(serviceDeadlineCountdown('В работе', '2026-11-30T12:00:00+03:00', now).label).toBe('Осталось 6 дней')
+    expect(serviceDeadlineCountdown('В работе', '2026-11-25T12:00:00+03:00', now).shortLabel).toBe('Осталось 1 день')
+    expect(serviceDeadlineCountdown('В работе', '2026-11-26T12:00:00+03:00', now).shortLabel).toBe('Осталось 2 дня')
+  })
+
   it('filters repair list views by status', () => {
     const now = Date.parse('2026-11-24T12:00:00+03:00')
     const items = [

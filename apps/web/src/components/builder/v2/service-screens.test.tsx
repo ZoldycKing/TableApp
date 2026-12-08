@@ -98,6 +98,15 @@ describe('service screens', () => {
     expect(await screen.findByRole('heading', { name: /Открытые/ })).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Завершённые/ })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Мои ремонты' })).toBeTruthy()
+    expect(screen.getByText('Мария Сидорова')).toBeTruthy()
+  })
+
+  it('renders kit empty state for an empty client section', async () => {
+    render(<ServiceDemo view="client-empty" bare />)
+    expect(await screen.findByRole('heading', { name: /Открытые/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Завершённые/ })).toBeTruthy()
+    expect(screen.getAllByText('Ремонтов в этом списке нет.').length).toBe(2)
+    expect(screen.getByText('Игорь Орлов')).toBeTruthy()
   })
 
   it('fills the dashboard with status counts, masters load and revenue bars', async () => {

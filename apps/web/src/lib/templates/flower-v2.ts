@@ -2,6 +2,7 @@ import { newId } from '@tableapp/schema'
 import type { AppV2, AppV2Audience, AppV2Binding, AppV2Grant } from '@tableapp/schema/app-v2'
 import { FLOWER_CATALOG_BUILTIN } from '@/lib/flower-catalog-shared'
 import { FLOWER_DELIVERY_DEFAULT } from '@/lib/flower-delivery'
+import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
 import type { BuiltTemplate } from './build'
 
 const writable = new Set(['text', 'long_text', 'number', 'email', 'phone', 'url', 'date', 'datetime', 'checkbox', 'single_select', 'multi_select', 'relation', 'image', 'attachment'])
@@ -420,7 +421,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
     input(saleManualPrice, 'Ручная цена', false, { kind: 'literal', value: false }),
     input(salePrice, 'Цена', false),
     input(salePayment, 'Оплата', true, { kind: 'literal', value: paymentCash }),
-    input(saleDate, 'Дата', true, { kind: 'literal', value: '2026-12-03' }),
+    input(saleDate, 'Дата', true, { kind: 'literal', value: FLOWER_TODAY_DAY }),
   ]
   const saleFormFields = [saleName, saleComposition, saleMarkup, saleManualPrice, salePrice, salePayment, saleDate]
   const saleCreateFields = [
@@ -436,7 +437,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
   // Cart/submission stay in the form tree for place_flower_order; UI hides them later.
   const checkoutInputs = [
     input(orderFulfillment, 'Получение', true),
-    input(orderDate, 'Дата доставки', true, { kind: 'literal', value: '2026-12-03' }),
+    input(orderDate, 'Дата доставки', true, { kind: 'literal', value: FLOWER_TODAY_DAY }),
     input(orderSlot, 'Интервал', true),
     input(orderClientName, 'Клиент', true),
     input(orderClientPhone, 'Телефон заказчика', true),

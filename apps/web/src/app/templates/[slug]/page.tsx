@@ -9,6 +9,12 @@ import { BookingTemplateDemo } from '@/components/marketing/booking-template-dem
 import { DispatchDemo } from '@/components/builder/v2/dispatch-demo'
 import { ProjectsDemo } from '@/components/builder/v2/projects-demo'
 import { SupportDemo } from '@/components/builder/v2/support-demo'
+import { ProkatDemo } from '@/components/builder/v2/prokat-demo'
+import { ServiceDemo } from '@/components/builder/v2/service-demo'
+import { FlowerDemo } from '@/components/builder/v2/flower-demo'
+import { CrmDemo } from '@/components/builder/v2/crm-demo'
+import { InventoryDemo } from '@/components/builder/v2/inventory-demo'
+import { StarterPreviewStage } from '@/components/marketing/starter-preview-stage'
 import { TemplateIcon } from '@/components/template-icon'
 import { pageMetadata } from '@/lib/seo'
 import { currentMember } from '@/lib/session'
@@ -81,15 +87,27 @@ export default async function TemplatePage({ params, searchParams }: { params: P
   const dispatch = template.id === 'zayavki'
   const projects = template.id === 'proekty'
   const support = template.id === 'podderzhka'
+  const prokat = template.id === 'prokat'
+  const service = template.id === 'service'
+  const flower = template.id === 'cvety'
+  const crm = template.id === 'crm'
+  const sklad = template.id === 'sklad'
+  const phone = device === 'phone'
+  const hasSpecialDemo = shop || salon || dispatch || projects || support || prokat || service || flower || crm || sklad
   return <MarketingShell signedIn={Boolean(member)}>
     <PageHero trail={[{href:'/',label:'Scatta'},{href:'/templates',label:'Шаблоны'},{label:template.name}]} icon={<TemplateIcon id={template.id} className="size-12" />} title={template.name} lead={copy.description} note={template.audience} actions={<><PrimaryLink href={start}>Начать с этого шаблона</PrimaryLink><SecondaryLink href="#primer">Посмотреть экраны</SecondaryLink></>} />
     {shop && <Section id="primer" title="Попробуйте магазин" tone="sand"><ShopTemplateDemo path="/templates/zakazy" view={view} device={device} /></Section>}
-    {salon && <Section id="primer" title="Попробуйте салон" tone="sand"><BookingTemplateDemo view={view} phone={device === 'phone'} /></Section>}
-    {dispatch && <Section id="primer" title="Попробуйте заявки" tone="sand"><DispatchDemo view={view} phone={device === 'phone'} /></Section>}
-    {projects && <Section id="primer" title="Попробуйте проекты" tone="sand"><ProjectsDemo view={view} /></Section>}
-    {support && <Section id="primer" title="Попробуйте обращения" tone="sand"><SupportDemo view={view} phone={device === 'phone'} /></Section>}
+    {salon && <Section id="primer" title="Попробуйте салон" tone="sand"><BookingTemplateDemo view={view} phone={phone} /></Section>}
+    {dispatch && <Section id="primer" title="Попробуйте заявки" tone="sand"><DispatchDemo view={view} phone={phone} /></Section>}
+    {projects && <Section id="primer" title="Попробуйте проекты" tone="sand"><StarterPreviewStage initialPhone={phone}><ProjectsDemo view={view} /></StarterPreviewStage></Section>}
+    {support && <Section id="primer" title="Попробуйте обращения" tone="sand"><SupportDemo view={view} phone={phone} /></Section>}
+    {prokat && <Section id="primer" title="Попробуйте прокат" tone="sand"><StarterPreviewStage initialPhone={phone}><ProkatDemo view={view} /></StarterPreviewStage></Section>}
+    {service && <Section id="primer" title="Попробуйте сервис" tone="sand"><StarterPreviewStage initialPhone={phone}><ServiceDemo view={view} /></StarterPreviewStage></Section>}
+    {flower && <Section id="primer" title="Попробуйте цветочный магазин" tone="sand"><StarterPreviewStage initialPhone={phone}><FlowerDemo /></StarterPreviewStage></Section>}
+    {crm && <Section id="primer" title="Попробуйте CRM" tone="sand"><StarterPreviewStage initialPhone={phone}><CrmDemo /></StarterPreviewStage></Section>}
+    {sklad && <Section id="primer" title="Попробуйте склад" tone="sand"><StarterPreviewStage initialPhone={phone}><InventoryDemo /></StarterPreviewStage></Section>}
     <Section title="Что уже подготовлено" tone="white"><CardGrid columns={3} items={copy.features.map(item => ({title:item.name || template.name,text:item.description.charAt(0).toUpperCase()+item.description.slice(1)}))} /></Section>
-    {!shop && !salon && !dispatch && !projects && !support && <Section id="primer" title="Экраны этого шаблона" lead="Открывайте разделы и карточки на учебных данных. Изменения не сохраняются." tone="sand"><TemplateDemo id={template.id} /></Section>}
+    {!hasSpecialDemo && <Section id="primer" title="Экраны этого шаблона" lead="Открывайте разделы и карточки на учебных данных. Изменения не сохраняются." tone="sand"><TemplateDemo id={template.id} /></Section>}
     <Section title="Что заполнить перед запуском" tone="sand">
       <WorkSteps steps={templateStartSteps(template)} />
     </Section>

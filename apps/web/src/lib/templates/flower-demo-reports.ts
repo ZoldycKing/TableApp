@@ -1,5 +1,5 @@
 import type { TemplateValue } from './types'
-import { FLOWER_TODAY_DAY } from '../flower-today-shared'
+import { flowerTodayDay, flowerTodayNow } from '../flower-today-shared'
 import { addCalendarDays } from '../flower-reports-shared'
 
 type Row = { key: string; values: Record<string, TemplateValue> }
@@ -29,7 +29,7 @@ const CLIENTS = [
 const PAYMENTS = ['Карта', 'Наличные', 'Перевод'] as const
 
 function dayOffset(daysBack: number) {
-  return addCalendarDays(FLOWER_TODAY_DAY, -daysBack)
+  return addCalendarDays(flowerTodayDay(), -daysBack)
 }
 
 function pick<T>(list: readonly T[], index: number) {
@@ -188,10 +188,15 @@ export function flowerDemoReportWriteoffs(): Row[] {
 
 /** Patch today's open orders with florist notes so «Флористы» and board stay coherent. */
 export function flowerDemoTodayOrderPatches(): Record<string, Partial<Record<string, TemplateValue>>> {
+  const stamp = (hour: number, minute: number) => {
+    const at = flowerTodayNow()
+    at.setHours(hour, minute, 0, 0)
+    return at.toISOString()
+  }
   return {
-    o2: { statusHistory: '2026-12-03T09:10:00.000Z\tcollecting\tКатя' },
-    o4: { statusHistory: '2026-12-03T08:40:00.000Z\tcollecting\tМарина\n2026-12-03T09:05:00.000Z\tready\t' },
-    o5: { statusHistory: '2026-12-03T07:50:00.000Z\tcollecting\tКатя\n2026-12-03T08:20:00.000Z\tready\t\n2026-12-03T09:00:00.000Z\tdelivery\t' },
-    o6: { statusHistory: '2026-12-03T08:00:00.000Z\tcollecting\tМарина\n2026-12-03T08:30:00.000Z\tready\t\n2026-12-03T09:15:00.000Z\tdone\t' },
+    o2: { statusHistory: `${stamp(9, 10)}\tcollecting\tКатя` },
+    o4: { statusHistory: `${stamp(8, 40)}\tcollecting\tМарина\n${stamp(9, 5)}\tready\t` },
+    o5: { statusHistory: `${stamp(7, 50)}\tcollecting\tКатя\n${stamp(8, 20)}\tready\t\n${stamp(9, 0)}\tdelivery\t` },
+    o6: { statusHistory: `${stamp(8, 0)}\tcollecting\tМарина\n${stamp(8, 30)}\tready\t\n${stamp(9, 15)}\tdone\t` },
   }
 }

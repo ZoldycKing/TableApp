@@ -8,13 +8,15 @@ import {
 import { parseFlowerStockTake } from './flower-order-assemble'
 
 describe('flower today countdown', () => {
-  const now = flowerTodayNow().getTime()
+  const clock = flowerTodayNow()
+  const now = clock.getTime()
+  const day = `${clock.getFullYear()}-${String(clock.getMonth() + 1).padStart(2, '0')}-${String(clock.getDate()).padStart(2, '0')}`
 
   it('parses slot starts and formats overdue / upcoming', () => {
     expect(parseSlotStart('09:00–11:00')).toBe(9 * 60)
     expect(parseSlotStart('11:00–14:00')).toBe(11 * 60)
-    const overdueStart = slotStartMs('2026-12-03', '09:00–11:00', now)!
-    const soonStart = slotStartMs('2026-12-03', '11:00–14:00', now)!
+    const overdueStart = slotStartMs(day, '09:00–11:00', now)!
+    const soonStart = slotStartMs(day, '11:00–14:00', now)!
     expect(formatCountdown(overdueStart, now)).toMatchObject({ overdue: true })
     expect(formatCountdown(overdueStart, now).text).toMatch(/^просрочен на /)
     expect(formatCountdown(soonStart, now)).toMatchObject({ overdue: false })

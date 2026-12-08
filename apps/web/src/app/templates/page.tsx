@@ -3,14 +3,21 @@ import { IconArrowUpRight } from '@tabler/icons-react'
 import { AppChrome } from '@/components/app-chrome'
 import { MarketingShell } from '@/components/marketing/blocks'
 import { TemplateGallery } from '@/components/template-gallery'
-import { DeferredTemplatePreview } from '@/components/marketing/deferred-preview'
 import { ShopTemplateDemo } from '@/components/marketing/shop-template-demo'
 import { BookingTemplateDemo } from '@/components/marketing/booking-template-demo'
 import { StarterPreviewStage } from '@/components/marketing/starter-preview-stage'
+import { StarterPreview } from '@/components/marketing/starter-preview'
 import { SupportDemo } from '@/components/builder/v2/support-demo'
+import { DispatchDemo } from '@/components/builder/v2/dispatch-demo'
+import { ProjectsDemo } from '@/components/builder/v2/projects-demo'
+import { ProkatDemo } from '@/components/builder/v2/prokat-demo'
+import { ServiceDemo } from '@/components/builder/v2/service-demo'
+import { FlowerDemo } from '@/components/builder/v2/flower-demo'
+import { CrmDemo } from '@/components/builder/v2/crm-demo'
+import { InventoryDemo } from '@/components/builder/v2/inventory-demo'
 import { TemplateShowcase } from '@/components/marketing/elaya/template-showcase'
 import { templateCardCopy } from '@/lib/templates/card-copy'
-import { templateAppPreview, templatePreviewRole } from '@/lib/templates/app-preview'
+import { galleryManagerRole } from '@/lib/templates/gallery-preview'
 import { templateExampleFromDefinition } from '@/lib/templates/presentation'
 import { findStarter, findTemplate, STARTER_TEMPLATES } from '@/lib/templates/catalog'
 import { pageMetadata } from '@/lib/seo'
@@ -30,20 +37,34 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   </AppChrome>
   const selected = STARTER_TEMPLATES.find(item => item.id === preview) ?? STARTER_TEMPLATES[0]!
   const example = templateExampleFromDefinition(selected)
+  const phone = device === 'phone'
   return <MarketingShell signedIn={Boolean(member)} headerCta="secondary"><div className={`${styles.page} ${styles.templatesPage}`}>
     <header className={styles.templateIntro}><h1>Готовые приложения</h1><p>Выберите задачу и попробуйте приложение на примере. Затем добавьте свои данные.</p></header>
     <span id="client-apps" /><span id="internal-tools" />
     <TemplateShowcase templates={STARTER_TEMPLATES.map(item => ({ id:item.id, name:item.name, ...templateCardCopy(item), features:[...templateCardCopy(item).features] }))} selectedId={selected.id} canInstall={Boolean(member)} startHref={templateStart(selected.id, Boolean(member))}
-      preview={selected.id === 'zakazy' ? <ShopTemplateDemo example={example} path="/templates" view={view} device={device} /> : selected.id === 'salon' ? <BookingTemplateDemo example={example} phone={device === 'phone'} view={view} /> : selected.id === 'podderzhka' ? <SupportDemo view={view} phone={device === 'phone'} /> : <StarterPreviewStage key={selected.id} initialPhone={device === 'phone'}><StarterPreview example={example} /></StarterPreviewStage>} />
+      preview={galleryPreview(selected.id, example, view, phone)} />
     <div className={styles.templateAfter}><p>Внутри учебные примеры. Свои данные добавите во время настройки.</p><Link href={member ? '/import' : '/login?next=%2Fimport'} className={styles.textLink}>Начать со своей таблицы<IconArrowUpRight size={18} stroke={1.75} aria-hidden /></Link></div>
   </div></MarketingShell>
 }
 
-function StarterPreview({ example }: { example: ReturnType<typeof templateExampleFromDefinition> }) {
-  const role = templatePreviewRole(example)
-  const initial = templateAppPreview(example, role)
-  initial.runtime.app.theme.accent = 'scatta'
-  const signedIn = role === 'guest' && (example.app.customer || example.app.booking) ? templateAppPreview(example, 'client', 'irina@example.com', 'Ирина') : null
-  if (signedIn) signedIn.runtime.app.theme.accent = 'scatta'
-  return <div className={styles.runtimeTheme}><DeferredTemplatePreview initial={initial} signedIn={signedIn} /></div>
+function galleryPreview(
+  id: string,
+  example: ReturnType<typeof templateExampleFromDefinition>,
+  view: string | undefined,
+  phone: boolean,
+) {
+  // Demos with their own TemplateDemoStage keep the URL phone flag.
+  if (id === 'zakazy') return <ShopTemplateDemo example={example} path="/templates" view={view} device={phone ? 'phone' : undefined} />
+  if (id === 'salon') return <BookingTemplateDemo example={example} phone={phone} view={view} />
+  if (id === 'podderzhka') return <SupportDemo view={view} phone={phone} />
+  if (id === 'zayavki') return <DispatchDemo view={view} phone={phone} />
+  // StarterPreviewStage owns PhoneMockup; keep BuilderV2AppFrame at desktop width inside the stage.
+  if (id === 'proekty') return <StarterPreviewStage key={id} initialPhone={phone}><ProjectsDemo view={view} /></StarterPreviewStage>
+  if (id === 'prokat') return <StarterPreviewStage key={id} initialPhone={phone}><ProkatDemo view={view} /></StarterPreviewStage>
+  if (id === 'service') return <StarterPreviewStage key={id} initialPhone={phone}><ServiceDemo view={view} /></StarterPreviewStage>
+  if (id === 'cvety') return <StarterPreviewStage key={id} initialPhone={phone}><FlowerDemo /></StarterPreviewStage>
+  if (id === 'crm') return <StarterPreviewStage key={id} initialPhone={phone}><CrmDemo /></StarterPreviewStage>
+  if (id === 'sklad') return <StarterPreviewStage key={id} initialPhone={phone}><InventoryDemo /></StarterPreviewStage>
+  const forced = galleryManagerRole(id)
+  return <StarterPreviewStage key={id} initialPhone={phone}><StarterPreview example={example} role={forced} /></StarterPreviewStage>
 }

@@ -6,111 +6,31 @@ import { canOpenAppV2Screen } from '@tableapp/schema/app-v2'
 import { and, eq, isNull } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { publishedV2Context, publishedV2Definition, withPublishedV2Read } from '@/lib/builder-v2-published'
-import type { BuilderV2Table } from '@/lib/builder-v2'
-import { flowerDeliverySlotLabel, normalizeFlowerDelivery } from '@/lib/flower-delivery'
-import { flowerMoney } from '@/lib/flower-money'
 import {
-  flowerOrderStatusTarget,
+  buildFlowerTodayPayload,
+  type FlowerTodayPayload,
+} from '@/lib/flower-today-payload'
+import { flowerTodayNow } from '@/lib/flower-today-shared'
+import type { Transaction } from '@/lib/db-transaction'
+import {
   updateFlowerOrderStatus,
   type FlowerOrderNeed,
   type FlowerOrderStatusTarget,
 } from '@/lib/flower-order-assemble'
-import { flowerAgeDays } from '@/lib/flower-receipt'
-import { flowerReportCalendarDay } from '@/lib/flower-reports-shared'
-import {
-  FLOWER_TODAY_DAY,
-  flowerOrderCompositionShort,
-  flowerOrderRecipientDisplay,
-  flowerSlotIsCurrent,
-  flowerTodayNow,
-  formatCountdown,
-  slotStartMs,
-} from '@/lib/flower-today-shared'
-import type { Transaction } from '@/lib/db-transaction'
-import { parseFlowerPhotoStatus } from '@/lib/flower-extras-shared'
 import { RowWriteError, writeRows } from '@/lib/row-mutations'
 
-export type FlowerTodayOrderDto = {
-  id: string
-  number: string
-  date: string
-  slot: string
-  status: FlowerOrderStatusTarget
-  clientName: string
-  recipientName: string
-  recipientOther: boolean
-  total: number
-  composition: string
-  paymentLabel: string
-  history: string
-  photoStatus: import('@/lib/flower-extras-shared').FlowerPhotoStatus
-  photoComment: string
-  photoToken: string
-  photos: unknown
-}
-
-export type FlowerTodayAssembleDto = {
-  id: string
-  number: string
-  slot: string
-  countdown: string
-  overdue: boolean
-  recipient: string
-  composition: string
-}
-
-export type FlowerTodaySlotDto = {
-  label: string
-  count: number
-  max: number | null
-  current: boolean
-}
-
-export type FlowerSoonSellDto = {
-  id: string
-  name: string
-  qty: number
-  daysHeld: number
-}
-
-export type FlowerTodayPayload = {
-  revenue: number
-  revenueLabel: string
-  orderCount: number
-  inProgress: number
-  assembleSoon: FlowerTodayAssembleDto[]
-  slots: FlowerTodaySlotDto[]
-  soonSell: FlowerSoonSellDto[]
-  orders: FlowerTodayOrderDto[]
-}
+export type {
+  FlowerTodayAssembleDto,
+  FlowerTodayOrderDto,
+  FlowerTodayPayload,
+  FlowerTodaySlotDto,
+  FlowerSoonSellDto,
+} from '@/lib/flower-today-payload'
 
 type TodayResult = { ok: true; data: FlowerTodayPayload } | { ok: false; error: string }
 type StatusResult =
   | { ok: true }
   | { ok: false; error: string; shortages?: FlowerOrderNeed[] }
-
-function dayOf(value: unknown) {
-  return flowerReportCalendarDay(value)
-}
-
-function num(value: unknown) {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
-
-function text(value: unknown) {
-  return value == null ? '' : String(value)
-}
-
-function bool(value: unknown) {
-  return value === true || value === 'true'
-}
-
-function choiceLabel(tables: readonly BuilderV2Table[], tableId: string, fieldId: string | undefined, choiceId: string) {
-  if (!fieldId || !choiceId) return ''
-  const field = tables.find(table => table.id === tableId)?.fields.find(item => item.id === fieldId)
-  return field?.choices?.find(choice => choice.id === choiceId)?.name ?? ''
-}
 
 function requireFlowerAccess(app: AppV2, actor: Awaited<ReturnType<typeof publishedV2Context>>['actor']) {
   const cfg = app.flower
@@ -122,174 +42,9 @@ function requireFlowerAccess(app: AppV2, actor: Awaited<ReturnType<typeof publis
   return cfg
 }
 
-function mapOrder(
-  cfg: NonNullable<AppV2['flower']>,
-  tables: readonly BuilderV2Table[],
-  data: Record<string, unknown>,
-  id: string,
-): FlowerTodayOrderDto {
-  const statusId = String(data[cfg.orderStatusFieldId!] ?? '')
-  const status = flowerOrderStatusTarget(cfg, statusId) ?? 'new'
-  const clientName = cfg.orderClientNameFieldId ? text(data[cfg.orderClientNameFieldId]) : ''
-  const recipientOther = cfg.orderRecipientOtherFieldId ? bool(data[cfg.orderRecipientOtherFieldId]) : false
-  const recipientName = cfg.orderRecipientNameFieldId ? text(data[cfg.orderRecipientNameFieldId]) : ''
-  const paymentId = cfg.orderPaymentFieldId ? String(data[cfg.orderPaymentFieldId] ?? '') : ''
-  const photoStatusRaw = cfg.orderPhotoStatusFieldId ? data[cfg.orderPhotoStatusFieldId] : ''
-  const photoStatusLabel = cfg.orderPhotoStatusFieldId
-    ? choiceLabel(tables, cfg.ordersTableId!, cfg.orderPhotoStatusFieldId, String(photoStatusRaw ?? ''))
-    : ''
-  return {
-    id,
-    number: cfg.orderNumberFieldId ? text(data[cfg.orderNumberFieldId]) : '',
-    date: cfg.orderDateFieldId ? dayOf(data[cfg.orderDateFieldId]) : '',
-    slot: cfg.orderSlotFieldId ? text(data[cfg.orderSlotFieldId]) : '',
-    status,
-    clientName,
-    recipientName,
-    recipientOther,
-    total: cfg.orderTotalFieldId ? num(data[cfg.orderTotalFieldId]) : 0,
-    composition: cfg.orderCompositionFieldId ? text(data[cfg.orderCompositionFieldId]) : '',
-    paymentLabel: choiceLabel(tables, cfg.ordersTableId!, cfg.orderPaymentFieldId, paymentId) || '—',
-    history: cfg.orderStatusHistoryFieldId ? text(data[cfg.orderStatusHistoryFieldId]) : '',
-    photoStatus: parseFlowerPhotoStatus(photoStatusLabel || photoStatusRaw),
-    photoComment: cfg.orderPhotoCommentFieldId ? text(data[cfg.orderPhotoCommentFieldId]) : '',
-    photoToken: cfg.orderPhotoTokenFieldId ? text(data[cfg.orderPhotoTokenFieldId]) : '',
-    photos: cfg.orderPhotoFieldId ? data[cfg.orderPhotoFieldId] ?? [] : [],
-  }
-}
-
-async function buildTodayPayload(
-  tx: Transaction,
-  app: AppV2,
-  tables: readonly BuilderV2Table[],
-  now: Date,
-): Promise<FlowerTodayPayload> {
-  const cfg = app.flower!
-  const delivery = normalizeFlowerDelivery(cfg.delivery)
-  const nowMs = now.getTime()
-  const twoHoursMs = 2 * 60 * 60 * 1000
-
-  const orderRows = cfg.ordersTableId
-    ? await tx.select().from(rows).where(and(eq(rows.tableId, cfg.ordersTableId), isNull(rows.deletedAt)))
-    : []
-  const orders = orderRows.map(row => mapOrder(cfg, tables, row.data as Record<string, unknown>, row.id))
-    .sort((a, b) => b.date.localeCompare(a.date) || a.number.localeCompare(b.number, 'ru'))
-
-  const assembleSoon: FlowerTodayAssembleDto[] = []
-  const slotCounts = new Map<string, number>()
-
-  for (const row of orderRows) {
-    const data = row.data as Record<string, unknown>
-    const order = mapOrder(cfg, tables, data, row.id)
-    if (order.date !== FLOWER_TODAY_DAY) continue
-
-    const fulfillmentId = cfg.orderFulfillmentFieldId ? String(data[cfg.orderFulfillmentFieldId] ?? '') : ''
-    const isDelivery = Boolean(cfg.orderFulfillmentDelivery && fulfillmentId === cfg.orderFulfillmentDelivery)
-    if (isDelivery && order.slot && order.status !== 'cancelled') {
-      slotCounts.set(order.slot, (slotCounts.get(order.slot) ?? 0) + 1)
-    }
-
-    if (order.status !== 'new') continue
-    const startMs = slotStartMs(order.date, order.slot, nowMs)
-    if (startMs == null) continue
-    if (startMs > nowMs + twoHoursMs) continue
-    const { text: countdown, overdue } = formatCountdown(startMs, nowMs)
-    assembleSoon.push({
-      id: order.id,
-      number: order.number || '—',
-      slot: order.slot || '—',
-      countdown,
-      overdue,
-      recipient: flowerOrderRecipientDisplay(order),
-      composition: flowerOrderCompositionShort(order.composition),
-    })
-  }
-
-  assembleSoon.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.countdown.localeCompare(b.countdown, 'ru'))
-
-  let currentClaimed = false
-  const slots: FlowerTodaySlotDto[] = delivery.slots
-    .filter(slot => slot.enabled)
-    .map(slot => {
-      const label = flowerDeliverySlotLabel(slot)
-      const isCurrent = !currentClaimed && flowerSlotIsCurrent(label, nowMs)
-      if (isCurrent) currentClaimed = true
-      return {
-        label,
-        count: slotCounts.get(label) ?? slotCounts.get(slot.label) ?? 0,
-        max: slot.maxOrders,
-        current: isCurrent,
-      }
-    })
-
-  let revenue = 0
-  let saleCount = 0
-  if (cfg.salesTableId && cfg.saleDateFieldId && cfg.salePriceFieldId) {
-    const saleRows = await tx.select().from(rows).where(and(eq(rows.tableId, cfg.salesTableId), isNull(rows.deletedAt)))
-    for (const row of saleRows) {
-      const data = row.data as Record<string, unknown>
-      if (dayOf(data[cfg.saleDateFieldId]) !== FLOWER_TODAY_DAY) continue
-      revenue += num(data[cfg.salePriceFieldId])
-      saleCount += 1
-    }
-  }
-  // Paid orders today: transfer payment or already completed (sales + paid orders).
-  for (const row of orderRows) {
-    const data = row.data as Record<string, unknown>
-    const order = mapOrder(cfg, tables, data, row.id)
-    if (order.date !== FLOWER_TODAY_DAY || order.status === 'cancelled') continue
-    const paymentId = cfg.orderPaymentFieldId ? String(data[cfg.orderPaymentFieldId] ?? '') : ''
-    const paid = (cfg.orderPaymentTransfer && paymentId === cfg.orderPaymentTransfer) || order.status === 'done'
-    if (paid) revenue += order.total
-  }
-
-  const todayOrders = orders.filter(order => order.date === FLOWER_TODAY_DAY && order.status !== 'cancelled')
-  // «Чеки» = hall sales + non-cancelled orders (matches Отчёты KPI / Каналы «Чеков»).
-  const orderCount = saleCount + todayOrders.length
-  const inProgress = todayOrders.filter(order => order.status === 'collecting' || order.status === 'ready' || order.status === 'delivery').length
-
-  const soonSell: FlowerSoonSellDto[] = []
-  if (cfg.itemsTableId && cfg.freshnessSoon && cfg.itemFreshnessFieldId && cfg.itemNameFieldId) {
-    const itemRows = await tx.select().from(rows).where(and(eq(rows.tableId, cfg.itemsTableId), isNull(rows.deletedAt)))
-    const batchRows = await tx.select().from(rows).where(and(eq(rows.tableId, cfg.batchesTableId), isNull(rows.deletedAt)))
-    for (const row of itemRows) {
-      const data = row.data as Record<string, unknown>
-      if (String(data[cfg.itemFreshnessFieldId] ?? '') !== cfg.freshnessSoon) continue
-      const qty = batchRows.reduce((sum, batch) => {
-        const batchData = batch.data as Record<string, unknown>
-        const linked = batchData[cfg.batchItemFieldId]
-        const ids = Array.isArray(linked) ? linked : typeof linked === 'string' ? [linked] : []
-        if (!ids.includes(row.id)) return sum
-        const rem = Number(batchData[cfg.batchRemainingFieldId] || 0)
-        return sum + (Number.isFinite(rem) && rem > 0 ? rem : 0)
-      }, 0)
-      const oldest = cfg.itemOldestFieldId ? text(data[cfg.itemOldestFieldId]) : ''
-      let daysHeld = 0
-      if (oldest) {
-        try { daysHeld = flowerAgeDays(oldest, now) } catch { daysHeld = 0 }
-      } else if (cfg.itemAgeFieldId) {
-        daysHeld = Math.max(0, Math.trunc(num(data[cfg.itemAgeFieldId])))
-      }
-      soonSell.push({
-        id: row.id,
-        name: text(data[cfg.itemNameFieldId]),
-        qty,
-        daysHeld,
-      })
-    }
-    soonSell.sort((a, b) => b.daysHeld - a.daysHeld || a.name.localeCompare(b.name, 'ru'))
-  }
-
-  return {
-    revenue,
-    revenueLabel: flowerMoney(revenue),
-    orderCount,
-    inProgress,
-    assembleSoon,
-    slots,
-    soonSell,
-    orders,
-  }
+async function loadTableRows(tx: Transaction, tableId: string | undefined) {
+  if (!tableId) return []
+  return tx.select().from(rows).where(and(eq(rows.tableId, tableId), isNull(rows.deletedAt)))
 }
 
 export async function loadFlowerTodayAction(slug: string): Promise<TodayResult> {
@@ -297,8 +52,20 @@ export async function loadFlowerTodayAction(slug: string): Promise<TodayResult> 
   try {
     return await withPublishedV2Read(async tx => {
       const current = await publishedV2Context(slug, tx)
-      requireFlowerAccess(current.app, current.actor)
-      const data = await buildTodayPayload(tx, current.app, current.tables, flowerTodayNow())
+      const cfg = requireFlowerAccess(current.app, current.actor)
+      const tableIds = [
+        cfg.ordersTableId,
+        cfg.salesTableId,
+        cfg.itemsTableId,
+        cfg.batchesTableId,
+      ].filter(Boolean) as string[]
+      const loaded = (await Promise.all(tableIds.map(id => loadTableRows(tx, id)))).flat()
+      const data = buildFlowerTodayPayload({
+        app: current.app,
+        tables: current.tables,
+        rows: loaded.map(row => ({ id: row.id, tableId: row.tableId, data: row.data as Record<string, unknown> })),
+        now: flowerTodayNow(),
+      })
       return { ok: true as const, data }
     })
   } catch (error) {

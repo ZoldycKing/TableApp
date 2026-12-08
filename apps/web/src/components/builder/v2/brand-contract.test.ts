@@ -13,8 +13,8 @@ import {
   type Rgb,
 } from './appearance'
 
-const PAGE_LIGHT: Rgb = [246, 244, 239]
-const SURFACE_LIGHT: Rgb = [238, 235, 228]
+const PAGE_LIGHT: Rgb = [245, 245, 246]
+const SURFACE_LIGHT: Rgb = [255, 255, 255]
 const TEXT_MIN = 4.5
 const FOCUS_MIN = 3
 const SOFT_MIN = 1.2

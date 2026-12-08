@@ -14,12 +14,13 @@
 
 :root {
   /* 1. Primitives */
+  /* G3 cabinet: cool neutrals — white surfaces on light-grey page (no warm wash). */
   --sc-p-paper-0: #FFFFFF;
-  --sc-p-paper-50: #F6F4EF;
-  --sc-p-paper-100: #EEEBE4;
-  --sc-p-paper-150: #EFE8DC;
-  --sc-p-paper-200: #ECECE8;
-  --sc-p-paper-300: #E3E3DF;
+  --sc-p-paper-50: #F5F5F6;
+  --sc-p-paper-100: #EEEEF0;
+  --sc-p-paper-150: #E8E9EB;
+  --sc-p-paper-200: #E6E7E9;
+  --sc-p-paper-300: #DCDEE1;
   --sc-p-ink-300: #A3A5AA;
   --sc-p-ink-500: #6E7076;
   --sc-p-ink-800: #2B2D30;
@@ -119,10 +120,11 @@
   --sc-font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --sc-radius-sm: 6px; --sc-radius-md: 10px; --sc-radius-lg: 14px; --sc-radius-xl: 16px; --sc-radius-full: 9999px;
   --sc-bg-page: var(--sc-p-paper-50);
-  --sc-bg-surface: var(--sc-p-paper-100);
+  --sc-bg-surface: var(--sc-p-paper-0);
   --sc-bg-elevated: var(--sc-p-paper-0);
   --sc-bg-hover: var(--sc-p-paper-100);
   --sc-bg-blue: var(--sc-p-blue-100);
+  /* Kept for compat; value is neutral grey — do not use as a warm wash. */
   --sc-bg-beige: var(--sc-p-paper-150);
   --sc-bg-dark: var(--sc-p-ink-950);
   --sc-text: var(--sc-p-ink-900);
@@ -194,7 +196,7 @@
 [data-brand-scope][data-scheme="light"] {
   color-scheme: light;
   --sc-bg-page: var(--sc-p-paper-50);
-  --sc-bg-surface: var(--sc-p-paper-100);
+  --sc-bg-surface: var(--sc-p-paper-0);
   --sc-bg-elevated: var(--sc-p-paper-0);
   --sc-bg-hover: var(--sc-p-paper-100);
   --sc-bg-blue: var(--sc-p-blue-100);

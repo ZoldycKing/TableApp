@@ -15,11 +15,11 @@ export type TodayExtra = {
 
 function TaskRow(props: {
   task: DemoTodayTask
-  solid?: boolean
+  urgent?: boolean
   onOpen?: () => void
   onAction: () => void
 }) {
-  return <div className={css.tk} data-bad={props.solid || undefined}>
+  return <div className={css.tk} data-bad={props.urgent || undefined}>
     <span className={`${css.tm} ${css.mono}`}>{props.task.stamp}</span>
     <button type="button" className={css.body} onClick={props.onOpen ?? props.onAction}>
       <b>{props.task.title}</b>
@@ -28,7 +28,7 @@ function TaskRow(props: {
     <button
       type="button"
       className={css.btn}
-      data-o={props.solid ? undefined : ''}
+      data-o=""
       data-sm=""
       onClick={props.onAction}
     >{props.task.action}</button>
@@ -80,7 +80,7 @@ export function TodayView(props: {
         <TaskRow
           key={task.id}
           task={task}
-          solid
+          urgent
           onOpen={props.onOpen ? () => props.onOpen?.(task) : undefined}
           onAction={() => props.onAction(task)}
         />

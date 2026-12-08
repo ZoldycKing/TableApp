@@ -7,7 +7,7 @@
   --ln2: var(--sc-border);
   --soft: var(--sc-bg-hover);
   --surface: var(--sc-bg-elevated);
-  --btn-fg: var(--sc-bg-elevated);
+  --btn-fg: var(--sc-on-accent);
   --acc: var(--sc-accent);
   --acc2: var(--sc-accent-soft);
   --blue: var(--sc-accent-soft);
@@ -146,7 +146,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ink);
+  background: var(--acc);
   color: var(--btn-fg);
   font: 500 11px var(--font-scatta-mono), ui-monospace, monospace;
   font-style: normal;
@@ -212,7 +212,7 @@
   padding: 0 15px;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--acc);
   color: var(--btn-fg);
   font-weight: 500;
   font-size: 14px;

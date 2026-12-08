@@ -583,7 +583,7 @@
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
   overflow: hidden;
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
 }
 
 .holidayRow {
@@ -637,9 +637,9 @@
   font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
-  background: var(--sc-flower-tint-soft, var(--sc-accent-soft));
-  color: var(--sc-flower-tint-text, var(--sc-accent-text));
-  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--sc-accent)) 28%, var(--sc-border));
+  background: var(--sc-bg-hover);
+  color: var(--sc-text-2);
+  border: 1px solid var(--sc-border);
 }
 
 .holidayRepeat {
@@ -652,8 +652,8 @@
 }
 
 .relativeBadge[data-today] {
-  background: var(--sc-flower-tint-soft, var(--sc-accent-soft));
-  color: var(--sc-flower-tint-text, var(--sc-accent-text));
+  background: var(--sc-bg-hover);
+  color: var(--sc-text-2);
 }
 
 .menuPortal {

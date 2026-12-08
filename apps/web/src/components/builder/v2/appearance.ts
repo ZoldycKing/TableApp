@@ -27,8 +27,8 @@ export const BUILDER_V2_DEFAULT_ACCENT = 'scatta' as const
 // Mirror of primitive tokens in docs/brand/tokens.css, used only for the AA math below.
 const INK: Rgb = [20, 21, 22]
 const WHITE: Rgb = [255, 255, 255]
-const PAPER: Rgb = [246, 244, 239]
-const SURFACE: Rgb = [238, 235, 228]
+const PAPER: Rgb = [245, 245, 246]
+const SURFACE: Rgb = [255, 255, 255]
 const TEXT_MIN_CONTRAST = 4.5
 const FOCUS_MIN_CONTRAST = 3
 const SOFT_MIN_CONTRAST = 1.2
@@ -253,6 +253,22 @@ export function builderV2Menu(app:AppV2) {
   const unified = calendar?.rootIds.some(id => app.nodes.some(node => node.id === id && (node.type === 'team_calendar' || node.type === 'collection' && node.layout === 'calendar')))
   const flowerClient = new Set([app.flower?.storefrontScreenId, app.flower?.checkoutScreenId, app.flower?.orderSuccessScreenId].filter(Boolean))
   return app.screens.filter(screen=>screen.navigation&&!screen.contextTableId&&!(unified && screen.id === app.booking?.setupScreenId)&&!flowerClient.has(screen.id))
+}
+
+/** Client-cabinet nav entries — never listed for owner/staff, even on older seeds that granted them team preview. */
+export function builderV2ClientCabinetNavIds(app: Pick<AppV2, 'flower' | 'service' | 'prokat' | 'support'>) {
+  const ids = new Set<string>()
+  const flower = app.flower
+  if (flower) {
+    for (const id of [flower.accountOrdersScreenId, flower.accountDatesScreenId, flower.accountProfileScreenId]) {
+      if (id) ids.add(id)
+    }
+  }
+  if (app.service?.clientListScreenId) ids.add(app.service.clientListScreenId)
+  if (app.prokat?.clientListScreenId) ids.add(app.prokat.clientListScreenId)
+  if (app.prokat?.catalogScreenId) ids.add(app.prokat.catalogScreenId)
+  if (app.support?.clientListScreenId) ids.add(app.support.clientListScreenId)
+  return ids
 }
 
 /** Public flower storefront / checkout / success — client chrome, no owner sidebar. */

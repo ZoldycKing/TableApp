@@ -298,6 +298,7 @@ export function buildSupportV2App(built: BuiltTemplate, meta: { id: string; work
       screen(ids.ticketScreenId, 'Обращение', undefined, 'clipboard', desk, tickets.id, [ticketReplies, ticketNotes, ticketOperators, ticketCategories, ticketClients, ticketEvents, ids.replyFormId, ids.noteFormId, ids.assignFormId], false),
       screen(ids.clientsScreenId, 'Клиенты', 'Клиенты', 'users', desk, null, [directory, directoryTickets], true),
       screen(ids.clientScreenId, 'Клиент', undefined, 'users', desk, clients.id, [clientCardTickets, clientCardOps, clientCardCats], false),
+      // Desk may open for «Посмотреть как клиент»; BuilderV2AppFrame still hides it from owner/staff nav.
       screen(ids.clientListScreenId, 'Мои обращения', 'Кабинет клиента', 'clipboard', { kind: 'roles', roleIds: ['owner', 'staff', 'client'] }, null, [clientTickets, clientCategories, ids.createFormId], true),
       screen(ids.teamScreenId, 'Команда', 'Команда', 'users', desk, null, [teamOperators, teamTickets], true),
       screen(ids.settingsScreenId, 'Настройки', 'Настройки', 'settings', owner, null, [settingsCategories, settingsOperators, settingsNorms, ids.categoryFormId], true),

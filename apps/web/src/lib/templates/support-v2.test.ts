@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FieldType } from '@tableapp/schema'
 import { authorizeAppV2Write, canOpenAppV2Screen, projectAppV2Row, validateAppV2, type AppV2Actor, type AppV2Catalog, type AppV2Record } from '@tableapp/schema/app-v2'
+import { builderV2ClientCabinetNavIds, builderV2Menu } from '@/components/builder/v2/appearance'
 import { configureBuilderV2ScreenAccess } from '../builder-v2-read-access'
 import { filterTickets, isOverdue, nextTicketNumber, operatorTransitions, statusAfterClientReply, supportAuthorKind, supportAuthorLabel, supportDeadlineInstant, supportDeadlineParts, supportSummary } from '../support-logic'
 import { applySupportChange, isSupportClient, isSupportDesk, projectSupportRows, ticketCreateValues } from '../support-persist'
@@ -36,6 +37,14 @@ describe('support template', () => {
     expect(app.homeScreenId).toBe(support.dashboardScreenId)
     expect(app.screens.find(screen => screen.id === support.clientListScreenId)?.audience).toMatchObject({ kind: 'roles', roleIds: ['owner', 'staff', 'client'] })
     expect(app.screens.find(screen => screen.id === support.dashboardScreenId)?.audience).toMatchObject({ kind: 'roles', roleIds: ['owner', 'staff'] })
+    const owner = actor(['owner'], 'owner@podderzhka-demo.ru', 'Владелец')
+    const clientCabinetIds = builderV2ClientCabinetNavIds(app)
+    expect(clientCabinetIds.has(support.clientListScreenId)).toBe(true)
+    const ownerNav = builderV2Menu(app)
+      .filter(screen => !clientCabinetIds.has(screen.id) && canOpenAppV2Screen(app, owner, screen.id))
+      .map(screen => screen.id)
+    expect(ownerNav).not.toContain(support.clientListScreenId)
+    expect(canOpenAppV2Screen(app, owner, support.clientListScreenId)).toBe(true)
     expect(app.roles.map(role => role.name)).toEqual(['Руководитель', 'Оператор', 'Клиент'])
     expect(app.communications).toEqual({ enabled: true })
     expect(app.authentication.mode).toBe('verified_email')

@@ -6,7 +6,7 @@ import {canOpenAppV2Screen} from '@tableapp/schema/app-v2'
 import {ProtoIcon} from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
 import {BuilderThemeContext} from '../prototype/theme-context'
-import {builderV2FlowerClientSurface,builderV2Menu,builderV2MenuLabel,builderV2ThemeStyle} from './appearance'
+import {builderV2ClientCabinetNavIds,builderV2FlowerClientSurface,builderV2Menu,builderV2MenuLabel,builderV2ThemeStyle} from './appearance'
 import { builderV2LogoUrl } from '@/lib/builder-v2-logo-types'
 import css from './app-frame.module.css'
 import presentation from '@/components/runtime/app-presentation.module.css'
@@ -55,11 +55,17 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const phoneFirst = ['Главная', 'Сегодня', 'Брони', 'Записи', 'Занятость', 'Расписание', 'Клиенты']
   const flowerClient = builderV2FlowerClientSurface(app, screenId)
   const published = usePublishedV2()
-  const menu = flowerClient ? [] : builderV2Menu(app).filter(screen => !published?.actor || canOpenAppV2Screen(app, published.actor, screen.id))
   // Prefer published actor roles; demos without PublishedV2Context fall back to accountProfile.
   const clientOnly = published?.actor
     ? isClientOnlyActor(published.actor)
     : accountProfile?.role === 'Клиент'
+  const clientCabinetNavIds = builderV2ClientCabinetNavIds(app)
+  const menu = flowerClient ? [] : builderV2Menu(app).filter(screen => {
+    // Client cabinets never appear in owner/staff nav (covers legacy seeds that granted team preview).
+    if (clientCabinetNavIds.has(screen.id) && !clientOnly) return false
+    if (published?.actor && !canOpenAppV2Screen(app, published.actor, screen.id)) return false
+    return true
+  })
   // Width/chrome tweaks for cabinet screens only — not the public storefront.
   // Owner-only rail («Конструктор», «Страница для клиентов») is gated by !clientCabinet.
   const clientCabinet = clientOnly && !flowerClient

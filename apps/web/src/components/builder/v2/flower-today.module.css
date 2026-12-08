@@ -52,7 +52,7 @@
   padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
 }
 
 .kpi small {
@@ -95,7 +95,7 @@
   list-style: none;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
   overflow: hidden;
 }
 
@@ -143,9 +143,9 @@
   font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
-  background: var(--sc-flower-tint-soft, var(--sc-accent-soft));
-  color: var(--sc-flower-tint-text, var(--sc-accent-text));
-  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--sc-accent)) 28%, var(--sc-border));
+  background: var(--sc-bg-hover);
+  color: var(--sc-text-2);
+  border: 1px solid var(--sc-border);
 }
 
 .countdown[data-overdue] {
@@ -190,7 +190,7 @@
   padding: 10px 12px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 10px;
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
   min-width: 0;
 }
 
@@ -415,7 +415,7 @@
   padding: 0;
   border-radius: 16px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   box-shadow: 0 16px 40px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 18%, transparent);
   overflow: hidden;
@@ -450,7 +450,7 @@
   gap: 10px;
   padding: 12px 18px 18px;
   border-top: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
 }
 
 .modal h2 {
@@ -474,7 +474,7 @@
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
 }
@@ -646,7 +646,7 @@
   padding: 0 28px 0 12px;
   border-radius: 10px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
 }
@@ -674,7 +674,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--v2-line, var(--sc-border));
-  background: var(--sc-flower-card, var(--v2-surface, var(--sc-bg-elevated)));
+  background: var(--v2-surface, var(--sc-bg-elevated));
   color: var(--v2-ink, var(--sc-text));
   font: inherit;
   font-size: 13px;
@@ -719,9 +719,9 @@
   padding: 3px 8px;
   border-radius: 999px;
   white-space: nowrap;
-  background: var(--sc-flower-tint-soft, var(--sc-accent-soft));
-  color: var(--sc-flower-tint-text, var(--sc-accent-text));
-  border: 1px solid color-mix(in srgb, var(--sc-flower-tint, var(--sc-accent)) 28%, var(--sc-border));
+  background: var(--sc-bg-hover);
+  color: var(--sc-text-2);
+  border: 1px solid var(--sc-border);
 }
 
 .modalActions {

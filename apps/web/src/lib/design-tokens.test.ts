@@ -69,9 +69,9 @@ function contextResolver(selectors: string[], scheme: 'light' | 'dark') {
 const light = contextResolver([':root'], 'light')
 
 const LIGHT_EXPECTED: Record<string, string> = {
-  '--sc-bg-page': '#F6F4EF', '--sc-bg-surface': '#EEEBE4', '--sc-bg-elevated': '#FFFFFF', '--sc-bg-hover': '#EEEBE4', '--sc-bg-blue': '#E7EEFA',
-  '--sc-bg-beige': '#EFE8DC', '--sc-bg-dark': '#17181A', '--sc-text': '#141516', '--sc-text-2': '#2B2D30',
-  '--sc-text-3': '#6E7076', '--sc-text-4': '#A3A5AA', '--sc-border-subtle': '#ECECE8', '--sc-border': '#E3E3DF',
+  '--sc-bg-page': '#F5F5F6', '--sc-bg-surface': '#FFFFFF', '--sc-bg-elevated': '#FFFFFF', '--sc-bg-hover': '#EEEEF0', '--sc-bg-blue': '#E7EEFA',
+  '--sc-bg-beige': '#E8E9EB', '--sc-bg-dark': '#17181A', '--sc-text': '#141516', '--sc-text-2': '#2B2D30',
+  '--sc-text-3': '#6E7076', '--sc-text-4': '#A3A5AA', '--sc-border-subtle': '#E6E7E9', '--sc-border': '#DCDEE1',
   '--sc-border-control': '#A3A5AA', '--sc-accent': '#266DF0', '--sc-accent-hover': '#1B4DB3', '--sc-accent-pressed': '#1B4DB3',
   '--sc-accent-soft': '#E9F0FE', '--sc-accent-text': '#2462D6', '--sc-on-accent': '#FFFFFF', '--sc-focus': '#266DF0',
   '--sc-danger': '#C8402B', '--sc-danger-hover': '#A83422', '--sc-danger-soft': '#FBECEA', '--sc-danger-text': '#C8402B',

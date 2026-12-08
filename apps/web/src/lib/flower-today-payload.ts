@@ -2,8 +2,7 @@ import type { AppV2 } from '@tableapp/schema/app-v2'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import { flowerDeliverySlotLabel, normalizeFlowerDelivery } from '@/lib/flower-delivery'
 import { flowerMoney } from '@/lib/flower-money'
-import { flowerOrderStatusTarget, type FlowerOrderStatusTarget } from '@/lib/flower-order-assemble'
-import { flowerAgeDays } from '@/lib/flower-receipt'
+import { flowerOrderStatusTarget, type FlowerOrderStatusTarget } from '@/lib/flower-today-shared'
 import { flowerReportCalendarDay } from '@/lib/flower-reports-shared'
 import { parseFlowerPhotoStatus } from '@/lib/flower-extras-shared'
 import {
@@ -83,6 +82,16 @@ function text(value: unknown) {
 
 function bool(value: unknown) {
   return value === true || value === 'true'
+}
+
+/** Whole calendar days from receivedAt to asOf (UTC date parts) — client-safe. */
+function flowerAgeDays(receivedAt: string, asOf = new Date()): number {
+  const day = flowerReportCalendarDay(receivedAt)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return 0
+  const [y, m, d] = day.split('-').map(Number)
+  const start = Date.UTC(y!, m! - 1, d!)
+  const end = Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate())
+  return Math.max(0, Math.round((end - start) / 86_400_000))
 }
 
 function rowData(row: RowLike): Record<string, unknown> {

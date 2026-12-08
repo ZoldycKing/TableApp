@@ -11,6 +11,13 @@ import {
 import { flowerWriteoffAuthorLabel } from './flower-writeoff-shared'
 import { parseFlowerCart } from './flower-order-shared'
 import { createRow, lockedRow, RowWriteError, updateRow, type RowTransaction } from './row-mutations'
+import {
+  flowerOrderStatusTarget,
+  type FlowerOrderStatusTarget,
+} from './flower-today-shared'
+
+export type { FlowerOrderStatusTarget } from './flower-today-shared'
+export { flowerOrderStatusTarget } from './flower-today-shared'
 
 type FlowerConfig = NonNullable<AppV2['flower']>
 
@@ -225,14 +232,6 @@ export async function returnFlowerOrderStock(
   return { ok: true as const, already: false }
 }
 
-export type FlowerOrderStatusTarget =
-  | 'new'
-  | 'collecting'
-  | 'ready'
-  | 'delivery'
-  | 'done'
-  | 'cancelled'
-
 export function flowerOrderStatusId(cfg: FlowerConfig, target: FlowerOrderStatusTarget) {
   const map: Record<FlowerOrderStatusTarget, string | undefined> = {
     new: cfg.orderStatusNew,
@@ -245,16 +244,6 @@ export function flowerOrderStatusId(cfg: FlowerConfig, target: FlowerOrderStatus
   const id = map[target]
   if (!id) throw new RowWriteError('denied', 'Статус заказа не настроен')
   return id
-}
-
-export function flowerOrderStatusTarget(cfg: FlowerConfig, statusId: string): FlowerOrderStatusTarget | null {
-  if (statusId === cfg.orderStatusNew) return 'new'
-  if (statusId === cfg.orderStatusCollecting) return 'collecting'
-  if (statusId === cfg.orderStatusReady) return 'ready'
-  if (statusId === cfg.orderStatusInDelivery) return 'delivery'
-  if (statusId === cfg.orderStatusDone || statusId === cfg.orderStatusDelivered) return 'done'
-  if (statusId === cfg.orderStatusCancelled) return 'cancelled'
-  return null
 }
 
 /**

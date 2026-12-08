@@ -1,6 +1,27 @@
 import { instantToWallClock } from '@tableapp/schema'
+import type { AppV2 } from '@tableapp/schema/app-v2'
 import { parseHm } from './flower-delivery'
-import type { FlowerOrderStatusTarget } from './flower-order-assemble'
+
+export type FlowerOrderStatusTarget =
+  | 'new'
+  | 'collecting'
+  | 'ready'
+  | 'delivery'
+  | 'done'
+  | 'cancelled'
+
+type FlowerConfig = NonNullable<AppV2['flower']>
+
+/** Map a choice id on the order status field back to a pipeline target. */
+export function flowerOrderStatusTarget(cfg: FlowerConfig, statusId: string): FlowerOrderStatusTarget | null {
+  if (statusId === cfg.orderStatusNew) return 'new'
+  if (statusId === cfg.orderStatusCollecting) return 'collecting'
+  if (statusId === cfg.orderStatusReady) return 'ready'
+  if (statusId === cfg.orderStatusInDelivery) return 'delivery'
+  if (statusId === cfg.orderStatusDone || statusId === cfg.orderStatusDelivered) return 'done'
+  if (statusId === cfg.orderStatusCancelled) return 'cancelled'
+  return null
+}
 
 function ruPlural(value: number, one: string, few: string, many: string) {
   const n = Math.abs(Math.trunc(value)) % 100

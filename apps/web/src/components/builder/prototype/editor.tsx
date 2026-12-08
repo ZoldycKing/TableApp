@@ -157,7 +157,7 @@ export function PrototypeEditor({ initial }: { initial: Prototype }) {
           <button type="button" aria-label="Повторить изменение" title="Повторить изменение" className={styles.iconButton} disabled={!history.future.length} onClick={redo}><ProtoIcon name="redo" size={16} /></button>
         </div>
         <div className={styles.deviceToggle} role="group" aria-label="Размер приложения"><button type="button" aria-label="Компьютер" title="Компьютер" aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}><ProtoIcon name="desktop" size={16} /></button><button type="button" aria-label="Телефон" title="Телефон" aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}><ProtoIcon name="phone" size={16} /></button></div>
-        <button type="button" className={styles.outlineButton} onClick={toggleEditing}><ProtoIcon name={editing ? 'eye' : 'back'} size={16} /><span>{editing ? 'Предпросмотр' : 'К редактору'}</span></button>
+        <button type="button" className={styles.outlineButton} aria-label={editing ? 'Предпросмотр' : 'К редактору'} onClick={toggleEditing}><ProtoIcon name={editing ? 'eye' : 'back'} size={16} /><span>{editing ? 'Предпросмотр' : 'К редактору'}</span></button>
         <button type="button" className={styles.publishButton} onClick={() => { setError(''); setNotice('Публикация пока недоступна. Прототип сохраняется в этом браузере.') }}>Опубликовать</button>
       </div>
     </header>

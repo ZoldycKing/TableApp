@@ -268,25 +268,22 @@ export function TableDirectory({ tables, canCreate }: {
               const workHref = tableWorkLink(table.id, editable)
               return (
                 <li key={table.id} className={css.panelRow}>
-                  <Link
-                    href={workHref}
-                    className={css.panelHit}
-                    aria-label={table.name}
-                  />
-                  <AppIcon name={table.name} templateId={table.templateId} size="sm" />
-                  <div className={css.panelBody}>
-                    <div className={css.panelTop}>
-                      <h2 className={css.panelName} title={table.name}>{table.name}</h2>
-                      {table.access === 'view' ? <Badge tone="wait">Просмотр</Badge> : null}
+                  <Link href={workHref} className={css.panelHit} aria-label={table.name}>
+                    <AppIcon name={table.name} templateId={table.templateId} size="sm" />
+                    <div className={css.panelBody}>
+                      <div className={css.panelTop}>
+                        <h2 className={css.panelName} title={table.name}>{table.name}</h2>
+                        {table.access === 'view' ? <Badge tone="wait">Просмотр</Badge> : null}
+                      </div>
+                      <p className={css.panelMeta}>
+                        {ruCount(table.rowCount, 'запись', 'записи', 'записей')}
+                        {' · '}
+                        {ruCount(table.fieldCount, 'поле', 'поля', 'полей')}
+                        {updated ? <span className={css.panelDateMobile}> · {updated}</span> : null}
+                      </p>
                     </div>
-                    <p className={css.panelMeta}>
-                      {ruCount(table.rowCount, 'запись', 'записи', 'записей')}
-                      {' · '}
-                      {ruCount(table.fieldCount, 'поле', 'поля', 'полей')}
-                      {updated ? <span className={css.panelDateMobile}> · {updated}</span> : null}
-                    </p>
-                  </div>
-                  {updated ? <span className={css.panelDate}>Изменена {updated}</span> : null}
+                    {updated ? <span className={css.panelDate}>Изменена {updated}</span> : null}
+                  </Link>
                   <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
                     <button
                       type="button"

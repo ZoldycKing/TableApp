@@ -240,7 +240,11 @@ describe('support screens', () => {
   it('lets an operator preview a client cabinet with a custom dropdown', async () => {
     render(<SupportDemo view="client-preview" bare />)
     expect(await screen.findByText('Посмотреть как клиент')).toBeTruthy()
-    expect(screen.getByRole('listbox', { name: 'Клиент для просмотра' })).toBeTruthy()
+    expect(screen.queryByRole('listbox', { name: 'Клиент для просмотра' })).toBeNull()
+    const trigger = screen.getByRole('button', { name: /Ирина Петрова/ })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(trigger)
+    expect(await screen.findByRole('listbox', { name: 'Клиент для просмотра' })).toBeTruthy()
     expect(screen.getAllByText('Ирина Петрова').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Написать обращение' })).toBeNull()
   })

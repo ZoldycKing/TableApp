@@ -1,5 +1,6 @@
 'use client'
-import { createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { ClockIcon, TagIcon, UsersThreeIcon } from '@phosphor-icons/react'
 import { instantToWallClock } from '@tableapp/schema'
 import type { AppV2, AppV2Node, AppV2Record } from '@tableapp/schema/app-v2'
@@ -388,23 +389,63 @@ function ticketItems(props: ScreenProps): SupportListItem[] {
 
 function ClientPreviewMenu(props: { clients: { id: string; name: string; email: string; tickets: number }[]; value: string; open: boolean; onOpen: (open: boolean) => void; onChange: (email: string) => void }) {
   const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const [place, setPlace] = useState<{ top: number; left: number; width: number; maxHeight: number; phone: boolean } | null>(null)
+  useLayoutEffect(() => {
+    if (!props.open) { setPlace(null); return }
+    const measure = () => {
+      const box = trigger.current?.getBoundingClientRect()
+      if (!box) return
+      const phone = window.innerWidth <= 720 || (trigger.current?.closest('[data-device="phone"]') != null)
+      const gap = 6
+      const top = Math.round(box.bottom + gap)
+      const maxHeight = Math.max(160, Math.min(320, window.innerHeight - top - 24))
+      setPlace({ top, left: Math.round(box.left), width: Math.round(box.width), maxHeight, phone })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    window.addEventListener('scroll', measure, true)
+    return () => { window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true) }
+  }, [props.open, props.clients.length])
   useEffect(() => {
     if (!props.open) return
-    const outside = (event: PointerEvent) => { if (event.target instanceof Node && !root.current?.contains(event.target)) props.onOpen(false) }
+    const outside = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (root.current?.contains(target) || panel.current?.contains(target)) return
+      props.onOpen(false)
+    }
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') props.onOpen(false) }
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', escape)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [props.open, props])
   const selected = props.clients.find(item => item.email === props.value)
+  const list = props.open && place && typeof document !== 'undefined' ? createPortal(
+    <>
+      {place.phone ? <button type="button" className={css.previewScrim} aria-label="Закрыть" onClick={() => props.onOpen(false)} /> : null}
+      <div
+        ref={panel}
+        className={css.previewPanel}
+        role="listbox"
+        aria-label="Клиент для просмотра"
+        data-phone={place.phone || undefined}
+        style={place.phone
+          ? undefined
+          : { position: 'fixed', top: place.top, left: place.left, width: place.width, maxHeight: place.maxHeight, zIndex: 80 }}
+      >
+        {props.clients.map(client => <button key={client.id} type="button" role="option" aria-selected={client.email === props.value} onClick={() => { props.onChange(client.email); props.onOpen(false) }}><span>{client.name}</span><span className={css.quiet}>{client.tickets} {ticketsWord(client.tickets)}</span></button>)}
+      </div>
+    </>,
+    document.body,
+  ) : null
   return <div className={css.previewMenu} ref={root} data-support-preview-menu>
-    <button type="button" className={css.previewTrigger} aria-expanded={props.open} aria-haspopup="listbox" onClick={() => props.onOpen(!props.open)}>
+    <button type="button" ref={trigger} className={css.previewTrigger} aria-expanded={props.open} aria-haspopup="listbox" onClick={() => props.onOpen(!props.open)}>
       <span>{selected ? selected.name : 'Выберите клиента'}</span>
       <ProtoIcon name="down" size={16} />
     </button>
-    {props.open ? <div className={css.previewPanel} role="listbox" aria-label="Клиент для просмотра">
-      {props.clients.map(client => <button key={client.id} type="button" role="option" aria-selected={client.email === props.value} onClick={() => { props.onChange(client.email); props.onOpen(false) }}>{client.name}<span className={css.quiet}>{client.tickets} {ticketsWord(client.tickets)}</span></button>)}
-    </div> : null}
+    {list}
   </div>
 }
 
@@ -833,7 +874,7 @@ function TicketButton({ item, now, onOpen, showAssignee = true, onStatus }: { it
   return <div className={css.ticketCard} data-ticket-card>
     <button type="button" className={css.card} onClick={onOpen}>
       <span className={css.ticketCardTop}>
-        <span className={css.subject}>{item.subject || 'Без темы'}</span>
+        <span className={`${css.subject} ${css.deviceWrap}`}>{item.subject || 'Без темы'}</span>
         {showAssignee ? (item.assigneeName ? <SupportPerson name={item.assigneeName} size={28} /> : <span className={css.avatar} data-size="sm" data-client aria-hidden="true"><ProtoIcon name="user" size={14} /></span>) : null}
       </span>
       {item.number ? <span className={css.number}>{item.number}</span> : null}

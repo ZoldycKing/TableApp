@@ -1,4 +1,5 @@
 import { calendarDay, dateInstant, instantToWallClock } from '@tableapp/schema'
+import { ruCount } from '@/components/ui/format'
 import { DONE_STATUS, PROJECTS_TIME_ZONE, civilDay, formatDay, isDone, isOverdue, todayKey } from './projects-logic'
 
 /** Stage 2: Gantt links, time tracking, templates, recurrence, workload and client access. */
@@ -481,7 +482,7 @@ export function shouldSpawnOnComplete(status: string, nextStatus: string, rule: 
 
 export function recurrenceLabel(rule: RepeatRule | null, everyDays?: number | null) {
   if (!rule) return ''
-  if (rule === 'custom') return `Каждые ${Math.max(1, everyDays ?? 1)} дн.`
+  if (rule === 'custom') return `Каждые ${ruCount(Math.max(1, everyDays ?? 1), 'день', 'дня', 'дней')}`
   return repeatName(rule)
 }
 

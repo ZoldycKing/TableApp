@@ -279,8 +279,9 @@ function Overview(props: ScreenProps) {
   }).map(item => item.facts), sort).map(facts => jobs.find(item => item.facts.id === facts.id)!).filter(Boolean)
     .sort((a, b) => openFirst(a) - openFirst(b))
   return <div className={css.root} data-dispatch-screen="overview">
-    <ListScreenShell title="Заявки" meta="Диспетчер видит все выезды по Москве" search={<ShellSearchField value={search} onChange={setSearch} placeholder="Клиент, адрес или работа" />}>
+    <ListScreenShell title="Заявки" meta="Диспетчер видит все выезды по Москве">
       <div className={css.stack}>
+      <ShellSearchField value={search} onChange={setSearch} placeholder="Клиент, адрес или работа" label="Поиск заявок" />
       <div className={css.counters} role="group" aria-label="Сводка заявок">
         {COUNTERS.map(item => <button key={item.id} type="button" className={css.counter} data-tone={item.tone} data-active={counter === item.id || undefined} aria-pressed={counter === item.id} onClick={() => setCounter(current => current === item.id ? null : item.id)}>
           <strong>{counts[item.id]}</strong><span>{item.label}</span>

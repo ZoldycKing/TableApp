@@ -28,7 +28,7 @@ async function open(browser, viewport, theme) {
   if (theme === 'dark') {
     await page.evaluate(() => {
       document.documentElement.dataset.theme = 'dark'
-      for (const el of document.querySelectorAll('[data-scheme]')) el.setAttribute('data-scheme', 'dark')
+      for (const el of document.querySelectorAll('[data-scheme]')) el.setAttribute('data-scheme', 'light')
     })
     await page.waitForTimeout(200)
   }

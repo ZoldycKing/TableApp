@@ -45,90 +45,8 @@
   --pn-acc3: var(--sc-accent-text);
   color-scheme: light; color: var(--v2-ink); font-size: 14px; line-height: 20px; min-width: 0;
 }
-.theme[data-scheme="dark"] {
-  color-scheme: dark;
-}
 /* Hardcoded light sidebar chrome fails on dark scheme — retokenize. */
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .plan,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .plan {
-  background: var(--sc-bg-elevated);
-  color: var(--sc-text);
-}
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .plan strong,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .plan strong {
-  color: var(--sc-text);
-}
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .plan span,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .plan button,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .plan span,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .plan button {
-  color: var(--sc-text-2);
-}
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .plan button:hover,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .plan button:hover {
-  background: var(--sc-bg-hover);
-}
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button:hover,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .railLinks > a,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .railLinks > button,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .navigation button,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .railLinks > a,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .railLinks > button {
-  color: var(--sc-text-2);
-}
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button svg,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button em,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .railLinks > span,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .workspace small,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .me small,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .me button,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .navigation button svg,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .railLinks > span,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .workspace small,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .me small {
-  color: var(--sc-text-3);
-}
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button:hover,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .railLinks > a:hover,
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .railLinks > button:hover,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .railLinks > a:hover,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .railLinks > button:hover {
-  background: var(--sc-bg-hover);
-}
-.theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .me,
-.theme[data-scheme="dark"] .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] .me {
-  border-top-color: var(--sc-border);
-  color: var(--sc-text);
-}
-.theme[data-scheme="dark"] .iconBtn {
-  color: var(--sc-text-2);
-  box-shadow: inset 0 0 0 1px var(--sc-border);
-}
-@media (prefers-color-scheme: dark) {
-  .theme[data-scheme="auto"] {
-    --sc-bg-page: var(--sc-p-night-0); --sc-bg-surface: var(--sc-p-night-1); --sc-bg-elevated: var(--sc-p-night-2); --sc-bg-hover: var(--sc-p-night-3);
-    --sc-text: var(--sc-p-night-8); --sc-text-2: var(--sc-p-night-7); --sc-text-3: var(--sc-p-night-6);
-    --sc-border-subtle: var(--sc-p-night-3); --sc-border: var(--sc-p-night-4); --sc-border-control: var(--sc-p-night-5);
-    --sc-danger: var(--sc-p-red-400); --sc-danger-soft: var(--sc-p-red-900);
-    --sc-warning: #E8B04C; --sc-warning-soft: #2B2212;
-    --sc-success: #3CC17A; --sc-success-soft: #12261B;
-    --sc-logo-sage: #7FAE97;
-    --sc-logo-terracotta: #E08A5E;
-    --sc-logo-dot: #E08A5E;
-    --sc-st-new: #9AA5B0; --sc-st-new-bg: #1F2327; --sc-st-new-text: #B4BEC8;
-    --sc-st-progress: #7FA8D4; --sc-st-progress-bg: #16212E; --sc-st-progress-text: #9CBFE6;
-    --sc-st-review: #E0AE5C; --sc-st-review-bg: #2A2213; --sc-st-review-text: #EBC27C;
-    --sc-st-done: #4FC083; --sc-st-done-bg: #12261B; --sc-st-done-text: #6FD39D;
-    --sc-st-overdue: #E5605F; --sc-st-overdue-bg: #2C1616; --sc-st-overdue-text: #F28584;
-    --sc-chart-1: var(--sc-p-blue-300); --sc-chart-2: var(--sc-p-steel-400); --sc-chart-3: var(--sc-p-gold-400);
-    --v2-ink: var(--sc-text); --v2-muted: var(--sc-text-2); --v2-line: var(--sc-border);
-    --v2-surface: var(--sc-bg-elevated); --v2-bg: var(--sc-bg-page); --v2-page: var(--sc-bg-surface);
-    --v2-control: var(--sc-bg-surface); --v2-panel-shadow: none;
-    --v2-danger: var(--sc-danger); --v2-danger-bg: var(--sc-danger-soft); --v2-warning: var(--sc-warning); --v2-warning-bg: var(--sc-warning-soft);
-    color-scheme: dark;
-  }
-}
+
 .theme *, .theme *::before, .theme *::after { box-sizing: border-box; }
 .theme :is(button,input,select,textarea) { font: inherit; }
 .theme button { cursor: pointer; }
@@ -420,18 +338,6 @@
   .navigation button svg { width: 22px; height: 22px; color: currentColor; }
   .navigation button[aria-current] { background: transparent; color: var(--sc-accent); font-weight: 500; border-radius: 0; box-shadow: none; }
   /* Beat dark-sidebar button color when the phone shell still has data-navigation=sidebar. */
-  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button,
-  .theme[data-scheme="dark"] .navigation button {
-    color: var(--sc-text-3);
-  }
-  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current],
-  .theme[data-scheme="dark"] .navigation button[aria-current] {
-    color: var(--sc-accent);
-  }
-  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current] svg,
-  .theme[data-scheme="dark"] .navigation button[aria-current] svg {
-    color: var(--sc-accent);
-  }
   .navigation button span { overflow: visible; text-overflow: unset; white-space: nowrap; }
   /* FAB at bottom:100px (h:54) — clear its top at scroll end without a blank sheet. */
   .container .content {
@@ -484,21 +390,8 @@
   }
   .navigation button svg { width: 22px; height: 22px; color: currentColor; }
   .navigation button[aria-current] { background: transparent; color: var(--sc-accent); font-weight: 500; border-radius: 0; box-shadow: none; }
-  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button,
-  .theme[data-scheme="dark"] .navigation button {
-    color: var(--sc-text-3);
-  }
-  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current],
-  .theme[data-scheme="dark"] .navigation button[aria-current] {
-    color: var(--sc-accent);
-  }
-  .theme[data-scheme="dark"] .frame[data-navigation="sidebar"] .navigation button[aria-current] svg,
-  .theme[data-scheme="dark"] .navigation button[aria-current] svg {
-    color: var(--sc-accent);
-  }
   .navigation button span { overflow: visible; text-overflow: unset; white-space: nowrap; }
 }
-
 
 /* Builder «Компьютер»: force the same desktop shell as a wide published window.
    Do not rely on container queries alone — the preview canvas may be narrower than 1024.
@@ -747,19 +640,12 @@
   margin-inline: auto;
   box-sizing: border-box;
 }
-/*
- * Flower apps: warm page wash + sage tint for chips/nav in LIGHT only.
- * Dark uses the shared night palette (same bg/surface/border/text as every template).
- * Chip aliases map to shared accent soft/text in dark so status chips stay readable.
- */
+/* Flower apps: warm page wash + sage tint (product is light-only). */
 .theme[data-flower-app] {
   --sc-flower-tint: var(--sc-logo-sage);
   --sc-flower-tint-soft: color-mix(in srgb, var(--sc-logo-sage) 14%, var(--sc-bg-elevated));
   --sc-flower-tint-text: var(--sc-logo-sage);
   --sc-flower-card: var(--sc-bg-elevated);
-}
-
-.theme[data-flower-app][data-scheme="light"] {
   --sc-bg-page: var(--sc-bg-beige);
   --sc-bg-surface: color-mix(in srgb, var(--sc-bg-beige) 70%, var(--sc-p-paper-100));
   --sc-bg-hover: color-mix(in srgb, var(--sc-logo-sage) 6%, var(--sc-bg-surface));
@@ -770,41 +656,6 @@
   --v2-control: var(--sc-bg-elevated);
   --pn-soft: var(--sc-bg-hover);
   --pn-acc2: var(--sc-flower-tint-soft);
-}
-
-@media (prefers-color-scheme: light) {
-  .theme[data-flower-app][data-scheme="auto"] {
-    --sc-bg-page: var(--sc-bg-beige);
-    --sc-bg-surface: color-mix(in srgb, var(--sc-bg-beige) 70%, var(--sc-p-paper-100));
-    --sc-bg-hover: color-mix(in srgb, var(--sc-logo-sage) 6%, var(--sc-bg-surface));
-    --sc-accent-soft: var(--sc-flower-tint-soft);
-    --v2-bg: var(--sc-bg-page);
-    --v2-page: var(--sc-bg-surface);
-    --v2-soft: var(--sc-flower-tint-soft);
-    --v2-control: var(--sc-bg-elevated);
-    --pn-soft: var(--sc-bg-hover);
-    --pn-acc2: var(--sc-flower-tint-soft);
-  }
-}
-
-/* Dark: no warm surface remaps — inherit shared tokens. Chips → accent soft/text. */
-.theme[data-flower-app][data-scheme="dark"],
-:global([data-theme="dark"]) .theme[data-flower-app] {
-  --sc-flower-tint: var(--sc-accent);
-  --sc-flower-tint-soft: var(--sc-accent-soft);
-  --sc-flower-tint-text: var(--sc-accent-text);
-  --sc-flower-card: var(--sc-bg-elevated);
-  --v2-bg: var(--sc-bg-page);
-  --v2-page: var(--sc-bg-surface);
-  --v2-surface: var(--sc-bg-elevated);
-  --v2-control: var(--sc-bg-elevated);
-  --v2-line: var(--sc-border);
-  --v2-soft: var(--sc-accent-soft);
-  --v2-muted: var(--sc-text-2);
-  --pn-elevated: var(--sc-bg-elevated);
-  --pn-soft: var(--sc-bg-hover);
-  --pn-acc2: var(--sc-accent-soft);
-  --pn-ln: var(--sc-border);
 }
 
 .theme[data-flower-app] .navigation button[aria-current] {

@@ -17,7 +17,7 @@ await mkdir(ART, { recursive: true })
 
 async function enableDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.setAttribute('data-theme', 'light')
     document.documentElement.style.colorScheme = 'dark'
   })
   await page.waitForTimeout(80)
@@ -134,7 +134,7 @@ await withPage({ width: 1440, height: 900 }, 'dark', async (page) => {
   await page.getByRole('grid').waitFor({ timeout: 30000 })
   await enableDark(page)
   await openView(page)
-  await shot(page, 'view-popover-1440-dark')
+  await shot(page, 'view-popover-1440-light')
 })
 
 // view-grouped-1440
@@ -184,7 +184,7 @@ await withPage({ width: 390, height: 844 }, 'dark', async (page) => {
   await enableDark(page)
   await page.getByRole('list', { name: 'Записи карточками' }).waitFor({ timeout: 30000 })
   await clearViewExtras(page)
-  await shot(page, 'mobile-cards-390-dark')
+  await shot(page, 'mobile-cards-390-light')
 })
 
 // mobile-cards-selected-390 — scroll to end so last card clears the bulk bar

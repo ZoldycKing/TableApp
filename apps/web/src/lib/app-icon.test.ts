@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { APP_MARK_KEYS, APP_MARK_LETTER } from '@tableapp/schema/app-marks'
-import { BUILDER_V2_COLORS, builderV2BrandVars, contrastRatio, type Rgb } from '@/components/builder/v2/appearance'
+import { BUILDER_V2_COLORS, builderV2BrandVars, contrastRatio, type Rgb } from '../components/builder/v2/appearance'
 import { firstLetter, pickAppIcon, resolveAppMark } from './app-icon'
 
 function hexToRgb(hex: string): Rgb {
@@ -84,32 +84,12 @@ describe('firstLetter', () => {
   })
 })
 
-function mixRgb(from: Rgb, to: Rgb, amount: number): Rgb {
-  return [
-    Math.round(from[0]! + (to[0]! - from[0]!) * amount),
-    Math.round(from[1]! + (to[1]! - from[1]!) * amount),
-    Math.round(from[2]! + (to[2]! - from[2]!) * amount),
-  ]
-}
 
 describe('contrast of the tile glyph on the tile tint', () => {
-  it.each(Object.entries(BUILDER_V2_COLORS))('%s: знак ≥ 3:1 на подложке, светлая и ночная тема', (_key, [, light]) => {
+  it.each(Object.entries(BUILDER_V2_COLORS))('%s: знак ≥ 3:1 на подложке', (_key, [, light]) => {
     const vars = builderV2BrandVars(hexToRgb(light))
     const soft = token(vars, '--sc-brand-soft')
     const text = token(vars, '--sc-brand-text')
-    const nightSoft = token(vars, '--sc-brand-night-soft')
-    const nightText = token(vars, '--sc-brand-night-text')
     expect(contrastRatio(text, soft)).toBeGreaterThanOrEqual(3)
-    expect(contrastRatio(nightText, nightSoft)).toBeGreaterThanOrEqual(3)
-    // dark AppIcon осветляет знак color-mix(text 58%, white) — контраст к плашке тоже ≥3.
-    expect(contrastRatio(mixRgb(nightText, [255, 255, 255], 0.42), nightSoft)).toBeGreaterThanOrEqual(3)
-  })
-
-  it('Scatta night-токены: знак и осветлённый знак ≥ 3:1 на night-soft', () => {
-    // docs/brand/tokens.css: --sc-p-blue-900 / --sc-p-blue-300
-    const soft: Rgb = [26, 39, 68]
-    const text: Rgb = [157, 184, 244]
-    expect(contrastRatio(text, soft)).toBeGreaterThanOrEqual(3)
-    expect(contrastRatio(mixRgb(text, [255, 255, 255], 0.42), soft)).toBeGreaterThanOrEqual(3)
   })
 })

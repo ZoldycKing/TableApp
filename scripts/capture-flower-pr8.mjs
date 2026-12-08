@@ -20,7 +20,7 @@ const page = await context.newPage()
 
 async function forceScheme(scheme) {
   await page.evaluate(value => {
-    if (value === 'dark') document.documentElement.setAttribute('data-theme', 'dark')
+    if (value === 'dark') document.documentElement.setAttribute('data-theme', 'light')
     else document.documentElement.removeAttribute('data-theme')
     document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', value))
   }, scheme)
@@ -44,7 +44,7 @@ await shot('reports-1440', 1440)
 
 await forceScheme('dark')
 await page.waitForTimeout(400)
-await shot('reports-1440-dark', 1440)
+await shot('reports-1440-light', 1440)
 
 await forceScheme('light')
 await shot('reports-390', 390, 844)

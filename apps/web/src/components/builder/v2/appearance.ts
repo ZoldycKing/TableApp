@@ -1,7 +1,7 @@
 import type {CSSProperties} from 'react'
 import type {AppV2} from '@tableapp/schema/app-v2'
 
-// All primary colors have readable white labels; dark themes use the lighter pair.
+// Primary + optional lighter pair (palette inventory). Product UI uses the primary only.
 export const BUILDER_V2_COLORS = {
   green: ['Зелёный', '#3F6B5C', '#7FAE97'], blue: ['Синий', '#315f91', '#afcbee'],
   indigo: ['Индиго', '#4b5296', '#bfc2ef'], violet: ['Фиолетовый', '#70529a', '#d0bbed'],
@@ -29,15 +29,11 @@ const INK: Rgb = [20, 21, 22]
 const WHITE: Rgb = [255, 255, 255]
 const PAPER: Rgb = [246, 244, 239]
 const SURFACE: Rgb = [238, 235, 228]
-const NIGHT_PAGE: Rgb = [22, 23, 26]
-const NIGHT_SURFACE: Rgb = [32, 33, 37]
-const NIGHT_INK: Rgb = [15, 21, 18]
 const TEXT_MIN_CONTRAST = 4.5
 const FOCUS_MIN_CONTRAST = 3
 const SOFT_MIN_CONTRAST = 1.2
 /** Must match `--sc-focus-ring` amounts in docs/brand/tokens.css. */
 export const LIGHT_FOCUS_RING_AMOUNT = 0.82
-export const DARK_FOCUS_RING_AMOUNT = 0.85
 
 const toRgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
 const toHex = (color: Rgb) => `#${color.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`
@@ -149,32 +145,6 @@ function ensureContrast(color: Rgb, toward: Rgb, against: readonly Rgb[], min = 
   return toward
 }
 
-/**
- * Dark-theme button fill from the primary brand color (not a separate pastel night pair).
- * Keep the brand as-is when it already clears UI contrast (≥3:1) and an AA label exists;
- * otherwise raise HSL lightness just enough — hue stays, yellows stay gold.
- */
-function nightBrandFill(brand: Rgb) {
-  const labels = [NIGHT_INK, WHITE] as const
-  const ok = (fill: Rgb) =>
-    contrastRatio(fill, NIGHT_PAGE) >= FOCUS_MIN_CONTRAST
-    && contrastRatio(fill, labelOn(fill, labels)) >= TEXT_MIN_CONTRAST
-  const start = roundRgb(brand)
-  if (ok(start)) return start
-  const [h, s, l] = rgbToHsl(brand)
-  let lo = l, hi = 1, best = WHITE
-  for (let step = 0; step < 24; step++) {
-    const mid = (lo + hi) / 2
-    const candidate = roundRgb(hslToRgb(h, s, mid))
-    if (ok(candidate)) {
-      best = candidate
-      hi = mid
-    } else {
-      lo = mid
-    }
-  }
-  return best
-}
 
 /** Effective focus-ring color: `color-mix(focus amount%, transparent)` over the page. */
 export function focusRingColor(focus: Rgb, page: Rgb, amount: number) {
@@ -186,8 +156,8 @@ export function focusRingColor(focus: Rgb, page: Rgb, amount: number) {
  * Solid focus alone at 3:1 disappears once mixed into transparent at the CSS amount.
  */
 function brandFocusForRing(brand: Rgb, page: Rgb, amount: number, direction: 'lighter' | 'darker') {
-  // Ring target stays ≥3:1 (UI); on dark pages aim a bit higher so 85%-mix rings read clearly.
-  const ringMin = direction === 'lighter' ? 4.5 : FOCUS_MIN_CONTRAST
+  // Ring target stays ≥3:1 (UI).
+  const ringMin = FOCUS_MIN_CONTRAST
   const ok = (focus: Rgb) =>
     contrastRatio(focus, page) >= FOCUS_MIN_CONTRAST
     && contrastRatio(focusRingColor(focus, page, amount), page) >= ringMin
@@ -213,20 +183,6 @@ function brandFocusForRing(brand: Rgb, page: Rgb, amount: number, direction: 'li
   return best
 }
 
-/**
- * Soft badge fill: keep a brand tint, but darken toward the page so the shared
- * `--sc-brand-night-text` stays clearly AA (≥4.5) on the badge — not barely.
- */
-function nightBrandSoft(fill: Rgb, text: Rgb) {
-  const base = softTint(fill, NIGHT_SURFACE, NIGHT_PAGE, 0.28, WHITE)
-  let best = base
-  for (let amount = 0; amount <= 0.95; amount += 0.04) {
-    const candidate = roundRgb(mix(base, NIGHT_PAGE, amount))
-    if (contrastRatio(candidate, NIGHT_PAGE) < SOFT_MIN_CONTRAST) break
-    if (contrastRatio(text, candidate) >= TEXT_MIN_CONTRAST) best = candidate
-  }
-  return best
-}
 
 function softTint(fill: Rgb, base: Rgb, page: Rgb, startAmount: number, darkToward: Rgb) {
   const round = (color: Rgb) => color.map(v => Math.round(v)) as unknown as Rgb
@@ -245,8 +201,7 @@ function softTint(fill: Rgb, base: Rgb, page: Rgb, startAmount: number, darkTowa
 
 /**
  * Client brand contract. `light` is the single brand input the client picked.
- * Dark roles are derived from that same color (kept when ≥3:1 on the night page;
- * otherwise lightness is raised just to the threshold so hues stay distinct).
+ * Product is light-only — no night brand roles.
  * The optional second argument is ignored — kept so call sites stay stable.
  */
 export function builderV2BrandVars(light: Rgb, _night: Rgb = light): Record<string, string> {
@@ -256,16 +211,6 @@ export function builderV2BrandVars(light: Rgb, _night: Rgb = light): Record<stri
   const onBrand = labelOn(light, [WHITE, INK])
   const focus = brandFocusForRing(light, PAPER, LIGHT_FOCUS_RING_AMOUNT, 'darker')
 
-  const nightFill = nightBrandFill(light)
-  // Link/badge share one text token: clear page/surface, darken soft for headroom, then
-  // lift text past the bare 4.5 floor on soft so the badge isn't “barely AA”.
-  let nightText = meetContrastByLightness(light, [NIGHT_PAGE, NIGHT_SURFACE], TEXT_MIN_CONTRAST, 'lighter')
-  const nightSoft = nightBrandSoft(nightFill, nightText)
-  nightText = meetContrastByLightness(nightText, [nightSoft], 5.5, 'lighter')
-  nightText = meetContrastByLightness(nightText, [nightSoft, NIGHT_PAGE, NIGHT_SURFACE], TEXT_MIN_CONTRAST, 'lighter')
-  const onNight = labelOn(nightFill, [NIGHT_INK, WHITE])
-  const nightFocus = brandFocusForRing(light, NIGHT_PAGE, DARK_FOCUS_RING_AMOUNT, 'lighter')
-
   return {
     '--sc-brand': toHex(light),
     '--sc-brand-hover': toHex(mix(light, INK, 0.25)),
@@ -273,13 +218,6 @@ export function builderV2BrandVars(light: Rgb, _night: Rgb = light): Record<stri
     '--sc-brand-text': toHex(brandText),
     '--sc-brand-focus': toHex(focus),
     '--sc-on-brand': toHex(onBrand),
-    '--sc-brand-night': toHex(nightFill),
-    '--sc-brand-night-hover': toHex(mix(nightFill, WHITE, 0.18)),
-    '--sc-brand-night-pressed': toHex(mix(nightFill, NIGHT_PAGE, 0.2)),
-    '--sc-brand-night-soft': toHex(nightSoft),
-    '--sc-brand-night-text': toHex(nightText),
-    '--sc-brand-night-focus': toHex(nightFocus),
-    '--sc-on-brand-night': toHex(onNight),
   }
 }
 

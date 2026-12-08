@@ -17,7 +17,7 @@ await mkdir(ART, { recursive: true })
 
 async function enableDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.setAttribute('data-theme', 'light')
     document.documentElement.style.colorScheme = 'dark'
   })
   await page.waitForTimeout(80)
@@ -82,7 +82,7 @@ await withPage(async page => {
 await withPage(async page => {
   await openGrid(page)
   await enableDark(page)
-  await shot(page, 'views-tabs-1440-dark')
+  await shot(page, 'views-tabs-1440-light')
 }, { dark: true })
 
 await withPage(async page => {

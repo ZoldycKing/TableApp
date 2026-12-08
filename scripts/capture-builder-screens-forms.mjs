@@ -71,7 +71,7 @@ async function withPage(browser, viewport, theme, run) {
   ])
   const page = await context.newPage()
   if (theme === 'dark') {
-    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'light'))
   }
   try {
     await run(page)
@@ -239,9 +239,9 @@ for (const viewport of VIEWPORTS) {
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openBuilder(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
-  assertClean('screens-list-dark-1440', await measure(page, 'screens-list-dark'), { allowPrimary: 2 })
+  assertClean('screens-list-dark-1440', await measure(page, 'screens-list-light'), { allowPrimary: 2 })
   await shot(page, 'screens-list-dark-1440')
 })
 
@@ -261,10 +261,10 @@ for (const viewport of VIEWPORTS) {
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openBuilder(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await selectScreen(page, 0)
   await page.locator('[data-area="properties"]').waitFor()
-  assertClean('screen-editor-dark-1440', await measure(page, 'screen-editor-dark'), { allowPrimary: 2 })
+  assertClean('screen-editor-dark-1440', await measure(page, 'screen-editor-light'), { allowPrimary: 2 })
   await shot(page, 'screen-editor-dark-1440')
 })
 
@@ -293,9 +293,9 @@ for (const viewport of VIEWPORTS) {
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openBuilder(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await openFormsLibrary(page, VIEWPORTS.find(v => v.name === '1440'))
-  assertClean('forms-list-dark-1440', await measure(page, 'forms-list-dark'), { allowPrimary: 1 })
+  assertClean('forms-list-dark-1440', await measure(page, 'forms-list-light'), { allowPrimary: 1 })
   await shot(page, 'forms-list-dark-1440')
 })
 
@@ -333,10 +333,10 @@ for (const viewport of VIEWPORTS) {
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openBuilder(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await openFormEditor(page, VIEWPORTS.find(v => v.name === '1440'))
   await scrollPropertiesEnd(page)
-  assertClean('form-editor-dark-1440', await measure(page, 'form-editor-dark'), { allowPrimary: 2 })
+  assertClean('form-editor-dark-1440', await measure(page, 'form-editor-light'), { allowPrimary: 2 })
   await shot(page, 'form-editor-dark-1440')
 })
 
@@ -358,11 +358,11 @@ for (const name of ['390', '768', '1440', '1920']) {
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openBuilder(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await selectScreen(page, 1)
   await page.getByRole('button', { name: 'Удалить экран' }).click()
   await page.getByRole('dialog', { name: /Удалить экран/ }).waitFor()
-  assertClean('confirm-delete-dark-1440', await measure(page, 'confirm-dark'), { allowPrimary: 0 })
+  assertClean('confirm-delete-dark-1440', await measure(page, 'confirm-light'), { allowPrimary: 0 })
   await shot(page, 'confirm-delete-dark-1440')
 })
 

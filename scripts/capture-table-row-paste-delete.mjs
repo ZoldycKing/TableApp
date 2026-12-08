@@ -137,18 +137,18 @@ const browser = await chromium.launch({ headless: true })
 
 // --- 1440 dark: side panel ---
 {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
   await ctx.addCookies([{ name: 'tableapp_session', value: SESSION, url: BASE, httpOnly: true }])
   const page = await ctx.newPage()
   await openGrid(page)
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.setAttribute('data-theme', 'light')
     document.documentElement.style.colorScheme = 'dark'
   })
   await page.getByRole('button', { name: 'Новая запись' }).first().click()
   await page.getByRole('dialog', { name: 'Новая запись' }).waitFor()
   await page.waitForTimeout(300)
-  await shot(page, 'side-panel-open-dark')
+  await shot(page, 'side-panel-open-light')
   await ctx.close()
 }
 

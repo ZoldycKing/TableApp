@@ -50,7 +50,7 @@ export function PhoneMockup({
   style,
 }: {
   children: ReactNode
-  scheme?: 'light' | 'dark'
+  scheme?: 'light'
   /** Optional fixed screen height (marketing frames). Outer height adds the bezel twice. */
   height?: number
   className?: string

@@ -91,7 +91,7 @@ async function withPage(browser, viewport, theme, run) {
   const page = await context.newPage()
   if (theme === 'dark') {
     await page.addInitScript(() => {
-      document.documentElement.setAttribute('data-theme', 'dark')
+      document.documentElement.setAttribute('data-theme', 'light')
       document.documentElement.style.colorScheme = 'dark'
     })
   }
@@ -305,7 +305,7 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
   await openFormActionSettings(page, VIEWPORTS.find(v => v.name === '1440'))
   await forceScheme(page, 'dark')
   await page.getByRole('button', { name: /Настроить шаги/ }).first().waitFor({ timeout: 12000 })
-  assertClean('actions-list-dark-1440', await measure(page, 'actions-list-dark'), { allowPrimary: 2 })
+  assertClean('actions-list-dark-1440', await measure(page, 'actions-list-light'), { allowPrimary: 2 })
   await shot(page, 'actions-list-dark-1440')
 })
 
@@ -344,7 +344,7 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
   await openBuilder(page, 'dark')
   await openActionEditor(page, VIEWPORTS.find(v => v.name === '1440'))
   await forceScheme(page, 'dark')
-  assertClean('action-editor-dark-1440', await measure(page, 'action-editor-dark'), { allowPrimary: 1 })
+  assertClean('action-editor-dark-1440', await measure(page, 'action-editor-light'), { allowPrimary: 1 })
   await shot(page, 'action-editor-dark-1440')
 })
 
@@ -372,7 +372,7 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
   await openBuilder(page, 'dark')
   await openEventsHistory(page, VIEWPORTS.find(v => v.name === '1440'))
   await forceScheme(page, 'dark')
-  assertClean('events-list-dark-1440', await measure(page, 'events-list-dark'), { allowPrimary: 1 })
+  assertClean('events-list-dark-1440', await measure(page, 'events-list-light'), { allowPrimary: 1 })
   await shot(page, 'events-list-dark-1440')
 })
 
@@ -409,9 +409,9 @@ for (const viewport of VIEWPORTS) {
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await openAutomations(page)
   await forceScheme(page, 'dark')
-  assertClean('automations-list-dark-1440', await measure(page, 'automations-list-dark'), { allowPrimary: 2 })
+  assertClean('automations-list-dark-1440', await measure(page, 'automations-list-light'), { allowPrimary: 2 })
   await shot(page, 'automations-list-dark-1440')
-  assertClean('automation-editor-dark-1440', await measure(page, 'automation-editor-dark'), { allowPrimary: 2 })
+  assertClean('automation-editor-dark-1440', await measure(page, 'automation-editor-light'), { allowPrimary: 2 })
   await shot(page, 'automation-editor-dark-1440')
 })
 
@@ -438,7 +438,7 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
   await page.getByRole('button', { name: 'Удалить экран' }).click()
   await page.getByRole('dialog', { name: /Удалить экран/ }).waitFor()
   await forceScheme(page, 'dark')
-  assertClean('confirm-dark-1440', await measure(page, 'confirm-dark'), { allowPrimary: 0, requireDanger: true })
+  assertClean('confirm-dark-1440', await measure(page, 'confirm-light'), { allowPrimary: 0, requireDanger: true })
   await shot(page, 'confirm-dark-1440')
 })
 

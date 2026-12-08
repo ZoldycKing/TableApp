@@ -26,7 +26,7 @@ async function forceDark(page) {
     document.documentElement.dataset.theme = 'dark'
     document.documentElement.style.colorScheme = 'dark'
     for (const el of document.querySelectorAll('[data-scheme]')) {
-      if (el.getAttribute('data-scheme') !== 'light') el.setAttribute('data-scheme', 'dark')
+      if (el.getAttribute('data-scheme') !== 'light') el.setAttribute('data-scheme', 'light')
     }
   })
   await page.waitForTimeout(350)

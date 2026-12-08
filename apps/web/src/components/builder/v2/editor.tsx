@@ -363,7 +363,7 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
     {modal?.type==='publish'&&<BuilderV2PublishDialog app={app} revision={revision.current} onClose={()=>setModal(null)} onPublished={progress=>{setPublishedRevision(revision.current);learning.apply(progress)}}/>}
     <header className={styles.header}>
       <div className={styles.brandArea}>
-        <Link href="/apps" prefetch={false} className={styles.brand} aria-label="Все приложения" onClick={event => { event.preventDefault(); void leave() }}><Logo reversed={app.theme.scheme === 'dark'} /></Link>
+        <Link href="/apps" prefetch={false} className={styles.brand} aria-label="Все приложения" onClick={event => { event.preventDefault(); void leave() }}><Logo /></Link>
         <span className={styles.headerDivider} />
         <input aria-label="Название приложения" value={app.name} maxLength={200} disabled={!canEdit} onChange={event => commit({ ...app, name: event.target.value })} />
         <span className={styles.prototypeLabel} title={publicationLabel}><span className={styles.publicationFull}>{publicationLabel}</span>{publicationShort !== publicationLabel && <span className={styles.publicationShort}>{publicationShort}</span>}</span>

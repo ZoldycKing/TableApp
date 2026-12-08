@@ -86,7 +86,7 @@ async function forceDark(page) {
     document.documentElement.dataset.theme = 'dark'
     document.documentElement.style.colorScheme = 'dark'
     for (const el of document.querySelectorAll('[data-scheme]')) {
-      if (el.getAttribute('data-scheme') !== 'light') el.setAttribute('data-scheme', 'dark')
+      if (el.getAttribute('data-scheme') !== 'light') el.setAttribute('data-scheme', 'light')
     }
   })
   await page.waitForTimeout(350)
@@ -131,7 +131,7 @@ async function newPage(viewport) {
   const { context, page } = await newPage({ width: 1440, height: 1000 })
   await openSheets(page)
   await forceDark(page)
-  await layout(page, 'dark-1440')
+  await layout(page, 'light-1440')
   await shot(page, 'sheets-problems-dark-1440')
   await context.close()
 }

@@ -24,7 +24,7 @@ async function openGrid(page) {
 /** Same as main / other capture scripts: dark chrome lives on html[data-theme]. */
 async function enableDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.setAttribute('data-theme', 'light')
     document.documentElement.style.colorScheme = 'dark'
   })
   await page.waitForTimeout(80)
@@ -33,7 +33,7 @@ async function enableDark(page) {
 async function withDarkContext(browser, viewport, run) {
   // Do not set data-theme before hydration (html attr mismatch → Next «1 Issue»).
   // Apply html[data-theme=dark] after the page is ready — same as other capture scripts.
-  const ctx = await browser.newContext({ viewport, colorScheme: 'dark' })
+  const ctx = await browser.newContext({ viewport, colorScheme: 'light' })
   await ctx.addCookies([{ name: 'tableapp_session', value: session, url: BASE, httpOnly: true }])
   const page = await ctx.newPage()
   try {
@@ -131,7 +131,7 @@ await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
   await page.waitForTimeout(250)
   const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
   if (theme !== 'dark') throw new Error(`expected html[data-theme=dark], got ${theme}`)
-  await shot(page, 'rows-selected-bulkbar-dark')
+  await shot(page, 'rows-selected-bulkbar-light')
 })
 
 // bulkbar-status-open
@@ -173,7 +173,7 @@ await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
   await enableDark(page)
   await selectTwo(page)
   await openBulkEdit(page)
-  await shot(page, 'bulk-edit-field-open-dark')
+  await shot(page, 'bulk-edit-field-open-light')
 })
 
 // bulk-edit-confirm (>threshold via capture hook)
@@ -259,7 +259,7 @@ await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
   await page.locator('th[role=columnheader] button[aria-haspopup=menu]').first().click({ force: true })
   await page.getByRole('menu').waitFor({ timeout: 5000 })
   await page.waitForTimeout(150)
-  await shot(page, 'column-menu-open-dark')
+  await shot(page, 'column-menu-open-light')
 })
 
 // column-resize
@@ -338,13 +338,13 @@ await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
     }
   })
   if (theme.attr !== 'dark') throw new Error(`tables dark theme attr ${theme.attr}`)
-  await shot(page, 'tables-dark')
+  await shot(page, 'tables-light')
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 90000 })
   await enableDark(page)
   await page.waitForTimeout(400)
   await page.evaluate(() => {
     // Ignore marketing-only next overlays for the theme smoke shot; still require dark tokens.
-    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.setAttribute('data-theme', 'light')
     document.documentElement.style.colorScheme = 'dark'
   })
   const homeTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
@@ -353,7 +353,7 @@ await withDarkContext(browser, { width: 1440, height: 900 }, async (page) => {
   const file = `${OUT}/tbl-pr3a-home-dark.png`
   await page.screenshot({ path: file, fullPage: false })
   await copyFile(file, `${ART}/home-dark.png`)
-  console.log('shot', 'home-dark', 'ok')
+  console.log('shot', 'home-light', 'ok')
 })
 
 console.log('self-check done')

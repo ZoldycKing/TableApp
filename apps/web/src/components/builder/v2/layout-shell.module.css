@@ -202,12 +202,12 @@ button.metric[data-active] {
 
 .metricPill[data-tone='rose'] {
   background: color-mix(in srgb, #be123c 10%, var(--shell-surface));
-  color: light-dark(#be123c, #ffc5d5);
+  color: #be123c;
 }
 
 .metricPill[data-tone='amber'] {
   background: color-mix(in srgb, #b45309 12%, var(--shell-surface));
-  color: light-dark(#b45309, #fbbf24);
+  color: #b45309;
 }
 
 .filters {

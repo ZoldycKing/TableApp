@@ -50,8 +50,8 @@ async function forceLight(page) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -114,14 +114,14 @@ await shot(page, 'bouquets-1440')
 }
 
 await forceDark(page)
-await shot(page, 'bouquets-1440-dark')
+await shot(page, 'bouquets-1440-light')
 {
   const dialog = await openBouquetEditor(page)
   await fillComposition(dialog, page, 3)
   await settle(page, 400)
   await dialog.locator('[class*="flowerBouquetSummary"]').first().scrollIntoViewIfNeeded()
   await settle(page, 200)
-  await shot(page, 'editor-1440-dark')
+  await shot(page, 'editor-1440-light')
   await page.keyboard.press('Escape')
   await settle(page, 300)
 }

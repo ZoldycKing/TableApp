@@ -8,6 +8,6 @@ export const dynamic = 'force-dynamic'
 export default async function ProjectsShotPage({ searchParams }: { searchParams: Promise<{ view?: string; scheme?: string; phone?: string }> }) {
   if (process.env.NODE_ENV === 'production') notFound()
   const query = await searchParams
-  const scheme = query.scheme === 'dark' ? 'dark' : query.scheme === 'light' ? 'light' : undefined
+  const scheme = query.scheme === 'light' ? 'light' : undefined
   return <ProjectsShot view={query.view ?? 'board'} scheme={scheme} phone={query.phone === '1' || query.phone === 'true'} />
 }

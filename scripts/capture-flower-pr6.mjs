@@ -53,8 +53,8 @@ async function forceLight(page) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -86,7 +86,7 @@ try {
   await shot(page, 'today-1440')
 
   await forceDark(page)
-  await shot(page, 'today-1440-dark')
+  await shot(page, 'today-1440-light')
   await forceLight(page)
 
   await setViewport(page, 390, 844)
@@ -118,7 +118,7 @@ try {
   await shot(page, 'orders-board-1440')
 
   await forceDark(page)
-  await shot(page, 'orders-board-1440-dark')
+  await shot(page, 'orders-board-1440-light')
   await forceLight(page)
 
   await setViewport(page, 768, 900)

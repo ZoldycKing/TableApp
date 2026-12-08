@@ -34,8 +34,8 @@ async function forceLight(page) {
 }
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page, 400)
 }
@@ -94,7 +94,7 @@ await forceLight(owner)
 await owner.getByRole('heading', { name: 'Товары' }).or(owner.locator('[data-flower-catalog]')).first().waitFor({ state: 'visible', timeout: 30000 })
 await shot(owner, 'catalog-owner-1440')
 await forceDark(owner)
-await shot(owner, 'catalog-owner-1440-dark')
+await shot(owner, 'catalog-owner-1440-light')
 
 console.log('delivery-settings owner app 1440 + dark + 390')
 await forceLight(owner)
@@ -103,7 +103,7 @@ await forceLight(owner)
 await owner.locator('[data-flower-delivery-editor]').first().waitFor({ state: 'visible', timeout: 30000 })
 await shot(owner, 'delivery-settings-1440')
 await forceDark(owner)
-await shot(owner, 'delivery-settings-1440-dark')
+await shot(owner, 'delivery-settings-1440-light')
 await owner.setViewportSize({ width: 390, height: 844 })
 await gotoReady(owner, delivery)
 await forceLight(owner)

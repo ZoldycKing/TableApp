@@ -88,7 +88,7 @@ const goalFor = (app: AppV2, rows: AppV2Record[], view: string) => {
   return { ...base, screenId: kit.boardScreenId, recordId: undefined, tab: 'tasks' as const }
 }
 
-export function ProjectsDemo({ view = 'board', bare = false, scheme, phone = false }: { view?: string; bare?: boolean; scheme?: 'light' | 'dark'; phone?: boolean }) {
+export function ProjectsDemo({ view = 'board', bare = false, scheme, phone = false }: { view?: string; bare?: boolean; scheme?: 'light'; phone?: boolean }) {
   const [model, setModel] = useState<ReturnType<typeof projectsTemplateDemoModel> | null>(null)
   const [rows, setRows] = useState<AppV2Record[]>([])
   const [screenId, setScreenId] = useState('')
@@ -103,7 +103,7 @@ export function ProjectsDemo({ view = 'board', bare = false, scheme, phone = fal
     setWho(goal.who); setScreenId(goal.screenId); setRecordId(goal.recordId); setOpen(goal.open); setTab(goal.tab); setRows(model.rows)
   }, [model, view])
   if (!model?.app.projects || !screenId) return <div data-projects-root data-projects-screen="loading" />
-  const themed = scheme ? { ...model.app, theme: { ...model.app.theme, scheme } } : model.app
+  const themed = scheme ? { ...model.app, theme: { ...model.app.theme, scheme: 'light' as const } } : model.app
   const actor: AppV2Actor = who === 'marina'
     ? { authenticated: true, id: 'demo_owner', roleIds: ['owner'], email: 'marina@example.invalid', name: 'Марина Соколова', company: '' }
     : who === 'igor'

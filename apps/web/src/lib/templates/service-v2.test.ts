@@ -42,9 +42,9 @@ describe('service template', () => {
     expect(app.authentication.defaultRoleId).toBe('client')
     expect(app.screens.find(screen => screen.id === service.repairsScreenId)?.menuLabel).toBe('Ремонты')
     expect(app.screens.find(screen => screen.id === service.clientListScreenId)?.menuLabel).toBe('Кабинет')
-    const themed = configureBuilderV2ScreenAccess({ ...app, theme: { ...app.theme, scheme: 'dark' } }, service.repairsScreenId, 'client', false)
+    const themed = configureBuilderV2ScreenAccess({ ...app, theme: { ...app.theme, scheme: 'light' } }, service.repairsScreenId, 'client', false)
     expect(themed.service).toEqual(app.service)
-    expect(themed.theme.scheme).toBe('dark')
+    expect(themed.theme.scheme).toBe('light')
 
     const client = actor(['client'], 'm.sidorova@yandex.ru', 'Мария Сидорова')
     const other = actor(['client'], 'a.petrov@mail.ru', 'Алексей Петров')

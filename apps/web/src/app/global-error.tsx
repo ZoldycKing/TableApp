@@ -19,11 +19,11 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
       <body className={plexSans.className} style={{ margin: 0, minHeight: '100vh', background: 'var(--sc-bg-page)', color: 'var(--sc-text)' }}>
         <style>{`
           :root {
-            color-scheme: light dark;
-            --sc-bg-page: light-dark(#F6F4EF, #16171A);
-            --sc-text: light-dark(#141516, #ECECEE);
-            --sc-text-2: light-dark(#2B2D30, #A1A1AA);
-            --sc-border: light-dark(#E3E3DF, #2C2D33);
+            color-scheme: light;
+            --sc-bg-page: #F6F4EF;
+            --sc-text: #141516;
+            --sc-text-2: #2B2D30;
+            --sc-border: #E3E3DF;
             --sc-accent: #266DF0;
             --sc-on-accent: #FFFFFF;
             --sc-radius-md: 10px;

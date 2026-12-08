@@ -48,8 +48,8 @@ async function forceLight(page) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -91,7 +91,7 @@ await forceLight(page)
 await page.getByText(/Выручка за день|Маржа за день|Продажи/).first().waitFor({ state: 'visible', timeout: 15000 })
 await shot(page, 'sales-1440')
 await forceDark(page)
-await shot(page, 'sales-1440-dark')
+await shot(page, 'sales-1440-light')
 await forceLight(page)
 
 await page.setViewportSize({ width: 390, height: 844 })
@@ -120,7 +120,7 @@ await page.locator('[data-selected]').first().waitFor({ state: 'visible', timeou
 await shot(page, 'kassa-1440-filled')
 
 await forceDark(page)
-await shot(page, 'kassa-1440-dark')
+await shot(page, 'kassa-1440-light')
 await forceLight(page)
 
 console.log('kassa 390 bar + sheet')

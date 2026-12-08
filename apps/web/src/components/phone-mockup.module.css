@@ -23,14 +23,6 @@
   box-sizing: border-box;
 }
 
-.shell[data-scheme='dark'] {
-  background: linear-gradient(165deg, #3a3e48 0%, #242830 50%, #1a1d24 100%);
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.1) inset,
-    0 1px 0 rgb(255 255 255 / 0.05) inset,
-    0 20px 48px -16px rgb(0 0 0 / 0.55);
-}
-
 .screen {
   position: relative;
   display: flex;
@@ -121,6 +113,3 @@
   pointer-events: none;
 }
 
-.shell[data-scheme='dark'] .home {
-  background: color-mix(in srgb, #fff 42%, transparent);
-}

@@ -902,7 +902,7 @@
   bottom: auto;
 }
 
-/* App and table tiles: light brand tint behind a brand-colored mark. Tokens switch with the scheme. */
+/* App and table tiles: light brand tint behind a brand-colored mark. */
 .appTile {
   --tile: 36px;
   display: inline-grid;
@@ -919,15 +919,6 @@
   user-select: none;
 }
 .appTile[data-tint] { background: var(--tile-soft); color: var(--tile-text); }
-/* Dark: синий тинт на графите (не светлая плашка), знак чуть светлее soft-текста. */
-:is([data-theme='dark'], [data-scheme='dark']) .appTile {
-  background: var(--sc-accent-soft);
-  color: color-mix(in srgb, var(--sc-accent-text) 58%, white);
-}
-:is([data-theme='dark'], [data-scheme='dark']) .appTile[data-tint] {
-  background: var(--tile-soft-night);
-  color: color-mix(in srgb, var(--tile-text-night) 58%, white);
-}
 .appTile[data-size='sm'] { --tile: 28px; }
 .appTile[data-size='md'] { --tile: 36px; }
 .appTile[data-size='xl'] { --tile: 40px; }

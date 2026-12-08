@@ -453,12 +453,6 @@
   min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   color: var(--v2-ink, #374151); font-size: 12px; font-weight: 700; line-height: 1.35;
 }
-:global([data-theme='dark']) .ganttBarCaption,
-:global([data-theme='dark']) .ganttBarCaptionText,
-:global([data-scheme='dark']) .ganttBarCaption,
-:global([data-scheme='dark']) .ganttBarCaptionText {
-  color: var(--sc-text, #F4F4F5);
-}
 .ganttBarAvatar { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; }
 .ganttBarAvatar :global([class*='avatar']) { width: 22px; height: 22px; }
 .ganttHandle { position: absolute; top: 0; bottom: 0; width: 10px; padding: 0; border: 0; background: transparent; cursor: ew-resize; opacity: 0; transition: opacity .12s ease; z-index: 2; }

@@ -59,7 +59,7 @@ async function withPage(browser, viewport, theme, run) {
   ])
   const page = await context.newPage()
   if (theme === 'dark') {
-    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'light'))
   }
   try {
     await run(page)
@@ -153,7 +153,7 @@ for (const viewport of VIEWPORTS) {
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await page.goto(`${BASE}/usage`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
   report.checks['usage-dark-1440'] = await measureUsage(page)
   await shot(page, 'usage-dark-1440')

@@ -60,7 +60,7 @@ async function withPage(browser, viewport, theme, run) {
   ])
   const page = await context.newPage()
   if (theme === 'dark') {
-    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'light'))
   }
   try {
     await run(page)
@@ -213,7 +213,7 @@ for (const name of ['390', '1440']) {
   await withPage(browser, viewport, 'dark', async (page) => {
     await page.goto(`${BASE}/t/${TABLE_ID}?mode=grid`, { waitUntil: 'networkidle' })
     await dismissHelp(page)
-    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
     await page.waitForTimeout(200)
     assertClean(`grid-dark-${name}`, await measure(page, `grid-dark-${name}`), { requireCell: true, requireCrumb: true })
     await shot(page, `grid-dark-${name}`)
@@ -223,9 +223,9 @@ for (const name of ['390', '1440']) {
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await page.goto(`${BASE}/tables/${TABLE_ID}`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
-  assertClean('overview-dark-1440', await measure(page, 'overview-dark'), { requireCrumb: true })
+  assertClean('overview-dark-1440', await measure(page, 'overview-light'), { requireCrumb: true })
   await shot(page, 'overview-dark-1440')
 })
 
@@ -262,10 +262,10 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'light', async (
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await page.goto(`${BASE}/t/${TABLE_ID}?mode=grid`, { waitUntil: 'networkidle' })
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.getByRole('button', { name: 'Как работать с таблицей' }).click()
   await page.getByRole('dialog', { name: 'Работа с таблицей' }).waitFor()
-  assertClean('help-modal-dark-1440', await measure(page, 'help-dark'), { allowPrimary: 1, requireCell: true })
+  assertClean('help-modal-dark-1440', await measure(page, 'help-light'), { allowPrimary: 1, requireCell: true })
   await shot(page, 'help-modal-dark-1440')
 })
 

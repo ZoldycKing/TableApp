@@ -40,9 +40,9 @@ describe('support template', () => {
     expect(app.communications).toEqual({ enabled: true })
     expect(app.authentication.mode).toBe('verified_email')
     expect(app.authentication.defaultRoleId).toBe('client')
-    const themed = configureBuilderV2ScreenAccess({ ...app, theme: { ...app.theme, scheme: 'dark' } }, support.queueScreenId, 'client', false)
+    const themed = configureBuilderV2ScreenAccess({ ...app, theme: { ...app.theme, scheme: 'light' } }, support.queueScreenId, 'client', false)
     expect(themed.support).toEqual(app.support)
-    expect(themed.theme.scheme).toBe('dark')
+    expect(themed.theme.scheme).toBe('light')
     expect(themed.screens.find(screen => screen.id === support.queueScreenId)?.audience).toEqual({ kind: 'roles', roleIds: ['owner', 'staff'] })
 
     const client = actor(['client'], 'i.petrova@mail.ru', 'Ирина Петрова')

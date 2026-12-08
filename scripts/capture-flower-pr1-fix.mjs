@@ -35,8 +35,8 @@ async function shot(page, name, width, height) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -96,7 +96,7 @@ await forceLight(page)
 await shot(page, 'sklad-1440', 1440, 900)
 
 await forceDark(page)
-await shot(page, 'sklad-1440-dark', 1440, 900)
+await shot(page, 'sklad-1440-light', 1440, 900)
 
 await forceLight(page)
 await shot(page, 'sklad-390', 390, 844)

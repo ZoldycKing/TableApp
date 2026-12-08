@@ -46,8 +46,8 @@ async function forceLight(page) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -89,7 +89,7 @@ await page.keyboard.press('Escape')
 await settle(page, 300)
 
 await forceDark(page)
-await shot(page, 'journal-1440-dark')
+await shot(page, 'journal-1440-light')
 
 console.log('stock hover 1440', sklad)
 await page.setViewportSize({ width: 1440, height: 900 })

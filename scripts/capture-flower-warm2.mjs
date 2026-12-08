@@ -44,8 +44,8 @@ async function forceLight(page) {
 }
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -90,7 +90,7 @@ try {
   await forceDark(page)
   await page.waitForSelector('[data-flower-today]', { timeout: 20000 })
   await settle(page, 800)
-  await shot(page, 'today-1440-dark')
+  await shot(page, 'today-1440-light')
 
   await forceLight(page)
   await scrollSoonIntoView(page)

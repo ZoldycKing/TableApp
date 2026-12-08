@@ -17,7 +17,7 @@ await mkdir(ART, { recursive: true })
 
 async function enableDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.setAttribute('data-theme', 'light')
     document.documentElement.style.colorScheme = 'dark'
   })
   await page.waitForTimeout(80)
@@ -113,7 +113,7 @@ await withPage(async page => {
   await openMode(page, 'records')
   await enableDark(page)
   await page.getByText(/из \d+/).first().waitFor({ timeout: 5000 })
-  await shot(page, 'records-1440-dark')
+  await shot(page, 'records-1440-light')
 }, { dark: true })
 
 await withPage(async page => {

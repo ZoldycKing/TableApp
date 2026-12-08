@@ -166,7 +166,13 @@
   gap: 2px;
   width: max-content;
   max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
+.days::-webkit-scrollbar { display: none; }
 .days button {
   flex: none;
   box-sizing: border-box;

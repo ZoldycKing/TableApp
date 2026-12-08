@@ -4498,7 +4498,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   overflow: auto;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--v2-control, var(--sc-bg-blue)) 35%, var(--v2-surface));
+  /* Neutral G3 surface — no blue/warm wash behind rows. */
+  background: var(--v2-surface, var(--sc-bg-elevated));
 }
 .flowerSaleRow {
   display: grid;
@@ -4508,9 +4509,10 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   min-height: 44px;
   padding: 2px 6px 2px 4px;
   border-bottom: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 70%, transparent);
+  background: transparent;
 }
 .flowerSaleRow[data-highlight] {
-  background: color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 12%, transparent);
+  background: var(--sc-bg-hover);
 }
 .flowerSaleRow[data-oos] { opacity: 0.55; }
 .flowerSaleRowMain {
@@ -5481,19 +5483,38 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   color: var(--v2-accent, var(--sc-accent));
 }
 .flowerStorefrontFilterRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 .flowerStorefrontFilterRow .flowerStorefrontChips {
-  flex: 1;
   min-width: 0;
   max-width: none;
   margin: 0;
+  /* Clip scrolled chips so they never paint under the price control. */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 4px;
 }
 .flowerStorefrontPriceChip {
-  flex: 0 0 auto;
+  flex: none;
+  justify-self: end;
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  background: var(--v2-surface, var(--sc-bg-elevated));
+}
+/* Narrow storefront: stack price under occasions so chips never collide. */
+@container builder-app (max-width: 759px) {
+  .flowerStorefrontFilterRow {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .flowerStorefrontPriceChip {
+    justify-self: start;
+  }
 }
 .flowerStorefrontGrid {
   display: grid;
@@ -6578,9 +6599,17 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   display: flex;
   flex-wrap: wrap;
   gap: 0 10px;
+  min-width: 0;
   color: var(--v2-muted, var(--sc-text-muted));
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+.flowerCatalogRowMeta > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 .flowerCatalogCol {
   display: none;

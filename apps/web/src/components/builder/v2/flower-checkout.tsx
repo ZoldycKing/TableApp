@@ -165,18 +165,22 @@ function TextField({
 export function FlowerCheckoutSync() {
   const context = useBuilderV2FormContext()
   const flower = context?.app.flower
+  const appId = context?.app.id
+  const formId = context?.scope.formId
+  const ready = Boolean(context?.state && !context?.disabled)
+  const change = context?.change
   const cart = flower?.orderCartFieldId ? context?.values[flower.orderCartFieldId] : undefined
   const token = flower?.orderSubmissionFieldId ? context?.values[flower.orderSubmissionFieldId] : undefined
   useEffect(() => {
-    if (!context || !flower?.checkoutFormId || !flower.orderCartFieldId || !flower.orderSubmissionFieldId) return
-    if (context.scope.formId !== flower.checkoutFormId || !context.state || context.disabled) return
-    const basket = readFlowerBasket(context.app.id)
+    if (!change || !appId || !flower?.checkoutFormId || !flower.orderCartFieldId || !flower.orderSubmissionFieldId) return
+    if (formId !== flower.checkoutFormId || !ready) return
+    const basket = readFlowerBasket(appId)
     const base = parseFlowerCart(flowerBasketPayload(basket))
     const occasion = parseFlowerCart(cart).occasion
     const payload = serializeFlowerCart({ ...base, ...(occasion ? { occasion } : {}) })
-    if (cart !== payload) context.change(flower.orderCartFieldId, payload)
-    if (token !== basket.requestId) context.change(flower.orderSubmissionFieldId, basket.requestId)
-  }, [context, flower, cart, token])
+    if (cart !== payload) change(flower.orderCartFieldId, payload)
+    if (token !== basket.requestId) change(flower.orderSubmissionFieldId, basket.requestId)
+  }, [appId, change, flower, formId, ready, cart, token])
   return null
 }
 

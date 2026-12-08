@@ -27,8 +27,8 @@ export const BUILDER_V2_DEFAULT_ACCENT = 'scatta' as const
 // Mirror of primitive tokens in docs/brand/tokens.css, used only for the AA math below.
 const INK: Rgb = [20, 21, 22]
 const WHITE: Rgb = [255, 255, 255]
-const PAPER: Rgb = [246, 244, 239]
-const SURFACE: Rgb = [238, 235, 228]
+const PAPER: Rgb = [245, 245, 246]
+const SURFACE: Rgb = [255, 255, 255]
 const TEXT_MIN_CONTRAST = 4.5
 const FOCUS_MIN_CONTRAST = 3
 const SOFT_MIN_CONTRAST = 1.2

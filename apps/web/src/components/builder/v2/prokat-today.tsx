@@ -21,10 +21,13 @@ function TaskRow(props: {
 }) {
   return <div className={css.tk} data-bad={props.urgent || undefined}>
     <span className={`${css.tm} ${css.mono}`}>{props.task.stamp}</span>
-    <button type="button" className={css.body} onClick={props.onOpen ?? props.onAction}>
-      <b>{props.task.title}</b>
-      <small>{props.task.detail}</small>
-    </button>
+    {/* Wrap the title hit-target so the fixed-size action is the only :scope > button in the row. */}
+    <div className={css.main}>
+      <button type="button" className={css.body} onClick={props.onOpen ?? props.onAction}>
+        <b>{props.task.title}</b>
+        <small>{props.task.detail}</small>
+      </button>
+    </div>
     <button
       type="button"
       className={css.btn}

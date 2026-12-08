@@ -107,7 +107,7 @@
   /* Fixed stamp column fits «сегодня» / «вчера» / DD.MM / HH:MM; ≥12px before title. */
   grid-template-columns: 7ch minmax(0, 1fr) auto;
   column-gap: 12px;
-  align-items: stretch;
+  align-items: center;
   margin: 0 16px 8px;
   padding: 12px 14px;
   border: 0;
@@ -116,6 +116,11 @@
   color: var(--sc-text);
   box-shadow: inset 0 0 0 1px var(--ln);
   text-align: left;
+}
+.main {
+  display: grid;
+  min-width: 0;
+  align-content: center;
 }
 .tk[data-bad] {
   background: var(--bad2);
@@ -172,15 +177,19 @@
   overflow-wrap: break-word;
 }
 .tk[data-bad] .body small { color: var(--bad-line); }
-/* Same-row action matches the title button height (audit uneven-button-heights). */
+/* Fixed compact row action (same as «Принять») — never stretch with the title block. */
 .tk .btn {
   flex: none;
-  align-self: stretch;
-  height: auto;
+  align-self: center;
+  height: 32px;
   min-height: 32px;
+  max-height: 32px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .empty {
@@ -293,13 +302,13 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "stamp stamp"
-      "body action";
+      "main action";
     row-gap: 4px;
-    align-items: stretch;
+    align-items: center;
   }
   .tm { grid-area: stamp; width: auto; }
-  .body { grid-area: body; }
-  .tk .btn { grid-area: action; align-self: stretch; }
+  .main { grid-area: main; }
+  .tk .btn { grid-area: action; align-self: center; }
   .extra { display: none; }
 }
 
@@ -308,10 +317,10 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "stamp stamp"
-    "body action";
+    "main action";
   row-gap: 4px;
-  align-items: stretch;
+  align-items: center;
 }
 .root[data-phone='true'] .tm { grid-area: stamp; width: auto; }
-.root[data-phone='true'] .body { grid-area: body; }
-.root[data-phone='true'] .tk .btn { grid-area: action; align-self: stretch; }
+.root[data-phone='true'] .main { grid-area: main; }
+.root[data-phone='true'] .tk .btn { grid-area: action; align-self: center; }

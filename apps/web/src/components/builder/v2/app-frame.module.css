@@ -586,7 +586,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #6E7076;
+  color: var(--sc-text-3);
   box-shadow: none;
 }
 .container[data-device-force="desktop"] .frame[data-navigation="sidebar"] :is(.headerMark, .headerIdentity) { display: none; }

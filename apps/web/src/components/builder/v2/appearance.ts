@@ -255,6 +255,22 @@ export function builderV2Menu(app:AppV2) {
   return app.screens.filter(screen=>screen.navigation&&!screen.contextTableId&&!(unified && screen.id === app.booking?.setupScreenId)&&!flowerClient.has(screen.id))
 }
 
+/** Client-cabinet nav entries — never listed for owner/staff, even on older seeds that granted them team preview. */
+export function builderV2ClientCabinetNavIds(app: Pick<AppV2, 'flower' | 'service' | 'prokat' | 'support'>) {
+  const ids = new Set<string>()
+  const flower = app.flower
+  if (flower) {
+    for (const id of [flower.accountOrdersScreenId, flower.accountDatesScreenId, flower.accountProfileScreenId]) {
+      if (id) ids.add(id)
+    }
+  }
+  if (app.service?.clientListScreenId) ids.add(app.service.clientListScreenId)
+  if (app.prokat?.clientListScreenId) ids.add(app.prokat.clientListScreenId)
+  if (app.prokat?.catalogScreenId) ids.add(app.prokat.catalogScreenId)
+  if (app.support?.clientListScreenId) ids.add(app.support.clientListScreenId)
+  return ids
+}
+
 /** Public flower storefront / checkout / success — client chrome, no owner sidebar. */
 export function builderV2FlowerClientSurface(app: Pick<AppV2, 'flower'>, screenId: string) {
   const flower = app.flower

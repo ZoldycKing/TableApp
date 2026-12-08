@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FieldType } from '@tableapp/schema'
-import { validateAppV2, type AppV2Catalog } from '@tableapp/schema/app-v2'
+import { canOpenAppV2Screen, validateAppV2, type AppV2Actor, type AppV2Catalog } from '@tableapp/schema/app-v2'
+import { builderV2ClientCabinetNavIds, builderV2Menu } from '@/components/builder/v2/appearance'
 import { validateAppV2Definition } from '@tableapp/schema/app-definition'
 import { buildTemplate } from './build'
 import { findTemplate } from './catalog'
@@ -118,21 +119,21 @@ describe('flower template v2 installation', () => {
       menuLabel: 'Мои заказы',
       icon: 'receipt',
       navigation: true,
-      audience: { kind: 'roles', roleIds: ['client', 'owner', 'staff'] },
+      audience: { kind: 'roles', roleIds: ['client'] },
       rootIds: [],
     })
     expect(accountDates).toMatchObject({
       menuLabel: 'Памятные даты',
       icon: 'calendar',
       navigation: true,
-      audience: { kind: 'roles', roleIds: ['client', 'owner', 'staff'] },
+      audience: { kind: 'roles', roleIds: ['client'] },
       rootIds: [],
     })
     expect(accountProfile).toMatchObject({
       menuLabel: 'Профиль',
       icon: 'user',
       navigation: true,
-      audience: { kind: 'roles', roleIds: ['client', 'owner', 'staff'] },
+      audience: { kind: 'roles', roleIds: ['client'] },
       rootIds: [],
     })
     expect(app.flower?.accountOrdersScreenId).toBe(accountOrders!.id)
@@ -154,6 +155,26 @@ describe('flower template v2 installation', () => {
     const reports = app.screens.find(screen => screen.name === 'Отчёты')
     expect(reports).toMatchObject({ menuLabel: 'Отчёты', icon: 'chart', navigation: true, audience: { kind: 'roles', roleIds: ['owner', 'staff'] }, rootIds: [] })
     expect(app.flower?.reportsScreenId).toBe(reports!.id)
+
+    const owner: AppV2Actor = { authenticated: true, id: 'owner', roleIds: ['owner'], email: 'owner@example.invalid', name: 'Owner', company: '' }
+    const client: AppV2Actor = { authenticated: true, id: 'client', roleIds: ['client'], email: 'client@example.invalid', name: 'Client', company: '' }
+    const clientCabinetIds = builderV2ClientCabinetNavIds(app)
+    expect(clientCabinetIds.has(accountOrders!.id)).toBe(true)
+    expect(clientCabinetIds.has(accountDates!.id)).toBe(true)
+    expect(clientCabinetIds.has(accountProfile!.id)).toBe(true)
+    // Same filter as BuilderV2AppFrame: audience + hard client-cabinet id guard for legacy seeds.
+    const ownerNav = builderV2Menu(app)
+      .filter(screen => !(clientCabinetIds.has(screen.id)) && canOpenAppV2Screen(app, owner, screen.id))
+      .map(screen => screen.name)
+    const clientNav = builderV2Menu(app).filter(screen => canOpenAppV2Screen(app, client, screen.id)).map(screen => screen.name)
+    for (const name of ['Мои заказы', 'Памятные даты', 'Профиль'] as const) {
+      expect(ownerNav).not.toContain(name)
+      expect(clientNav).toContain(name)
+    }
+    expect(ownerNav).toContain('Отчёты')
+    expect(ownerNav).toContain('Сегодня')
+    expect(clientNav).not.toContain('Отчёты')
+    expect(clientNav).not.toContain('Сегодня')
 
     const catalogScreen = app.screens.find(screen => screen.name === 'Товары')
     expect(catalogScreen).toMatchObject({ menuLabel: 'Товары', icon: 'tag', navigation: true, audience: { kind: 'roles', roleIds: ['owner', 'staff'] } })

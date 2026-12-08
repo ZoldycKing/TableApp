@@ -8,8 +8,6 @@ const writable = new Set(['text', 'long_text', 'number', 'email', 'phone', 'url'
 const roles = { kind: 'roles' as const }
 const team: AppV2Audience = { ...roles, roleIds: ['owner', 'staff'] }
 const clients: AppV2Audience = { ...roles, roleIds: ['client'] }
-/** Owner/staff may open account screens for preview alongside the client. */
-const clientsAndTeam: AppV2Audience = { ...roles, roleIds: [...clients.roleIds, 'owner', 'staff'] }
 
 /** Flower shop starter installs as editable builder v2. */
 export function isFlowerTemplate(templateId: string) {
@@ -699,7 +697,8 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         menuLabel: 'Мои заказы',
         icon: 'receipt',
         navigation: true,
-        audience: clientsAndTeam,
+        // Client cabinet only — never in owner/staff nav (prokat pattern).
+        audience: clients,
         contextTableId: null,
         // Runtime-only (FlowerAccountOrdersScreen).
         rootIds: [],
@@ -711,7 +710,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         menuLabel: 'Памятные даты',
         icon: 'calendar',
         navigation: true,
-        audience: clientsAndTeam,
+        audience: clients,
         contextTableId: null,
         // Runtime-only (FlowerAccountDatesScreen).
         rootIds: [],
@@ -723,7 +722,7 @@ export function buildFlowerV2App(built: BuiltTemplate, meta: { id: string; works
         menuLabel: 'Профиль',
         icon: 'user',
         navigation: true,
-        audience: clientsAndTeam,
+        audience: clients,
         contextTableId: null,
         // Runtime-only (FlowerAccountProfileScreen).
         rootIds: [],

@@ -256,7 +256,7 @@ export function buildServiceV2App(built: BuiltTemplate, meta: { id: string; work
       screen(ids.clientsScreenId, 'Клиенты', 'Клиенты', 'users', desk, null, [directory, directoryRepairs], true),
       screen(ids.clientScreenId, 'Клиент', undefined, 'users', desk, clients.id, [clientCardRepairs, clientCardMasters], false),
       screen(ids.mastersScreenId, 'Мастера', 'Мастера', 'user', desk, null, [mastersList, mastersRepairs], true),
-      screen(ids.clientListScreenId, 'Мои ремонты', 'Кабинет', 'clipboard', { kind: 'roles', roleIds: ['owner', 'staff', 'client'] }, null, [clientRepairs], true),
+      screen(ids.clientListScreenId, 'Мои ремонты', 'Кабинет', 'clipboard', clientRole, null, [clientRepairs], true),
       screen(ids.clientRepairScreenId, 'Мой ремонт', undefined, 'wrench', clientRole, repairs.id, [clientReplies, clientMasters], false),
     ],
     nodes, sources, workflows,

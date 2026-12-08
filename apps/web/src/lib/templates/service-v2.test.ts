@@ -34,7 +34,7 @@ describe('service template', () => {
     expect(validateAppV2(app, catalog)).toEqual([])
     expect(validateAppV2(app, catalog, { mode: 'publish' })).toEqual([])
     expect(app.homeScreenId).toBe(service.dashboardScreenId)
-    expect(app.screens.find(screen => screen.id === service.clientListScreenId)?.audience).toMatchObject({ kind: 'roles', roleIds: ['owner', 'staff', 'client'] })
+    expect(app.screens.find(screen => screen.id === service.clientListScreenId)?.audience).toMatchObject({ kind: 'roles', roleIds: ['client'] })
     expect(app.screens.find(screen => screen.id === service.dashboardScreenId)?.audience).toMatchObject({ kind: 'roles', roleIds: ['owner', 'staff'] })
     expect(app.roles.map(role => role.name)).toEqual(['Руководитель', 'Мастер', 'Клиент'])
     expect(app.communications).toEqual({ enabled: true })

@@ -45,8 +45,9 @@
   color: var(--v2-accent, var(--sc-accent)); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
 }
 .phoneFilterBar {
+  /* Frame already owns the 16px side pad — keep filters flush with the title. */
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center;
-  min-width: 0; padding: 8px 16px 4px;
+  min-width: 0; padding: 8px 0 4px;
 }
 .filterButton {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px;
@@ -543,7 +544,8 @@
 }
 @container builder-app (max-width: 560px) {
   .clientStats { grid-template-columns: 1fr; }
-  .toolbar, .activeChips { padding-inline: 16px; }
+  /* One page inset with ListScreenShell title (frame pad only). */
+  .toolbar, .activeChips { padding-inline: 0; }
   .historyAssignee { max-width: 8.5rem; }
 }
 @container builder-app (min-width: 800px) {
@@ -551,8 +553,8 @@
   .cards { display: none; }
 }
 @container builder-app (max-width: 560px) {
-  .stack > .sample, .filters, .chips, .card { padding-inline: 16px; }
-  .summary { padding-inline: 8px; }
+  .stack > .sample, .filters, .chips, .card { padding-inline: 0; }
+  .summary { padding-inline: 0; }
   .summary button { min-height: 44px; padding: 6px; }
   .summary span { font-size: 12px; }
   .when { grid-template-columns: 1fr; }
@@ -578,8 +580,8 @@
 .viewTabsWrap[data-phone][data-fade-left]::before { opacity: 1; }
 .viewTabsWrap[data-phone][data-fade-right]::after { opacity: 1; }
 .viewTabsWrap[data-phone] .viewTabs {
-  gap: 8px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px 48px;
-  padding: 4px 48px 8px 16px;
+  gap: 8px; scroll-snap-type: x mandatory; scroll-padding-inline: 0 48px;
+  padding: 4px 48px 8px 0;
 }
 .viewTabsWrap[data-phone] .viewTab { font-size: 12px; padding: 6px 10px; scroll-snap-align: start; }
 

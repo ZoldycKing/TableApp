@@ -195,6 +195,13 @@
 .body { position: relative; grid-area: body; min-width: 0; }
 /* No scrollbar-gutter here: it narrows body vs header/tabs and breaks the shared content track. */
 .container[data-contained="true"] .body { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
+/* Builder selection pill sits above the first block — keep it inside the scrollport. */
+.container[data-builder-preview][data-contained="true"] .body {
+  scroll-padding-top: 28px;
+}
+.container[data-builder-preview] .content {
+  padding-top: max(28px, clamp(var(--spacing-widget-p), 3cqw, calc(2 * var(--spacing-canvas-p))));
+}
 .container[data-contained="true"] .body:focus-visible { outline-offset: -2px; }
 .container .content {
   display: grid;

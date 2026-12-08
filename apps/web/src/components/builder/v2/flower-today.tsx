@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { BuilderThemeContext } from '../prototype/theme-context'
 import type { AppV2 } from '@tableapp/schema/app-v2'
@@ -28,10 +28,12 @@ import type { FlowerDayBouquetSuggestLine } from '@/lib/flower-extras'
 import { FlowerClientHolidaysBlock } from './flower-clients'
 import { FlowerOrderShortageModal } from './flower-orders-board'
 import { FlowerStockItemPicker } from './flower-stock-picker'
+import { FLOWER_TODAY_TEMPLATE_BLOCKS } from './blocks-panel'
 import { ListScreenShell } from './layout-shell'
 import { usePublishedV2 } from './published-context'
 import { ShopQtyStepper } from './shop-storefront'
 import { ProtoIcon } from '../prototype/icons'
+import proto from '../prototype/prototype.module.css'
 import css from './flower-today.module.css'
 
 const DAY_DISCOUNT_CHIPS = [10, 20, 30] as const
@@ -47,10 +49,53 @@ const EMPTY: FlowerTodayPayload = {
   orders: [],
 }
 
-export function FlowerTodayScreen({ app, builderGuide = false }: { app: AppV2; /** Builder checklist: empty rows get a next-step hint. */ builderGuide?: boolean }) {
+function TemplatePick({
+  id, label, selected, onSelect, children,
+}: {
+  id: string
+  label: string
+  selected: boolean
+  onSelect?: (id: string) => void
+  children: ReactNode
+}) {
+  return (
+    <section
+      className={proto.canvasBlock}
+      data-kind="collection"
+      data-editing="true"
+      data-selected={selected || undefined}
+    >
+      <button
+        type="button"
+        className={proto.blockPick}
+        aria-label={`Выбрать элемент «${label}»`}
+        onClick={() => onSelect?.(id)}
+      >
+        <span>{label}</span>
+      </button>
+      {children}
+    </section>
+  )
+}
+
+export function FlowerTodayScreen({
+  app,
+  builderGuide = false,
+  editing = false,
+  selectedId = null,
+  onSelect,
+}: {
+  app: AppV2
+  /** Builder checklist: empty rows get a next-step hint. */
+  builderGuide?: boolean
+  editing?: boolean
+  selectedId?: string | null
+  onSelect?: (id: string) => void
+}) {
   const published = usePublishedV2()
   const theme = useContext(BuilderThemeContext)
   const flower = app.flower
+  const [kpi, assemble, slots, soon] = FLOWER_TODAY_TEMPLATE_BLOCKS
   const [data, setData] = useState<FlowerTodayPayload>(EMPTY)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -159,8 +204,125 @@ export function FlowerTodayScreen({ app, builderGuide = false }: { app: AppV2; /
     void reload()
   }
 
+  const assembleBody = (
+    <section className={css.section} aria-labelledby="flower-assemble-heading">
+      <h2 id="flower-assemble-heading">Собрать в ближайшие 2 часа</h2>
+      {!data.assembleSoon.length ? (
+        <p className={css.empty}>
+          Нет срочных заказов на сборку.
+          {builderGuide ? <span className={css.emptyHint}> Добавьте заказы в разделе «Данные» или на экране «Заказы».</span> : null}
+        </p>
+      ) : (
+        <ul className={css.rowList}>
+          {data.assembleSoon.map(item => (
+            <li key={item.id} className={`${css.row} ${css.assembleRow}`}>
+              <div className={css.assembleCopy}>
+                <strong>{item.number}</strong>
+                <span className={css.meta}>
+                  {[item.composition, item.recipient].filter(Boolean).join(' · ') || item.slot || 'Без состава'}
+                </span>
+              </div>
+              <span className={css.countdown} data-overdue={item.overdue || undefined}>{item.countdown}</span>
+              <button
+                type="button"
+                className={css.action}
+                disabled={!published || Boolean(busyId)}
+                onClick={() => void startAssembly(item.id)}
+              >
+                {busyId === item.id ? '…' : 'Начать сборку'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+
+  const slotsBody = (
+    <section className={css.section} aria-labelledby="flower-slots-heading">
+      <h2 id="flower-slots-heading">Доставки по часам</h2>
+      {!data.slots.length ? (
+        <p className={css.empty}>
+          Интервалы доставки не настроены.
+          {builderGuide ? <span className={css.emptyHint}> Откройте экран «Доставка» и задайте интервалы.</span> : null}
+        </p>
+      ) : (
+        <ul className={css.slotGrid}>
+          {data.slots.map(slot => {
+            const countLabel = slot.max != null
+              ? `${slot.count} из ${slot.max} заказов`
+              : slot.count <= 0
+                ? 'Нет заказов'
+                : ruCount(slot.count, 'заказ', 'заказа', 'заказов')
+            const openOrders = () => {
+              if (!published || !flower?.ordersScreenId) return
+              stashFlowerOrdersSlotFilter(slot.label)
+              published.navigate(flower.ordersScreenId)
+            }
+            return (
+              <li key={slot.label} className={css.slotRow} data-current={slot.current || undefined}>
+                <span className={css.slotLabel}>{slot.label}</span>
+                <button
+                  type="button"
+                  className={css.slotCount}
+                  onClick={openOrders}
+                  disabled={!published || !flower?.ordersScreenId}
+                >
+                  {countLabel}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+
+  const soonBody = (
+    <section className={css.section} aria-labelledby="flower-soon-heading">
+      <h2 id="flower-soon-heading">Скоро продать</h2>
+      {!data.soonSell.length ? (
+        <p className={css.empty}>
+          Нет позиций со статусом «Скоро продать».
+          {builderGuide ? <span className={css.emptyHint}> Отметьте позиции на складе или в «Товарах».</span> : null}
+        </p>
+      ) : (
+        <>
+          <div className={css.soonHead} aria-hidden>
+            <span>Позиция</span>
+            <span>Остаток</span>
+            <span>На складе</span>
+            <span />
+          </div>
+          <ul className={css.rowList}>
+            {data.soonSell.map(item => (
+              <li key={item.id} className={`${css.row} ${css.soonRow}`} data-warn={item.daysHeld >= 7 || undefined}>
+                <button type="button" className={css.soonName} onClick={() => openItem(item.id)}>{item.name || '—'}</button>
+                <span className={css.soonQty}>{item.qty} шт.</span>
+                <span className={css.soonDays}>{ruCount(item.daysHeld, 'день', 'дня', 'дней')}</span>
+                <button
+                  type="button"
+                  className={css.soonBouquet}
+                  disabled={!published || dayBusy}
+                  aria-label="В букет дня"
+                  title="В букет дня"
+                  onClick={() => void openDayBouquet(item.id)}
+                >
+                  <span className={css.soonBouquetLabel}>В букет дня</span>
+                  <span className={css.soonBouquetIcon} aria-hidden>
+                    <ProtoIcon name="flower2" size={18} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+
   return (
-    <div className={css.root} data-flower-today>
+    <div className={css.root} data-flower-today data-editing={editing || undefined}>
       <ListScreenShell
         title={`Сегодня, ${dayLabel}`}
         metricLayout="cards"
@@ -169,39 +331,20 @@ export function FlowerTodayScreen({ app, builderGuide = false }: { app: AppV2; /
           { key: 'checks', caption: 'Чеки', value: data.orderCount },
           { key: 'progress', caption: 'В работе', value: data.inProgress },
         ]}
+        wrapMetrics={editing
+          ? node => (
+              <TemplatePick id={kpi.id} label={kpi.kind} selected={selectedId === kpi.id} onSelect={onSelect}>
+                {node}
+              </TemplatePick>
+            )
+          : undefined}
         footer={error ? <p role="alert" className={css.error}>{error}</p> : loading ? <p className={css.status}>Загружаем…</p> : null}
       >
-        <section className={css.section} aria-labelledby="flower-assemble-heading">
-          <h2 id="flower-assemble-heading">Собрать в ближайшие 2 часа</h2>
-          {!data.assembleSoon.length ? (
-            <p className={css.empty}>
-              Нет срочных заказов на сборку.
-              {builderGuide ? <span className={css.emptyHint}> Добавьте заказы в разделе «Данные» или на экране «Заказы».</span> : null}
-            </p>
-          ) : (
-            <ul className={css.rowList}>
-              {data.assembleSoon.map(item => (
-                <li key={item.id} className={`${css.row} ${css.assembleRow}`}>
-                  <div className={css.assembleCopy}>
-                    <strong>{item.number}</strong>
-                    <span className={css.meta}>
-                      {[item.composition, item.recipient].filter(Boolean).join(' · ') || item.slot || 'Без состава'}
-                    </span>
-                  </div>
-                  <span className={css.countdown} data-overdue={item.overdue || undefined}>{item.countdown}</span>
-                  <button
-                    type="button"
-                    className={css.action}
-                    disabled={!published || Boolean(busyId)}
-                    onClick={() => void startAssembly(item.id)}
-                  >
-                    {busyId === item.id ? '…' : 'Начать сборку'}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {editing ? (
+          <TemplatePick id={assemble.id} label={assemble.kind} selected={selectedId === assemble.id} onSelect={onSelect}>
+            {assembleBody}
+          </TemplatePick>
+        ) : assembleBody}
 
         {holidays.length ? (
           <FlowerClientHolidaysBlock
@@ -233,84 +376,17 @@ export function FlowerTodayScreen({ app, builderGuide = false }: { app: AppV2; /
           />
         ) : null}
 
-        <section className={css.section} aria-labelledby="flower-slots-heading">
-          <h2 id="flower-slots-heading">Доставки по часам</h2>
-          {!data.slots.length ? (
-            <p className={css.empty}>
-              Интервалы доставки не настроены.
-              {builderGuide ? <span className={css.emptyHint}> Откройте экран «Доставка» и задайте интервалы.</span> : null}
-            </p>
-          ) : (
-            <ul className={css.slotGrid}>
-              {data.slots.map(slot => {
-                const countLabel = slot.max != null
-                  ? `${slot.count} из ${slot.max} заказов`
-                  : slot.count <= 0
-                    ? 'Нет заказов'
-                    : ruCount(slot.count, 'заказ', 'заказа', 'заказов')
-                const openOrders = () => {
-                  if (!published || !flower?.ordersScreenId) return
-                  stashFlowerOrdersSlotFilter(slot.label)
-                  published.navigate(flower.ordersScreenId)
-                }
-                return (
-                  <li key={slot.label} className={css.slotRow} data-current={slot.current || undefined}>
-                    <span className={css.slotLabel}>{slot.label}</span>
-                    <button
-                      type="button"
-                      className={css.slotCount}
-                      onClick={openOrders}
-                      disabled={!published || !flower?.ordersScreenId}
-                    >
-                      {countLabel}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
+        {editing ? (
+          <TemplatePick id={slots.id} label={slots.kind} selected={selectedId === slots.id} onSelect={onSelect}>
+            {slotsBody}
+          </TemplatePick>
+        ) : slotsBody}
 
-        <section className={css.section} aria-labelledby="flower-soon-heading">
-          <h2 id="flower-soon-heading">Скоро продать</h2>
-          {!data.soonSell.length ? (
-            <p className={css.empty}>
-              Нет позиций со статусом «Скоро продать».
-              {builderGuide ? <span className={css.emptyHint}> Отметьте позиции на складе или в «Товарах».</span> : null}
-            </p>
-          ) : (
-            <>
-              <div className={css.soonHead} aria-hidden>
-                <span>Позиция</span>
-                <span>Остаток</span>
-                <span>На складе</span>
-                <span />
-              </div>
-              <ul className={css.rowList}>
-                {data.soonSell.map(item => (
-                  <li key={item.id} className={`${css.row} ${css.soonRow}`} data-warn={item.daysHeld >= 7 || undefined}>
-                    <button type="button" className={css.soonName} onClick={() => openItem(item.id)}>{item.name || '—'}</button>
-                    <span className={css.soonQty}>{item.qty} шт.</span>
-                    <span className={css.soonDays}>{ruCount(item.daysHeld, 'день', 'дня', 'дней')}</span>
-                    <button
-                      type="button"
-                      className={css.soonBouquet}
-                      disabled={!published || dayBusy}
-                      aria-label="В букет дня"
-                      title="В букет дня"
-                      onClick={() => void openDayBouquet(item.id)}
-                    >
-                      <span className={css.soonBouquetLabel}>В букет дня</span>
-                      <span className={css.soonBouquetIcon} aria-hidden>
-                        <ProtoIcon name="flower2" size={18} />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+        {editing ? (
+          <TemplatePick id={soon.id} label={soon.kind} selected={selectedId === soon.id} onSelect={onSelect}>
+            {soonBody}
+          </TemplatePick>
+        ) : soonBody}
       </ListScreenShell>
 
       {shortages ? (

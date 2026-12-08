@@ -1,0 +1,57 @@
+{
+  "shots": [
+    "fix10-select-1440",
+    "fix10-select-top-1440",
+    "fix10-select-390"
+  ],
+  "checks": {
+    "select-1440": {
+      "hasSelected": true,
+      "label": "Список",
+      "ringBorder": "2px solid rgb(38, 109, 240)",
+      "ringInset": "-6px",
+      "badgeAbove": true,
+      "badgeClearOfSearch": true,
+      "clipped": false,
+      "nativeSelect": false,
+      "expectLabel": "Список",
+      "topBlock": false,
+      "pickTop": 230,
+      "selectedTop": 256,
+      "searchTop": 256
+    },
+    "select-top-1440": {
+      "hasSelected": true,
+      "label": "Показатели",
+      "ringBorder": "2px solid rgb(38, 109, 240)",
+      "ringInset": "-6px",
+      "badgeAbove": true,
+      "badgeClearOfSearch": true,
+      "clipped": false,
+      "nativeSelect": false,
+      "expectLabel": "Показатели",
+      "topBlock": true,
+      "pickTop": 289,
+      "selectedTop": 315,
+      "searchTop": null
+    },
+    "select-390": {
+      "hasSelected": true,
+      "label": "Список",
+      "ringBorder": "2px solid rgb(38, 109, 240)",
+      "ringInset": "-6px",
+      "badgeAbove": true,
+      "badgeClearOfSearch": true,
+      "clipped": false,
+      "nativeSelect": false,
+      "expectLabel": "Список",
+      "topBlock": false,
+      "pickTop": 292,
+      "selectedTop": 318,
+      "searchTop": 318
+    }
+  },
+  "failures": [],
+  "appId": "app_o5651vnp3e2f5q5d",
+  "headHint": "fix10-builder-select"
+}

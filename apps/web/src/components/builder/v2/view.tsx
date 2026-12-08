@@ -2524,7 +2524,13 @@ export function AppV2Renderer(props: AppV2RendererProps) {
   }
   if (flower?.todayScreenId && screen?.id === flower.todayScreenId) {
     return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-today-screen>
-      <FlowerTodayScreen app={props.app} builderGuide={Boolean(props.builderGuide)} />
+      <FlowerTodayScreen
+        app={props.app}
+        builderGuide={Boolean(props.builderGuide)}
+        editing={Boolean(props.editing)}
+        selectedId={props.selectedId ?? null}
+        onSelect={props.onSelect}
+      />
     </div>
   }
   if (!props.editing && flower?.ordersScreenId && screen?.id === flower.ordersScreenId) {

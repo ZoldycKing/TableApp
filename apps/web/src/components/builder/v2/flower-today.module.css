@@ -10,6 +10,14 @@
   font-size: 15px;
   line-height: 1.45;
 }
+/* Builder selection pill sits above the KPI ring — keep it clear of the title. */
+.root[data-editing] :global([data-layout='list'] > header) {
+  padding-bottom: 22px !important;
+}
+.root[data-editing] :global([data-shell-panel] .body) {
+  gap: 36px;
+  padding-top: 10px;
+}
 
 /* Match Товары page-header rhythm: shell gap 14 + tight header pad. */
 .root :global([data-layout='list']) {

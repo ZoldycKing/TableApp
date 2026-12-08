@@ -104,7 +104,7 @@ body:has(.scatta-land) {
   border: 1px solid var(--sc-border);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--sc-border) 70%, transparent),
-    0 calc(18px * var(--z)) calc(36px * var(--z)) calc(-20px * var(--z)) rgba(20, 21, 22, 0.18);
+    0 calc(18px * var(--z)) calc(36px * var(--z)) calc(-20px * var(--z)) color-mix(in srgb, var(--sc-text) 18%, transparent);
 }
 
 .scatta-land .hn b {
@@ -267,6 +267,23 @@ body:has(.scatta-land) {
 /* Stray 2×2 mark inside the hero panel — leftover, not part of the mock. */
 .scatta-land .hpan .hmk {
   display: none !important;
+}
+
+/* Equal-height ledger columns (was 242 vs 373); keep avatar truncation quiet. */
+.scatta-land .grid.shd.ledg {
+  align-items: stretch;
+}
+
+.scatta-land .grid.shd.ledg > .lhd,
+.scatta-land .grid.shd.ledg > .led {
+  align-self: stretch;
+  height: auto;
+  min-height: 100%;
+}
+
+.scatta-land .av {
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Stats: stack on narrow phones so titles do not wrap in three columns. */

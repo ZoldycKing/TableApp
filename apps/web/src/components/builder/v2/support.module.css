@@ -915,17 +915,32 @@
   padding: 8px 12px; border: 1px solid var(--v2-line, var(--sc-border)); border-radius: 12px;
   background: var(--v2-surface, var(--sc-bg-elevated)); color: inherit; font: inherit; font-size: 15px; text-align: left;
 }
+.previewScrim {
+  position: fixed; inset: 0; z-index: 70; margin: 0; padding: 0; border: 0;
+  background: color-mix(in srgb, var(--v2-ink, #141516) 28%, transparent);
+}
 .previewPanel {
-  /* In-flow under the trigger so the open menu never covers «Открытые» / tickets. */
-  position: static;
-  z-index: 1;
+  /* Portaled popover / bottom sheet — overlays content instead of pushing the page. */
+  z-index: 80;
   display: grid;
   gap: 2px;
-  margin-top: 6px;
+  max-height: min(320px, 50vh);
+  overflow: auto;
   padding: 6px;
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
   background: var(--v2-surface, var(--sc-bg-elevated));
+  box-shadow: 0 12px 32px color-mix(in srgb, #102018 16%, transparent);
+}
+.previewPanel[data-phone] {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  top: auto;
+  width: auto;
+  max-height: min(60vh, 420px);
+  border-radius: 16px;
 }
 .previewPanel button {
   display: grid;

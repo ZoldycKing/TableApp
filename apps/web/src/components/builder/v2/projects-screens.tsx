@@ -14,7 +14,7 @@ import { usePublishedV2 } from './published-context'
 import { useBuilderV2NodeData } from './use-data'
 import { DateMenu } from './booking-calendar'
 import { AppDialog } from './app-dialog'
-import { DetailCardShell, DetailSection } from './layout-shell'
+import { DetailCardShell, DetailSection, ListScreenShell } from './layout-shell'
 import { BookingAvatar } from './booking-avatar'
 import { ProtoIcon } from '../prototype/icons'
 import buttons from '../prototype/prototype.module.css'
@@ -430,33 +430,41 @@ function Board(props: ScreenProps) {
     void saveMove(props, movedId, statusId, orderedIds)
   }
   return <div className={css.root} data-projects-screen="board">
-    <div className={css.toolbar}><h1>Доска</h1><span className={css.grow} /><div className={css.actions}><button type="button" className={buttons.secondary} onClick={() => setOpenFilters(true)}>Фильтры</button>{props.leader ? <button type="button" className={buttons.primary} onClick={() => setCreate(true)}><ProtoIcon name="plus" size={16} />Задача</button> : null}</div></div>
-    <div className={css.pad}>
-      <div className={css.phoneStatuses} role="tablist" aria-label="Статусы задач">
-        {statuses.map(status => {
-          const count = tasks.filter(item => item.facts.status === status.name).length
-          return <button key={status.name} type="button" role="tab" aria-selected={phoneStatus === status.name} onClick={() => setPhoneStatus(status.name)}>{status.name}<span>{count}</span></button>
-        })}
+    <ListScreenShell
+      title="Доска"
+      actions={<>
+        <button type="button" className={buttons.secondary} onClick={() => setOpenFilters(true)}>Фильтры</button>
+        {props.leader ? <button type="button" className={buttons.primary} onClick={() => setCreate(true)}><ProtoIcon name="plus" size={16} />Задача</button> : null}
+      </>}
+    >
+      <div className={css.pad}>
+        <div className={css.phoneStatuses} role="tablist" aria-label="Статусы задач">
+          {statuses.map(status => {
+            const count = tasks.filter(item => item.facts.status === status.name).length
+            return <button key={status.name} type="button" role="tab" aria-selected={phoneStatus === status.name} onClick={() => setPhoneStatus(status.name)}>{status.name}<span>{count}</span></button>
+          })}
+        </div>
+        <div className={css.board}>
+          {statuses.map(status => {
+            const items = tasks.filter(item => item.facts.status === status.name)
+            return <section key={status.id || status.name} className={css.column} data-active={phoneStatus === status.name || undefined} data-over={over === status.id || undefined} aria-label={status.name} onDragOver={event => { event.preventDefault(); setOver(status.id) }} onDragLeave={() => setOver(current => current === status.id ? '' : current)} onDrop={event => drop(status.id, null, event)}>
+              <h2>{status.name} <span>{items.length}</span></h2>
+              {items.map(item => <div key={item.row.id} onDragOver={event => { event.preventDefault(); event.stopPropagation() }} onDrop={event => { event.stopPropagation(); drop(status.id, item.row.id, event) }}>
+                <TaskCardView
+                  {...props}
+                  row={item.row}
+                  statuses={statuses}
+                  onOpen={() => props.onNavigate?.(props.kit.taskScreenId, item.row.id)}
+                  onAdvance={() => advance(item.row, item.facts.status)}
+                  onPickStatus={statusId => moveTo(item.row.id, statusId)}
+                />
+              </div>)}
+              {items.length ? null : <p className={css.empty}>В этой колонке задач нет.</p>}
+            </section>
+          })}
+        </div>
       </div>
-      <div className={css.board}>
-      {statuses.map(status => {
-        const items = tasks.filter(item => item.facts.status === status.name)
-        return <section key={status.id || status.name} className={css.column} data-active={phoneStatus === status.name || undefined} data-over={over === status.id || undefined} aria-label={status.name} onDragOver={event => { event.preventDefault(); setOver(status.id) }} onDragLeave={() => setOver(current => current === status.id ? '' : current)} onDrop={event => drop(status.id, null, event)}>
-          <h2>{status.name} <span>{items.length}</span></h2>
-          {items.map(item => <div key={item.row.id} onDragOver={event => { event.preventDefault(); event.stopPropagation() }} onDrop={event => { event.stopPropagation(); drop(status.id, item.row.id, event) }}>
-            <TaskCardView
-              {...props}
-              row={item.row}
-              statuses={statuses}
-              onOpen={() => props.onNavigate?.(props.kit.taskScreenId, item.row.id)}
-              onAdvance={() => advance(item.row, item.facts.status)}
-              onPickStatus={statusId => moveTo(item.row.id, statusId)}
-            />
-          </div>)}
-          {items.length ? null : <p className={css.empty}>В этой колонке задач нет.</p>}
-        </section>
-      })}
-    </div></div>
+    </ListScreenShell>
     {openFilters ? <FiltersDialog {...props} value={filters} onChange={setFilters} onClose={() => setOpenFilters(false)} showStage showRole /> : null}
     {create ? <TaskEditor {...props} mode="create" onClose={() => setCreate(false)} /> : null}
   </div>

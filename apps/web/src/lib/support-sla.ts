@@ -9,6 +9,7 @@
  * не расходует остаток. Первый ответ — только публичный ответ оператора.
  */
 import { instantToWallClock, wallClockToInstant } from '@tableapp/schema'
+import { ruCount } from '@/components/ui/format'
 import type { SupportStatusName } from './support-logic'
 
 export type SupportSlaPriority = 'urgent' | 'high' | 'normal' | 'low'
@@ -416,26 +417,30 @@ export type SupportSlaCountdown = {
   dueAt: number | null
 }
 
-/** Whole minutes → «40 мин» / «5 ч» / «2 дн 4 ч» / «3 дн». */
+function daysRu(days: number) {
+  return ruCount(days, 'день', 'дня', 'дней')
+}
+
+/** Whole minutes → «40 мин» / «5 ч» / «2 дня 4 ч» / «3 дня». */
 export function supportSlaDurationLabel(ms: number) {
   const total = Math.max(0, Math.round(Math.abs(ms) / 60_000))
   const days = Math.floor(total / (24 * 60))
   const hours = Math.floor((total % (24 * 60)) / 60)
   const minutes = total % 60
   if (days > 0) {
-    if (!hours) return `${days} дн`
-    return `${days} дн ${hours} ч`
+    if (!hours) return daysRu(days)
+    return `${daysRu(days)} ${hours} ч`
   }
   if (!hours) return `${minutes} мин`
   if (!minutes) return `${hours} ч`
   return `${hours} ч ${minutes} мин`
 }
 
-/** Largest unit only — list chips that must never clip: «3 дн» / «5 ч» / «40 мин». */
+/** Largest unit only — list chips that must never clip: «3 дня» / «5 ч» / «40 мин». */
 export function supportSlaDurationCompactLabel(ms: number) {
   const total = Math.max(0, Math.round(Math.abs(ms) / 60_000))
   const days = Math.floor(total / (24 * 60))
-  if (days > 0) return `${days} дн`
+  if (days > 0) return daysRu(days)
   const hours = Math.floor(total / 60)
   if (hours > 0) return `${hours} ч`
   return `${total} мин`

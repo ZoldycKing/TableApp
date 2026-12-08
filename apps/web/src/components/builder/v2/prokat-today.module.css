@@ -117,6 +117,11 @@
   box-shadow: inset 0 0 0 1px var(--ln);
   text-align: left;
 }
+.main {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+}
 .tk[data-bad] {
   background: var(--bad2);
   color: var(--sc-text);
@@ -135,7 +140,9 @@
 .tk[data-bad] .tm { color: var(--bad); }
 /* `.body` is a <button> — UA centers text; mockup is left after time / «вчера». */
 .body {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -147,13 +154,18 @@
   cursor: pointer;
 }
 .body b {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: inherit;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.3;
   text-align: left;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 .body small {
   display: block;
@@ -162,9 +174,23 @@
   font-size: 12.5px;
   line-height: 1.35;
   text-align: left;
+  overflow-wrap: break-word;
 }
 .tk[data-bad] .body small { color: var(--bad-line); }
-.tk .btn { flex: none; }
+/* Fixed compact row action (same as «Принять») — never stretch with the title block. */
+.tk .btn {
+  flex: none;
+  align-self: center;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1;
+}
 
 .empty {
   margin: 0 28px 8px;
@@ -275,26 +301,26 @@
     margin: 0 12px 8px;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "stamp action"
-      "body action";
+      "stamp stamp"
+      "main action";
     row-gap: 4px;
-    align-items: start;
+    align-items: center;
   }
   .tm { grid-area: stamp; width: auto; }
-  .body { grid-area: body; }
+  .main { grid-area: main; }
   .tk .btn { grid-area: action; align-self: center; }
   .extra { display: none; }
 }
 
-/* Phone force / data-phone from TodayView — same stamp-above-title layout. */
+/* Phone force / data-phone from TodayView — stamp above, title+action same row. */
 .root[data-phone='true'] .tk {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "stamp action"
-    "body action";
+    "stamp stamp"
+    "main action";
   row-gap: 4px;
-  align-items: start;
+  align-items: center;
 }
 .root[data-phone='true'] .tm { grid-area: stamp; width: auto; }
-.root[data-phone='true'] .body { grid-area: body; }
+.root[data-phone='true'] .main { grid-area: main; }
 .root[data-phone='true'] .tk .btn { grid-area: action; align-self: center; }

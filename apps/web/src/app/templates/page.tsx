@@ -30,7 +30,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   </AppChrome>
   const selected = STARTER_TEMPLATES.find(item => item.id === preview) ?? STARTER_TEMPLATES[0]!
   const example = templateExampleFromDefinition(selected)
-  return <MarketingShell signedIn={Boolean(member)}><div className={`${styles.page} ${styles.templatesPage}`}>
+  return <MarketingShell signedIn={Boolean(member)} headerCta="secondary"><div className={`${styles.page} ${styles.templatesPage}`}>
     <header className={styles.templateIntro}><h1>Готовые приложения</h1><p>Выберите задачу и попробуйте приложение на примере. Затем добавьте свои данные.</p></header>
     <span id="client-apps" /><span id="internal-tools" />
     <TemplateShowcase templates={STARTER_TEMPLATES.map(item => ({ id:item.id, name:item.name, ...templateCardCopy(item), features:[...templateCardCopy(item).features] }))} selectedId={selected.id} canInstall={Boolean(member)} startHref={templateStart(selected.id, Boolean(member))}

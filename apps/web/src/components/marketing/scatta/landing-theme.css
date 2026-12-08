@@ -15,6 +15,9 @@ body:has(.scatta-land) {
   --g: var(--sc-text-3);
   --g2: var(--sc-text-3);
   --paper: var(--sc-bg-page);
+  --soft: var(--sc-bg-elevated);
+  --ln: var(--sc-border);
+  --ln2: var(--sc-border);
   background: var(--sc-bg-page);
 }
 
@@ -23,6 +26,27 @@ body:has(.scatta-land) {
 .scatta-land .tone-w,
 .scatta-land .tone-b {
   background: var(--sc-bg-page);
+}
+
+/* Hero mock backdrop: neutral grey only (no blue/beige tint panels). */
+.scatta-land {
+  --blue: var(--sc-bg-elevated);
+  --beige: var(--sc-bg-elevated);
+}
+
+.scatta-land .hpan,
+.scatta-land .pv-s,
+.scatta-land .pv-r,
+.scatta-land .pv-v,
+.scatta-land .pv-g {
+  background: var(--sc-bg-elevated);
+}
+
+.scatta-land .tc:hover .pv-s,
+.scatta-land .tc:hover .pv-r,
+.scatta-land .tc:hover .pv-v,
+.scatta-land .tc:hover .pv-g {
+  background: var(--sc-bg-hover);
 }
 
 /* Hero mock cards: replace washed greys with AA-safe ink/muted on white. */

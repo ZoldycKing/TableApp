@@ -463,7 +463,7 @@ function Tiles({
               </span>
             ) : null}
 
-            <span className="line-clamp-2 text-sm font-semibold leading-snug">
+            <span className={`${presentation.catalogTitle} text-sm font-semibold leading-snug`}>
               {titleField ? collectionText(titleField, row.data[titleField.id], relatedTitles, fieldUnits) || 'Без названия' : ''}
             </span>
 
@@ -473,10 +473,10 @@ function Tiles({
               </span>
             ) : null}
 
-            <span className="mt-auto flex min-w-0 items-center justify-between gap-2 overflow-hidden pt-3">
+            <span className="mt-auto flex min-w-0 items-end justify-between gap-2 pt-3">
               {statusField ? <StatusPill field={statusField} value={row.data[statusField.id]} /> : <span className="min-w-0" />}
               {metaField ? (
-                <span className="min-w-0 shrink truncate text-[15px] font-bold tabular-nums">
+                <span className={presentation.catalogPrice}>
                   {collectionText(metaField, row.data[metaField.id], relatedTitles, fieldUnits)}
                 </span>
               ) : null}

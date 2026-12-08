@@ -2,6 +2,8 @@
 
 import { dateInstant, fieldTimeZone, instantToWallClock, type Attachment, type Field } from '@tableapp/schema'
 import { FileUpload } from '@/components/file-upload'
+import { DateField, TimeField } from '@/components/ui/pickers'
+import { Select } from '@/components/ui/select'
 
 /*
  * Поле ввода в приложении крупнее, чем в таблице: сюда чаще тычут пальцем,
@@ -10,11 +12,18 @@ import { FileUpload } from '@/components/file-upload'
 const INPUT =
   'min-h-11 w-full rounded-xl border border-sand-300 bg-surface px-3.5 py-2.5 text-base @min-[640px]:text-[15px] outline-none transition-colors placeholder:text-ink-muted focus:border-accent-400 focus:ring-4 focus:ring-accent-400/15'
 
-function toDateInput(value: unknown, withTime: boolean, zone: string): string {
-  if (!value) return ''
+function wallParts(value: unknown, zone: string): { date: string; time: string } {
+  if (!value) return { date: '', time: '' }
   const instant = dateInstant(value, zone)
   const wall = instant === null ? null : instantToWallClock(new Date(instant), zone)
-  return wall ? withTime ? `${wall.date}T${wall.time}` : wall.date : ''
+  return wall ? { date: wall.date, time: wall.time.slice(0, 5) } : { date: '', time: '' }
+}
+
+function commitWall(date: string, time: string | undefined, zone: string, onChange: (value: unknown) => void) {
+  if (!date) return onChange(null)
+  const raw = time ? `${date}T${time}` : date
+  const instant = dateInstant(raw, zone)
+  onChange(instant === null ? null : new Date(instant).toISOString())
 }
 
 /** Поле формы в приложении. Значения хранятся в том же виде, что и в таблице. */
@@ -100,41 +109,57 @@ export function FormFieldInput({
         </div>
       )
 
-    case 'date':
-    case 'datetime': {
-      const withTime = field.type === 'datetime'
+    case 'date': {
+      const zone = fieldTimeZone(field)
+      const { date } = wallParts(value, zone)
       return (
-        <div className="space-y-1">
-        <input
-          type={withTime ? 'datetime-local' : 'date'}
+        <DateField
+          label={field.name}
+          labelHidden
           required={required}
-          value={toDateInput(value, withTime, fieldTimeZone(field))}
-          onChange={(event) => {
-            const instant = dateInstant(event.target.value, fieldTimeZone(field))
-            onChange(instant === null ? null : new Date(instant).toISOString())
-          }}
-          className={INPUT}
+          disabled={disabled}
+          value={date}
+          onValue={next => commitWall(next, undefined, zone, onChange)}
         />
-        {withTime ? <p className="text-xs text-ink-muted">Часовой пояс: {fieldTimeZone(field)}</p> : null}
+      )
+    }
+
+    case 'datetime': {
+      const zone = fieldTimeZone(field)
+      const { date, time } = wallParts(value, zone)
+      return (
+        <div className="space-y-2">
+          <DateField
+            label={`${field.name}: дата`}
+            labelHidden
+            required={required}
+            disabled={disabled}
+            value={date}
+            onValue={next => commitWall(next, time || '00:00', zone, onChange)}
+          />
+          <TimeField
+            label={`${field.name}: время`}
+            labelHidden
+            disabled={disabled}
+            value={time}
+            onValue={next => commitWall(date, next, zone, onChange)}
+          />
+          <p className="text-xs text-ink-muted">Часовой пояс: {zone}</p>
         </div>
       )
     }
 
     case 'single_select':
       return (
-        <select
-          required={required}
+        <Select
+          label={field.name}
+          labelHidden
+          disabled={disabled}
           value={typeof value === 'string' ? value : ''}
-          onChange={(event) => onChange(event.target.value || null)}
-          className={INPUT}
-        >
-          <option value="">— не выбрано —</option>
-          {field.options.choices.map((choice) => (
-            <option key={choice.id} value={choice.id}>
-              {choice.name}
-            </option>
-          ))}
-        </select>
+          placeholder="— не выбрано —"
+          options={field.options.choices.map(choice => ({ value: choice.id, label: choice.name }))}
+          onValue={next => onChange(next || null)}
+        />
       )
 
     case 'multi_select': {
@@ -169,33 +194,42 @@ export function FormFieldInput({
       const selected = Array.isArray(value) ? value.map(String) : []
       if (!field.options.allowMultiple) {
         return (
-          <select
+          <Select
+            label={field.name}
+            labelHidden
+            disabled={disabled}
             value={selected[0] ?? ''}
-            onChange={(event) => onChange(event.target.value ? [event.target.value] : [])}
-            className={INPUT}
-          >
-            <option value="">— не выбрано —</option>
-            {relatedOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.title}
-              </option>
-            ))}
-          </select>
+            placeholder="— не выбрано —"
+            options={relatedOptions.map(option => ({ value: option.id, label: option.title }))}
+            onValue={next => onChange(next ? [next] : [])}
+          />
         )
       }
+      const picked = new Set(selected)
       return (
-        <select
-          multiple
-          value={selected}
-          onChange={(event) => onChange([...event.target.selectedOptions].map((option) => option.value))}
-          className={`${INPUT} min-h-28`}
-        >
-          {relatedOptions.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.title}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap gap-1.5">
+          {relatedOptions.map(option => {
+            const active = picked.has(option.id)
+            return (
+              <button
+                key={option.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  const next = new Set(picked)
+                  if (active) next.delete(option.id)
+                  else next.add(option.id)
+                  onChange([...next])
+                }}
+                className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+                  active ? 'border-accent-400 bg-accent-50 text-accent-700' : 'border-[var(--color-border-subtle)]'
+                }`}
+              >
+                {option.title}
+              </button>
+            )
+          })}
+        </div>
       )
     }
 

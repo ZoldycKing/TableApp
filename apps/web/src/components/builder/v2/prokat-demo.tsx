@@ -131,7 +131,7 @@ export function ProkatDemo({ view = 'bookings', bare = false, scheme, phone = fa
   }
   return <BuilderV2Theme app={themed}><PublishedV2Context value={transport}><ProkatRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true }}>
     <div data-prokat-root data-prokat-screen={view} data-preview-screen={screenId}>
-      <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={phone} deviceMode={phone ? 'phone' : 'auto'} fullScreen={bare} onNavigate={navigate} accountProfile={{ name: who === 'client' ? 'Мария Петрова' : 'Анна Смирнова', role: who === 'owner' ? 'Руководитель' : who === 'client' ? 'Клиент' : 'Сотрудник' }} navBadges={navBadges(model, rows)}>
+      <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={phone} deviceMode={phone ? 'phone' : 'auto'} fullScreen={bare} scrollKey={bare ? undefined : screenId} onNavigate={navigate} accountProfile={{ name: who === 'client' ? 'Мария Петрова' : 'Анна Смирнова', role: who === 'owner' ? 'Руководитель' : who === 'client' ? 'Клиент' : 'Сотрудник' }} navBadges={navBadges(model, rows)}>
         <AppV2Renderer live app={visible} tables={model.tables} actor={actor} screenId={screenId} record={rows.find(row => row.id === recordId)} onNavigate={navigate} />
       </BuilderV2AppFrame>
     </div>

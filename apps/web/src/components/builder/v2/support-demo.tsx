@@ -9,6 +9,9 @@ import { expandSupportLargeTeam } from '@/lib/templates/support-large-team'
 import { supportPortraitUrl } from '@/lib/templates/support-portraits'
 import { buildSupportV2App } from '@/lib/templates/support-v2'
 import { conversationShotAlert, conversationShotDraftFiles, conversationShotPage } from '@/components/runtime/conversation-shot'
+import { TemplateDemoStage } from '@/components/marketing/template-demo-stage'
+import { IconDeviceDesktop, IconDeviceMobile } from '@tabler/icons-react'
+import stageStyles from '@/components/marketing/template-demo-stage.module.css'
 import { BuilderV2AppFrame, BuilderV2Theme } from './app-frame'
 import { SupportRowsContext, type SupportConversationShot, type SupportOpen } from './support-screens'
 import { AppV2Renderer } from './view'
@@ -102,9 +105,11 @@ export function SupportDemo({ view = 'queue', bare = false, scheme, phone = fals
   const [previewClient, setPreviewClient] = useState<string | undefined>()
   const [previewMenuOpen, setPreviewMenuOpen] = useState(false)
   const [conversationShot, setConversationShot] = useState<SupportConversationShot | undefined>()
+  const [mobile, setMobile] = useState(phone)
+  const [reset, setReset] = useState(0)
   const queueFocus = useRef<import('@/lib/support-logic').SupportQueueFocus | null>(null)
   const previewFocus = useRef<string | null>(null)
-  useEffect(() => { setModel(supportTemplateDemoModel(undefined, team)) }, [team])
+  useEffect(() => { setModel(supportTemplateDemoModel(undefined, team)) }, [team, reset])
   useEffect(() => {
     if (!model) return
     const [baseView, ticketsView] = view.split(':')
@@ -132,11 +137,19 @@ export function SupportDemo({ view = 'queue', bare = false, scheme, phone = fals
   const actor = actorFor(who)
   const visible = { ...themed, screens: themed.screens.filter(screen => canOpenAppV2Screen(themed, actor, screen.id)) }
   const navigate = (id: string, rowId?: string) => { setScreenId(id); setRecordId(rowId); setOpen(null) }
-  return <BuilderV2Theme app={themed}><SupportRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true, queueFocus, previewClient, previewMenuOpen, previewFocus, conversationShot }}>
+  const frame = <BuilderV2Theme app={themed}><SupportRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true, queueFocus, previewClient, previewMenuOpen, previewFocus, conversationShot }}>
     <div data-support-root data-support-screen={view} data-preview-screen={screenId} data-team-size={team} data-conversation-files={conversationShot ? '1' : undefined}>
-      <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={phone} deviceMode={phone ? 'phone' : 'auto'} fullScreen={bare} onNavigate={navigate}>
+      <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={bare && mobile} deviceMode={mobile ? 'phone' : 'auto'} fullScreen={bare} scrollKey={bare ? undefined : screenId} onNavigate={navigate}>
         <AppV2Renderer live app={visible} tables={model.tables} actor={actor} screenId={screenId} record={rows.find(row => row.id === recordId)} onNavigate={navigate} />
       </BuilderV2AppFrame>
     </div>
   </SupportRowsContext></BuilderV2Theme>
+  if (bare) return frame
+  return <TemplateDemoStage phone={mobile} controls={<>
+    <button type="button" onClick={() => setReset(value => value + 1)}>Начать заново</button>
+    <div className={stageStyles.devices} role="group" aria-label="Размер экрана">
+      <button type="button" aria-label="Компьютер" aria-pressed={!mobile} onClick={() => setMobile(false)}><IconDeviceDesktop size={19} stroke={1.75} aria-hidden /></button>
+      <button type="button" aria-label="Телефон" aria-pressed={mobile} onClick={() => setMobile(true)}><IconDeviceMobile size={19} stroke={1.75} aria-hidden /></button>
+    </div>
+  </>} note="Учебные обращения. Ответы и статусы сохраняются только на этой странице.">{frame}</TemplateDemoStage>
 }

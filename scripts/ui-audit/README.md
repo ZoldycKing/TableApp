@@ -1,8 +1,8 @@
 # Scatta UI audit (audit-only)
 
-**Do not run the full crawl until `#123` is merged and the agent is told to start.**
-
 Automated Playwright audit of Scatta surfaces. Emits contact-sheet PNGs plus `audit-report.md`. Does **not** change product UI.
+
+Latest run (after #123): `scripts/ui-audit/results/audit-report.md` (also `artifacts/ui-audit/audit-report.md`).
 
 ## Viewports
 

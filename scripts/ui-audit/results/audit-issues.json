@@ -1,0 +1,1602 @@
+{
+  "counts": {
+    "blocker": 2,
+    "major": 153,
+    "minor": 22
+  },
+  "issues": [
+    {
+      "area": "marketing",
+      "page": "home",
+      "viewport": "390",
+      "screenshot": "audit-marketing-home-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": ""
+    },
+    {
+      "area": "marketing",
+      "page": "home",
+      "viewport": "390",
+      "screenshot": "audit-marketing-home-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Собрать приложение→ | Начать→"
+    },
+    {
+      "area": "marketing",
+      "page": "home",
+      "viewport": "390",
+      "screenshot": "audit-marketing-home-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (27 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "home",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-home-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": ""
+    },
+    {
+      "area": "marketing",
+      "page": "home",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-home-1440.png",
+      "check": "uneven-card-heights",
+      "severity": "minor",
+      "detail": "heights=242,373"
+    },
+    {
+      "area": "marketing",
+      "page": "home",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-home-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Собрать приложение→ | Начать→"
+    },
+    {
+      "area": "marketing",
+      "page": "home",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-home-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (22 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "features",
+      "viewport": "390",
+      "screenshot": "audit-marketing-features-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Открыть шаблоны | Выбрать шаблон"
+    },
+    {
+      "area": "marketing",
+      "page": "features",
+      "viewport": "390",
+      "screenshot": "audit-marketing-features-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (13 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "features",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-features-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Открыть шаблоны | Выбрать шаблон"
+    },
+    {
+      "area": "marketing",
+      "page": "features",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-features-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (13 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "how-it-works",
+      "viewport": "390",
+      "screenshot": "audit-marketing-how-it-works-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Загрузить свою таблицу | Загрузить свою таблицу"
+    },
+    {
+      "area": "marketing",
+      "page": "how-it-works",
+      "viewport": "390",
+      "screenshot": "audit-marketing-how-it-works-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "how-it-works",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-how-it-works-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Загрузить свою таблицу | Загрузить свою таблицу"
+    },
+    {
+      "area": "marketing",
+      "page": "how-it-works",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-how-it-works-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "pricing",
+      "viewport": "390",
+      "screenshot": "audit-marketing-pricing-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать бесплатно | Начать бесплатно"
+    },
+    {
+      "area": "marketing",
+      "page": "pricing",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-pricing-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать бесплатно | Начать бесплатно"
+    },
+    {
+      "area": "marketing",
+      "page": "templates",
+      "viewport": "390",
+      "screenshot": "audit-marketing-templates-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "marketing",
+      "page": "templates",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-templates-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "marketing",
+      "page": "solutions",
+      "viewport": "390",
+      "screenshot": "audit-marketing-solutions-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Открыть шаблоны | Открыть шаблоны"
+    },
+    {
+      "area": "marketing",
+      "page": "solutions",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-solutions-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Открыть шаблоны | Открыть шаблоны"
+    },
+    {
+      "area": "marketing",
+      "page": "security",
+      "viewport": "390",
+      "screenshot": "audit-marketing-security-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "security",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-security-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "help",
+      "viewport": "390",
+      "screenshot": "audit-marketing-help-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "help",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-help-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "legal-privacy",
+      "viewport": "390",
+      "screenshot": "audit-marketing-legal-privacy-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (3 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "legal-privacy",
+      "viewport": "390",
+      "screenshot": "audit-marketing-legal-privacy-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "scrollable-region-focusable: Scrollable region must have keyboard access (1 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "legal-privacy",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-legal-privacy-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (3 nodes)"
+    },
+    {
+      "area": "marketing",
+      "page": "404",
+      "viewport": "390",
+      "screenshot": "audit-marketing-404-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | На главную"
+    },
+    {
+      "area": "marketing",
+      "page": "404",
+      "viewport": "390",
+      "screenshot": "audit-marketing-404-390.png",
+      "check": "console-error",
+      "severity": "major",
+      "detail": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "area": "marketing",
+      "page": "404",
+      "viewport": "390",
+      "screenshot": "audit-marketing-404-390.png",
+      "check": "failed-request",
+      "severity": "major",
+      "detail": "404 http://127.0.0.1:3917/this-route-does-not-exist-audit"
+    },
+    {
+      "area": "marketing",
+      "page": "404",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-404-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | На главную"
+    },
+    {
+      "area": "marketing",
+      "page": "404",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-404-1440.png",
+      "check": "console-error",
+      "severity": "major",
+      "detail": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "area": "marketing",
+      "page": "404",
+      "viewport": "1440",
+      "screenshot": "audit-marketing-404-1440.png",
+      "check": "failed-request",
+      "severity": "major",
+      "detail": "404 http://127.0.0.1:3917/this-route-does-not-exist-audit"
+    },
+    {
+      "area": "auth",
+      "page": "login",
+      "viewport": "390",
+      "screenshot": "audit-auth-login-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "auth",
+      "page": "login",
+      "viewport": "1440",
+      "screenshot": "audit-auth-login-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "auth",
+      "page": "signup",
+      "viewport": "390",
+      "screenshot": "audit-auth-signup-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "auth",
+      "page": "signup",
+      "viewport": "1440",
+      "screenshot": "audit-auth-signup-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "auth",
+      "page": "reset",
+      "viewport": "390",
+      "screenshot": "audit-auth-reset-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "auth",
+      "page": "reset",
+      "viewport": "1440",
+      "screenshot": "audit-auth-reset-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "apps",
+      "viewport": "390",
+      "screenshot": "audit-workspace-apps-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "apps",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-apps-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "apps-new",
+      "viewport": "390",
+      "screenshot": "audit-workspace-apps-new-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "apps-new",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-apps-new-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "tables",
+      "viewport": "390",
+      "screenshot": "audit-workspace-tables-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "tables",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-tables-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "import",
+      "viewport": "390",
+      "screenshot": "audit-workspace-import-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "import",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-import-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "team",
+      "viewport": "390",
+      "screenshot": "audit-workspace-team-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "team",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-team-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "usage",
+      "viewport": "390",
+      "screenshot": "audit-workspace-usage-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "usage",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-usage-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "tariffs",
+      "viewport": "390",
+      "screenshot": "audit-workspace-tariffs-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать бесплатно | Начать бесплатно"
+    },
+    {
+      "area": "workspace",
+      "page": "tariffs",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-tariffs-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать бесплатно | Начать бесплатно"
+    },
+    {
+      "area": "workspace",
+      "page": "messages",
+      "viewport": "390",
+      "screenshot": "audit-workspace-messages-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "messages",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-messages-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "setup",
+      "viewport": "390",
+      "screenshot": "audit-workspace-setup-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "workspace",
+      "page": "setup",
+      "viewport": "1440",
+      "screenshot": "audit-workspace-setup-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "builder",
+      "page": "builder-screens",
+      "viewport": "390",
+      "screenshot": "audit-builder-builder-screens-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "builder",
+      "page": "builder-screens",
+      "viewport": "1440",
+      "screenshot": "audit-builder-builder-screens-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "builder",
+      "page": "builder-forms",
+      "viewport": "390",
+      "screenshot": "audit-builder-builder-forms-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "builder",
+      "page": "builder-forms",
+      "viewport": "1440",
+      "screenshot": "audit-builder-builder-forms-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "builder",
+      "page": "builder-actions",
+      "viewport": "390",
+      "screenshot": "audit-builder-builder-actions-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "builder",
+      "page": "builder-actions",
+      "viewport": "1440",
+      "screenshot": "audit-builder-builder-actions-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "preview-zakazy",
+      "page": "preview-zakazy",
+      "viewport": "390",
+      "screenshot": "audit-preview-zakazy-preview-zakazy-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-zakazy",
+      "page": "preview-zakazy",
+      "viewport": "1440",
+      "screenshot": "audit-preview-zakazy-preview-zakazy-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-salon",
+      "page": "preview-salon",
+      "viewport": "390",
+      "screenshot": "audit-preview-salon-preview-salon-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-salon",
+      "page": "preview-salon",
+      "viewport": "1440",
+      "screenshot": "audit-preview-salon-preview-salon-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-salon",
+      "page": "preview-salon",
+      "viewport": "1440",
+      "screenshot": "audit-preview-salon-preview-salon-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "preview-service",
+      "page": "preview-service",
+      "viewport": "390",
+      "screenshot": "audit-preview-service-preview-service-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-service",
+      "page": "preview-service",
+      "viewport": "1440",
+      "screenshot": "audit-preview-service-preview-service-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-prokat",
+      "page": "preview-prokat",
+      "viewport": "390",
+      "screenshot": "audit-preview-prokat-preview-prokat-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-prokat",
+      "page": "preview-prokat",
+      "viewport": "1440",
+      "screenshot": "audit-preview-prokat-preview-prokat-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-zayavki",
+      "page": "preview-zayavki",
+      "viewport": "390",
+      "screenshot": "audit-preview-zayavki-preview-zayavki-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-zayavki",
+      "page": "preview-zayavki",
+      "viewport": "1440",
+      "screenshot": "audit-preview-zayavki-preview-zayavki-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "390",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона | Новое обращение"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "390",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (14 nodes)"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "390",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-390.png",
+      "check": "console-error",
+      "severity": "major",
+      "detail": "Each child in a list should have a unique \"key\" prop.%s%s See https://react.dev/link/warning-keys for more information. \n\nCheck the render method of `TemplateShowcase`.  It was passed a child from TemplatesPage."
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Старый сотрудник всё ещё видит разделыОБР-1040"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Старый сотрудник всё ещё видит разделыОБР-1040"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "На телефоне не видно кнопку ответаОБР-1043"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "На телефоне не видно кнопку ответаОБР-1043"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "У коллеги пропал доступОБР-1039"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "У коллеги пропал доступОБР-1039"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Ученик не видит домашнее заданиеОБР-1056"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Ученик не видит домашнее заданиеОБР-1056"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона | Новое обращение"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (17 nodes)"
+    },
+    {
+      "area": "preview-podderzhka",
+      "page": "preview-podderzhka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-podderzhka-preview-podderzhka-1440.png",
+      "check": "console-error",
+      "severity": "major",
+      "detail": "Each child in a list should have a unique \"key\" prop.%s%s See https://react.dev/link/warning-keys for more information. \n\nCheck the render method of `TemplateShowcase`.  It was passed a child from TemplatesPage."
+    },
+    {
+      "area": "preview-nedvizhimost",
+      "page": "preview-nedvizhimost",
+      "viewport": "390",
+      "screenshot": "audit-preview-nedvizhimost-preview-nedvizhimost-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "14 900 000 ₽"
+    },
+    {
+      "area": "preview-nedvizhimost",
+      "page": "preview-nedvizhimost",
+      "viewport": "390",
+      "screenshot": "audit-preview-nedvizhimost-preview-nedvizhimost-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-nedvizhimost",
+      "page": "preview-nedvizhimost",
+      "viewport": "1440",
+      "screenshot": "audit-preview-nedvizhimost-preview-nedvizhimost-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-dostavka",
+      "page": "preview-dostavka",
+      "viewport": "390",
+      "screenshot": "audit-preview-dostavka-preview-dostavka-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-dostavka",
+      "page": "preview-dostavka",
+      "viewport": "1440",
+      "screenshot": "audit-preview-dostavka-preview-dostavka-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-sklad",
+      "page": "preview-sklad",
+      "viewport": "390",
+      "screenshot": "audit-preview-sklad-preview-sklad-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-sklad",
+      "page": "preview-sklad",
+      "viewport": "1440",
+      "screenshot": "audit-preview-sklad-preview-sklad-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-cvety",
+      "page": "preview-cvety",
+      "viewport": "390",
+      "screenshot": "audit-preview-cvety-preview-cvety-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "preview-cvety",
+      "page": "preview-cvety",
+      "viewport": "1440",
+      "screenshot": "audit-preview-cvety-preview-cvety-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Начать бесплатноНачать | Начать с этого шаблона"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Смартфон Xiaomi 12"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Кофемашина Jura E8"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Ждём запчастиПросрочено 1 день12 000 ₽"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Кофемашина DeLonghi Magnifica"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Готово к выдачеЖдёт выдачи 1 день11 500 ₽"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Игровая приставка PS5"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Стиральная машина Bosch WLG"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "truncation-no-ellipsis",
+      "severity": "minor",
+      "detail": "Готово к выдачеЖдёт выдачи3 000 ₽"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Смартфон Xiaomi 12РМ-1046В работеПросроч ∩ BUTTON"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-owner-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (25 nodes)"
+    },
+    {
+      "area": "template-service",
+      "page": "service-owner",
+      "viewport": "1440",
+      "screenshot": "audit-template-service-service-owner-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (25 nodes)"
+    },
+    {
+      "area": "template-service",
+      "page": "service-client",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-client-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (7 nodes)"
+    },
+    {
+      "area": "template-service",
+      "page": "service-client",
+      "viewport": "1440",
+      "screenshot": "audit-template-service-service-client-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (7 nodes)"
+    },
+    {
+      "area": "template-service",
+      "page": "service-client-empty",
+      "viewport": "390",
+      "screenshot": "audit-template-service-service-client-empty-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-service",
+      "page": "service-client-empty",
+      "viewport": "1440",
+      "screenshot": "audit-template-service-service-client-empty-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-prokat",
+      "page": "prokat-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-prokat-owner-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "SUP Red Paddle 10'6\"ПР-1003Просрочен воз ∩ BUTTON; Горный велосипед Trek Marlin 7, Детский  ∩ BUTTON; Горный велосипед Trek Marlin 7, Детский  ∩ Сегодня; Горный велосипед Trek Marlin 7, Детский  ∩ Брони; Горный велосипед Trek Marlin 7, Детский  ∩ Занятость"
+    },
+    {
+      "area": "template-prokat",
+      "page": "prokat-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-prokat-owner-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-prokat",
+      "page": "prokat-owner",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-prokat-owner-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (5 nodes)"
+    },
+    {
+      "area": "template-prokat",
+      "page": "prokat-client",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-prokat-client-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-prokat",
+      "page": "prokat-client",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-prokat-client-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-support",
+      "page": "support-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-support-support-owner-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Старый сотрудник всё ещё видит разделыОБ ∩ ⋯; На телефоне не видно кнопку ответаОБР-10 ∩ ⋯; У коллеги пропал доступОБР-1039В работеС ∩ ⋯; Ученик не видит домашнее заданиеОБР-1056 ∩ ⋯; Ученик не видит домашнее заданиеОБР-1056 ∩ Сегодня"
+    },
+    {
+      "area": "template-support",
+      "page": "support-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-support-support-owner-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (4 nodes)"
+    },
+    {
+      "area": "template-support",
+      "page": "support-owner",
+      "viewport": "1440",
+      "screenshot": "audit-template-support-support-owner-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (17 nodes)"
+    },
+    {
+      "area": "template-support",
+      "page": "support-client-preview",
+      "viewport": "390",
+      "screenshot": "audit-template-support-support-client-preview-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Ирина Петрова6 обращений ∩ Открытые (4); Ирина Петрова6 обращений ∩ Не открывается кабинетОБР-1048Доступ в к; Пётр Орлов6 обращений ∩ Не открывается кабинетОБР-1048Доступ в к; Ольга Семёнова5 обращений ∩ Не открывается кабинетОБР-1048Доступ в к; Ольга Семёнова5 обращений ∩ Выгрузка в Excel обрезает строкиОБР-1049"
+    },
+    {
+      "area": "template-support",
+      "page": "support-client-preview",
+      "viewport": "1440",
+      "screenshot": "audit-template-support-support-client-preview-1440.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Ирина Петрова6 обращений ∩ Открытые (4); Ирина Петрова6 обращений ∩ Не открывается кабинетОБР-1048Доступ в к; Пётр Орлов6 обращений ∩ Не открывается кабинетОБР-1048Доступ в к; Ольга Семёнова5 обращений ∩ Не открывается кабинетОБР-1048Доступ в к; Ольга Семёнова5 обращений ∩ Выгрузка в Excel обрезает строкиОБР-1049"
+    },
+    {
+      "area": "template-support",
+      "page": "support-client-preview",
+      "viewport": "1440",
+      "screenshot": "audit-template-support-support-client-preview-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-dispatch",
+      "page": "dispatch-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-dispatch-dispatch-owner-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Ремонт щита освещения в актовом залеШкол ∩ Клиенты; Ремонт щита освещения в актовом залеШкол ∩ Заявки; Ремонт щита освещения в актовом залеШкол ∩ Доска дня; Ремонт щита освещения в актовом залеШкол ∩ Мастера"
+    },
+    {
+      "area": "template-dispatch",
+      "page": "dispatch-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-dispatch-dispatch-owner-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (21 nodes)"
+    },
+    {
+      "area": "template-dispatch",
+      "page": "dispatch-owner",
+      "viewport": "1440",
+      "screenshot": "audit-template-dispatch-dispatch-owner-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (22 nodes)"
+    },
+    {
+      "area": "template-projects",
+      "page": "projects-owner",
+      "viewport": "390",
+      "screenshot": "audit-template-projects-projects-owner-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Список показаний счётчиковКабинет жильца ∩ Клиенты; Список показаний счётчиковКабинет жильца ∩ Задачи; Список показаний счётчиковКабинет жильца ∩ Доска; Список показаний счётчиковКабинет жильца ∩ Гант; Список показаний счётчиковКабинет жильца ∩ Ещё"
+    },
+    {
+      "area": "template-projects",
+      "page": "projects-owner",
+      "viewport": "1440",
+      "screenshot": "audit-template-projects-projects-owner-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (6 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-today",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-flower-today-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "АлексейДень рождения1× Букет дня — 3× Хр ∩ Сегодня; АлексейДень рождения1× Букет дня — 3× Хр ∩ Клиенты; АлексейДень рождения1× Букет дня — 3× Хр ∩ Склад цветка"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-today",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-flower-today-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-today",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-flower-today-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-orders",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-flower-orders-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-delivery",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-flower-delivery-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Пн ∩ Сегодня; Вт ∩ Сегодня; Вт ∩ Клиенты; Ср ∩ Клиенты; Чт ∩ Клиенты"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-delivery",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-flower-delivery-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Сохранить | Пн | Вт | Ср | Чт"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-delivery",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-flower-delivery-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "list: <ul> and <ol> must only directly contain <li>, <script> or <template> elements (1 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-delivery",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-flower-delivery-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Сохранить | Пн | Вт | Ср | Чт"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-delivery",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-flower-delivery-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-delivery",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-flower-delivery-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "list: <ul> and <ol> must only directly contain <li>, <script> or <template> elements (1 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-home",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-flower-home-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "АлексейДень рождения1× Букет дня — 3× Хр ∩ Сегодня; АлексейДень рождения1× Букет дня — 3× Хр ∩ Клиенты; АлексейДень рождения1× Букет дня — 3× Хр ∩ Склад цветка"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-home",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-flower-home-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower",
+      "page": "flower-home",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-flower-home-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-flower-account",
+      "page": "flower-storefront",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-account-flower-storefront-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Извиниться ∩ Любая цена; День рождения ∩ Любая цена"
+    },
+    {
+      "area": "template-flower-account",
+      "page": "flower-storefront",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-account-flower-storefront-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower-account",
+      "page": "flower-storefront",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-account-flower-storefront-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower-account",
+      "page": "flower-client-orders",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-account-flower-client-orders-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-flower-account",
+      "page": "flower-client-orders",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-account-flower-client-orders-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (3 nodes)"
+    },
+    {
+      "area": "template-flower-account",
+      "page": "flower-client-dates",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-account-flower-client-dates-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower-account",
+      "page": "flower-client-profile",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-account-flower-client-profile-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-catalog",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-catalog-flower-catalog-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Гербера оранжеваяЦветы20 штЦветы2070,00  ∩ Сегодня; Гербера оранжеваяЦветы20 штЦветы2070,00  ∩ Клиенты; Гербера оранжеваяЦветы20 штЦветы2070,00  ∩ Склад цветка; Гербера оранжеваяЦветы20 штЦветы2070,00  ∩ Приёмка; Гербера оранжеваяЦветы20 штЦветы2070,00  ∩ Ещё"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-catalog",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-catalog-flower-catalog-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-catalog",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-catalog-flower-catalog-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-kassa",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-catalog-flower-kassa-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "ЭвкалиптСвежий22 шт60,00 ₽/шт ∩ Букет пуст; Бумага крафт31 шт40,00 ₽/шт ∩ Букет пуст; Бумага крафт31 шт40,00 ₽/шт ∩ Сегодня; Бумага крафт31 шт40,00 ₽/шт ∩ Клиенты; Бумага крафт31 шт40,00 ₽/шт ∩ Склад цветка"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-kassa",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-catalog-flower-kassa-390.png",
+      "check": "axe",
+      "severity": "blocker",
+      "detail": "aria-required-children: Certain ARIA roles must contain particular children (1 nodes)"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-kassa",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-catalog-flower-kassa-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-kassa",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-catalog-flower-kassa-1440.png",
+      "check": "axe",
+      "severity": "blocker",
+      "detail": "aria-required-children: Certain ARIA roles must contain particular children (1 nodes)"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-kassa",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-catalog-flower-kassa-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-checkout",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-catalog-flower-checkout-390.png",
+      "check": "console-error",
+      "severity": "major",
+      "detail": "Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render."
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-checkout",
+      "viewport": "390",
+      "screenshot": "audit-template-flower-catalog-flower-checkout-390.png",
+      "check": "console-error",
+      "severity": "major",
+      "detail": "%o\n\n%s Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.\n    at getRootForUpdatedFiber (http://127.0.0.1:3917/_next/static/chunks/0a3s_next_dist_compiled_react-dom_1feqyy3._.js:2774:171)\n    at enqueueConcurrentHookUpdate (http://127."
+    },
+    {
+      "area": "template-flower-catalog",
+      "page": "flower-checkout",
+      "viewport": "1440",
+      "screenshot": "audit-template-flower-catalog-flower-checkout-1440.png",
+      "check": "console-error",
+      "severity": "major",
+      "detail": "%o\n\n%s Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.\n    at getRootForUpdatedFiber (http://127.0.0.1:3917/_next/static/chunks/0a3s_next_dist_compiled_react-dom_1feqyy3._.js:2774:171)\n    at enqueueConcurrentHookUpdate (http://127."
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-dashboard",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-dashboard-390.png",
+      "check": "uneven-button-heights",
+      "severity": "minor",
+      "detail": "heights=54,32"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-dashboard",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-dashboard-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-dashboard",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-dashboard-1440.png",
+      "check": "uneven-button-heights",
+      "severity": "minor",
+      "detail": "heights=37,32"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-dashboard",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-dashboard-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (3 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-bookings",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-bookings-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "SUP Red Paddle 10'6\"ПР-1003Просрочен воз ∩ BUTTON; Горный велосипед Trek Marlin 7, детский  ∩ BUTTON; Городской велосипед ElectraПР-1005Выдано ∩ BUTTON; Городской велосипед ElectraПР-1005Выдано ∩ Сегодня; Городской велосипед ElectraПР-1005Выдано ∩ Брони"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-bookings",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-bookings-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-bookings",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-bookings-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (5 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-timeline",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-timeline-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-timeline",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-timeline-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (9 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-client-list",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-client-list-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-client-list",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-client-list-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-catalog",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-catalog-390.png",
+      "check": "overlap",
+      "severity": "major",
+      "detail": "Забронировать ∩ Каталог; Забронировать ∩ Кабинет"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-catalog",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-catalog-390.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Забронировать | Забронировать | Забронировать | Забронировать | Забронировать"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-catalog",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-catalog-1440.png",
+      "check": "multi-primary-blue",
+      "severity": "major",
+      "detail": "Забронировать | Забронировать | Забронировать | Забронировать | Забронировать"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-catalog",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-catalog-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-client-booking",
+      "viewport": "390",
+      "screenshot": "audit-template-prokat-runtime-prokat-client-booking-390.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)"
+    },
+    {
+      "area": "template-prokat-runtime",
+      "page": "prokat-client-booking",
+      "viewport": "1440",
+      "screenshot": "audit-template-prokat-runtime-prokat-client-booking-1440.png",
+      "check": "axe",
+      "severity": "major",
+      "detail": "color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)"
+    }
+  ]
+}

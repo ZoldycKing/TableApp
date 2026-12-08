@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { appV2Fixture } from './fixture.test-utils'
 import {
+  blockLabel,
   FLOWER_TODAY_TEMPLATE_BLOCKS,
   hideBlock,
   isBlockHidden,
@@ -26,6 +27,18 @@ describe('blocks panel helpers', () => {
     ])
     expect(NODE_KINDS.text[2]).toBe('alignLeft')
     expect(NODE_KINDS.heading[2]).toBe('text')
+  })
+
+  it('prefers the block name over the type for preview pills', () => {
+    const app = appV2Fixture()
+    const collection = app.nodes.find(node => node.type === 'collection')!
+    expect(blockLabel(collection)).toBe(collection.name.trim() || NODE_KINDS.collection[0])
+    expect(blockLabel({ ...collection, name: 'Товары' })).toBe('Товары')
+    expect(blockLabel({ ...collection, name: '   ' })).toBe(NODE_KINDS.collection[0])
+    const button = app.nodes.find(node => node.type === 'button')
+    if (button?.type === 'button') {
+      expect(blockLabel({ ...button, label: 'Сохранить', name: 'Кнопка' })).toBe('Сохранить')
+    }
   })
 
   it('hides and shows a block via the always-false visibleWhen marker', () => {

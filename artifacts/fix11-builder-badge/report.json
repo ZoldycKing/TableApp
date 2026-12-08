@@ -1,0 +1,31 @@
+{
+  "shots": [
+    "fix11-badge-1440",
+    "fix11-badge-390"
+  ],
+  "checks": {
+    "badge-1440": {
+      "hasSelected": true,
+      "label": "Товары",
+      "title": "Товары",
+      "maxWidth": "min(240px, 100% - 16px)",
+      "badgeAbove": true,
+      "listText": "ТоварыСписок",
+      "nativeSelect": false,
+      "pickWidth": 59
+    },
+    "badge-390": {
+      "hasSelected": true,
+      "label": "Товары",
+      "title": "Товары",
+      "maxWidth": "min(240px, 100% - 16px)",
+      "badgeAbove": true,
+      "listText": "ТоварыСписок",
+      "nativeSelect": false,
+      "pickWidth": 59
+    }
+  },
+  "failures": [],
+  "appId": "app_o5651vnp3e2f5q5d",
+  "headHint": "fix11-builder-badge"
+}

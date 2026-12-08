@@ -71,7 +71,7 @@ function TemplatePick({
         aria-label={`Выбрать элемент «${label}»`}
         onClick={() => onSelect?.(id)}
       >
-        <span>{label}</span>
+        <span title={label}>{label}</span>
       </button>
       {children}
     </section>
@@ -333,7 +333,7 @@ export function FlowerTodayScreen({
         ]}
         wrapMetrics={editing
           ? node => (
-              <TemplatePick id={kpi.id} label={kpi.kind} selected={selectedId === kpi.id} onSelect={onSelect}>
+              <TemplatePick id={kpi.id} label={kpi.name} selected={selectedId === kpi.id} onSelect={onSelect}>
                 {node}
               </TemplatePick>
             )
@@ -341,7 +341,7 @@ export function FlowerTodayScreen({
         footer={error ? <p role="alert" className={css.error}>{error}</p> : loading ? <p className={css.status}>Загружаем…</p> : null}
       >
         {editing ? (
-          <TemplatePick id={assemble.id} label={assemble.kind} selected={selectedId === assemble.id} onSelect={onSelect}>
+          <TemplatePick id={assemble.id} label={assemble.name} selected={selectedId === assemble.id} onSelect={onSelect}>
             {assembleBody}
           </TemplatePick>
         ) : assembleBody}
@@ -377,13 +377,13 @@ export function FlowerTodayScreen({
         ) : null}
 
         {editing ? (
-          <TemplatePick id={slots.id} label={slots.kind} selected={selectedId === slots.id} onSelect={onSelect}>
+          <TemplatePick id={slots.id} label={slots.name} selected={selectedId === slots.id} onSelect={onSelect}>
             {slotsBody}
           </TemplatePick>
         ) : slotsBody}
 
         {editing ? (
-          <TemplatePick id={soon.id} label={soon.kind} selected={selectedId === soon.id} onSelect={onSelect}>
+          <TemplatePick id={soon.id} label={soon.name} selected={selectedId === soon.id} onSelect={onSelect}>
             {soonBody}
           </TemplatePick>
         ) : soonBody}

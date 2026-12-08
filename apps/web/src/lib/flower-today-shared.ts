@@ -1,3 +1,4 @@
+import { instantToWallClock } from '@tableapp/schema'
 import { parseHm } from './flower-delivery'
 import type { FlowerOrderStatusTarget } from './flower-order-assemble'
 
@@ -10,13 +11,26 @@ function ruPlural(value: number, one: string, few: string, many: string) {
   return many
 }
 
-export const FLOWER_TODAY_DAY = '2026-12-03'
-/** Stable demo clock — constructed from local components (avoids ISO TZ ambiguity). */
-export const FLOWER_TODAY_NOW_ISO = '2026-12-03T10:40:00'
-
-export function flowerTodayNow(): Date {
-  return new Date(2026, 11, 3, 10, 40, 0, 0)
+/** Moscow civil day used as «сегодня» across flower surfaces. */
+export function flowerTodayDay(now = new Date()): string {
+  return instantToWallClock(now, 'Europe/Moscow')?.date ?? instantToWallClock(now)?.date ?? '2026-12-08'
 }
+
+/** @deprecated Prefer flowerTodayDay() so the day stays aligned with the real clock. */
+export const FLOWER_TODAY_DAY = flowerTodayDay()
+
+/** Stable midday clock on the current Moscow day (avoids ISO TZ ambiguity in demos). */
+export function flowerTodayNow(now = new Date()): Date {
+  const day = flowerTodayDay(now)
+  const [year, month, dayNum] = day.split('-').map(Number) as [number, number, number]
+  return new Date(year, month - 1, dayNum, 10, 40, 0, 0)
+}
+
+export const FLOWER_TODAY_NOW_ISO = (() => {
+  const at = flowerTodayNow()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}:00`
+})()
 
 export const BOARD_COLUMNS: readonly FlowerOrderStatusTarget[] = [
   'new',

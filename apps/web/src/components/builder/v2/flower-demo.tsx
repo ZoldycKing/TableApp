@@ -4,13 +4,14 @@ import { fieldTimeZone, type Field } from '@tableapp/schema'
 import { canOpenAppV2Screen, type AppV2Actor, type AppV2Record } from '@tableapp/schema/app-v2'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import { templateExample } from '@/lib/templates/presentation'
+import { flowerTodayNow } from '@/lib/flower-today-shared'
 import { buildFlowerV2App, hydrateFlowerBouquetRows } from '@/lib/templates/flower-v2'
 import { BuilderV2AppFrame, BuilderV2Theme } from './app-frame'
 import { demoPublishedTransport } from './demo-transport'
 import { PublishedV2Context } from './published-context'
 import { AppV2Renderer } from './view'
 
-export function flowerTemplateDemoModel(example = templateExample('cvety')) {
+export function flowerTemplateDemoModel(example = templateExample('cvety', flowerTodayNow())) {
   hydrateFlowerBouquetRows(example.built)
   const app = buildFlowerV2App(example.built, {
     id: example.app.id,

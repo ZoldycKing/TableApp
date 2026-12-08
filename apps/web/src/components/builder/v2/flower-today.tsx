@@ -23,7 +23,8 @@ import {
 } from '@/app/flower-order-actions'
 import { flowerDayBouquetBaseFromLines, flowerDayBouquetPrice } from '@/lib/flower-extras-shared'
 import { flowerMoney } from '@/lib/flower-money'
-import { FLOWER_TODAY_DAY } from '@/lib/flower-today-shared'
+import { buildFlowerTodayPayload } from '@/lib/flower-today-payload'
+import { flowerTodayDay, flowerTodayNow } from '@/lib/flower-today-shared'
 import type { FlowerDayBouquetSuggestLine } from '@/lib/flower-extras'
 import { FlowerClientHolidaysBlock } from './flower-clients'
 import { FlowerOrderShortageModal } from './flower-orders-board'
@@ -114,7 +115,8 @@ export function FlowerTodayScreen({
   const [stockPickerOpen, setStockPickerOpen] = useState(false)
   const addFlowerRef = useRef<HTMLButtonElement>(null)
 
-  const dayFull = formatRuDate(FLOWER_TODAY_DAY) || '03.12.2026'
+  const today = flowerTodayDay()
+  const dayFull = formatRuDate(today) || today
   const dayLabel = dayFull.slice(0, 5)
 
   const reload = useCallback(async () => {
@@ -127,6 +129,17 @@ export function FlowerTodayScreen({
     }
     setLoading(true)
     setError('')
+    if (published.revision === 'demo' && published.demoBundle) {
+      setData(buildFlowerTodayPayload({
+        app,
+        tables: published.demoBundle.tables,
+        rows: published.demoBundle.rows(),
+        now: flowerTodayNow(),
+      }))
+      setHolidays([])
+      setLoading(false)
+      return
+    }
     const [result, holidayResult] = await Promise.all([
       loadFlowerTodayAction(published.slug),
       flower?.clientsTableId ? loadFlowerClientHolidaysAction(published.slug) : Promise.resolve({ ok: true as const, data: [] }),
@@ -135,7 +148,7 @@ export function FlowerTodayScreen({
     else setError(result.error)
     if (holidayResult.ok) setHolidays(holidayResult.data)
     setLoading(false)
-  }, [published?.slug, flower?.clientsTableId])
+  }, [published?.slug, published?.revision, published?.demoBundle, flower?.clientsTableId, app])
 
   useEffect(() => { void reload() }, [reload, published?.revision, published?.dataVersion])
 

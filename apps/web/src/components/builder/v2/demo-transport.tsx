@@ -21,6 +21,7 @@ export function demoPublishedTransport(options: {
     slug: app.slug,
     revision: 'demo',
     actor,
+    demoBundle: { tables, rows },
     navigate,
     back: id => navigate(id),
     refresh: () => {},

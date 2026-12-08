@@ -105,48 +105,49 @@ export function AppsManager({
           return (
             <li key={app.id}>
               <article className={css.card}>
-                <Link href={`/apps/${app.id}`} className={css.cardHit} aria-label={`Открыть «${app.name}»`} />
-                <AppIcon mark={app.mark} name={app.name} accent={app.accent} size="md" />
-                <div className={css.cardBody}>
-                  <div className={css.cardTop}>
-                    <h2 className={css.cardName} title={app.name}>{app.name}</h2>
-                    {canEdit ? (
-                      <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
+                <Link href={`/apps/${app.id}`} className={css.cardHit} aria-label={`Открыть «${app.name}»`}>
+                  <AppIcon mark={app.mark} name={app.name} accent={app.accent} size="md" />
+                  <div className={css.cardBody}>
+                    <div className={css.cardTop}>
+                      <h2 className={css.cardName} title={app.name}>{app.name}</h2>
+                    </div>
+                    <div>{statusBadge(app.published, app.hasUnpublishedChanges)}</div>
+                    <p className={css.cardMeta}>
+                      {ruCount(app.screens, 'экран', 'экрана', 'экранов')}
+                      {updated ? ` · ${updated}` : ''}
+                    </p>
+                  </div>
+                </Link>
+                {canEdit ? (
+                  <div className={css.cardMenu} ref={open ? menuRoot : undefined}>
+                    <button
+                      type="button"
+                      className={css.menuTrigger}
+                      aria-label={`Действия с «${app.name}»`}
+                      aria-haspopup="menu"
+                      aria-expanded={open}
+                      onClick={() => setMenuId(current => current === app.id ? null : app.id)}
+                    >
+                      …
+                    </button>
+                    {open ? (
+                      <div className={css.menu} role="menu">
                         <button
                           type="button"
-                          className={css.menuTrigger}
-                          aria-label={`Действия с «${app.name}»`}
-                          aria-haspopup="menu"
-                          aria-expanded={open}
-                          onClick={() => setMenuId(current => current === app.id ? null : app.id)}
+                          role="menuitem"
+                          className={css.menuItem}
+                          onClick={() => {
+                            setMenuId(null)
+                            setRemoving(app)
+                            setError('')
+                          }}
                         >
-                          …
+                          Удалить
                         </button>
-                        {open ? (
-                          <div className={css.menu} role="menu">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className={css.menuItem}
-                              onClick={() => {
-                                setMenuId(null)
-                                setRemoving(app)
-                                setError('')
-                              }}
-                            >
-                              Удалить
-                            </button>
-                          </div>
-                        ) : null}
                       </div>
                     ) : null}
                   </div>
-                  <div>{statusBadge(app.published, app.hasUnpublishedChanges)}</div>
-                  <p className={css.cardMeta}>
-                    {ruCount(app.screens, 'экран', 'экрана', 'экранов')}
-                    {updated ? ` · ${updated}` : ''}
-                  </p>
-                </div>
+                ) : null}
               </article>
             </li>
           )

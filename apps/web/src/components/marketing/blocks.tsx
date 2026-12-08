@@ -24,11 +24,11 @@ import content from './elaya/content-pages.module.css'
 export function MarketingShell({
   signedIn,
   children,
-  headerCta = 'primary',
+  headerCta = 'secondary',
 }: {
   signedIn: boolean
   children: ReactNode
-  /** Use secondary when the page body already owns the filled primary CTA. */
+  /** Default secondary (outlined) so header matches home; pass primary only when the page has no filled CTA of its own. */
   headerCta?: 'primary' | 'secondary'
 }) {
   return (

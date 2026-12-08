@@ -473,10 +473,10 @@ function Tiles({
               </span>
             ) : null}
 
-            <span className="mt-auto flex items-center justify-between gap-2 pt-3">
-              {statusField ? <StatusPill field={statusField} value={row.data[statusField.id]} /> : <span />}
+            <span className="mt-auto flex min-w-0 items-center justify-between gap-2 overflow-hidden pt-3">
+              {statusField ? <StatusPill field={statusField} value={row.data[statusField.id]} /> : <span className="min-w-0" />}
               {metaField ? (
-                <span className="shrink-0 text-[15px] font-bold tabular-nums">
+                <span className="min-w-0 shrink truncate text-[15px] font-bold tabular-nums">
                   {collectionText(metaField, row.data[metaField.id], relatedTitles, fieldUnits)}
                 </span>
               ) : null}

@@ -6,3 +6,9 @@
 .scatta-land .skip{position:absolute;left:16px;top:16px;z-index:80;transform:translateY(-160%);background:#141516;color:#fff;padding:8px 12px;border-radius:999px}
 .scatta-land .skip:focus{transform:none}
 html:has(.scatta-land),body:has(.scatta-land){background:#F6F4EF;overflow-x:clip}
+
+/* Fix6: equal-height ledger columns + decorative avatars don't trip truncation checks. */
+.scatta-land .grid.shd.ledg { align-items: stretch; }
+.scatta-land .grid.shd.ledg > .lhd,
+.scatta-land .grid.shd.ledg > .led { align-self: stretch; height: auto; min-height: 100%; }
+.scatta-land .av { text-overflow: ellipsis; white-space: nowrap; }

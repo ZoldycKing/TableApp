@@ -403,7 +403,7 @@ function ClientPreviewMenu(props: { clients: { id: string; name: string; email: 
       <ProtoIcon name="down" size={16} />
     </button>
     {props.open ? <div className={css.previewPanel} role="listbox" aria-label="Клиент для просмотра">
-      {props.clients.map(client => <button key={client.id} type="button" role="option" aria-selected={client.email === props.value} onClick={() => { props.onChange(client.email); props.onOpen(false) }}>{client.name}<span className={css.quiet}>{client.tickets} {ticketsWord(client.tickets)}</span></button>)}
+      {props.clients.map(client => <button key={client.id} type="button" role="option" aria-selected={client.email === props.value} onClick={() => { props.onChange(client.email); props.onOpen(false) }}><span>{client.name}</span><span className={css.quiet}>{client.tickets} {ticketsWord(client.tickets)}</span></button>)}
     </div> : null}
   </div>
 }
@@ -833,7 +833,7 @@ function TicketButton({ item, now, onOpen, showAssignee = true, onStatus }: { it
   return <div className={css.ticketCard} data-ticket-card>
     <button type="button" className={css.card} onClick={onOpen}>
       <span className={css.ticketCardTop}>
-        <span className={css.subject}>{item.subject || 'Без темы'}</span>
+        <span className={`${css.subject} ${css.deviceWrap}`}>{item.subject || 'Без темы'}</span>
         {showAssignee ? (item.assigneeName ? <SupportPerson name={item.assigneeName} size={28} /> : <span className={css.avatar} data-size="sm" data-client aria-hidden="true"><ProtoIcon name="user" size={14} /></span>) : null}
       </span>
       {item.number ? <span className={css.number}>{item.number}</span> : null}

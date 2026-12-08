@@ -1,5 +1,6 @@
 import {
   IconAlertCircle,
+  IconAlignLeft,
   IconArrowBackUp,
   IconArrowForwardUp,
   IconArrowLeft,
@@ -148,6 +149,7 @@ const icons = {
   home: IconHome,
   table: IconTable,
   text: IconTypography,
+  alignLeft: IconAlignLeft,
   apps: IconLayoutGrid,
   template: IconList,
   gauge: IconGauge,

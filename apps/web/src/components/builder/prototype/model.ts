@@ -9,7 +9,7 @@ export const PEOPLE = ['Анна Смирнова', 'Павел Орлов']
 export type Kind = 'heading' | 'text' | 'metric' | 'collection' | 'fields' | 'button' | 'form' | 'divider' | 'columns'
 export const KINDS: Record<Kind, { name: string; hint: string; icon: string }> = {
   heading: { name: 'Заголовок', hint: 'Название или начало раздела', icon: 'text' },
-  text: { name: 'Текст', hint: 'Описание и пояснения', icon: 'text' },
+  text: { name: 'Текст', hint: 'Описание и пояснения', icon: 'alignLeft' },
   metric: { name: 'Показатель', hint: 'Количество или сумма', icon: 'gauge' },
   collection: { name: 'Список', hint: 'Данные из вашей таблицы', icon: 'table' },
   fields: { name: 'Поля записи', hint: 'Сведения о выбранной записи', icon: 'template' },

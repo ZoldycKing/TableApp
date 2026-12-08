@@ -19,11 +19,50 @@
   padding-inline: var(--flower-pad-x) !important;
   padding-bottom: 4px !important;
 }
-/* KPI tiles sit on the page (shell metricLayout=cards), not inside a framed panel. */
+/* KPI tiles sit on the page (shell metricLayout=cards), not inside a framed panel.
+   Always 3 equal columns — including 390 — so «В работе» is never an orphan. */
 .root :global([data-layout='list'] > [data-cards]) {
   padding-inline: var(--flower-pad-x);
   width: 100%;
   box-sizing: border-box;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.root :global([data-layout='list'] > [data-cards] [data-tile]) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-column: auto !important;
+  min-width: 0;
+  padding: 12px 10px !important;
+  gap: 4px !important;
+  align-items: start !important;
+}
+.root :global([data-layout='list'] > [data-cards] [data-tile] > p:last-of-type) {
+  grid-column: 1 !important;
+  grid-row: auto !important;
+  font-size: clamp(1.05rem, 4.2cqw, 1.75rem) !important;
+  line-height: 1.15 !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+.root :global([data-layout='list'] > [data-cards] [data-tile] > p:first-of-type) {
+  grid-column: 1 !important;
+  font-size: 11.5px !important;
+  line-height: 1.3 !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+@container (max-width: 420px) {
+  .root :global([data-layout='list'] > [data-cards]) {
+    gap: 8px !important;
+  }
+  .root :global([data-layout='list'] > [data-cards] [data-tile]) {
+    padding: 10px 8px !important;
+  }
 }
 /* Drop the outer hairline plate — sections use the same page inset as the header. */
 .root :global([data-shell-panel]) {

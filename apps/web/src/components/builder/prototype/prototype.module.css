@@ -253,6 +253,9 @@
 }
 .blockRowMain:hover { background: var(--pn-soft); }
 .blockRow[data-selected] .blockRowMain:hover { background: transparent; }
+.blockRowMain[data-static] { cursor: default; }
+.blockRowMain[data-static]:hover { background: transparent; }
+.blockRow[data-template] { opacity: 0.92; }
 .blockRowLabel {
   display: grid;
   gap: 1px;

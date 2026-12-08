@@ -38,6 +38,18 @@ export function screenBlockIds(app: AppV2, screenId: string): readonly string[] 
   return app.screens.find(screen => screen.id === screenId)?.rootIds ?? []
 }
 
+/** Built-in flower «Сегодня» sections — rendered by template UI, not AppV2 roots. */
+export const FLOWER_TODAY_TEMPLATE_BLOCKS = [
+  { id: 'flower-today-kpi', name: 'Показатели', kind: 'Показатели', icon: 'gauge' },
+  { id: 'flower-today-assemble', name: 'Собрать в ближайшие 2 часа', kind: 'Список', icon: 'list' },
+  { id: 'flower-today-slots', name: 'Доставки по часам', kind: 'Список', icon: 'clock' },
+  { id: 'flower-today-soon', name: 'Скоро продать', kind: 'Список', icon: 'leaf' },
+] as const
+
+export function isFlowerTodayScreen(app: AppV2, screenId: string): boolean {
+  return Boolean(app.flower?.todayScreenId && app.flower.todayScreenId === screenId)
+}
+
 export function blockLabel(node: AppV2Node): string {
   const kind = NODE_KINDS[node.type]?.[0] ?? node.type
   if (node.type === 'button' && node.label.trim()) return node.label.trim()
@@ -62,14 +74,29 @@ export function BuilderBlocksPanel({
   app, screenId, selectedId, canEdit, onSelect, onAdd, onMove, onHide, onDelete, onReorder,
 }: BlocksPanelProps) {
   const ids = screenBlockIds(app, screenId)
+  const template = isFlowerTodayScreen(app, screenId)
   const [menuId, setMenuId] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
+  const hasList = template || ids.length > 0
 
   return (
     <div className={styles.blocksSection}>
       <div className={styles.panelHeading}><h2>Блоки</h2></div>
-      {ids.length ? (
+      {hasList ? (
         <ul className={styles.blocksList} aria-label="Блоки экрана">
+          {template
+            ? FLOWER_TODAY_TEMPLATE_BLOCKS.map(block => (
+                <li key={block.id} className={styles.blockRow} data-template="">
+                  <span className={styles.blockRowMain} data-static="">
+                    <span className={styles.elementMark}><ProtoIcon name={block.icon} size={18} /></span>
+                    <span className={styles.blockRowLabel}>
+                      <strong>{block.name}</strong>
+                      <small>{block.kind} · шаблон</small>
+                    </span>
+                  </span>
+                </li>
+              ))
+            : null}
           {ids.map((id, index) => {
             const node = app.nodes.find(item => item.id === id)
             if (!node) return null
@@ -151,7 +178,9 @@ export function BuilderBlocksPanel({
           <ProtoIcon name="plus" /><span>Добавить блок</span>
         </button>
       ) : null}
-      {ids.length ? (
+      {template ? (
+        <p className={styles.help}>Блоки шаблона настраиваются автоматически. Можно добавить свои.</p>
+      ) : ids.length ? (
         <p className={styles.help}>Нажмите блок в списке или в превью, чтобы настроить.</p>
       ) : null}
     </div>

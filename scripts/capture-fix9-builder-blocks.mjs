@@ -96,7 +96,15 @@ async function selfCheck(page, key) {
       const groupSvg = group?.querySelector('svg')?.outerHTML || ''
       return { distinct: Boolean(metricSvg && groupSvg && metricSvg !== groupSvg), hasMetric: Boolean(row), hasGroup: Boolean(group) }
     })()
-    return { rows, add, back, hasSelectedPreview: Boolean(selectedPreview), chipBg, dialogTitle, nativeSelect, clipped, rowCount: rows.length, tintedAvatars: avatars, iconLabel, metricIcon }
+    const textIcons = (() => {
+      const heading = [...document.querySelectorAll('[role="dialog"] button')].find(b => /^\s*Заголовок/.test(b.textContent || '') || (b.textContent || '').includes('Заголовок') && (b.textContent || '').includes('Название раздела'))
+      const text = [...document.querySelectorAll('[role="dialog"] button')].find(b => (b.textContent || '').includes('Текст') && (b.textContent || '').includes('Описание или пояснение'))
+      const headingSvg = heading?.querySelector('svg')?.outerHTML || ''
+      const textSvg = text?.querySelector('svg')?.outerHTML || ''
+      return { distinct: Boolean(headingSvg && textSvg && headingSvg !== textSvg), hasHeading: Boolean(heading), hasText: Boolean(text) }
+    })()
+    const emptyHint = ([...document.querySelectorAll('[data-area="properties"] p, [class*="blocksSection"] p')].map(el => (el.textContent || '').trim()).find(t => /Пока нет блоков|шаблона|готовой|Добавьте/.test(t)) || '')
+    return { rows, add, back, hasSelectedPreview: Boolean(selectedPreview), chipBg, dialogTitle, nativeSelect, clipped, rowCount: rows.length, tintedAvatars: avatars, iconLabel, metricIcon, textIcons, emptyHint }
   })
   report.checks[key] = info
   if (key === 'list' || key === '390') {
@@ -116,6 +124,15 @@ async function selfCheck(page, key) {
   if (key === 'add') {
     if (!/Добавить блок/.test(info.dialogTitle)) fail(key, `add popover missing: ${info.dialogTitle}`)
     if (!info.metricIcon?.distinct) fail(key, 'Показатель icon not distinct from Группа')
+    if (!info.textIcons?.distinct) fail(key, 'Текст icon not distinct from Заголовок')
+  }
+  if (key === 'today-props') {
+    if (!info.rows.some(r => /Показатели/.test(r))) fail(key, 'template KPI block missing from list')
+    if (!info.rows.some(r => /Собрать в ближайшие/.test(r))) fail(key, 'assemble block missing')
+    if (!info.rows.some(r => /Доставки по часам/.test(r))) fail(key, 'slots block missing')
+    if (!info.rows.some(r => /Скоро продать/.test(r))) fail(key, 'soon block missing')
+    if (/Пока нет блоков/.test(info.emptyHint || '')) fail(key, 'contradictory empty-state still shown')
+    if (!info.add) fail(key, 'Добавить блок missing on today')
   }
   if (info.clipped) fail(key, 'horizontal clip')
   if (info.nativeSelect) fail(key, 'native select in properties')
@@ -144,6 +161,13 @@ async function selfCheckToday(page, key) {
       return panelEl ? getComputedStyle(panelEl).paddingLeft : ''
     })() : ''
     const clipped = (root?.scrollWidth || 0) > (root?.clientWidth || 0) + 2
+    const truncating = tiles.some(tile => [...tile.querySelectorAll('p')].some(p => {
+      const style = getComputedStyle(p)
+      if (style.textOverflow === 'ellipsis' && p.scrollWidth > p.clientWidth + 1) return true
+      return p.scrollWidth > p.clientWidth + 2 && style.overflow !== 'visible'
+    }))
+    const widths = tiles.map(tile => Math.round(tile.getBoundingClientRect().width))
+    const even = widths.length === 3 && Math.max(...widths) - Math.min(...widths) <= 2
     return {
       panelBorder,
       panelBg,
@@ -154,11 +178,17 @@ async function selfCheckToday(page, key) {
       valueWeights: values,
       sectionPad,
       clipped,
+      truncating,
+      widths,
+      even,
       hasAssemble: Boolean(root?.textContent?.includes('Собрать в ближайшие')),
     }
   })
   report.checks[key] = info
   if (info.tileCount < 3) fail(key, `expected 3 KPI tiles, got ${info.tileCount}`)
+  if (info.columns !== 3) fail(key, `expected 3 equal columns, got ${info.columns} (${info.widths?.join(',')})`)
+  if (!info.even) fail(key, `KPI tile widths uneven: ${info.widths?.join(',')}`)
+  if (info.truncating) fail(key, 'KPI label/value truncated with ellipsis')
   if (!info.labels.includes('Выручка') || !info.labels.includes('Чеки') || !info.labels.includes('В работе')) {
     fail(key, `KPI labels incomplete: ${info.labels.join(',')}`)
   }
@@ -230,6 +260,8 @@ const browser = await chromium.launch({ headless: true })
   await page.waitForSelector('[data-flower-today]', { timeout: 30000 })
   await selfCheckToday(page, 'today-1440')
   await shot(page, 'fix9-today-1440')
+  await selfCheck(page, 'today-props')
+  await shot(page, 'fix9-builder-today-props-1440')
   await context.close()
 }
 

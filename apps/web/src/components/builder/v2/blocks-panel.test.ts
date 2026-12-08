@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { appV2Fixture } from './fixture.test-utils'
 import {
+  FLOWER_TODAY_TEMPLATE_BLOCKS,
   hideBlock,
   isBlockHidden,
+  isFlowerTodayScreen,
   placeNodeAfter,
   reorderScreenRoots,
   screenBlockIds,
@@ -12,6 +14,20 @@ import { addNode, NODE_KINDS } from './model'
 import { fixtureTables } from './fixture.test-utils'
 
 describe('blocks panel helpers', () => {
+  it('lists flower Сегодня template sections when the screen is the today template', () => {
+    expect(isFlowerTodayScreen({ flower: { todayScreenId: 'home' } } as never, 'home')).toBe(true)
+    expect(isFlowerTodayScreen({ flower: { todayScreenId: 'other' } } as never, 'home')).toBe(false)
+    expect(isFlowerTodayScreen({} as never, 'home')).toBe(false)
+    expect(FLOWER_TODAY_TEMPLATE_BLOCKS.map(block => block.name)).toEqual([
+      'Показатели',
+      'Собрать в ближайшие 2 часа',
+      'Доставки по часам',
+      'Скоро продать',
+    ])
+    expect(NODE_KINDS.text[2]).toBe('alignLeft')
+    expect(NODE_KINDS.heading[2]).toBe('text')
+  })
+
   it('hides and shows a block via the always-false visibleWhen marker', () => {
     const app = appV2Fixture()
     const node = app.nodes.find(item => item.id === 'welcome')!

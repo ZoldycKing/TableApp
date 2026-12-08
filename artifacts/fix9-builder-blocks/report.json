@@ -4,6 +4,7 @@
     "fix9-builder-selected-1440",
     "fix9-builder-add-1440",
     "fix9-today-1440",
+    "fix9-builder-today-props-1440",
     "fix9-builder-blocks-390",
     "fix9-today-390"
   ],
@@ -27,7 +28,13 @@
         "distinct": false,
         "hasMetric": false,
         "hasGroup": false
-      }
+      },
+      "textIcons": {
+        "distinct": false,
+        "hasHeading": false,
+        "hasText": false
+      },
+      "emptyHint": ""
     },
     "list": {
       "rows": [
@@ -48,7 +55,13 @@
         "distinct": false,
         "hasMetric": false,
         "hasGroup": false
-      }
+      },
+      "textIcons": {
+        "distinct": false,
+        "hasHeading": false,
+        "hasText": false
+      },
+      "emptyHint": ""
     },
     "selected": {
       "rows": [
@@ -69,7 +82,13 @@
         "distinct": false,
         "hasMetric": false,
         "hasGroup": false
-      }
+      },
+      "textIcons": {
+        "distinct": false,
+        "hasHeading": false,
+        "hasText": false
+      },
+      "emptyHint": ""
     },
     "add": {
       "rows": [
@@ -90,7 +109,13 @@
         "distinct": true,
         "hasMetric": true,
         "hasGroup": true
-      }
+      },
+      "textIcons": {
+        "distinct": true,
+        "hasHeading": true,
+        "hasText": true
+      },
+      "emptyHint": ""
     },
     "today-1440": {
       "panelBorder": "0px",
@@ -102,7 +127,7 @@
       ],
       "tileCount": 3,
       "columns": 3,
-      "gaps": "12px",
+      "gaps": "10px",
       "valueWeights": [
         "780",
         "780",
@@ -110,7 +135,43 @@
       ],
       "sectionPad": "",
       "clipped": false,
+      "truncating": false,
+      "widths": [
+        221,
+        221,
+        221
+      ],
+      "even": true,
       "hasAssemble": true
+    },
+    "today-props": {
+      "rows": [
+        "ПоказателиПоказатели · шаблон",
+        "Собрать в ближайшие 2 часаСписок · шаблон",
+        "Доставки по часамСписок · шаблон",
+        "Скоро продатьСписок · шаблон"
+      ],
+      "add": true,
+      "back": false,
+      "hasSelectedPreview": false,
+      "chipBg": "",
+      "dialogTitle": "",
+      "nativeSelect": false,
+      "clipped": false,
+      "rowCount": 4,
+      "tintedAvatars": [],
+      "iconLabel": "Календарь",
+      "metricIcon": {
+        "distinct": false,
+        "hasMetric": false,
+        "hasGroup": false
+      },
+      "textIcons": {
+        "distinct": false,
+        "hasHeading": false,
+        "hasText": false
+      },
+      "emptyHint": "Блоки шаблона настраиваются автоматически. Можно добавить свои."
     },
     "today-390": {
       "panelBorder": "0px",
@@ -121,8 +182,8 @@
         "В работе"
       ],
       "tileCount": 3,
-      "columns": 2,
-      "gaps": "12px",
+      "columns": 3,
+      "gaps": "8px",
       "valueWeights": [
         "780",
         "780",
@@ -130,10 +191,17 @@
       ],
       "sectionPad": "",
       "clipped": false,
+      "truncating": false,
+      "widths": [
+        95,
+        95,
+        95
+      ],
+      "even": true,
       "hasAssemble": true
     }
   },
   "failures": [],
-  "appId": "app_b76d7nuprlf3up0n",
+  "appId": "app_o5651vnp3e2f5q5d",
   "headHint": "fix9-builder-blocks"
 }

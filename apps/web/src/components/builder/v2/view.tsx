@@ -313,7 +313,7 @@ function ShopOrderThumbs({
     return () => { cancelled = true }
   }, [published, shop, lineIds.join('|')])
   return <span className={ui.purchaseThumbs} aria-hidden="true">
-    {thumb ? <InventoryProductThumb image={thumb.image} size="journal" label={thumb.label} /> : <BuilderV2RecordAvatar id={lineIds[0] || 'order'} icon="receipt" tone />}
+    {thumb ? <InventoryProductThumb image={thumb.image} size="journal" label={thumb.label} /> : <BuilderV2RecordAvatar id={lineIds[0] || 'order'} icon="receipt" />}
     {extra > 0 ? <span className={ui.purchaseThumbsMore}>+{extra}</span> : null}
   </span>
 }
@@ -1322,7 +1322,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const dealSum = stat && stat.sum > 0 ? purchaseMoney(stat.sum) : '—'
               const last = stat?.lastContact ? formatPurchaseDate(stat.lastContact) : '—'
               return <>
-                {logo ? <InventoryProductThumb image={logo} size="list" label={name} /> : <BuilderV2RecordAvatar id={row.id} icon="building" forceIcon tone />}
+                {logo ? <InventoryProductThumb image={logo} size="list" label={name} /> : <BuilderV2RecordAvatar id={row.id} icon="building" forceIcon />}
                 <div className={ui.clientListCopy}>
                   <strong>{name || '—'}</strong>
                   <span className={ui.clientListMobileMeta}>
@@ -1423,7 +1423,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
               const ordersLabel = `${ordersCount}`
               const ordersWord = ordersCount === 1 ? 'заказ' : ordersCount > 1 && ordersCount < 5 ? 'заказа' : 'заказов'
               return <>
-                <BuilderV2RecordAvatar id={row.id} name={name} icon="truck" tone />
+                <BuilderV2RecordAvatar id={row.id} name={name} icon="truck" />
                 <div className={ui.supplierListCopy}>
                   <strong>{name || '—'}</strong>
                   {contact ? <span className={ui.supplierListContact}>{contact}</span> : null}
@@ -1820,7 +1820,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             }
             return <>
               {cardLayout && <span className={catalog ? presentation.photo : ui.catalogPhoto} data-illustrated={Boolean(image)} aria-hidden="true">
-                {image ? <BuilderV2Picture item={image} /> : <BuilderV2RecordAvatar id={row?.id ?? node.id} name={row && label !== 'Без названия' ? label : undefined} icon={catalog ? 'box' : 'apps'} tone={!catalog} />}
+                {image ? <BuilderV2Picture item={image} /> : <BuilderV2RecordAvatar id={row?.id ?? node.id} name={row && label !== 'Без названия' ? label : undefined} icon={catalog ? 'box' : 'apps'} />}
               </span>}
               <strong>{label}</strong>
               {time(row) && <small>{time(row)}</small>}
@@ -1898,7 +1898,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             const body = rowAction ? actionRow(row, 'div') : <div key={row.id} className={catalog ? `${ui.row} ${presentation.catalogCard}` : ui.row} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} data-flower-row={flowerStockList || flowerWriteoffList || flowerBouquetList || flowerSalesList || undefined}>
               {defaultCard ? <>
                 <RecordControl className={ui.recordButton} data-compact={compact || undefined} data-status={(statusSubtitle && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !countList && !supplierList && !shopOrdersList && !flowerOrdersList) || undefined} data-stock={inventoryStockList || undefined} data-flower-stock={flowerStockList || undefined} data-flower-writeoff={flowerWriteoffList || undefined} data-flower-bouquet={flowerBouquetList || undefined} data-flower-sale={flowerSalesList || undefined} data-journal={inventoryJournalList || undefined} data-purchase={purchaseList || shopOrdersList || flowerOrdersList || undefined} data-purchase-line={purchaseLineList || undefined} data-count-line={countLineList || undefined} data-count={countList || undefined} data-supplier={supplierList || undefined} data-supplier-orders={supplierOrdersList || undefined} data-shop-orders={shopOrdersList || flowerOrdersList || undefined} data-flower-orders={flowerOrdersList || undefined} data-clients={clientList || undefined} data-low={lowStock || undefined} data-diff={countLineMismatch || undefined} {...(cardScreen && !flowerBouquetList && !flowerStockList && !flowerSalesList ? { type: 'button' as const, onClick: () => open(row) } : {})}>
-                  {compact && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !supplierList && !shopOrdersList && !flowerOrdersList && !clientList && !(statusSubtitle) && <BuilderV2RecordAvatar id={row.id} name={orders || clientList ? undefined : contacts ? undefined : cell(row, node.titleFieldId)} icon={orders || shopOrdersList || flowerOrdersList ? 'receipt' : clientList ? 'building' : contacts ? 'users' : inventory || flower ? 'box' : 'list'} tone forceIcon={Boolean(orders || clientList || contacts)} />}
+                  {compact && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !supplierList && !shopOrdersList && !flowerOrdersList && !clientList && !(statusSubtitle) && <BuilderV2RecordAvatar id={row.id} name={orders || clientList ? undefined : contacts ? undefined : cell(row, node.titleFieldId)} icon={orders || shopOrdersList || flowerOrdersList ? 'receipt' : clientList ? 'building' : contacts ? 'users' : inventory || flower ? 'box' : 'list'} forceIcon={Boolean(orders || clientList || contacts)} />}
                   {item(row)}
                   {!catalog && !inventoryStockList && !flowerStockList && !flowerWriteoffList && !flowerBouquetList && !flowerSalesList && !inventoryJournalList && !purchaseList && !purchaseLineList && !countList && !countLineList && !clientList && !supplierList && !shopOrdersList && !flowerOrdersList && (cardScreen || props.editing && cardTarget) && <ProtoIcon name="arrow" size={16} />}
                 </RecordControl>

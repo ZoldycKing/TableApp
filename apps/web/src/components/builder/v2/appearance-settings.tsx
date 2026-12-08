@@ -170,16 +170,18 @@ function FlowerFreshnessSettings({ app, onChange }: { app: AppV2; onChange: (app
   </>
 }
 
+const ICON_LABELS = Object.fromEntries(BUILDER_V2_ICONS) as Record<string, string>
+
 export function BuilderV2IconPicker({value,onChange,label}:{value:string;onChange:(value:string)=>void;label:string}) {
+  const known = BUILDER_V2_ICONS.some(([id]) => id === value)
+  const currentLabel = ICON_LABELS[value] ?? (value ? value.charAt(0).toLocaleUpperCase('ru-RU') + value.slice(1) : 'Иконка')
   return (
     <Select
       label={label}
       value={value}
       onValue={onChange}
       options={[
-        ...(!BUILDER_V2_ICONS.some(([id]) => id === value)
-          ? [{ value, label: 'Текущая иконка', icon: <ProtoIcon name={value} /> }]
-          : []),
+        ...(!known ? [{ value, label: currentLabel, icon: <ProtoIcon name={value} /> }] : []),
         ...BUILDER_V2_ICONS.map(([id, name]) => ({ value: id, label: name, icon: <ProtoIcon name={id} /> })),
       ]}
     />

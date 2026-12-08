@@ -53,7 +53,9 @@ describe('first visit interactive demo', () => {
     const initial = templateAppPreview(example, 'foreman')
     const ui = render(<TemplatePreviewShell initial={initial} signedIn={null} initialScreenId={config.formScreenId ?? undefined} />)
     const product = example.rows.find(row => row.tableId === example.table('products').id)!
-    fireEvent.change(ui.getByLabelText('Продукт'), { target: { value: product.id } })
+    const productTitle = String(product.data[example.table('products').primaryFieldId!])
+    fireEvent.click(ui.getByRole('button', { name: /^Продукт$/ }))
+    fireEvent.click(ui.getByRole('option', { name: productTitle }))
     fireEvent.change(ui.getByLabelText('Годных изделий'), { target: { value: '100' } })
     expect(ui.getByText('Расход материалов')).toBeTruthy()
     expect(ui.getByText('1,2 кг')).toBeTruthy()
@@ -275,7 +277,7 @@ describe('runtime navigation during live refresh', () => {
       fireEvent.click(ui.getAllByRole('button', { name: /^Каталог$/ })[0]!)
       fireEvent.click(ui.getByRole('button', { name: /Особая диагностика/ }))
       fireEvent.click(ui.getByRole('button', { name: /^Отправить заявку на ремонт$/ }))
-      expect((ui.getByLabelText(new RegExp(`^${selectionField.name}`)) as HTMLSelectElement).value).toBe(selected.id)
+      expect(ui.getByLabelText(new RegExp(`^${selectionField.name}`)).getAttribute('data-value')).toBe(selected.id)
       expect((ui.getByLabelText(new RegExp(`^${primaryField.name}`)) as HTMLInputElement).value).toBe('')
       fireEvent.change(ui.getByLabelText(new RegExp(`^${primaryField.name}`)), { target: { value: label } })
       fireEvent.change(ui.getByLabelText(/^Ваше имя/), { target: { value: 'Ирина' } })
@@ -309,7 +311,7 @@ describe('runtime navigation during live refresh', () => {
     fireEvent.click(ui.getByRole('button', { name: new RegExp(title) }))
     fireEvent.click(ui.getByRole('button', { name: 'Записаться' }))
     await demoLogin(ui)
-    expect((await ui.findByLabelText(/^Услуга/)) as HTMLSelectElement).toHaveProperty('value', service.id)
+    expect((await ui.findByLabelText('Услуга') as HTMLSelectElement).value).toBe(service.id)
     expect(ui.getAllByRole('button', { name: 'Записи' }).length).toBeGreaterThan(0)
     expect(ui.getAllByRole('button', { name: 'Мои заказы' }).length).toBeGreaterThan(0)
     fireEvent.click(ui.getAllByRole('button', { name: 'Записи' })[0]!)
@@ -337,7 +339,7 @@ describe('runtime navigation during live refresh', () => {
     fireEvent.click(ui.getByRole('button', { name: 'Задать вопрос по заказу' }))
     const support = example.app.customerSections![0]!, parent = support.parent!
     const own = runtime.tables[parent.tableId]!.rows.find(row => String(row.data[example.field('orders', 'title').id]).includes('Lenovo'))!
-    expect((ui.getByLabelText(/^Заказ/) as HTMLSelectElement).value).toBe(own.id)
+    expect(ui.getByLabelText(/^Заказ/).getAttribute('data-value')).toBe(own.id)
     expect(ui.getByLabelText(/^Тема/)).toBeTruthy()
     expect(ui.queryByLabelText('Ключ оформления')).toBeNull()
     expect(ui.queryByLabelText('Статус')).toBeNull()

@@ -10,6 +10,8 @@ import {
 
 const GAP = 6
 const EDGE = 8
+/** Prefer shrinking below over flipping up when at least this much room remains. */
+const MIN_SPACE = 160
 
 export type FloatingPlacement = 'bottom' | 'top'
 export type FloatingAlign = 'start' | 'end' | 'auto'
@@ -17,8 +19,8 @@ export type FloatingAlign = 'start' | 'end' | 'auto'
 type Spot = { top: number; left: number; placement: FloatingPlacement; minWidth: number; maxHeight: number }
 
 /**
- * Positions a portaled panel relative to an anchor: prefer below, flip above when
- * the viewport runs out of room, then clamp horizontally so nothing escapes the screen.
+ * Positions a portaled panel relative to an anchor: prefer below, shrink to fit,
+ * and flip above only when the viewport really has no room under the trigger.
  * Same idea as shell `AccountMenu` — keeps overflow:auto table cells from clipping.
  *
  * `align: 'auto'` picks end-align when the trigger sits near the right edge so the
@@ -50,23 +52,25 @@ export function useFloatingPanel(
 
       const vw = window.innerWidth
       const vh = window.innerHeight
-      const above = trigger.top - panelHeight - GAP
-      const below = trigger.bottom + GAP
+      const spaceBelow = Math.max(0, vh - trigger.bottom - GAP - EDGE)
+      const spaceAbove = Math.max(0, trigger.top - GAP - EDGE)
 
       let placement: FloatingPlacement = preferred
-      let top = preferred === 'top' ? above : below
-      if (panelHeight > 0) {
-        if (preferred === 'bottom' && below + panelHeight > vh - EDGE && above >= EDGE) {
-          placement = 'top'
-          top = above
-        } else if (preferred === 'top' && above < EDGE && below + panelHeight <= vh - EDGE) {
-          placement = 'bottom'
-          top = below
-        }
-        top = Math.min(Math.max(top, EDGE), Math.max(vh - panelHeight - EDGE, EDGE))
-      } else {
-        top = preferred === 'top' ? Math.max(EDGE, trigger.top - GAP) : below
+      if (preferred === 'bottom') {
+        // Stay below whenever there is usable room; flip only when the gap is tiny
+        // and the opposite side actually has more space.
+        if (spaceBelow < MIN_SPACE && spaceAbove > spaceBelow) placement = 'top'
+      } else if (preferred === 'top') {
+        if (spaceAbove < MIN_SPACE && spaceBelow > spaceAbove) placement = 'bottom'
       }
+
+      const top = placement === 'bottom'
+        ? trigger.bottom + GAP
+        : Math.max(EDGE, trigger.top - GAP - Math.min(panelHeight || MIN_SPACE, spaceAbove))
+      const maxHeight = Math.max(
+        MIN_SPACE,
+        placement === 'bottom' ? spaceBelow : Math.max(0, trigger.top - GAP - EDGE),
+      )
 
       // Panel will be at least as wide as the trigger (minWidth) — position with that width.
       const width = Math.max(panelWidth, trigger.width)
@@ -76,9 +80,6 @@ export function useFloatingPanel(
 
       let left = preferEnd ? trigger.right - width : trigger.left
       left = Math.min(Math.max(left, EDGE), Math.max(vw - width - EDGE, EDGE))
-
-      // Cap height to remaining viewport below `top` (panel grows downward).
-      const maxHeight = Math.max(160, vh - top - 16)
 
       setSpot({ top, left, placement, minWidth: trigger.width, maxHeight })
     }

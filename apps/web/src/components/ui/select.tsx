@@ -62,6 +62,7 @@ export function Select({
           data-empty={current ? undefined : true}
           data-compact={compact || embedded || undefined}
           data-embedded={embedded || undefined}
+          data-value={value}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}

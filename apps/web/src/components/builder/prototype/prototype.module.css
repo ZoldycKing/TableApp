@@ -145,7 +145,7 @@
 .progressStep[data-current] .progressMark {
   border-color: var(--sc-accent, var(--pn-acc));
   background: var(--sc-accent, var(--pn-acc));
-  color: var(--sc-on-accent, #fff);
+  color: var(--sc-on-accent);
 }
 .progressStep[data-done] {
   color: var(--pn-ink2);
@@ -312,7 +312,7 @@
 .palette > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette > button:hover { background: var(--pn-soft); }
 
-.canvasMain { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 14px; background: var(--pn-soft, var(--sc-bg-muted, #f3f4f6)); }
+.canvasMain { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 14px; background: var(--pn-soft, var(--sc-bg-muted)); }
 .canvasTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; flex-shrink: 0; padding: 12px 14px; }
 .modeCaption { min-width: 0; overflow: hidden; color: var(--pn-g); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .pageSeg { display: flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px; overflow-x: auto; border-radius: 10px; background: rgba(255, 255, 255, .7); scrollbar-width: none; }
@@ -594,7 +594,7 @@ button.recordRow:hover { background: var(--pn-soft); }
   .workspace, .workspace[data-props="false"] { grid-template-columns: minmax(0, 1fr); }
   .mobilePanels { display: flex; flex-shrink: 0; gap: 2px; margin: 0 8px 8px; padding: 3px; border-radius: 10px; background: var(--pn-soft); box-shadow: none; }
   .mobilePanels > button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--pn-g); font-size: 13px; font-weight: 500; }
-  .mobilePanels > button[aria-current] { background: var(--pn-elevated); color: var(--pn-ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--pn-ln); }
+  .mobilePanels > button[aria-current] { background: var(--pn-acc2); color: var(--pn-ink); font-weight: 500; box-shadow: none; }
   .workspace[data-editing="true"] > [data-area] { display: none; }
   .workspace[data-panel="screens"] > [data-area="screens"], .workspace[data-panel="canvas"] > [data-area="canvas"], .workspace[data-panel="properties"] > [data-area="properties"] { display: flex; flex-direction: column; }
   .workspace[data-panel="screens"] > .sidebar, .workspace[data-panel="properties"] > .properties { display: block; }

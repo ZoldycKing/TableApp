@@ -334,7 +334,7 @@
 .avatar[data-tone='4'] { background: var(--sc-bg-surface); color: var(--sc-text-2); }
 .avatar[data-tone='5'] { background: color-mix(in srgb, var(--sc-accent-soft) 70%, var(--sc-bg-surface)); color: var(--sc-accent-pressed); }
 .avatar[data-tone='neutral'] {
-  background: var(--sc-bg-muted, color-mix(in srgb, var(--sc-text) 8%, var(--sc-bg-elevated, #fff)));
+  background: var(--sc-bg-muted, color-mix(in srgb, var(--sc-text) 8%, var(--sc-bg-elevated)));
   color: var(--sc-text-2);
 }
 

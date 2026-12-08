@@ -6,6 +6,8 @@ import type { BuilderV2Table } from '@/lib/builder-v2'
 import { templateExample } from '@/lib/templates/presentation'
 import { buildInventoryV2App } from '@/lib/templates/inventory-v2'
 import { BuilderV2AppFrame, BuilderV2Theme } from './app-frame'
+import { demoPublishedTransport } from './demo-transport'
+import { PublishedV2Context } from './published-context'
 import { AppV2Renderer } from './view'
 
 export function inventoryTemplateDemoModel(example = templateExample('sklad')) {
@@ -57,35 +59,38 @@ export function InventoryDemo({ phone = false, bare = false }: { phone?: boolean
     screens: model.app.screens.filter(screen => canOpenAppV2Screen(model.app, actor, screen.id)),
   }
   const navigate = (id: string, rowId?: string) => { setScreenId(id); setRecordId(rowId) }
-  const rowsBySource = Object.fromEntries(
-    model.app.sources.map(source => [
-      source.id,
-      model.rows.filter(row => row.tableId === source.tableId),
-    ]),
-  )
+  const transport = demoPublishedTransport({
+    app: visible,
+    actor,
+    tables: model.tables,
+    rows: () => model.rows,
+    navigate,
+  })
   return (
     <BuilderV2Theme app={model.app}>
-      <div data-inventory-root data-preview-screen={screenId}>
-        <BuilderV2AppFrame
-          app={visible}
-          screenId={screenId}
-          title=""
-          phone={phone}
-          deviceMode={phone ? 'phone' : 'auto'}
-          fullScreen={bare}
-          onNavigate={navigate}
-        >
-          <AppV2Renderer
+      <PublishedV2Context value={transport}>
+        <div data-inventory-root data-preview-screen={screenId}>
+          <BuilderV2AppFrame
             app={visible}
-            tables={model.tables}
-            actor={actor}
             screenId={screenId}
-            record={model.rows.find(row => row.id === recordId)}
-            rows={rowsBySource}
+            title=""
+            phone={phone}
+            deviceMode={phone ? 'phone' : 'auto'}
+            fullScreen={bare}
             onNavigate={navigate}
-          />
-        </BuilderV2AppFrame>
-      </div>
+          >
+            <AppV2Renderer
+              live
+              app={visible}
+              tables={model.tables}
+              actor={actor}
+              screenId={screenId}
+              record={model.rows.find(row => row.id === recordId)}
+              onNavigate={navigate}
+            />
+          </BuilderV2AppFrame>
+        </div>
+      </PublishedV2Context>
     </BuilderV2Theme>
   )
 }

@@ -1,0 +1,177 @@
+/**
+ * Fix9 builder blocks shots: list / selected / add popover / 390.
+ */
+import { chromium } from 'playwright'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const OUT = path.join(ROOT, 'artifacts/fix9-builder-blocks')
+const ART = '/opt/cursor/artifacts'
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:3917'
+const flower = JSON.parse(await readFile('/tmp/flower-pr6.json', 'utf8'))
+const APP = flower.appId
+const SESSION = 'ses_flowerpr6_ws'
+const WORKSPACE = 'wsp_flowerpr6visual'
+
+await mkdir(OUT, { recursive: true })
+await mkdir(ART, { recursive: true })
+
+const report = { shots: [], checks: {}, failures: [], appId: APP, headHint: 'fix9-builder-blocks' }
+
+function fail(key, message) {
+  report.failures.push({ key, message })
+  console.error('FAIL', key, message)
+}
+
+async function shot(page, name) {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  })
+  await page.waitForTimeout(350)
+  const file = path.join(OUT, `${name}.png`)
+  await page.screenshot({ path: file, fullPage: false })
+  await copyFile(file, path.join(ART, `${name}.png`))
+  report.shots.push(name)
+  console.log('ok', name)
+}
+
+async function dismiss(page) {
+  for (let i = 0; i < 4; i++) {
+    const help = page.getByRole('button', { name: /Понятно|Закрыть|Остаться|Оставить|Отмена|Пропустить/ })
+    if (await help.first().isVisible().catch(() => false)) {
+      await help.first().click().catch(() => {})
+      await page.waitForTimeout(120)
+      continue
+    }
+    break
+  }
+  if (await page.locator('[role="dialog"]').first().isVisible().catch(() => false)) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(120)
+  }
+}
+
+async function openBuilder(page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${BASE}/apps/${APP}`, { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await page.waitForSelector('nav[aria-label="Конструктор"]', { timeout: 60000 })
+  await dismiss(page)
+  const screens = page.getByRole('navigation', { name: 'Конструктор' }).getByRole('button', { name: /Экраны/ })
+  if (await screens.isVisible().catch(() => false)) await screens.click().catch(() => {})
+  await page.waitForTimeout(300)
+  await dismiss(page)
+}
+
+async function selfCheck(page, key) {
+  const info = await page.evaluate(() => {
+    const list = document.querySelector('[aria-label="Блоки экрана"]')
+    const rows = [...(list?.querySelectorAll('li') ?? [])].map(li => (li.textContent || '').replace(/\s+/g, ' ').trim())
+    const add = [...document.querySelectorAll('button')].some(b => /Добавить блок/.test(b.textContent || ''))
+    const back = [...document.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Экран' || /^Экран$/.test((b.textContent || '').replace(/\s+/g, ' ').trim()))
+    const selectedPreview = document.querySelector('[data-kind][data-selected="true"]')
+    const chip = selectedPreview?.querySelector('[class*="blockPick"] > span, [class*="groupPick"] > span')
+    const chipBg = chip ? getComputedStyle(chip).backgroundColor : ''
+    const dialog = document.querySelector('[role="dialog"]')
+    const dialogTitle = dialog?.getAttribute('aria-label') || dialog?.querySelector('h2')?.textContent || ''
+    const nativeSelect = [...document.querySelectorAll('select')].some(el => el.offsetParent !== null && el.closest('[data-area="properties"]'))
+    const clipped = (() => {
+      const root = document.querySelector('[class*="editor"]') || document.body
+      return root.scrollWidth > root.clientWidth + 2
+    })()
+    return { rows, add, back, hasSelectedPreview: Boolean(selectedPreview), chipBg, dialogTitle, nativeSelect, clipped, rowCount: rows.length }
+  })
+  report.checks[key] = info
+  if (key === 'list' || key === '390') {
+    if (info.rowCount < 1) fail(key, 'blocks list empty')
+    if (!info.add) fail(key, 'Добавить блок missing')
+  }
+  if (key === 'selected') {
+    if (!info.back) fail(key, 'missing Экран back link')
+    if (!info.hasSelectedPreview) fail(key, 'preview selection missing')
+    if (!info.chipBg || info.chipBg === 'rgba(0, 0, 0, 0)') fail(key, `selected chip missing: ${info.chipBg}`)
+  }
+  if (key === 'add') {
+    if (!/Добавить блок/.test(info.dialogTitle)) fail(key, `add popover missing: ${info.dialogTitle}`)
+  }
+  if (info.clipped) fail(key, 'horizontal clip')
+  if (info.nativeSelect) fail(key, 'native select in properties')
+  console.log('check', key, JSON.stringify(info))
+  return info
+}
+
+const browser = await chromium.launch({ headless: true })
+
+{
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  })
+  await context.addCookies([
+    { name: 'tableapp_session', value: SESSION, url: BASE },
+    { name: 'tableapp_workspace', value: WORKSPACE, url: BASE },
+  ])
+  const page = await context.newPage()
+  await openBuilder(page)
+  // Flower «Сегодня» is a custom screen without root blocks — use «Товары».
+  const goods = page.locator('[data-group="team"]').getByRole('button', { name: 'Товары' })
+  if (await goods.isVisible().catch(() => false)) {
+    await goods.click()
+    await page.waitForTimeout(500)
+    await dismiss(page)
+  }
+  await page.waitForSelector('[aria-label="Блоки экрана"]', { timeout: 30000 })
+  await selfCheck(page, 'list')
+  await shot(page, 'fix9-builder-blocks-1440')
+
+  const firstBlock = page.locator('[aria-label="Блоки экрана"] li').first().locator('button[class*="blockRowMain"], button').first()
+  await firstBlock.click()
+  await page.waitForTimeout(400)
+  await selfCheck(page, 'selected')
+  await shot(page, 'fix9-builder-selected-1440')
+
+  // Keep selection for insert-after; open add popover.
+  await page.getByRole('button', { name: 'Добавить блок' }).first().click()
+  await page.waitForSelector('[role="dialog"]', { timeout: 10000 })
+  await selfCheck(page, 'add')
+  await shot(page, 'fix9-builder-add-1440')
+  await page.keyboard.press('Escape')
+  await context.close()
+}
+
+{
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  })
+  await context.addCookies([
+    { name: 'tableapp_session', value: SESSION, url: BASE },
+    { name: 'tableapp_workspace', value: WORKSPACE, url: BASE },
+  ])
+  const page = await context.newPage()
+  await openBuilder(page)
+  const picker = page.locator('[class*="screenPickerTrigger"]')
+  if (await picker.isVisible().catch(() => false)) {
+    await picker.click()
+    await page.waitForTimeout(200)
+    const goods = page.getByRole('dialog').getByRole('button', { name: 'Товары' })
+    if (await goods.isVisible().catch(() => false)) await goods.click()
+    else await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+  }
+  const propsTab = page.getByRole('button', { name: 'Свойства' })
+  if (await propsTab.isVisible().catch(() => false)) await propsTab.click()
+  await page.waitForTimeout(400)
+  await page.waitForSelector('[aria-label="Блоки экрана"]', { timeout: 30000 })
+  await selfCheck(page, '390')
+  await shot(page, 'fix9-builder-blocks-390')
+  await context.close()
+}
+
+await browser.close()
+await writeFile(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2))
+console.log(JSON.stringify(report, null, 2))
+if (report.failures.length) process.exit(1)

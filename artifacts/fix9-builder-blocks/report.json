@@ -1,0 +1,69 @@
+{
+  "shots": [
+    "fix9-builder-blocks-1440",
+    "fix9-builder-selected-1440",
+    "fix9-builder-add-1440",
+    "fix9-builder-blocks-390"
+  ],
+  "checks": {
+    "390": {
+      "rows": [
+        "ТоварыСписок",
+        "Новый товарФорма"
+      ],
+      "add": true,
+      "back": false,
+      "hasSelectedPreview": false,
+      "chipBg": "",
+      "dialogTitle": "",
+      "nativeSelect": false,
+      "clipped": false,
+      "rowCount": 2
+    },
+    "list": {
+      "rows": [
+        "ТоварыСписок",
+        "Новый товарФорма"
+      ],
+      "add": true,
+      "back": false,
+      "hasSelectedPreview": false,
+      "chipBg": "",
+      "dialogTitle": "",
+      "nativeSelect": false,
+      "clipped": false,
+      "rowCount": 2
+    },
+    "selected": {
+      "rows": [
+        "ТоварыСписок",
+        "Новый товарФорма"
+      ],
+      "add": true,
+      "back": true,
+      "hasSelectedPreview": true,
+      "chipBg": "rgb(38, 109, 240)",
+      "dialogTitle": "",
+      "nativeSelect": false,
+      "clipped": false,
+      "rowCount": 2
+    },
+    "add": {
+      "rows": [
+        "ТоварыСписок",
+        "Новый товарФорма"
+      ],
+      "add": true,
+      "back": true,
+      "hasSelectedPreview": true,
+      "chipBg": "rgb(38, 109, 240)",
+      "dialogTitle": "Добавить блок",
+      "nativeSelect": false,
+      "clipped": false,
+      "rowCount": 2
+    }
+  },
+  "failures": [],
+  "appId": "app_b76d7nuprlf3up0n",
+  "headHint": "fix9-builder-blocks"
+}

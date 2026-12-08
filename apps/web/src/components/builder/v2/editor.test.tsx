@@ -233,3 +233,51 @@ it('allows viewers to inspect appearance without enabling configuration writes',
   expect(screen.getByRole('button',{name:'Цвет: Зелёный'}).matches(':disabled')).toBe(true)
   await tick();expect(saveBuilderV2DraftAction).not.toHaveBeenCalled()
 })
+
+describe('fix9 blocks panel', () => {
+  it('lists screen blocks, selects one from the list, and returns via Экран', async () => {
+    vi.mocked(saveBuilderV2DraftAction).mockResolvedValue({ ok: true, revision: 'a'.repeat(64) })
+    mount()
+    const list = screen.getByRole('list', { name: 'Блоки экрана' })
+    expect(within(list).getByRole('button', { name: /Заголовок/ })).toBeTruthy()
+    expect(within(list).getAllByRole('button').some(button => /Показатели|Список|Заявок|Задач/.test(button.textContent || ''))).toBe(true)
+    fireEvent.click(within(list).getByRole('button', { name: /Заголовок/ }))
+    expect(screen.getByRole('button', { name: 'Экран' })).toBeTruthy()
+    expect(screen.getByLabelText('Размер')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Экран' }))
+    expect(screen.queryByRole('button', { name: 'Экран' })).toBeNull()
+    expect(screen.getByLabelText('Название экрана')).toBeTruthy()
+  })
+
+  it('adds a text block after the selected one and selects it', async () => {
+    vi.mocked(saveBuilderV2DraftAction).mockResolvedValue({ ok: true, revision: 'a'.repeat(64) })
+    mount()
+    const list = screen.getByRole('list', { name: 'Блоки экрана' })
+    fireEvent.click(within(list).getByRole('button', { name: /Заголовок/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Добавить блок' })[0]!)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Добавить блок' })).getByRole('button', { name: /^Текст/ }))
+    expect(screen.getByRole('button', { name: 'Экран' })).toBeTruthy()
+    await tick()
+    expect(saveBuilderV2DraftAction).toHaveBeenCalled()
+    const payload = vi.mocked(saveBuilderV2DraftAction).mock.calls.at(-1)![1] as { screens: { id: string; rootIds: string[] }[]; nodes: { id: string; type: string; name?: string }[] }
+    const home = payload.screens.find(screen => screen.id === 'home')!
+    const text = payload.nodes.find(node => node.type === 'text' && home.rootIds.includes(node.id))!
+    expect(text).toBeTruthy()
+    expect(home.rootIds.indexOf(text.id)).toBe(home.rootIds.indexOf('welcome') + 1)
+    expect(within(screen.getByRole('list', { name: 'Блоки экрана' })).getByRole('button', { name: new RegExp(text.name || 'Текст') }).getAttribute('aria-current')).toBe('true')
+  })
+
+  it('reorders a block with the row menu Выше/Ниже', async () => {
+    vi.mocked(saveBuilderV2DraftAction).mockResolvedValue({ ok: true, revision: 'a'.repeat(64) })
+    mount()
+    const list = screen.getByRole('list', { name: 'Блоки экрана' })
+    const rows = within(list).getAllByRole('listitem')
+    const second = rows[1]!
+    fireEvent.click(within(second).getByRole('button', { name: 'Действия с блоком' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Выше' }))
+    await tick()
+    const payload = vi.mocked(saveBuilderV2DraftAction).mock.calls.at(-1)![1] as { screens: { id: string; rootIds: string[] }[] }
+    const home = payload.screens.find(screen => screen.id === 'home')!
+    expect(home.rootIds[0]).not.toBe('welcome')
+  })
+})

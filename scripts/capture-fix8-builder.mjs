@@ -69,37 +69,64 @@ async function selfCheck(page, key) {
   const info = await page.evaluate(() => {
     const steps = document.querySelector('nav[aria-label="Конструктор"]')
     const current = steps?.querySelector('[data-current], [aria-current="step"]')
+    const stepLabels = [...(steps?.querySelectorAll('button') ?? [])].map(b => (b.textContent || '').replace(/\s+/g, ' ').trim())
     const groups = [...document.querySelectorAll('h3')].map(el => el.textContent?.trim()).filter(Boolean)
     const caption = document.querySelector('[class*="previewAudience"]')?.textContent?.trim() || ''
     const builderPreview = document.querySelector('[data-builder-preview]')
     const duplicateNav = builderPreview?.querySelector('[data-navigation]:not([data-navigation="content"])')
     const appNavInPreview = builderPreview?.querySelector('nav, [data-nav-item], [class*="navItems"]')
+    const canvas = document.querySelector('[class*="canvasMain"]')
+    const canvasBg = canvas ? getComputedStyle(canvas).backgroundColor : ''
+    const frameTitle = builderPreview?.querySelector('h1:not(.sr-only)')?.textContent?.trim() || ''
+    const propsHeading = [...document.querySelectorAll('[data-area="properties"] h2')].map(el => el.textContent?.trim())
+    const addBlockInSidebar = Boolean(document.querySelector('[data-area="screens"]')?.textContent?.includes('Добавить блок'))
+    const addBlockInProps = Boolean(document.querySelector('[data-area="properties"]')?.querySelector('button') && [...(document.querySelector('[data-area="properties"]')?.querySelectorAll('button') ?? [])].some(b => /Добавить блок/.test(b.textContent || '')))
+    const deviceInHeader = Boolean(document.querySelector('header [aria-label="Размер приложения"]'))
+    const deviceInPreview = Boolean(document.querySelector('[class*="previewCaptionRow"] [aria-label="Размер приложения"]'))
     const clipped = (() => {
       const root = document.querySelector('[class*="editor"]') || document.body
       return root.scrollWidth > root.clientWidth + 2
     })()
     const nativeSelect = [...document.querySelectorAll('select')].some(el => el.offsetParent !== null)
+    const kpiLabels = [...document.querySelectorAll('[data-flower-today] [class*="kpi"] small')].map(el => el.textContent?.trim())
     return {
       stepText: current?.textContent?.replace(/\s+/g, ' ').trim() || '',
+      stepLabels,
       groups,
       caption,
       hasBuilderPreview: Boolean(builderPreview),
       hasDuplicateNav: Boolean(duplicateNav || appNavInPreview),
+      canvasBg,
+      frameTitle,
+      propsHeading,
+      addBlockInSidebar,
+      addBlockInProps,
+      deviceInHeader,
+      deviceInPreview,
       clipped,
       nativeSelect,
-      publishPrimary: Boolean(document.querySelector('button') && [...document.querySelectorAll('button')].some(b => /Опубликовать/.test(b.textContent || '') && getComputedStyle(b).backgroundColor.includes('38, 109') || /Опубликовать/.test(b.textContent || ''))),
+      kpiLabels,
     }
   })
   report.checks[key] = info
+  if (!info.stepLabels.some(label => /Опубликация/.test(label))) fail(key, `step 3 clipped/missing: ${info.stepLabels.join('|')}`)
   if (!/Экраны|Данные|Опубликация/.test(info.stepText) && !info.stepText) fail(key, 'missing progress current step')
   if (!info.groups.includes('Команда') || !info.groups.includes('Клиенты')) {
-    // On 390 groups live in sheet — allow picker instead
     const picker = await page.locator('[class*="screenPickerTrigger"]').isVisible().catch(() => false)
     if (!picker) fail(key, `missing groups: ${info.groups.join(',')}`)
   }
   if (info.hasDuplicateNav) fail(key, 'app nav still visible inside builder preview')
+  if (info.frameTitle && /Сегодня|Витрина/.test(info.frameTitle) && info.frameTitle.length < 40) fail(key, `duplicate frame title: ${info.frameTitle}`)
+  if (info.deviceInHeader) fail(key, 'device toggle still in top bar')
+  if (info.addBlockInSidebar) fail(key, 'Добавить блок still in left list')
+  if (key !== '390' && !info.addBlockInProps) fail(key, 'Добавить блок missing from properties')
+  if (key !== '390' && !info.propsHeading.includes('Свойства') && !info.propsHeading.includes('Блоки')) fail(key, 'properties rail missing')
+  if (/38,\s*109,\s*240|191,\s*219|219,\s*234|224,\s*242/.test(info.canvasBg)) fail(key, `canvas tinted blue: ${info.canvasBg}`)
   if (info.clipped) fail(key, 'horizontal clip')
   if (info.nativeSelect) fail(key, 'native select visible')
+  if (key === '390' && info.kpiLabels.some(label => /…|\.\.\./.test(label || '') || (label || '').endsWith('Выруч') || (label || '').endsWith('В раб'))) {
+    fail(key, `kpi truncated: ${info.kpiLabels.join('|')}`)
+  }
   console.log('check', key, JSON.stringify(info))
   return info
 }

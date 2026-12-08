@@ -108,10 +108,11 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const showBrand = shellTopNav || !showNav
   // Compact mobile brand bar; desktop sidebar hides the header via CSS. Top-nav shells drop the empty band.
   // Flower cabinet desktop already has brand + tabs + user in the top nav — don't also mount a hidden header chip.
-  const showChromeHeader = hideNav ? Boolean(back || title || profile || catalogDetail)
+  // hideNav: brand-only chrome (no centered screen title duplicating the page H1).
+  const showChromeHeader = hideNav ? Boolean(back || profile || catalogDetail) || !forcePhone
     : flowerClient || (flowerCabinet && shellTopNav && !compact && !forcePhone) ? false
     : forcePhone || compact || catalogDetail || profile || Boolean(title && !back) || !(shellTopNav || (navigation === 'sidebar' && !compact))
-  const mobileBrandOnly = !hideNav && shellTopNav && !(catalogDetail || profile || (title && !back))
+  const mobileBrandOnly = hideNav || (!hideNav && shellTopNav && !(catalogDetail || profile || (title && !back)))
   const clientPageHref = app.flower?.storefrontScreenId
     ? `/a/${encodeURIComponent(app.slug)}?screen=${encodeURIComponent(app.flower.storefrontScreenId)}`
     : `/a/${encodeURIComponent(app.slug)}`
@@ -210,7 +211,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
           ? <span className={css.railBrand} aria-hidden="true" />
           : showBrand || compact ? <span className={css.railBrand}><span>{appName}</span></span> : null}
         {profile && <BuilderV2RecordAvatar name={title} id={scrollKey || screenId} icon="users" />}
-        {!mobileBrandOnly && catalogDetail ? <span className={css.catalogIdentity}>{sectionScreen?.name ?? appName}</span>
+        {hideNav ? (title || screenTitle ? <h1 className="sr-only">{screenTitle || title}</h1> : null)
+          : !mobileBrandOnly && catalogDetail ? <span className={css.catalogIdentity}>{sectionScreen?.name ?? appName}</span>
           : !mobileBrandOnly && title && !compact ? <div>
             <h1 className={presentation.pageTitle}>{title.replaceAll('-', '\u2011')}</h1>
           </div> : calendarScreen || (compact && title) ? <h1 className="sr-only">{screenTitle || title}</h1> : null}

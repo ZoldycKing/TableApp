@@ -161,7 +161,7 @@ export function ShopCatalogCard({
   return <article className={`${ui.shopCatalogCard} ${presentation.catalogCard}`}>
     <button type="button" className={ui.shopCatalogMedia} onClick={onOpen} aria-label={name}>
       <span className={`${presentation.photo} ${ui.shopCatalogPhoto}`} data-illustrated={Boolean(image)} aria-hidden="true">
-        {image ? <BuilderV2Picture item={image} /> : <BuilderV2RecordAvatar id={row.id} name={name} icon="box" />}
+        {image ? <BuilderV2Picture item={image} /> : <BuilderV2RecordAvatar id={row.id} name={name} icon="box" tone={false} />}
       </span>
     </button>
     <div className={ui.shopCatalogCopy}>

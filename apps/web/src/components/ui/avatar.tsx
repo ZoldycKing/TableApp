@@ -23,13 +23,15 @@ export function avatarInitials(label?: string, id = '') {
  * Один и тот же seed даёт один тон; фото пока нет — только инициалы.
  */
 export function Avatar({
-  id, size = 32, fill = false, label, className,
+  id, size = 32, fill = false, label, className, neutral = false,
 }: {
   id: string
   size?: number
   fill?: boolean
   label?: string
   className?: string
+  /** Product/catalog placeholders: grey circle, no tinted kit tones. */
+  neutral?: boolean
 }) {
   const initials = avatarInitials(label, id)
   const box = fill ? 32 : size
@@ -38,7 +40,7 @@ export function Avatar({
   return (
     <span
       className={[css.avatar, className].filter(Boolean).join(' ')}
-      data-tone={toneOf(id)}
+      data-tone={neutral ? 'neutral' : toneOf(id)}
       style={fill ? { width: '100%', height: '100%', fontSize } : { width: size, height: size, fontSize, flexShrink: 0 }}
       role={label ? 'img' : undefined}
       aria-label={label}

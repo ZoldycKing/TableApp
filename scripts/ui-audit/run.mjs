@@ -21,6 +21,7 @@ import {
   RUNTIME_TARGETS,
   SHOT_ROUTES,
   STATIC_ROUTES,
+  TEMPLATE_PREVIEW_ROUTES,
   VIEWPORTS,
   builderRoutesFromEnv,
 } from './routes.mjs'
@@ -49,9 +50,12 @@ function rewrite(url) {
   return String(url || '').replace(/http:\/\/127\.0\.0\.1:\d+/, BASE)
 }
 
-function cookieParts(raw) {
-  const [name, ...rest] = String(raw).split('=')
-  return { name, value: rest.join('=') }
+function cookieList(raw) {
+  if (!raw) return []
+  return String(raw).split(';').map(part => part.trim()).filter(Boolean).map(pair => {
+    const [name, ...rest] = pair.split('=')
+    return { name, value: rest.join('=') }
+  })
 }
 
 function loadFixture(path) {
@@ -76,33 +80,28 @@ function expandRuntimeRoutes() {
       })
       continue
     }
-    const pushPages = (pages, { client = false, auth = 'owner' } = {}) => {
-      for (const page of pages) {
-        const raw = fixture[page.urlKey]
-        if (!raw) continue
-        routes.push({
-          area: target.area,
-          id: page.id,
-          path: rewrite(raw),
-          absolute: true,
-          auth,
-          client,
-          cookie: client ? fixture.clientCookie : fixture.ownerCookie,
-        })
-      }
+    const pages = typeof target.resolve === 'function' ? target.resolve(fixture) : []
+    for (const page of pages) {
+      routes.push({
+        area: target.area,
+        id: page.id,
+        path: rewrite(page.url),
+        absolute: true,
+        auth: page.auth || 'none',
+        client: Boolean(page.client),
+        cookie: page.cookie || null,
+      })
     }
-    pushPages(target.ownerPages || [], { auth: 'owner' })
-    pushPages(target.clientPages || [], { auth: 'client', client: true })
-    pushPages(target.storefrontPages || [], { auth: 'none', client: false })
   }
   return routes
 }
 
 function allRoutes() {
   const shot = SHOT_ROUTES.map(r => ({ ...r, auth: 'none' }))
+  const previews = TEMPLATE_PREVIEW_ROUTES.map(r => ({ ...r }))
   const runtime = expandRuntimeRoutes()
   const builder = builderRoutesFromEnv()
-  return [...STATIC_ROUTES, ...builder, ...shot, ...runtime]
+  return [...STATIC_ROUTES, ...builder, ...previews, ...shot, ...runtime]
     .filter(r => !areaFilter || r.area === areaFilter || r.area?.startsWith(areaFilter))
 }
 
@@ -205,8 +204,8 @@ async function auditOne(browser, route, viewport, ownerCookie) {
   })
   const cookieRaw = route.cookie || (route.auth === 'owner' ? ownerCookie : null)
   if (cookieRaw) {
-    const { name, value } = cookieParts(cookieRaw)
-    await ctx.addCookies([{ name, value, domain: '127.0.0.1', path: '/' }])
+    const cookies = cookieList(cookieRaw).map(({ name, value }) => ({ name, value, domain: '127.0.0.1', path: '/' }))
+    if (cookies.length) await ctx.addCookies(cookies)
   }
   const page = await ctx.newPage()
   const collectors = attachCollectors(page)

@@ -4503,11 +4503,11 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 }
 .flowerSaleRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px 40px;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) 28px 32px;
+  gap: 2px;
   align-items: center;
   min-height: 56px;
-  padding: 2px 6px 2px 4px;
+  padding: 2px 2px 2px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 70%, transparent);
   background: transparent;
 }
@@ -4517,12 +4517,12 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerSaleRow[data-oos] { opacity: 0.55; }
 .flowerSaleRowMain {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) minmax(5.75rem, auto);
-  gap: 10px;
+  grid-template-columns: 20px minmax(0, 1fr) max-content;
+  gap: 8px;
   align-items: center;
   min-width: 0;
   min-height: 52px;
-  padding: 6px;
+  padding: 6px 4px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -4565,6 +4565,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   object-fit: cover;
   align-self: start;
   margin-top: 2px;
+  justify-self: center;
 }
 .flowerSaleRowCopy {
   display: grid;
@@ -4574,9 +4575,14 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   align-content: center;
 }
 .flowerSaleRowCopy > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 650;
   line-height: 1.25;
@@ -4596,7 +4602,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   gap: 2px;
   justify-items: end;
   align-content: center;
-  min-width: 5.75rem;
+  width: max-content;
+  max-width: 100%;
   color: var(--v2-muted, var(--sc-text-muted));
   font-size: 12px;
   line-height: 1.25;
@@ -4622,8 +4629,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerSaleRowAdd {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 32px;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -4632,7 +4639,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   cursor: pointer;
 }
 .flowerSaleRowAdd {
-  width: 40px;
+  width: 32px;
   color: var(--v2-accent, var(--sc-accent));
 }
 .flowerSaleRowPin[aria-pressed='true'] { color: var(--v2-accent, var(--sc-accent)); }

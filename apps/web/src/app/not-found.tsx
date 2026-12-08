@@ -21,7 +21,7 @@ export const metadata = {
  */
 export default function NotFound() {
   return (
-    <MarketingShell signedIn={false}>
+    <MarketingShell signedIn={false} headerCta="secondary">
       <section className={styles.notFound}>
         <p className={styles.notFoundCode}>404</p>
         <h1>Такой страницы нет</h1>

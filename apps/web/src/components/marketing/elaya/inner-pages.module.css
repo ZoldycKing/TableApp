@@ -85,7 +85,7 @@
 .viewTable td:first-child { font-weight: 600; }
 .viewTable th:last-child, .viewTable td:last-child { text-align: right; }
 .status { display: inline-flex; border-radius: 9999px; background: var(--sc-bg-surface); padding: 4px 8px; color: var(--sc-text-2); font-size: 12px; line-height: 16px; white-space: nowrap; }
-.status[data-status='В работе'] { background: var(--sc-warning-soft); color: var(--sc-warning-text); }
+.status[data-status='В работе'] { background: var(--sc-warning-soft); color: var(--sc-p-gold-800); }
 .status[data-status='Готово'] { background: var(--sc-success-soft); color: var(--sc-success-text); }
 .board { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 .boardColumn { padding: 16px; background: var(--sc-bg-surface); border-radius: 12px; }
@@ -111,10 +111,10 @@
 .quantity button:disabled { opacity: .4; cursor: default; }
 .quantity span { font-size: 18px; line-height: 28px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 .orderResult { padding: 32px; background: var(--sc-accent); color: var(--sc-on-accent); border-radius: 16px; display: flex; flex-direction: column; justify-content: center; }
-.orderResult > span { font-size: 14px; line-height: 20px; color: color-mix(in srgb, var(--sc-on-accent) 72%, transparent); }
+.orderResult > span { font-size: 14px; line-height: 20px; color: var(--sc-on-accent); }
 .orderResult > strong { display: block; font-size: 48px; line-height: 1; margin-top: 24px; font-weight: 600; letter-spacing: -.04em; animation: valueIn 1.05s var(--e); }
-.orderResult > p { margin-top: 24px; font-size: 14px; line-height: 20px; color: color-mix(in srgb, var(--sc-on-accent) 72%, transparent); }
-.orderResult > small { display: inline-flex; align-items: center; gap: 8px; margin-top: 32px; font-size: 12px; line-height: 16px; color: color-mix(in srgb, var(--sc-on-accent) 82%, transparent); }
+.orderResult > p { margin-top: 24px; font-size: 14px; line-height: 20px; color: var(--sc-on-accent); }
+.orderResult > small { display: inline-flex; align-items: center; gap: 8px; margin-top: 32px; font-size: 12px; line-height: 16px; color: var(--sc-on-accent); }
 .runtimeScene { height: 520px; max-width: 920px; margin: 0 auto; border: 1px solid var(--sc-border); border-radius: 16px; background: var(--sc-bg-elevated); overflow: hidden; }
 .featureDetails { margin: 48px 0 64px; padding: 32px; border: 1px solid var(--sc-border); border-radius: 16px; background: var(--sc-bg-elevated); }
 .featureDetails h2 { font-size: 24px; line-height: 32px; }

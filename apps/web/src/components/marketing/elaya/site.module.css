@@ -35,10 +35,13 @@
 .navLinks a, .login { font-size: 14px; line-height: 20px; color: var(--sc-text-2); transition: color .7s var(--elaya-ease); }
 .navLinks a:hover, .navLinks a[aria-current], .login:hover { color: var(--sc-text); }
 .navLinks a[aria-current] { text-decoration: underline; text-underline-offset: 8px; }
-.navCta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; background: var(--sc-accent); color: var(--sc-on-accent); border-radius: var(--sc-radius-md); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; transition: background .7s var(--elaya-ease), transform .7s var(--elaya-ease); }
+.navCta, .navCtaSecondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border-radius: var(--sc-radius-md); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; transition: background .7s var(--elaya-ease), transform .7s var(--elaya-ease), color .7s var(--elaya-ease), border-color .7s var(--elaya-ease); }
+.navCta { background: var(--sc-accent); color: var(--sc-on-accent); border: 1px solid var(--sc-accent); }
 .mobileCtaText { display: none; }
-.navCta:hover { background: var(--sc-accent-hover); transform: translateY(-2px); }
-.navCta:active { transform: scale(.98); }
+.navCta:hover { background: var(--sc-accent-hover); border-color: var(--sc-accent-hover); transform: translateY(-2px); }
+.navCta:active, .navCtaSecondary:active { transform: scale(.98); }
+.navCtaSecondary { background: transparent; color: var(--sc-text); border: 1px solid var(--sc-border); }
+.navCtaSecondary:hover { background: var(--sc-bg-hover); transform: translateY(-2px); }
 .menuButton { display: none; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 9999px; background: var(--sc-accent-soft); color: var(--sc-accent); }
 .menuBars { position: relative; width: 20px; height: 20px; }
 .menuBars span { position: absolute; width: 20px; height: 2px; left: 0; top: 9px; background: currentColor; border-radius: 2px; transition: transform .7s var(--elaya-ease); }
@@ -89,8 +92,8 @@
 }
 @media (max-width: 380px) {
   .navigation { gap: 8px; }
-  .navCta { font-size: 12px; line-height: 16px; }
-  .navCta svg { display: none; }
+  .navCta, .navCtaSecondary { font-size: 12px; line-height: 16px; }
+  .navCta svg, .navCtaSecondary svg { display: none; }
   .brand img { --logo-h: 26px; }
   .menuOverlay { padding: 128px 24px 48px; }
   .menuInner > a { font-size: 30px; line-height: 36px; }

@@ -10,7 +10,14 @@ import styles from './site.module.css'
 
 const LINKS = NAV_HEADER
 
-export function ElayaHeader({ signedIn }: { signedIn: boolean }) {
+export function ElayaHeader({
+  signedIn,
+  /** When the page already has a filled primary CTA, keep the header CTA secondary. */
+  ctaVariant = 'primary',
+}: {
+  signedIn: boolean
+  ctaVariant?: 'primary' | 'secondary'
+}) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname() ?? '/'
   const toggle = useRef<HTMLButtonElement>(null)
@@ -56,7 +63,15 @@ export function ElayaHeader({ signedIn }: { signedIn: boolean }) {
       </nav>
       <div className={styles.navActions}>
         {!signedIn && <Link href="/login" className={styles.login}>Войти</Link>}
-        <Link href={signedIn ? '/app' : '/login?next=%2Fimport'} className={styles.navCta}><span className={styles.desktopCtaText}>{signedIn ? 'Моё пространство' : 'Начать бесплатно'}</span><span className={styles.mobileCtaText}>{signedIn ? 'Открыть' : 'Начать'}</span><IconArrowUpRight size={16} stroke={1.75} aria-hidden /></Link>
+        <Link
+          href={signedIn ? '/app' : '/login?next=%2Fimport'}
+          className={ctaVariant === 'secondary' ? styles.navCtaSecondary : styles.navCta}
+          data-cta={ctaVariant}
+        >
+          <span className={styles.desktopCtaText}>{signedIn ? 'Моё пространство' : 'Начать бесплатно'}</span>
+          <span className={styles.mobileCtaText}>{signedIn ? 'Открыть' : 'Начать'}</span>
+          <IconArrowUpRight size={16} stroke={1.75} aria-hidden />
+        </Link>
         <button ref={toggle} type="button" className={styles.menuButton} aria-label={open ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={open} aria-controls="elaya-mobile-menu" onClick={() => setOpen(value => !value)}>
           <span className={styles.menuBars} aria-hidden><span /><span /></span>
         </button>

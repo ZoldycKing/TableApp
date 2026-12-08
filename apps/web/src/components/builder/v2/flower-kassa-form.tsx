@@ -1040,7 +1040,7 @@ export function FlowerKassaEditor() {
             ref={listRoot}
             className={ui.flowerSaleList}
             onScroll={virtual.onScroll}
-            role="listbox"
+            role="list"
             aria-label="Склад"
           >
             {virtual.items.map((item, i) => {
@@ -1048,7 +1048,7 @@ export function FlowerKassaEditor() {
               if (!tile) return null
               const previous = virtual.items[i - 1]
               const gap = previous ? item.start - (previous.start + previous.size) : item.start
-              return <div key={tile.itemId}>
+              return <div key={tile.itemId} role="listitem">
                 {gap > 0 ? <div aria-hidden style={{ height: gap }} /> : null}
                 {renderStockRow(tile, item.index)}
               </div>

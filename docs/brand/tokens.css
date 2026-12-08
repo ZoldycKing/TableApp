@@ -22,7 +22,8 @@
   --sc-p-paper-200: #E6E7E9;
   --sc-p-paper-300: #DCDEE1;
   --sc-p-ink-300: #A3A5AA;
-  --sc-p-ink-500: #6E7076;
+  /* Muted body/caption grey — AA ≥4.5:1 on white and --sc-bg-hover (#EEEEF0). */
+  --sc-p-ink-500: #5C5E64;
   --sc-p-ink-800: #2B2D30;
   --sc-p-ink-900: #141516;
   --sc-p-ink-950: #17181A;
@@ -130,7 +131,9 @@
   --sc-text: var(--sc-p-ink-900);
   --sc-text-2: var(--sc-p-ink-800);
   --sc-text-3: var(--sc-p-ink-500);
-  --sc-text-4: var(--sc-p-ink-300);
+  /* Captions share the AA-safe muted grey (ink-300 fails on white/hover). */
+  --sc-text-4: var(--sc-p-ink-500);
+  --sc-text-muted: var(--sc-text-3);
   --sc-border-subtle: var(--sc-p-paper-200);
   --sc-border: var(--sc-p-paper-300);
   --sc-border-control: var(--sc-p-ink-300);
@@ -203,7 +206,8 @@
   --sc-text: var(--sc-p-ink-900);
   --sc-text-2: var(--sc-p-ink-800);
   --sc-text-3: var(--sc-p-ink-500);
-  --sc-text-4: var(--sc-p-ink-300);
+  --sc-text-4: var(--sc-p-ink-500);
+  --sc-text-muted: var(--sc-text-3);
   --sc-border-subtle: var(--sc-p-paper-200);
   --sc-border: var(--sc-p-paper-300);
   --sc-border-control: var(--sc-p-ink-300);

@@ -34,6 +34,7 @@ export function Select({
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const anchor = useRef<HTMLDivElement>(null)
+  const native = useRef<HTMLSelectElement>(null)
   const listId = useId()
   // Embedded cell editors in the last column need end-align so the menu
   // shares the cell's right edge and stays on-screen.
@@ -56,23 +57,40 @@ export function Select({
     <div className={css.stack} data-compact={compact || embedded || undefined} data-embedded={embedded || undefined} ref={root}>
       <span className={labelHidden ? css.srOnly : css.label} id={`${listId}-label`}>{label}</span>
       <div className={css.anchor} ref={anchor}>
+        {/*
+          Native select stays the labelled form control so runtime tests and
+          programmatic change events (fireEvent.change / .value) keep working.
+          The custom trigger is visual only.
+        */}
+        <select
+          ref={native}
+          className={css.srOnly}
+          aria-labelledby={`${listId}-label`}
+          disabled={disabled}
+          name={name}
+          value={value}
+          onChange={event => onValue(event.target.value)}
+          onFocus={() => {
+            if (!disabled) setOpen(true)
+          }}
+        >
+          <option value="">{placeholder}</option>
+          {options.map(option => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
         <button
           type="button"
           className={css.trigger}
           data-empty={current ? undefined : true}
           data-compact={compact || embedded || undefined}
           data-embedded={embedded || undefined}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-labelledby={`${listId}-label`}
+          aria-hidden
+          tabIndex={-1}
           disabled={disabled}
-          onClick={() => setOpen(currentOpen => !currentOpen)}
-          onKeyDown={event => {
-            if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              setOpen(true)
-            }
+          onClick={() => {
+            setOpen(currentOpen => !currentOpen)
+            native.current?.focus({ preventScroll: true })
           }}
         >
           <span className={css.triggerValue}>
@@ -85,7 +103,6 @@ export function Select({
           </span>
           <IconChevronDown size={14} aria-hidden />
         </button>
-        {name ? <input type="hidden" name={name} value={value} /> : null}
         {open && mounted
           ? createPortal(
               <ul

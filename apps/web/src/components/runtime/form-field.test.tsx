@@ -27,10 +27,12 @@ it('shows and saves wall-clock time in the field timezone without UTC or browser
   expect(String(last)).toMatch(/2026-10-08T03:30:00\.000Z|2026-10-08T03:00:00\.000Z/)
 })
 
-it('uses Select instead of a native select for single_select', () => {
+it('uses the custom Select chrome with a labelled native select sink for single_select', () => {
   const field = fieldSchema.parse({ id: 'stage', tableId: 'table', name: 'Этап', type: 'single_select', description: null, position: 'a',
     options: normalizeFieldOptions('single_select', { choices: [{ id: 'a', name: 'Новая', color: 'blue' }, { id: 'b', name: 'Готово', color: 'green' }] }) })
   render(<FormFieldInput field={field} value="a" required={false} placeholder={null} relatedOptions={[]} onChange={() => {}} />)
-  expect(document.querySelector('select')).toBeNull()
-  expect(screen.getByRole('button', { name: /Этап/ })).toBeTruthy()
+  const native = screen.getByLabelText('Этап') as HTMLSelectElement
+  expect(native.tagName).toBe('SELECT')
+  expect(native.value).toBe('a')
+  expect(document.querySelector('[data-floating-panel],button[aria-hidden]')).toBeTruthy()
 })

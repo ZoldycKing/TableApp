@@ -6,6 +6,7 @@ import {usePublishedV2Back} from './use-published-back'
 import {useRouter} from 'next/navigation'
 import {inspectPublishedV2DeleteAction,submitPublishedV2DeleteAction,readPublishedV2DataAction,readPublishedV2RecordAction,inspectPublishedV2FormAction,submitPublishedV2FormAction,inspectPublishedV2ButtonAction,submitPublishedV2ButtonAction} from '@/app/builder-v2-published-actions'
 import { loadFlowerAccountAction } from '@/app/flower-account-actions'
+import { isClientOnlyActor } from '@/lib/app-v2-actor'
 import type {loadPublishedV2Page} from '@/lib/builder-v2-published-page'
 import {PublishedV2Context,type PublishedV2Transport} from './published-context'
 import {AppV2Renderer} from './view'
@@ -26,7 +27,7 @@ export function PublishedV2Runtime({data}:{data:Data}){
   const messages=screenId===MESSAGES_SCREEN
   const page=app.screens.find(screen=>screen.id===screenId)!
   const [dataVersion,setDataVersion]=useState(0),[notice,setNotice]=useState(''),[headerAccessory,setHeaderAccessoryState]=useState<ReactNode>(null)
-  const isClientOnly = actor.authenticated && actor.roleIds.includes('client') && !actor.roleIds.some(id => id === 'owner' || id === 'staff')
+  const isClientOnly = isClientOnlyActor(actor)
   const [clientDisplayName, setClientDisplayName] = useState(() => (actor.name && actor.name.trim()) || '')
   useEffect(() => {
     if (!isClientOnly || !app.flower) return

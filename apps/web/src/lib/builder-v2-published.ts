@@ -15,6 +15,8 @@ export function publishedV2Roles(app:AppV2,email:string) {
   return {roleIds:declared?.roleIds??(app.authentication.mode==='verified_email'&&app.authentication.defaultRoleId?[app.authentication.defaultRoleId]:[]),company:declared?.company??''}
 }
 
+export { isClientOnlyActor } from './app-v2-actor'
+
 /** Client cabinet label: clients-table name, else phone, else email — never the workspace account seed. */
 export function serviceClientDisplayName(input:{name?:string|null;phone?:string|null;email:string}) {
   const name=String(input.name??'').trim()

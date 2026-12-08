@@ -10,6 +10,7 @@ import { buildServiceV2App } from '@/lib/templates/service-v2'
 import { serviceConversationShotDraftFiles, serviceConversationShotPage } from '@/components/runtime/service-conversation-shot'
 import { servicePortraitUrl } from '@/lib/templates/service-portraits'
 import { BuilderV2AppFrame, BuilderV2Theme } from './app-frame'
+import { PublishedV2Context, type PublishedV2Transport } from './published-context'
 import { ServiceRowsContext, type ServiceConversationShot, type ServiceOpen } from './service-screens'
 import { AppV2Renderer } from './view'
 
@@ -128,11 +129,29 @@ export function ServiceDemo({ view = 'repairs', bare = false, scheme, phone = fa
   const withMessages = withV2MessagesNav(themed, actor)
   const visible = { ...withMessages, screens: withMessages.screens.filter(screen => screen.id === MESSAGES_SCREEN || canOpenAppV2Screen(themed, actor, screen.id)) }
   const navigate = (id: string, rowId?: string) => { setScreenId(id); setRecordId(rowId); setOpen(null) }
-  return <BuilderV2Theme app={themed}><ServiceRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true, conversationShot }}>
+  const transport: PublishedV2Transport = {
+    slug: themed.slug,
+    revision: 'demo',
+    actor,
+    readData: async () => ({ ok: false, error: 'Демо' }),
+    readRecord: async () => ({ ok: false, error: 'Демо' }),
+    inspectForm: async () => ({ ok: false, error: 'Демо' }),
+    submitForm: async () => ({ ok: false, error: 'Демо' }),
+    inspectButton: async () => ({ ok: false, error: 'Демо' }),
+    submitButton: async () => ({ ok: false, error: 'Демо' }),
+    inspectDelete: async () => ({ ok: false, error: 'Демо' }),
+    submitDelete: async () => ({ ok: false, error: 'Демо' }),
+    navigate,
+    back: id => navigate(id),
+    refresh: () => {},
+    tableName: () => '',
+    buttonState: () => undefined,
+  }
+  return <BuilderV2Theme app={themed}><PublishedV2Context value={transport}><ServiceRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true, conversationShot }}>
     <div data-service-root data-service-screen={view} data-preview-screen={screenId} data-conversation-files={conversationShot ? '1' : undefined}>
       <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={phone} deviceMode={phone ? 'phone' : 'desktop'} fullScreen={bare} onNavigate={navigate} accountProfile={accountProfileFor(who, actor)}>
         <AppV2Renderer live app={visible} tables={model.tables} actor={actor} screenId={screenId} record={rows.find(row => row.id === recordId)} onNavigate={navigate} />
       </BuilderV2AppFrame>
     </div>
-  </ServiceRowsContext></BuilderV2Theme>
+  </ServiceRowsContext></PublishedV2Context></BuilderV2Theme>
 }

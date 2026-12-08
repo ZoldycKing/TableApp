@@ -17,6 +17,7 @@ import { BuilderV2RecordAvatar } from './record-visuals'
 import { BookingJourneyProvider } from './booking-journey'
 import { FlowerNotificationsBell } from './flower-notifications'
 import { PhoneMockup } from '@/components/phone-mockup'
+import { isClientOnlyActor } from '@/lib/app-v2-actor'
 import { usePublishedV2 } from './published-context'
 
 /** Desktop and phone toggles in the builder override width. Published apps measure themselves. */
@@ -55,12 +56,12 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const flowerClient = builderV2FlowerClientSurface(app, screenId)
   const published = usePublishedV2()
   const menu = flowerClient ? [] : builderV2Menu(app).filter(screen => !published?.actor || canOpenAppV2Screen(app, published.actor, screen.id))
-  const clientOnly = Boolean(
-    published?.actor?.authenticated
-    && published.actor.roleIds.includes('client')
-    && !published.actor.roleIds.some(id => id === 'owner' || id === 'staff'),
-  )
+  // Prefer published actor roles; demos without PublishedV2Context fall back to accountProfile.
+  const clientOnly = published?.actor
+    ? isClientOnlyActor(published.actor)
+    : accountProfile?.role === 'Клиент'
   // Width/chrome tweaks for cabinet screens only — not the public storefront.
+  // Owner-only rail («Конструктор», «Страница для клиентов») is gated by !clientCabinet.
   const clientCabinet = clientOnly && !flowerClient
   // Flower client cabinet: storefront-style top bar (no owner sidebar). Magazin keeps shared clientCabinet path.
   const flowerCabinet = clientCabinet && Boolean(app.flower)

@@ -664,8 +664,8 @@ export function FlowerStorefrontShell({
             <strong>{product.name}</strong>
           </button>
           {product.composition ? <span className={ui.flowerStorefrontCardComposition}>{product.composition}</span> : null}
-          <span className={ui.flowerStorefrontCardPrice}>{flowerMoney(product.price)}</span>
           {preorder ? <span className={ui.flowerStorefrontBadge}>Под заказ</span> : null}
+          <span className={ui.flowerStorefrontCardPrice}>{flowerMoney(product.price)}</span>
           {inBasket > 0 ? (
             <FlowerCardStepper
               name={product.name}

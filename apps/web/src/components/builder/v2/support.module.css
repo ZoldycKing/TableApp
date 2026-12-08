@@ -917,7 +917,7 @@
 }
 .previewScrim {
   position: fixed; inset: 0; z-index: 70; margin: 0; padding: 0; border: 0;
-  background: color-mix(in srgb, var(--v2-ink, #141516) 28%, transparent);
+  background: color-mix(in srgb, var(--v2-ink, var(--sc-text)) 28%, transparent);
 }
 .previewPanel {
   /* Portaled popover / bottom sheet — overlays content instead of pushing the page. */
@@ -930,7 +930,7 @@
   border: 1px solid var(--v2-line, var(--sc-border));
   border-radius: 12px;
   background: var(--v2-surface, var(--sc-bg-elevated));
-  box-shadow: 0 12px 32px color-mix(in srgb, #102018 16%, transparent);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--v2-ink, var(--sc-text)) 16%, transparent);
 }
 .previewPanel[data-phone] {
   position: fixed;

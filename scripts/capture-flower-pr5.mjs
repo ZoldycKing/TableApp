@@ -56,8 +56,8 @@ async function forceLight(page) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -108,7 +108,7 @@ await guest.locator('[class*="flowerStorefrontChip"]').first().waitFor({ state: 
 await guest.getByRole('button', { name: /^В корзину$/ }).first().waitFor({ state: 'visible', timeout: 30000 })
 await shot(guest, 'storefront-1440')
 await forceDark(guest)
-await shot(guest, 'storefront-1440-dark')
+await shot(guest, 'storefront-1440-light')
 await forceLight(guest)
 
 console.log('bouquet detail 1440')
@@ -208,7 +208,7 @@ await forceLight(owner)
 await owner.getByText(/Склад цветка|Остаток|Себестоимость/i).first().waitFor({ state: 'visible', timeout: 20000 })
 await shot(owner, 'stock-1440')
 await forceDark(owner)
-await shot(owner, 'stock-1440-dark')
+await shot(owner, 'stock-1440-light')
 await owner.setViewportSize({ width: 390, height: 844 })
 await gotoReady(owner, stock)
 await forceLight(owner)
@@ -229,7 +229,7 @@ for (let i = 0; i < 3; i += 1) {
 }
 await shot(owner, 'priemka-1440')
 await forceDark(owner)
-await shot(owner, 'priemka-1440-dark')
+await shot(owner, 'priemka-1440-light')
 await owner.setViewportSize({ width: 390, height: 844 })
 await gotoReady(owner, priemka)
 await forceLight(owner)
@@ -262,7 +262,7 @@ await forceLight(owner)
   await shot(owner, 'editor-1440')
   await forceDark(owner)
   await settle(owner, 300)
-  await shot(owner, 'editor-1440-dark')
+  await shot(owner, 'editor-1440-light')
   await owner.keyboard.press('Escape')
   await settle(owner, 300)
 }

@@ -49,15 +49,15 @@ it('does not render an empty navigation and applies phone width to the container
  const view=render(<BuilderV2AppFrame app={app} phone screenId="page_0" title="Личное" onNavigate={vi.fn()}>Данные</BuilderV2AppFrame>);expect(screen.queryByRole('navigation')).toBeNull();expect(view.container.querySelector('[data-phone-mockup]')).toBeTruthy();expect(view.container.querySelector('[data-phone="true"]')).toBeTruthy();expect(view.container.querySelector('[data-navigation="bottom"]')).toBeTruthy()
 })
 it('passes only the application presentation to a portaled dialog and preserves the editor outside the theme',()=>{
- const app=appV2Fixture();app.theme={...app.theme,scheme:'dark',accent:'violet'}
+ const app=appV2Fixture();app.theme={...app.theme,scheme:'light',accent:'violet'}
  render(<><div data-testid="chrome">Редактор</div><BuilderV2Theme app={app}><PrototypeDialog title="Проверка" onClose={vi.fn()}>Содержимое</PrototypeDialog></BuilderV2Theme></>)
- const dialog=screen.getByRole('dialog',{name:'Проверка'});expect(dialog.getAttribute('data-scheme')).toBe('dark');expect(dialog.hasAttribute('data-brand-scope')).toBe(true);expect(dialog.style.getPropertyValue('--sc-brand')).toBe(BUILDER_V2_COLORS.violet[1].toUpperCase());expect(screen.getByTestId('chrome').getAttribute('data-scheme')).toBeNull()
+ const dialog=screen.getByRole('dialog',{name:'Проверка'});expect(dialog.getAttribute('data-scheme')).toBe('light');expect(dialog.hasAttribute('data-brand-scope')).toBe(true);expect(dialog.style.getPropertyValue('--sc-brand')).toBe(BUILDER_V2_COLORS.violet[1].toUpperCase());expect(screen.getByTestId('chrome').getAttribute('data-scheme')).toBeNull()
 })
 it('updates appearance without changing screen audiences, authentication or grants',()=>{
  const app=appV2Fixture(),change=vi.fn();render(<BuilderV2AppearanceSettings app={app} onChange={change} onScreens={vi.fn()} onUploadLogo={vi.fn()}/>)
- fireEvent.click(screen.getByRole('button', { name: 'Тема' }));fireEvent.click(screen.getByRole('option', { name: 'Тёмная' }));let next=change.mock.calls.at(-1)![0];expect(next.theme.scheme).toBe('dark');expect(next.policy).toEqual(app.policy);expect(next.screens).toEqual(app.screens)
- fireEvent.click(screen.getByRole('button', { name: 'Меню на компьютере' }));fireEvent.click(screen.getByRole('option', { name: 'Сбоку' }));next=change.mock.calls.at(-1)![0];expect(next.appearance).toEqual({navigation:'sidebar',icon:'apps'});expect(next.authentication).toEqual(app.authentication)
- fireEvent.click(screen.getByRole('button',{name:'Цвет: Бирюзовый'}));expect(change.mock.calls.at(-1)![0].theme.accent).toBe('teal')
+ expect(screen.queryByRole('button', { name: 'Тема' })).toBeNull()
+ fireEvent.click(screen.getByRole('button', { name: 'Меню на компьютере' }));fireEvent.click(screen.getByRole('option', { name: 'Сбоку' }));let next=change.mock.calls.at(-1)![0];expect(next.appearance).toEqual({navigation:'sidebar',icon:'apps'});expect(next.authentication).toEqual(app.authentication);expect(next.theme.scheme).toBe('light')
+ fireEvent.click(screen.getByRole('button',{name:'Цвет: Бирюзовый'}));expect(change.mock.calls.at(-1)![0].theme.accent).toBe('teal');expect(change.mock.calls.at(-1)![0].theme.scheme).toBe('light')
 })
 it('applies a completed logo upload to the latest appearance settings', async () => {
   const app = appV2Fixture(), change = vi.fn()
@@ -76,10 +76,10 @@ it('applies a completed logo upload to the latest appearance settings', async ()
   await act(async () => complete({ ok: true, key }))
   expect(change).toHaveBeenCalledWith(expect.objectContaining({ appearance, theme: { ...app.theme, logoKey: key } }))
 })
-it('keeps every offered primary color readable in both light and dark themes',()=>{
+it('keeps every offered primary color readable in light',()=>{
  const luminance=(hex:string)=>hex.slice(1).match(/../g)!.map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i]!,0)
  const contrast=(a:string,b:string)=>{const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
- for(const [id,[,light,dark]]of Object.entries(BUILDER_V2_COLORS)){expect(contrast(light,'#ffffff'),id).toBeGreaterThanOrEqual(4.5);expect(contrast(dark,'#18231b'),id).toBeGreaterThanOrEqual(4.5)}
+ for(const [id,[,light]]of Object.entries(BUILDER_V2_COLORS)){expect(contrast(light,'#ffffff'),id).toBeGreaterThanOrEqual(4.5)}
  expect(builderV2ThemeStyle(appV2Fixture().theme)).not.toHaveProperty('--v2-brand')
  expect(builderV2ThemeStyle({...appV2Fixture().theme,accent:'blue'})).toHaveProperty('--v2-brand',BUILDER_V2_COLORS.blue[1])
 })

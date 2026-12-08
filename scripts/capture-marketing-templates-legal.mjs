@@ -119,7 +119,7 @@ async function withPage(browser, viewport, theme, run) {
   const page = await context.newPage()
   if (theme === 'dark') {
     await page.addInitScript(() => {
-      document.documentElement.setAttribute('data-theme', 'dark')
+      document.documentElement.setAttribute('data-theme', 'light')
       document.documentElement.style.colorScheme = 'dark'
     })
   }
@@ -429,7 +429,7 @@ async function captureImportGuide() {
       await link.click()
       await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 10000 })
       await page.waitForTimeout(400)
-      const key = theme === 'dark' ? 'import-guide-1440-dark' : 'import-guide-1440'
+      const key = theme === 'dark' ? 'import-guide-1440-light' : 'import-guide-1440'
       const metrics = await measure(page, '/how-it-works#import-guide')
       report.checks[key] = metrics
       if (theme === 'dark' && metrics.theme !== 'dark') fail(`${key}:theme`, metrics.theme)

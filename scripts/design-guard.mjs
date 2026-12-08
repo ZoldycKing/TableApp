@@ -37,19 +37,18 @@ const COLOR_RE = /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgb
 const SELECT_RE = /<\s*select\b/g
 const DATE_INPUT_RE = /<\s*input\b[^>]*\btype\s*=\s*['"](?:date|time|datetime-local)['"]/gi
 const DIALOG_RE = /\bwindow\s*\.\s*(confirm|alert)\s*\(/g
-/** Tailwind raw white as surface — stays white in dark theme. Prefer bg-surface / tokens. */
+/** Tailwind raw white as surface — bypasses tokens. Prefer bg-surface / tokens. */
 const HARD_LIGHT_BG_RE = /\bbg-white\b/g
-/** Light fill on active/selected/primary chrome — invisible text in dark. Prefer accent-soft / accent. */
+/** Light fill on active/selected/primary chrome — prefer accent-soft / accent tokens. */
 const LIGHT_ACTIVE_BG_RE =
   /(?:aria-current|aria-pressed|aria-selected|\[data-active\]|\[data-on\]|\.primary\b|\.publishButton\b)[^{\n]{0,120}\{[^}]{0,240}?(?:background(?:-color)?\s*:\s*(?:#fff(?:fff)?\b|#ffffff\b|white\b|#[fF][0-9a-fA-F]{5}\b)|background:\s*var\(--(?:pn-elevated|v2-surface))/g
 
 /**
- * `:root { color-scheme: light }` outside the token file wins over `[data-theme="dark"]`
- * (same specificity, later in the cascade). Native surfaces — dialogs, inputs, scrollbars —
- * then stay light in dark theme. Only docs/brand/tokens.css may set the root scheme.
+ * Root `color-scheme` belongs in docs/brand/tokens.css (product is light-only).
+ * Extra `:root { color-scheme: light }` elsewhere is redundant noise — keep one source.
  */
 const ROOT_LIGHT_SCHEME_RE = /(?:^|[\s,}]):root\s*\{[^}]*\bcolor-scheme\s*:\s*light\b/g
-/** Именованный белый фон (`background: white`) обходит COLOR_RE: в тёмной теме он остаётся белым. */
+/** Именованный белый фон (`background: white`) обходит COLOR_RE — используйте токены. */
 const NAMED_WHITE_SURFACE_RE = /\bbackground(?:-color)?\s*:\s*white\b/gi
 
 const SCAN_EXT = new Set(['.css', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs'])
@@ -109,7 +108,7 @@ function collectFromText(fileRel, source) {
     for (const match of source.matchAll(DIALOG_RE)) {
       hits.push({ rule: 'no-window-dialog', line: lineOf(source, match.index), snippet: `window.${match[1]}(` })
     }
-    // Marketing pages can keep light-only chrome; cabinet/builder must theme.
+    // Marketing may keep light chrome; cabinet/builder should use surface tokens.
     if (!fileRel.includes('/marketing/')) {
       for (const match of source.matchAll(HARD_LIGHT_BG_RE)) {
         hits.push({ rule: 'no-hardcoded-light-surface', line: lineOf(source, match.index), snippet: 'bg-white' })

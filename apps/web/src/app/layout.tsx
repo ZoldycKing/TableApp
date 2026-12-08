@@ -58,8 +58,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       // Плавная прокрутка нужна для якорей на лендинге, но не при переходе
       // между страницами: без этой отметки Next гасит её целиком.
       data-scroll-behavior="smooth"
-      // Theme (`data-theme`) may be applied client-side after paint; ignore attr mismatch.
-      suppressHydrationWarning
+      style={{ colorScheme: 'light' }}
     >
       <body className={plexSans.className}>
         {children}

@@ -33,8 +33,8 @@ async function forceLight(page) {
 }
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page, 300)
 }
@@ -106,7 +106,7 @@ await owner.setViewportSize({ width: 1440, height: 900 })
 await gotoReady(owner, delivery)
 await forceDark(owner)
 await owner.locator('[data-flower-delivery-editor]').first().waitFor({ state: 'visible', timeout: 20000 })
-await shot(owner, 'delivery-settings-1440-dark')
+await shot(owner, 'delivery-settings-1440-light')
 
 console.log('catalog owner vase size check')
 await forceLight(owner)
@@ -116,7 +116,7 @@ await owner.getByText(/Ваза/).first().scrollIntoViewIfNeeded().catch(() => {
 await settle(owner, 400)
 await shot(owner, 'catalog-owner-1440')
 await forceDark(owner)
-await shot(owner, 'catalog-owner-1440-dark')
+await shot(owner, 'catalog-owner-1440-light')
 
 await browser.close()
 console.log('done')

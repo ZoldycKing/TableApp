@@ -51,7 +51,7 @@ async function withPage(browser, viewport, theme, run) {
   if (theme === 'dark') {
     await page.evaluate(() => {
       document.documentElement.dataset.theme = 'dark'
-      for (const el of document.querySelectorAll('[data-scheme]')) el.setAttribute('data-scheme', 'dark')
+      for (const el of document.querySelectorAll('[data-scheme]')) el.setAttribute('data-scheme', 'light')
     })
     await page.waitForTimeout(200)
   }
@@ -231,7 +231,7 @@ try {
   await withPage(browser, { width: 1440, height: 1000 }, 'dark', async (page) => {
     await openMeaning(page)
     await page.evaluate(() => window.scrollTo(0, 0))
-    verdict('dark-1440', await geometry(page), { requireDateFit: true })
+    verdict('light-1440', await geometry(page), { requireDateFit: true })
     await shot(page, 'catalog-d-dark-1440')
   })
 

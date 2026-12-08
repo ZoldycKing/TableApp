@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(new URL('../../../../docs/brand/tokens.css', import.meta.url), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
 
 type Block = { selectors: string[]; decls: Map<string, string> }
 
@@ -67,7 +67,6 @@ function contextResolver(selectors: string[], scheme: 'light' | 'dark') {
 }
 
 const light = contextResolver([':root'], 'light')
-const dark = contextResolver([':root', '[data-theme="dark"]'], 'dark')
 
 const LIGHT_EXPECTED: Record<string, string> = {
   '--sc-bg-page': '#F6F4EF', '--sc-bg-surface': '#EEEBE4', '--sc-bg-elevated': '#FFFFFF', '--sc-bg-hover': '#EEEBE4', '--sc-bg-blue': '#E7EEFA',
@@ -88,35 +87,10 @@ const LIGHT_EXPECTED: Record<string, string> = {
   '--sc-logo-sage': '#3F6B5C', '--sc-logo-terracotta': '#C4623A', '--sc-logo-dot': '#C4623A',
 }
 
-const DARK_EXPECTED: Record<string, string> = {
-  '--sc-bg-page': '#16171A', '--sc-bg-surface': '#1C1D21', '--sc-bg-elevated': '#202125', '--sc-bg-hover': '#26272C',
-  '--sc-text': '#ECECEE', '--sc-text-2': '#A1A1AA', '--sc-text-3': '#8B8A91', '--sc-text-4': '#A1A1AA',
-  '--sc-border-subtle': '#26272C', '--sc-border': '#2C2D33', '--sc-border-control': '#6E6D74',
-  '--sc-accent': '#266DF0', '--sc-accent-hover': '#1B4DB3', '--sc-accent-pressed': '#1B4DB3',
-  '--sc-accent-soft': '#1F2A3D', '--sc-accent-text': '#9DB8F4', '--sc-on-accent': '#FFFFFF', '--sc-focus': '#266DF0',
-  '--sc-danger': '#C8402B', '--sc-danger-hover': '#A83422', '--sc-danger-soft': '#2C1616', '--sc-danger-text': '#F28584',
-  '--sc-warning': '#E8B04C', '--sc-warning-soft': '#2B2212', '--sc-warning-text': '#EDBE68',
-  '--sc-success': '#3CC17A', '--sc-success-soft': '#12261B', '--sc-success-text': '#5ED394',
-  '--sc-info': '#6FA8E8', '--sc-info-soft': '#14233A', '--sc-info-text': '#8DBBF0',
-  '--sc-logo-sage': '#7FAE97', '--sc-logo-terracotta': '#E08A5E', '--sc-logo-dot': '#E08A5E',
-  '--sc-st-new': '#9AA5B0', '--sc-st-new-bg': '#1F2327', '--sc-st-new-text': '#B4BEC8',
-  '--sc-st-progress': '#7FA8D4', '--sc-st-progress-bg': '#16212E', '--sc-st-progress-text': '#9CBFE6',
-  '--sc-st-review': '#E0AE5C', '--sc-st-review-bg': '#2A2213', '--sc-st-review-text': '#EBC27C',
-  '--sc-st-done': '#4FC083', '--sc-st-done-bg': '#12261B', '--sc-st-done-text': '#6FD39D',
-  '--sc-st-overdue': '#E5605F', '--sc-st-overdue-bg': '#2C1616', '--sc-st-overdue-text': '#F28584',
-  '--sc-chart-1': '#9DB8F4', '--sc-chart-2': '#7FA8D4', '--sc-chart-3': '#E0AE5C', '--sc-chart-4': '#B891BC', '--sc-chart-5': '#9AA5B0',
-}
-
 describe('design tokens layers', () => {
   it('resolves every semantic light value to the documented color', () => {
     for (const [name, hex] of Object.entries(LIGHT_EXPECTED)) {
       expect(light(name).toUpperCase(), name).toBe(hex.toUpperCase())
-    }
-  })
-
-  it('resolves every semantic dark value to the documented color', () => {
-    for (const [name, hex] of Object.entries(DARK_EXPECTED)) {
-      expect(dark(name).toUpperCase(), name).toBe(hex.toUpperCase())
     }
   })
 
@@ -138,8 +112,8 @@ describe('design tokens layers', () => {
     }
     expect(light('--sc-brand')).toBe('#266DF0')
     expect(light('--sc-brand-text')).toBe('#2462D6')
-    expect(dark('--sc-brand-night')).toBe('#9DB8F4')
-    expect(dark('--sc-brand-night-text')).toBe('#9DB8F4')
+    const root = blocks.find(b => b.selectors.includes(':root'))
+    expect(root?.decls.has('--sc-brand-night')).toBe(false)
   })
 
   it('defines the type, space, z-index and motion scales', () => {

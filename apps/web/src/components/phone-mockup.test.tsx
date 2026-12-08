@@ -18,10 +18,10 @@ it('renders a flush screen with status icons, dynamic island and home indicator'
   expect(PHONE_MOCKUP.bezel).toBeLessThanOrEqual(12)
 })
 
-it('keeps dark chassis styling available without changing children', () => {
-  const view = render(<PhoneMockup scheme="dark" height={640}><span>Тёмная тема</span></PhoneMockup>)
+it('applies an optional fixed height without changing children', () => {
+  const view = render(<PhoneMockup scheme="light" height={640}><span>Светлая тема</span></PhoneMockup>)
   const shell = view.container.querySelector('[data-phone-mockup]') as HTMLElement
-  expect(shell.getAttribute('data-scheme')).toBe('dark')
+  expect(shell.getAttribute('data-scheme')).toBe('light')
   expect(shell.style.height).toBe(`${640 + PHONE_MOCKUP.bezel * 2}px`)
-  expect(view.getByText('Тёмная тема')).toBeTruthy()
+  expect(view.getByText('Светлая тема')).toBeTruthy()
 })

@@ -17,7 +17,7 @@ await mkdir(ART, { recursive: true })
 
 async function enableDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.setAttribute('data-theme', 'light')
     document.documentElement.style.colorScheme = 'dark'
   })
   await page.waitForTimeout(80)
@@ -154,7 +154,7 @@ await withPage('dark', async (page) => {
   await page.keyboard.press('Shift+ArrowDown')
   await page.waitForTimeout(200)
   await page.getByText(/Сумма:/).waitFor({ timeout: 3000 })
-  await shot(page, 'range-selected-sum-dark')
+  await shot(page, 'range-selected-sum-light')
 })
 
 // fill-handle-drag — pull status «В работе» down 3 rows with dashed preview
@@ -259,7 +259,7 @@ await withPage('dark', async (page) => {
   await enableDark(page)
   await openShortcuts(page)
   await page.waitForTimeout(120)
-  await shot(page, 'shortcuts-modal-dark')
+  await shot(page, 'shortcuts-modal-light')
 })
 
 console.log('self-check done')

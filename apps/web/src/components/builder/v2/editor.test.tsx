@@ -162,7 +162,7 @@ describe('v2 editor persistence', () => {
   it('refreshes a clean editor on focus with the latest published layout and metadata', async () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     const updated = appV2Fixture()
-    updated.theme.scheme = 'dark'
+    updated.theme.accent = 'violet'
     const collection = updated.nodes.find(node => node.id === 'request_list')
     if (collection?.type !== 'collection') throw new Error('fixture')
     collection.layout = 'catalog'
@@ -172,7 +172,7 @@ describe('v2 editor persistence', () => {
     expect(screen.getByRole('searchbox', { name: 'Поиск: Заявки' }).getAttribute('placeholder')).toBe('Найти в списке')
     await act(async () => { window.dispatchEvent(new Event('focus')) })
     expect(reloadBuilderV2DraftAction).toHaveBeenCalledWith(updated.id, 'a'.repeat(64))
-    expect(screen.getByPlaceholderText('Поиск по каталогу').closest('[data-scheme]')?.getAttribute('data-scheme')).toBe('dark')
+    expect(screen.getByPlaceholderText('Поиск по каталогу').closest('[data-scheme]')?.getAttribute('data-scheme')).toBe('light')
     expect(screen.getByText('Опубликовано')).toBeTruthy()
     expect(saveBuilderV2DraftAction).not.toHaveBeenCalled()
   })
@@ -213,18 +213,16 @@ it('keeps first steps and history in the overflow menu while publish stays a pri
 it('saves theme and menu changes as an undoable draft without applying the theme to the editor chrome',async()=>{
   vi.mocked(saveBuilderV2DraftAction).mockResolvedValue({ok:true,revision:'a'.repeat(64)})
   mount();fireEvent.click(screen.getAllByRole('button',{name:'Оформление'})[0]!)
-  fireEvent.click(screen.getByRole('button', { name: 'Тема' }))
-  fireEvent.click(screen.getByRole('option', { name: 'Тёмная' }))
   fireEvent.click(screen.getByRole('button',{name:'Цвет: Фиолетовый'}))
   fireEvent.click(screen.getByRole('button', { name: 'Меню на компьютере' }))
   fireEvent.click(screen.getByRole('option', { name: 'Сбоку' }))
-  await tick();expect(saveBuilderV2DraftAction).toHaveBeenLastCalledWith('app_pilot',expect.objectContaining({theme:expect.objectContaining({scheme:'dark',accent:'violet'}),appearance:{navigation:'sidebar',icon:'apps'}}),'a'.repeat(64))
+  await tick();expect(saveBuilderV2DraftAction).toHaveBeenLastCalledWith('app_pilot',expect.objectContaining({theme:expect.objectContaining({scheme:'light',accent:'violet'}),appearance:{navigation:'sidebar',icon:'apps'}}),'a'.repeat(64))
   expect(screen.getByLabelText('Название приложения').closest('[data-scheme]')).toBeNull()
   fireEvent.click(screen.getByRole('button',{name:'Отменить изменение'}));expect(screen.getByRole('button', { name: 'Меню на компьютере' }).textContent).toContain('Снизу')
   fireEvent.click(screen.getByRole('button',{name:'К приложению'}));expect(screen.getByRole('button',{name:/^Приложение$/}).getAttribute('aria-current')).toBe('page')
 })
 it('allows viewers to inspect appearance without enabling configuration writes',async()=>{
   mount(false);fireEvent.click(screen.getAllByRole('button',{name:'Оформление'})[0]!)
-  expect(screen.getByRole('button', { name: 'Тема' }).matches(':disabled')).toBe(true);expect(screen.getByRole('button',{name:'Цвет: Зелёный'}).matches(':disabled')).toBe(true)
+  expect(screen.getByRole('button',{name:'Цвет: Зелёный'}).matches(':disabled')).toBe(true)
   await tick();expect(saveBuilderV2DraftAction).not.toHaveBeenCalled()
 })

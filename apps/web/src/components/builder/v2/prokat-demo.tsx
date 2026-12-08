@@ -83,7 +83,7 @@ function actorFor(who: DemoWho): AppV2Actor {
   return { authenticated: true, id: 'demo_staff', roleIds: ['staff'], email: 'anna@prokat-demo.ru', name: 'Анна Смирнова', company: '' }
 }
 
-export function ProkatDemo({ view = 'bookings', bare = false, scheme, phone = false }: { view?: string; bare?: boolean; scheme?: 'light' | 'dark'; phone?: boolean }) {
+export function ProkatDemo({ view = 'bookings', bare = false, scheme, phone = false }: { view?: string; bare?: boolean; scheme?: 'light'; phone?: boolean }) {
   const [model, setModel] = useState<ReturnType<typeof prokatTemplateDemoModel> | null>(null)
   const [rows, setRows] = useState<AppV2Record[]>([])
   const [screenId, setScreenId] = useState('')
@@ -102,7 +102,7 @@ export function ProkatDemo({ view = 'bookings', bare = false, scheme, phone = fa
     setRows(goal.who === 'client' ? projectProkatRows(model.app, actor, model.rows) : model.rows)
   }, [model, view])
   if (!model?.app.prokat || !screenId) return <div data-prokat-root data-prokat-screen="loading" />
-  const themed = scheme ? { ...model.app, theme: { ...model.app.theme, scheme } } : model.app
+  const themed = scheme ? { ...model.app, theme: { ...model.app.theme, scheme: 'light' as const } } : model.app
   const actor = actorFor(who)
   const withMessages = withV2MessagesNav(themed, actor)
   const visible = {

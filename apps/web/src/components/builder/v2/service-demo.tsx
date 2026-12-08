@@ -90,7 +90,7 @@ function actorFor(who: DemoWho): AppV2Actor {
   return { authenticated: true, id: 'demo_andrey', roleIds: ['staff'], email: 'andrey@service-demo.ru', name: 'Андрей Морозов', company: '' }
 }
 
-export function ServiceDemo({ view = 'repairs', bare = false, scheme, phone = false }: { view?: string; bare?: boolean; scheme?: 'light' | 'dark'; phone?: boolean }) {
+export function ServiceDemo({ view = 'repairs', bare = false, scheme, phone = false }: { view?: string; bare?: boolean; scheme?: 'light'; phone?: boolean }) {
   const [model, setModel] = useState<ReturnType<typeof serviceTemplateDemoModel> | null>(null)
   const [rows, setRows] = useState<AppV2Record[]>([])
   const [screenId, setScreenId] = useState('')
@@ -112,7 +112,7 @@ export function ServiceDemo({ view = 'repairs', bare = false, scheme, phone = fa
     setRows(goal.who === 'petrov' || goal.who === 'sidorova' || goal.who === 'kim' ? projectServiceRows(model.app, actor, model.rows) : model.rows)
   }, [model, view])
   if (!model?.app.service || !screenId) return <div data-service-root data-service-screen="loading" />
-  const themed = scheme ? { ...model.app, theme: { ...model.app.theme, scheme } } : model.app
+  const themed = scheme ? { ...model.app, theme: { ...model.app.theme, scheme: 'light' as const } } : model.app
   const actor = actorFor(who)
   const visible = { ...themed, screens: themed.screens.filter(screen => canOpenAppV2Screen(themed, actor, screen.id)) }
   const navigate = (id: string, rowId?: string) => { setScreenId(id); setRecordId(rowId); setOpen(null) }

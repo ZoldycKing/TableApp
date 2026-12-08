@@ -90,7 +90,7 @@ async function shot(page, name) {
   const hash = md5File(await readFile(file))
   report.shots.push(name)
   report.md5[name] = hash
-  const oldKey = name.replace('home-', 'landing-').replace('-dark', '')
+  const oldKey = name.replace('home-', 'landing-').replace('-light', '')
   const old = OLD_MD5[oldKey] || OLD_MD5[name.replace('home-', 'landing-')]
   if (old) {
     report.md5Fresh[name] = hash !== old
@@ -107,7 +107,7 @@ async function withPage(browser, viewport, theme, run) {
   const page = await context.newPage()
   if (theme === 'dark') {
     await page.addInitScript(() => {
-      document.documentElement.setAttribute('data-theme', 'dark')
+      document.documentElement.setAttribute('data-theme', 'light')
       document.documentElement.style.colorScheme = 'dark'
     })
   }

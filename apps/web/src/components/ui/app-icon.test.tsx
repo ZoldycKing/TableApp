@@ -87,19 +87,16 @@ describe('AppIcon', () => {
       expect(tile.hasAttribute('data-tint')).toBe(true)
       expect(tile.style.getPropertyValue('--tile-soft')).toBe(expected['--sc-brand-soft'])
       expect(tile.style.getPropertyValue('--tile-text')).toBe(expected['--sc-brand-text'])
-      expect(tile.style.getPropertyValue('--tile-soft-night')).toBe(expected['--sc-brand-night-soft'])
-      expect(tile.style.getPropertyValue('--tile-text-night')).toBe(expected['--sc-brand-night-text'])
       cleanup()
     }
   })
 
-  it('в тёмной теме знак на soft-плитке держит контраст ≥ 3:1 для всех акцентов', () => {
+  it('на soft-плитке знак держит контраст ≥ 3:1 для всех акцентов', () => {
     for (const accent of Object.keys(BUILDER_V2_COLORS) as (keyof typeof BUILDER_V2_COLORS)[]) {
       const vars = builderV2AccentBrandVars(accent)
-      const soft = parseHex(vars['--sc-brand-night-soft']!)
-      const text = parseHex(vars['--sc-brand-night-text']!)
-      const icon = mixWhite(text)
-      expect(contrastRatio(icon, soft), accent).toBeGreaterThanOrEqual(3)
+      const soft = parseHex(vars['--sc-brand-soft']!)
+      const text = parseHex(vars['--sc-brand-text']!)
+      expect(contrastRatio(text, soft), accent).toBeGreaterThanOrEqual(3)
     }
   })
 })

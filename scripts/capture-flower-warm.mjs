@@ -44,8 +44,8 @@ async function forceLight(page) {
 }
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -70,7 +70,7 @@ try {
 
   await forceDark(page)
   await settle(page, 500)
-  await shot(page, 'today-1440-dark')
+  await shot(page, 'today-1440-light')
 
   await forceLight(page)
   // Open bouquet modal from first soon-sell action (may be opacity 0 — force click)

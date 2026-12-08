@@ -32,45 +32,31 @@ try {
   await page.waitForSelector('[data-flower-today]', { timeout: 20000 })
   await page.waitForTimeout(1000)
 
-  // Dark card separation
-  await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
-  })
-  await page.waitForTimeout(400)
-  const darkCards = await page.evaluate(() => {
+  // Card separation (light-only product)
+  const cards = await page.evaluate(() => {
     const scope = document.querySelector('[data-flower-app]')
-    const pageBg = scope ? getComputedStyle(scope).getPropertyValue('--sc-bg-page').trim() : ''
     const card = scope ? getComputedStyle(scope).getPropertyValue('--sc-flower-card').trim() : ''
     const kpi = [...document.querySelectorAll('[data-flower-today] [class]')].find(el =>
       el.className.split(/\s+/).some(c => /__kpi$/.test(c) || c === 'kpi')
     )
     const list = document.querySelector('[data-flower-today] [class*="rowList"]')
-    const slot = document.querySelector('[data-flower-today] [class*="slotRow"]')
-    const holidays = document.querySelector('[data-flower-client-holidays] [class*="holidayRows"]')
     const read = el => el ? getComputedStyle(el).backgroundColor : ''
     return {
-      pageBg,
       card,
       kpi: read(kpi),
-      list: read(list),
-      slot: read(slot),
-      holidays: read(holidays),
       kpiBorder: kpi ? getComputedStyle(kpi).borderTopWidth : '',
       listBorder: list ? getComputedStyle(list).borderTopWidth : '',
+      scheme: document.documentElement.style.colorScheme || getComputedStyle(document.documentElement).colorScheme,
+      dataScheme: document.querySelector('[data-scheme]')?.getAttribute('data-scheme') || '',
     }
   })
-  ok('dark flower-card token', Boolean(darkCards.card), darkCards.card)
-  ok('dark kpi bordered', darkCards.kpiBorder !== '0px')
-  ok('dark list bordered', darkCards.listBorder !== '0px')
-  ok('dark kpi differs from transparent', darkCards.kpi && darkCards.kpi !== 'rgba(0, 0, 0, 0)')
+  ok('flower-card token', Boolean(cards.card), cards.card)
+  ok('kpi bordered', cards.kpiBorder !== '0px')
+  ok('list bordered', cards.listBorder !== '0px')
+  ok('kpi differs from transparent', cards.kpi && cards.kpi !== 'rgba(0, 0, 0, 0)')
+  ok('stays light under any OS preference', !/dark/i.test(cards.scheme) && cards.dataScheme !== 'dark', JSON.stringify(cards))
 
-  // Light modal inputs / steppers
-  await page.evaluate(() => {
-    document.documentElement.removeAttribute('data-theme')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
-  })
-  await page.waitForTimeout(300)
+  // Modal inputs / steppers
   await page.locator('[aria-label="В букет дня"]').first().evaluate(el => { el.style.opacity = '1' })
   await page.locator('[aria-label="В букет дня"]').first().click({ force: true })
   await page.waitForSelector('[data-flower-day-bouquet]', { timeout: 15000 })

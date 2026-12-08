@@ -52,9 +52,9 @@ describe('prokat template', () => {
       && row.data[prokat.booking.number] === 'ПР-1009')
     expect(returnedPetrova).toBeTruthy()
     expect(built.rows.filter(row => row.tableId === prokat.bookingsTableId).length).toBeGreaterThanOrEqual(11)
-    const themed = configureBuilderV2ScreenAccess({ ...app, theme: { ...app.theme, scheme: 'dark' } }, prokat.bookingsScreenId, 'client', false)
+    const themed = configureBuilderV2ScreenAccess({ ...app, theme: { ...app.theme, scheme: 'light' } }, prokat.bookingsScreenId, 'client', false)
     expect(themed.prokat).toEqual(app.prokat)
-    expect(themed.theme.scheme).toBe('dark')
+    expect(themed.theme.scheme).toBe('light')
 
     const client = actor(['client'], 'm.petrova@yandex.ru', 'Мария Петрова')
     const other = actor(['client'], 'a.ivanov@mail.ru', 'Алексей Иванов')

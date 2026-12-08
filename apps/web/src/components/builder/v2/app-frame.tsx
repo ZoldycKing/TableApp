@@ -23,8 +23,9 @@ import { usePublishedV2 } from './published-context'
 export const AppFrameDeviceContext = createContext<'auto' | 'desktop' | 'phone'>('auto')
 
 export function BuilderV2Theme({app,children,className='',as:Tag='div'}:{app:Pick<AppV2,'theme'|'appearance'> & { flower?: AppV2['flower'] };children:ReactNode;className?:string;as?:'div'|'main'}) {
-  const theme={className:css.theme??'',style:builderV2ThemeStyle(app.theme, app.appearance),scheme:app.theme.scheme,brandScope:true}
-  return <BuilderThemeContext.Provider value={theme}><Tag className={`${css.theme} ${className}`} data-scheme={theme.scheme} data-brand-scope="" data-flower-app={app.flower ? '' : undefined} style={theme.style}>{children}</Tag></BuilderThemeContext.Provider>
+  // Product is light-only — ignore stored dark/auto and OS preference.
+  const theme={className:css.theme??'',style:builderV2ThemeStyle({ ...app.theme, scheme: 'light' }, app.appearance),scheme:'light' as const,brandScope:true}
+  return <BuilderThemeContext.Provider value={theme}><Tag className={`${css.theme} ${className}`} data-scheme="light" data-brand-scope="" data-flower-app={app.flower ? '' : undefined} style={theme.style}>{children}</Tag></BuilderThemeContext.Provider>
 }
 export function BuilderV2Account({email,authenticated,slug,preview=false}:{email?:string|null;authenticated:boolean;slug:string;preview?:boolean}) {
   const root=useRef<HTMLDetailsElement>(null)
@@ -235,6 +236,6 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
     </nav>}
   </section></div>
   return <BookingJourneyProvider key={app.id}><div className={`${css.stage} ${centered && !forcePhone ? css.centeredStage : ''}`} data-frame-stage data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>
-    {forcePhone ? <PhoneMockup scheme={app.theme.scheme === 'dark' ? 'dark' : 'light'}>{frame}</PhoneMockup> : frame}
+    {forcePhone ? <PhoneMockup scheme="light">{frame}</PhoneMockup> : frame}
   </div></BookingJourneyProvider>
 }

@@ -45,7 +45,7 @@ describe('modal list filters', () => {
 
   it('keeps the app theme in the modal and discards unapplied changes on close', () => {
     const onValuesChange = vi.fn()
-    render(<BuilderThemeContext.Provider value={{ className: 'app-theme', scheme: 'dark', style: { '--v2-brand': '#123456' } as React.CSSProperties }}>
+    render(<BuilderThemeContext.Provider value={{ className: 'app-theme', scheme: 'light', style: { '--v2-brand': '#123456' } as React.CSSProperties }}>
       <ListFilterToolbar search="" onSearch={vi.fn()} filters={[{ id: 'status', label: 'Статус', options: [{ id: 'all', label: 'Все' }, { id: 'open', label: 'Открытые' }] }]} values={{ status: 'all' }} onValuesChange={onValuesChange} countMatches={draft => draft.status === 'open' ? 1 : 2} />
     </BuilderThemeContext.Provider>)
     const open = screen.getByRole('button', { name: 'Фильтры' })
@@ -54,7 +54,7 @@ describe('modal list filters', () => {
     const dialog = screen.getByRole('dialog', { name: 'Фильтры' })
     expect((dialog as HTMLDialogElement).open).toBe(true)
     expect(dialog.classList.contains('app-theme')).toBe(true)
-    expect(dialog.getAttribute('data-scheme')).toBe('dark')
+    expect(dialog.getAttribute('data-scheme')).toBe('light')
     expect(dialog.style.getPropertyValue('--v2-brand')).toBe('#123456')
     expect(document.body.style.overflow).toBe('hidden')
     fireEvent.click(screen.getByRole('radio', { name: 'Открытые' }))

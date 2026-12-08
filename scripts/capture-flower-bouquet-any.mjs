@@ -64,8 +64,8 @@ async function forceLight(page) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -151,7 +151,7 @@ await withAuthedPage(fixture, async (page, u) => {
   await settle(page, 400)
   if (!(await page.locator('[data-flower-day-bouquet]').count())) await openDayBuilder(page)
   await forceDark(page)
-  await shot(page, 'builder-1440-dark')
+  await shot(page, 'builder-1440-light')
   await forceLight(page)
   await page.keyboard.press('Escape').catch(() => {})
   await settle(page, 300)

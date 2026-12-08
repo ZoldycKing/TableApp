@@ -158,18 +158,6 @@
 .palette > button:hover { background: var(--pn-soft); }
 
 .canvasMain { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 14px; background: var(--pn-blue); }
-:global(html[data-theme='dark']) .canvasMain {
-  background: var(--sc-bg-page);
-  box-shadow: none;
-}
-:global(html[data-theme='dark']) .previewStage {
-  background: transparent;
-}
-:global(html[data-theme='dark']) .previewStage :global([data-frame-stage]),
-:global(html[data-theme='dark']) .previewStage :global([data-app-frame]) {
-  background: transparent;
-  box-shadow: none;
-}
 .canvasTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; flex-shrink: 0; padding: 12px 14px; }
 .modeCaption { min-width: 0; overflow: hidden; color: var(--pn-g); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .pageSeg { display: flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px; overflow-x: auto; border-radius: 10px; background: rgba(255, 255, 255, .7); scrollbar-width: none; }

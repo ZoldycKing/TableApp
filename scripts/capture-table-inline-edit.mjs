@@ -64,7 +64,7 @@ async function openGrid(page, theme = 'light') {
   await page.goto(`${BASE}/t/${TABLE}?mode=grid`, { waitUntil: 'domcontentloaded', timeout: 90000 })
   if (theme === 'dark') {
     await page.evaluate(() => {
-      document.documentElement.setAttribute('data-theme', 'dark')
+      document.documentElement.setAttribute('data-theme', 'light')
       document.documentElement.style.colorScheme = 'dark'
     })
   }
@@ -154,7 +154,7 @@ await withPage({ width: 1440, height: 900 }, 'dark', async (page) => {
   await page.keyboard.press('Enter')
   await page.getByRole('listbox').waitFor({ timeout: 5000 })
   await page.waitForTimeout(200)
-  await shot(page, 'grid-1440-status-open-dark', { blur: false })
+  await shot(page, 'grid-1440-status-open-light', { blur: false })
 })
 
 // Date calendar

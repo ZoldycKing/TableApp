@@ -60,7 +60,7 @@ async function withPage(browser, viewport, theme, run) {
   ])
   const page = await context.newPage()
   if (theme === 'dark') {
-    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await page.addInitScript(() => document.documentElement.setAttribute('data-theme', 'light'))
   }
   try {
     await run(page)
@@ -225,16 +225,16 @@ for (const viewport of VIEWPORTS) {
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await page.goto(`${BASE}/pay/${paymentId}`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
-  const metrics = await measure(page, 'waiting-dark')
+  const metrics = await measure(page, 'waiting-light')
   assertClean('waiting-dark-1440', metrics)
   await shot(page, 'waiting-dark-1440')
 })
 
 await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'dark', async (page) => {
   await page.goto(`${BASE}/pay/${paymentId}`, { waitUntil: 'networkidle' })
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
   assertClean('waiting-dark-390', await measure(page, 'waiting-dark-390'))
   await shot(page, 'waiting-dark-390')
@@ -286,9 +286,9 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '390'), 'light', async (p
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await page.goto(`${BASE}/pay/${paymentId}`, { waitUntil: 'networkidle' })
   await page.getByRole('link', { name: 'К использованию' }).waitFor()
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
-  assertClean('success-dark-1440', await measure(page, 'success-dark'))
+  assertClean('success-dark-1440', await measure(page, 'success-light'))
   await shot(page, 'success-dark-1440')
 })
 

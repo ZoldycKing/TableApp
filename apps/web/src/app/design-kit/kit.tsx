@@ -277,10 +277,7 @@ export function DesignKit() {
         </p>
         <div style={{ display: 'grid', gap: 12 }}>
           {builderV2BrandKitSamples().map(sample => (
-            <div key={sample.label} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
-              <BrandPreview label={sample.label} vars={sample.vars} scheme="light" />
-              <BrandPreview label={sample.label} vars={sample.vars} scheme="dark" />
-            </div>
+            <BrandPreview key={sample.label} label={sample.label} vars={sample.vars} scheme="light" />
           ))}
         </div>
       </Section>
@@ -288,10 +285,7 @@ export function DesignKit() {
         <p style={{ margin: 0, color: 'var(--sc-text-2)', fontSize: 14, lineHeight: 1.5 }}>
           Собственный набор: линии на сетке 24, толщина 1.75, скруглённые концы. Фон — светлый оттенок бренда, знак — бренд-цвет.
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 12 }}>
-          <IconSetSheet scheme="light" />
-          <IconSetSheet scheme="dark" />
-        </div>
+        <IconSetSheet scheme="light" />
       </Section>
 
       <div id="stock-automation">
@@ -313,7 +307,7 @@ export function DesignKit() {
   )
 }
 
-function IconSetSheet({ scheme }: { scheme: 'light' | 'dark' }) {
+function IconSetSheet({ scheme }: { scheme: 'light' }) {
   return (
     <div
       data-brand-scope=""
@@ -329,7 +323,7 @@ function IconSetSheet({ scheme }: { scheme: 'light' | 'dark' }) {
         color: 'var(--sc-text)',
       } as CSSProperties}
     >
-      <span style={{ fontSize: 12, color: 'var(--sc-text-3)' }}>{scheme === 'light' ? 'светлая' : 'тёмная'}</span>
+      <span style={{ fontSize: 12, color: 'var(--sc-text-3)' }}>светлая</span>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <AppIcon mark="shop" name="Магазин" size="sm" />
         <AppIcon mark="shop" name="Магазин" size="md" />
@@ -348,7 +342,7 @@ function IconSetSheet({ scheme }: { scheme: 'light' | 'dark' }) {
   )
 }
 
-function BrandPreview({ label, vars, scheme }: { label: string; vars: Record<string, string>; scheme: 'light' | 'dark' }) {
+function BrandPreview({ label, vars, scheme }: { label: string; vars: Record<string, string>; scheme: 'light' }) {
   return (
     <div
       data-brand-scope=""
@@ -365,7 +359,7 @@ function BrandPreview({ label, vars, scheme }: { label: string; vars: Record<str
         color: 'var(--sc-text)',
       } as CSSProperties}
     >
-      <span style={{ fontSize: 12, color: 'var(--sc-text-3)' }}>{label} · {scheme === 'light' ? 'светлая' : 'тёмная'}</span>
+      <span style={{ fontSize: 12, color: 'var(--sc-text-3)' }}>{label} · светлая</span>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <button
           type="button"

@@ -568,7 +568,11 @@ export type AppAccent = (typeof APP_ACCENTS)[number]
 
 export const appThemeSchema = z.object({
   accent: z.enum(APP_ACCENTS).default('scatta'),
-  scheme: z.enum(['light', 'dark', 'auto']).default('auto'),
+  /** Product is light-only. Old `dark` / `auto` values coerce to light. */
+  scheme: z.preprocess(
+    (value) => (value === 'dark' || value === 'auto' || value == null || value === '' ? 'light' : value),
+    z.literal('light'),
+  ).default('light'),
   logoKey: z.string().nullable().default(null),
   iconKey: z.string().nullable().default(null),
 })

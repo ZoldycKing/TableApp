@@ -56,8 +56,8 @@ async function forceLight(page) {
 
 async function forceDark(page) {
   await page.evaluate(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'dark'))
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.querySelectorAll('[data-scheme]').forEach(el => el.setAttribute('data-scheme', 'light'))
   })
   await settle(page)
 }
@@ -119,7 +119,7 @@ try {
     await forceDark(page)
     await page.waitForSelector('[data-flower-account-dates]', { timeout: 20000 }).catch(() => {})
     await settle(page, 800)
-    await shot(page, 'dates-1440-dark')
+    await shot(page, 'dates-1440-light')
 
     await setViewport(page, 390, 844)
     await gotoReady(page, profile)

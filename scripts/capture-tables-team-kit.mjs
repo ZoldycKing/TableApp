@@ -55,7 +55,7 @@ async function withPage(browser, viewport, theme, run) {
   const page = await context.newPage()
   if (theme === 'dark') {
     await page.addInitScript(() => {
-      document.documentElement.setAttribute('data-theme', 'dark')
+      document.documentElement.setAttribute('data-theme', 'light')
     })
   }
   try {
@@ -154,7 +154,7 @@ for (const viewport of VIEWPORTS) {
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await page.goto(`${BASE}/tables`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
   report.checks['tables-dark-1440'] = await measure(page, '/tables')
   await shot(page, 'tables-dark-1440')
@@ -163,7 +163,7 @@ await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (p
 await withPage(browser, VIEWPORTS.find(v => v.name === '1440'), 'dark', async (page) => {
   await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
   await dismissHelp(page)
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
   await page.waitForTimeout(200)
   report.checks['team-dark-1440'] = await measure(page, '/team')
   await shot(page, 'team-dark-1440')

@@ -394,7 +394,7 @@ describe.skipIf(!process.env.DATABASE_URL)('published v2 snapshots, two app-only
   })
   it('publishes appearance and menu labels as a snapshot without widening screen access or data permissions',async()=>{
     const f=await fixture(),app=structuredClone(f.app),policy=structuredClone(app.policy)
-    app.theme={...app.theme,scheme:'dark',accent:'violet'};app.appearance={navigation:'sidebar',icon:'folder'}
+    app.theme={...app.theme,scheme:'light',accent:'violet'};app.appearance={navigation:'sidebar',icon:'folder'}
     app.screens.find(screen=>screen.id===f.home)!.menuLabel='Итоги'
     app.screens.push({...app.screens.find(screen=>screen.id===f.home)!,id:'owner_only',name:'Внутренний отчёт',menuLabel:'Только владельцу',rootIds:[],audience:{kind:'roles',roleIds:['owner']}})
     await data.db.update(data.apps).set({draft:app}).where(eq(data.apps.id,app.id))

@@ -25,8 +25,6 @@ export function AppIcon({ mark, name, templateId, accent, size = 'md', label }: 
   const style = tint ? {
     '--tile-soft': tint['--sc-brand-soft'],
     '--tile-text': tint['--sc-brand-text'],
-    '--tile-soft-night': tint['--sc-brand-night-soft'],
-    '--tile-text-night': tint['--sc-brand-night-text'],
   } as CSSProperties : undefined
   const letter = resolved === APP_MARK_LETTER
   return (

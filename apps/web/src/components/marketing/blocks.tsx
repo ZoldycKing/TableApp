@@ -24,9 +24,12 @@ import content from './elaya/content-pages.module.css'
 export function MarketingShell({
   signedIn,
   children,
+  headerCta = 'primary',
 }: {
   signedIn: boolean
   children: ReactNode
+  /** Use secondary when the page body already owns the filled primary CTA. */
+  headerCta?: 'primary' | 'secondary'
 }) {
   return (
     <div className={elaya.shell}>
@@ -40,7 +43,7 @@ export function MarketingShell({
       >
         Перейти к содержимому
       </a>
-      <SiteHeader signedIn={signedIn} />
+      <SiteHeader signedIn={signedIn} ctaVariant={headerCta} />
       <main id="main">{children}</main>
       <SiteFooter />
     </div>
@@ -287,6 +290,8 @@ export function CtaSection({
   href,
   label,
   secondary,
+  /** When the page already has a filled primary above, keep this block secondary. */
+  tone = 'primary',
 }: {
   title: string
   /** Слово, которое подчёркивается: акцент один на блок. */
@@ -295,6 +300,7 @@ export function CtaSection({
   href: string
   label: string
   secondary?: { href: string; label: string }
+  tone?: 'primary' | 'secondary'
 }) {
   return (
     <section className={content.closing}>
@@ -302,8 +308,12 @@ export function CtaSection({
         <h2>{title} {accent}</h2>
         <p>{text}</p>
         <div className={content.actions}>
-          <PrimaryLink href={href}>{label}</PrimaryLink>
-          {secondary ? <SecondaryLink href={secondary.href}>{secondary.label}</SecondaryLink> : null}
+          {tone === 'secondary' ? (
+            <SecondaryLink href={href}>{label}</SecondaryLink>
+          ) : (
+            <PrimaryLink href={href}>{label}</PrimaryLink>
+          )}
+          {secondary && tone === 'primary' ? <SecondaryLink href={secondary.href}>{secondary.label}</SecondaryLink> : null}
         </div>
       </div>
     </section>

@@ -10,6 +10,113 @@ body:has(.scatta-land) {
   overflow-x: clip;
 }
 
+/* Remap legacy muted greys / paper to AA-safe cool G3 tokens. */
+.scatta-land {
+  --g: var(--sc-text-3);
+  --g2: var(--sc-text-3);
+  --paper: var(--sc-bg-page);
+  background: var(--sc-bg-page);
+}
+
+/* Kill warm cream story bands left in legacy landing.css. */
+.scatta-land .story.tone-w,
+.scatta-land .tone-w,
+.scatta-land .tone-b {
+  background: var(--sc-bg-page);
+}
+
+/* Hero mock cards: replace washed greys with AA-safe ink/muted on white. */
+.scatta-land .hsv > span,
+.scatta-land .hsv > b,
+.scatta-land .pb > b,
+.scatta-land .pb > .num,
+.scatta-land .hft > .num,
+.scatta-land .n.x,
+.scatta-land .pslots > .x,
+.scatta-land .hs > .x {
+  color: var(--sc-text-3);
+}
+
+.scatta-land .hft > .ok,
+.scatta-land .ok {
+  color: var(--sc-success-text);
+}
+
+.scatta-land .wt {
+  color: var(--sc-p-gold-800);
+}
+
+/* Inactive story steps used opacity fades over cream — keep solid muted ink instead. */
+.scatta-land .step {
+  background: var(--sc-bg-page);
+  color: var(--sc-text);
+  opacity: 1 !important;
+}
+
+.scatta-land .step:not(.on),
+.scatta-land .step:not(.on) .big,
+.scatta-land .step:not(.on) h3,
+.scatta-land .step:not(.on) p {
+  color: var(--sc-text-3);
+}
+
+.scatta-land .step.on,
+.scatta-land .step.on h3 {
+  color: var(--sc-text);
+}
+
+.scatta-land .step.on .big {
+  color: var(--sc-accent-text);
+}
+
+.scatta-land .step.on p {
+  color: var(--sc-text-3);
+}
+
+/* Notification chip in hero mock */
+.scatta-land .hn b,
+.scatta-land .hn .num,
+.scatta-land .hn .cap {
+  color: var(--sc-text);
+}
+
+.scatta-land .hn .cap {
+  color: var(--sc-text-3);
+}
+
+/*
+ * Entrance animations momentarily drop opacity on hero copy/facts, which fails
+ * contrast mid-tween. Keep these nodes solid and AA-safe.
+ */
+.scatta-land .eb,
+.scatta-land .eb.rv,
+.scatta-land .lead,
+.scatta-land .lead.rv,
+.scatta-land .facts,
+.scatta-land .facts.rv,
+.scatta-land .facts b,
+.scatta-land .facts span {
+  opacity: 1 !important;
+}
+
+.scatta-land .eb,
+.scatta-land .eb.rv {
+  color: var(--sc-accent-text);
+}
+
+.scatta-land .lead,
+.scatta-land .lead.rv {
+  color: var(--sc-text-3);
+}
+
+.scatta-land .facts b {
+  color: var(--sc-text);
+}
+
+.scatta-land .facts span {
+  color: var(--sc-text-3);
+}
+
 .scatta-land .btn {
   justify-content: center;
   background: var(--acc);
@@ -18,6 +125,22 @@ body:has(.scatta-land) {
 
 .scatta-land .btn:before {
   background: var(--sc-accent-hover);
+}
+
+/* One filled primary on the home hero — closing CTA is outline secondary. */
+.scatta-land .cta .btn {
+  background: transparent;
+  color: var(--sc-text);
+  box-shadow: inset 0 0 0 1px var(--sc-border);
+}
+
+.scatta-land .cta .btn:before {
+  background: var(--sc-bg-hover);
+}
+
+.scatta-land .cta .btn .bt2,
+.scatta-land .cta .btn .ar {
+  color: var(--sc-text);
 }
 
 /* Shared ElayaHeader sits above; hide the legacy Scatta bar. */

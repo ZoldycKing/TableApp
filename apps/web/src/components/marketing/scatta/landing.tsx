@@ -20,7 +20,7 @@ export function ScattaLanding({ entry, signedIn }: { entry: string; signedIn: bo
   }, [])
   return (
     <>
-      <ElayaHeader signedIn={signedIn} />
+      <ElayaHeader signedIn={signedIn} ctaVariant="secondary" />
       <div
         ref={ref}
         className={`${plexSans.variable} ${plexMono.variable} ${piazzolla.variable} scatta-land`}

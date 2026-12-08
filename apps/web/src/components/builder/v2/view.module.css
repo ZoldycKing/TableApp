@@ -4357,10 +4357,18 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   font: inherit;
   font-size: 16px;
 }
-.flowerSaleSearch input:focus { outline: none; }
+/* Focus ring lives on the field container only — kill the inner input outline from .theme. */
+.flowerSaleSearch input:focus,
+.flowerSaleSearch input:focus-visible,
+:global(.theme) .flowerSaleSearch :is(input):focus,
+:global(.theme) .flowerSaleSearch :is(input):focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
 .flowerSaleSearch:focus-within {
   border-color: var(--v2-accent, var(--sc-accent));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--v2-accent, var(--sc-accent)) 18%, transparent);
+  box-shadow: var(--sc-focus-ring);
 }
 .flowerSaleFavorites {
   display: grid;
@@ -4882,7 +4890,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerKassaChip[data-active] {
   border-color: var(--sc-accent, var(--v2-accent));
   background: color-mix(in srgb, var(--sc-accent, var(--v2-accent)) 14%, var(--v2-surface, var(--sc-bg-elevated)));
-  color: var(--sc-accent, var(--v2-accent));
+  /* accent-text clears AA on the soft fill; raw accent blue does not. */
+  color: var(--sc-accent-text, var(--sc-brand-text));
 }
 .flowerKassaSellBtn {
   white-space: nowrap;

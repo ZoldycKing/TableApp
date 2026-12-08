@@ -35,7 +35,7 @@ const QUESTIONS = [
 export default async function HowItWorksPage() {
   const member = await currentMember()
   const start = member ? '/import' : '/login?next=%2Fimport'
-  return <MarketingShell signedIn={Boolean(member)}>
+  return <MarketingShell signedIn={Boolean(member)} headerCta="secondary">
     <PageHero trail={[{href:'/',label:'Scatta'},{label:'Как это работает'}]} title="От таблицы до приложения." lead="Добавьте данные и настройте нужные разделы. Работайте сами или дайте доступ команде и клиентам." actions={<><PrimaryLink href={start}>Загрузить свою таблицу</PrimaryLink><SecondaryLink href="/templates">Выбрать шаблон</SecondaryLink></>} />
     <Section><ProductDemo /></Section>
     <Section>
@@ -47,6 +47,6 @@ export default async function HowItWorksPage() {
     </Section>
     <Section width="narrow"><div className={styles.note}><p>Исходный файл не меняется. Автоматической синхронизации с ним нет. Формулы и связи между листами нужно настроить в Scatta.</p><ImportGuideLink /></div></Section>
     <Section title="О начале работы" width="narrow"><FaqList items={QUESTIONS} /></Section>
-    <CtaSection title="Попробуйте" accent="на своих данных." text="Бесплатный тариф без ограничения по времени. Карта не нужна." href={start} label="Загрузить свою таблицу" secondary={{href:'/templates',label:'Сначала открыть шаблон'}} />
+    <CtaSection tone="secondary" title="Попробуйте" accent="на своих данных." text="Бесплатный тариф без ограничения по времени. Карта не нужна." href={start} label="Загрузить свою таблицу" />
   </MarketingShell>
 }

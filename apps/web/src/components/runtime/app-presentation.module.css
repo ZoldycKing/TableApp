@@ -111,7 +111,8 @@
   place-items: center;
   overflow: hidden;
   color: var(--v2-muted, var(--color-ink-muted));
-  background: var(--v2-soft, var(--color-surface-muted));
+  /* Neutral placeholder plate — never accent-soft blue tint. */
+  background: var(--sc-bg-muted, var(--v2-bg, var(--color-surface-muted)));
 }
 
 .photo img {

@@ -591,28 +591,34 @@ button.recordRow:hover { background: var(--pn-soft); }
   .headerActions { grid-column: 2; grid-row: 1; }
   .modeSeg, .progressSteps { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   .desktopOnly { display: none; }
-  .workspace, .workspace[data-props="false"] { grid-template-columns: minmax(0, 1fr); }
-  .mobilePanels { display: flex; flex-shrink: 0; gap: 2px; margin: 0 8px 8px; padding: 3px; border-radius: 10px; background: var(--pn-soft); box-shadow: none; }
+  /* Beat `.workspace[data-editing="true"] { 288px 1fr 308px }` so 390 is one full-width column. */
+  .workspace,
+  .workspace[data-props="false"],
+  .workspace[data-props="true"],
+  .workspace[data-editing="true"] { grid-template-columns: minmax(0, 1fr); }
+  .mobilePanels { display: flex; flex-shrink: 0; gap: 2px; margin: 0 16px 8px; padding: 3px; border-radius: 10px; background: var(--pn-soft); box-shadow: none; }
   .mobilePanels > button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--pn-g); font-size: 13px; font-weight: 500; }
   .mobilePanels > button[aria-current] { background: var(--pn-acc2); color: var(--pn-ink); font-weight: 500; box-shadow: none; }
   .workspace[data-editing="true"] > [data-area] { display: none; }
   .workspace[data-panel="screens"] > [data-area="screens"], .workspace[data-panel="canvas"] > [data-area="canvas"], .workspace[data-panel="properties"] > [data-area="properties"] { display: flex; flex-direction: column; }
   .workspace[data-panel="screens"] > .sidebar, .workspace[data-panel="properties"] > .properties { display: block; }
-  .workspace[data-panel="canvas"] > .canvasMain { display: flex; }
+  .workspace[data-panel="canvas"] > .canvasMain { display: flex; width: 100%; min-width: 0; }
   /* Phone checklist: screen list moves into a sheet trigger above the preview. */
   .workspace[data-editing="true"] > .sidebar[data-area="screens"] { display: none !important; }
-  .screenPicker { display: block; }
+  .screenPicker { display: block; padding: 0 16px; }
   .progressStep span:not(.progressMark) { font-size: 12px; }
   .progressStep { padding: 0 8px 0 4px; gap: 6px; }
-  /* 390 builder: drop device frame — full-width preview with page inset. */
-  .canvasMain { border-radius: 0; background: transparent; }
+  /* 390 builder: drop device frame — full-width preview with 16px page inset (matches selector). */
+  .canvasMain { border-radius: 0; background: transparent; width: 100%; min-width: 0; }
   .previewStage,
   .previewStage[data-device="desktop"],
   .previewStage[data-device="mobile"] {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    padding: 0 10px 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 0 16px 12px;
   }
   .previewCaptionRow { margin-bottom: 8px; }
   .previewCaptionRow .deviceToggle { display: none; }
@@ -656,11 +662,11 @@ button.recordRow:hover { background: var(--pn-soft); }
   .deviceToggle { display: none; }
   .outlineButton span { display: none; }
   .outlineButton { width: 36px; padding: 0; justify-content: center; }
-  .workspace { padding: 0 6px 6px; }
-  .errorBanner, .noticeBanner { margin: 0 6px 6px; }
+  .workspace { padding: 0 0 6px; }
+  .errorBanner, .noticeBanner { margin: 0 16px 6px; }
   .modeCaption { display: none; }
-  .canvasTop, .previewToolbar { padding: 10px 10px 4px; }
-  .stage, .previewStage { padding: 6px 10px 16px; }
+  .canvasTop, .previewToolbar { padding: 10px 16px 4px; }
+  .stage, .previewStage { padding: 6px 16px 16px; }
   .dataWorkspace, .workflowWorkspace { padding: 0 6px 6px; }
   .dataMain, .workflowMain { padding: 16px; }
   .stepCard > header { flex-wrap: wrap; }

@@ -136,6 +136,15 @@
   .container[data-builder-preview] .frame[data-navigation="content"] .header {
     display: none;
   }
+  /* Preview content shares the 16px page inset with the screen selector — no nested content pad. */
+  .container[data-builder-preview] .content,
+  .container[data-builder-preview] .contentWidth,
+  .container[data-builder-preview] :global([class*="contentWidth"]) {
+    width: 100%;
+    max-width: none;
+    padding-inline: 0;
+    margin-inline: 0;
+  }
 }
 .container[data-contained="true"] .frame { --v2-content-track: minmax(0, 1fr); height: 100%; min-height: 0; max-width: none; box-shadow: var(--shadow-soft); }
 .container[data-fullscreen="true"] .frame { border: 0; border-radius: 0; box-shadow: none; }

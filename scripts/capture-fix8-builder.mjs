@@ -89,6 +89,13 @@ async function selfCheck(page, key) {
     })()
     const nativeSelect = [...document.querySelectorAll('select')].some(el => el.offsetParent !== null)
     const kpiLabels = [...document.querySelectorAll('[data-flower-today] [class*="kpi"] small')].map(el => el.textContent?.trim())
+    const picker = document.querySelector('[class*="screenPickerTrigger"]')
+    const kpiBox = document.querySelector('[data-flower-today] [class*="kpis"]')
+    const pickerRect = picker?.getBoundingClientRect()
+    const kpiRect = kpiBox?.getBoundingClientRect()
+    const workspace = document.querySelector('[class*="workspace"]')
+    const workspaceCols = workspace ? getComputedStyle(workspace).gridTemplateColumns : ''
+    const photoBgs = [...document.querySelectorAll('[class*="photo"], [class*="flowerStorefrontThumb"]')].slice(0, 8).map(el => getComputedStyle(el).backgroundColor)
     return {
       stepText: current?.textContent?.replace(/\s+/g, ' ').trim() || '',
       stepLabels,
@@ -106,6 +113,12 @@ async function selfCheck(page, key) {
       clipped,
       nativeSelect,
       kpiLabels,
+      pickerLeft: pickerRect ? Math.round(pickerRect.left) : null,
+      pickerWidth: pickerRect ? Math.round(pickerRect.width) : null,
+      kpiLeft: kpiRect ? Math.round(kpiRect.left) : null,
+      kpiWidth: kpiRect ? Math.round(kpiRect.width) : null,
+      workspaceCols,
+      photoBgs,
     }
   })
   report.checks[key] = info
@@ -126,6 +139,16 @@ async function selfCheck(page, key) {
   if (info.nativeSelect) fail(key, 'native select visible')
   if (key === '390' && info.kpiLabels.some(label => /…|\.\.\./.test(label || '') || (label || '').endsWith('Выруч') || (label || '').endsWith('В раб'))) {
     fail(key, `kpi truncated: ${info.kpiLabels.join('|')}`)
+  }
+  if (key === '390' && info.workspaceCols && /308px|288px/.test(info.workspaceCols)) {
+    fail(key, `workspace still multi-column: ${info.workspaceCols}`)
+  }
+  if (key === '390' && info.pickerWidth != null && info.kpiWidth != null) {
+    if (Math.abs(info.pickerLeft - info.kpiLeft) > 2) fail(key, `kpi inset mismatch picker=${info.pickerLeft} kpi=${info.kpiLeft}`)
+    if (info.kpiWidth < info.pickerWidth - 4) fail(key, `kpi narrower than selector: kpi=${info.kpiWidth} picker=${info.pickerWidth}`)
+  }
+  if (info.photoBgs?.some(bg => /233,\s*240,\s*254|191,\s*219,\s*254|219,\s*234,\s*254/.test(bg))) {
+    fail(key, `photo area still blue-tinted: ${info.photoBgs.join(' | ')}`)
   }
   console.log('check', key, JSON.stringify(info))
   return info

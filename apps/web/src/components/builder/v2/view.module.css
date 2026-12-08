@@ -1098,7 +1098,7 @@
   aspect-ratio: 1 !important;
   width: 100%;
   max-height: none;
-  background: var(--v2-soft, var(--sc-bg-hover)) !important;
+  background: var(--sc-bg-muted, var(--sc-bg-hover)) !important;
 }
 .shopCatalogPhoto :global(img),
 .shopCatalogPhoto img,
@@ -1107,7 +1107,7 @@
   height: 100% !important;
   object-fit: contain !important;
   object-position: center center !important;
-  background: var(--v2-soft, var(--sc-bg-hover));
+  background: var(--sc-bg-muted, var(--sc-bg-hover));
 }
 .shopCatalogCopy {
   display: flex;
@@ -5750,8 +5750,9 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   border-radius: var(--v2-card-radius, 14px);
   border: 1px solid var(--v2-line, var(--sc-border));
   overflow: hidden;
-  color: var(--v2-accent, var(--sc-accent));
-  background: color-mix(in srgb, var(--v2-soft, var(--sc-accent-soft)) 55%, var(--v2-surface, var(--sc-bg-elevated)));
+  color: var(--v2-muted, var(--sc-text-2));
+  /* Neutral grey plate for placeholders / art (no accent-soft blue tint). */
+  background: var(--sc-bg-muted, var(--v2-bg, var(--sc-bg-hover)));
 }
 .flowerStorefrontThumb[data-size='line'] {
   width: 40px;
@@ -5772,32 +5773,9 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   height: 100%;
   display: block;
 }
-.flowerStorefrontThumb[data-flower='rose'],
-.flowerStorefrontThumb[data-tint='rose'] {
-  background: color-mix(in srgb, var(--sc-st-overdue-bg) 72%, var(--v2-surface));
-}
-.flowerStorefrontThumb[data-flower='tulip'],
-.flowerStorefrontThumb[data-tint='tulip'] {
-  background: color-mix(in srgb, var(--sc-st-overdue-bg) 64%, var(--v2-surface));
-}
-.flowerStorefrontThumb[data-flower='chrys'],
-.flowerStorefrontThumb[data-tint='chrys'],
-.flowerStorefrontThumb[data-flower='bloom'],
-.flowerStorefrontThumb[data-tint='bloom'] {
-  background: color-mix(in srgb, var(--sc-success-soft) 70%, var(--v2-surface));
-}
-.flowerStorefrontThumb[data-flower='mix'],
-.flowerStorefrontThumb[data-tint='mix'] {
-  background:
-    linear-gradient(145deg,
-      color-mix(in srgb, var(--sc-st-progress-bg, var(--v2-soft)) 55%, var(--v2-surface)),
-      color-mix(in srgb, var(--sc-st-overdue-bg) 45%, var(--v2-surface)));
-}
-.flowerStorefrontThumb[data-flower='eucalyptus'],
-.flowerStorefrontThumb[data-flower='leaf'],
-.flowerStorefrontThumb[data-tint='eucalyptus'],
-.flowerStorefrontThumb[data-tint='leaf'] {
-  background: color-mix(in srgb, var(--sc-success-soft) 65%, var(--v2-surface));
+.flowerStorefrontThumb[data-flower],
+.flowerStorefrontThumb[data-tint] {
+  background: var(--sc-bg-muted, var(--v2-bg, var(--sc-bg-hover)));
 }
 .flowerArtShadow { fill: var(--v2-ink, var(--sc-text)); opacity: 0.1; }
 .flowerArtStem { stroke: var(--sc-success-text); fill: none; }

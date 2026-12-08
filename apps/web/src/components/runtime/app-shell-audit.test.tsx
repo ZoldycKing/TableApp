@@ -179,7 +179,7 @@ describe('browser audit runtime integration regressions', () => {
       expect(stored.items).toEqual([{ id: product.id, qty: 1 }])
     } else {
       const selection = client.runtime.tables[config.tableId]!.fields.find(field => field.id === config.catalog!.selectionFieldId)!
-      expect(ui.getByLabelText(exactField(selection.name))).toHaveProperty('value', product.id)
+      expect(ui.getByLabelText(exactField(selection.name)).getAttribute('data-value')).toBe(product.id)
     }
     expect(mocks.create).not.toHaveBeenCalled()
   })

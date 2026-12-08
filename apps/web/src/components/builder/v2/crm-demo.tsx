@@ -77,6 +77,7 @@ export function CrmDemo({ phone = false, bare = false }: { phone?: boolean; bare
             phone={phone}
             deviceMode={phone ? 'phone' : 'auto'}
             fullScreen={bare}
+            scrollKey={bare ? undefined : screenId}
             onNavigate={navigate}
           >
             <AppV2Renderer

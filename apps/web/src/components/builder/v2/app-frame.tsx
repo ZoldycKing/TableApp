@@ -47,7 +47,7 @@ export function BuilderV2AppMark({ logo, mark, name, accent, size = 'sm' }: { lo
   </span>
 }
 
-export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,children,onNavigate,back,notice,phone=false,deviceMode='auto',headerAction,draftLogo=false,fullScreen=false,scrollKey,profile=false,accountProfile,navBadges}:{app:AppV2;screenId:string;sectionId?:string;title:string;children:ReactNode;onNavigate:(id:string)=>void;back?:()=>void;notice?:ReactNode;phone?:boolean;deviceMode?:'auto'|'desktop'|'phone';headerAction?:ReactNode;draftLogo?:boolean;fullScreen?:boolean;scrollKey?:string;profile?:boolean;accountProfile?:{name:string;role:string};navBadges?:Readonly<Record<string,{count:number;alert?:boolean}>>}) {
+export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,children,onNavigate,back,notice,phone=false,deviceMode='auto',headerAction,draftLogo=false,fullScreen=false,scrollKey,profile=false,accountProfile,navBadges,hideNav=false}:{app:AppV2;screenId:string;sectionId?:string;title:string;children:ReactNode;onNavigate:(id:string)=>void;back?:()=>void;notice?:ReactNode;phone?:boolean;deviceMode?:'auto'|'desktop'|'phone';headerAction?:ReactNode;draftLogo?:boolean;fullScreen?:boolean;scrollKey?:string;profile?:boolean;accountProfile?:{name:string;role:string};navBadges?:Readonly<Record<string,{count:number;alert?:boolean}>>;/** Builder checklist: show only the selected screen content, without duplicating app nav. */hideNav?:boolean}) {
   const screenTitle = title
   const calendarScreen = app.screens.find(screen => screen.id === screenId)?.rootIds.some(id => app.nodes.some(node => node.id === id && node.type === 'team_calendar'))
   if (calendarScreen) title = ''
@@ -102,14 +102,16 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   // Flower cabinet also uses bottom/top-nav chrome (desktop top tabs, mobile bottom bar).
   const navigation = flowerClient || flowerCabinet || centered ? 'bottom' : app.appearance?.navigation ?? 'bottom'
   // Mockup: one desktop top row (logo + pills + user). Detail back lives in page content.
-  const showNav = screens.length > 1
+  // Builder checklist passes hideNav so the left screen list is the only nav (no duplicate app sidebar).
+  const showNav = !hideNav && screens.length > 1
   const shellTopNav = showNav && (navigation === 'tabs' || navigation === 'bottom')
   const showBrand = shellTopNav || !showNav
   // Compact mobile brand bar; desktop sidebar hides the header via CSS. Top-nav shells drop the empty band.
   // Flower cabinet desktop already has brand + tabs + user in the top nav — don't also mount a hidden header chip.
-  const showChromeHeader = flowerClient || (flowerCabinet && shellTopNav && !compact && !forcePhone) ? false
+  const showChromeHeader = hideNav ? Boolean(back || title || profile || catalogDetail)
+    : flowerClient || (flowerCabinet && shellTopNav && !compact && !forcePhone) ? false
     : forcePhone || compact || catalogDetail || profile || Boolean(title && !back) || !(shellTopNav || (navigation === 'sidebar' && !compact))
-  const mobileBrandOnly = shellTopNav && !(catalogDetail || profile || (title && !back))
+  const mobileBrandOnly = !hideNav && shellTopNav && !(catalogDetail || profile || (title && !back))
   const clientPageHref = app.flower?.storefrontScreenId
     ? `/a/${encodeURIComponent(app.slug)}?screen=${encodeURIComponent(app.flower.storefrontScreenId)}`
     : `/a/${encodeURIComponent(app.slug)}`
@@ -197,8 +199,8 @@ export function BuilderV2AppFrame({app,screenId,sectionId=screenId,title,childre
   const account = headerAction ? <span className={css.headerAction}>{headerAction}</span> : null
   const resolvedDevice = forcePhone || (!forceDesktop && compact) ? 'phone' : 'desktop'
   const flowerApp = Boolean(app.flower)
-  const frame = <div className={css.container} data-app-frame="" data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-flower-app={flowerApp || undefined} data-phone={forcePhone || undefined} data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-contained={contained || undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>
-    <section className={`${styles.surface} ${css.frame}`} data-navigation={navigation} data-shell-topnav={shellTopNav || undefined} data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-flower-app={flowerApp || undefined} data-template={app.support ? 'support' : app.prokat ? 'prokat' : undefined}>
+  const frame = <div className={css.container} data-app-frame="" data-builder-preview={hideNav || undefined} data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-flower-app={flowerApp || undefined} data-phone={forcePhone || undefined} data-device-force={forceDesktop ? 'desktop' : forcePhone ? 'phone' : undefined} data-contained={contained || undefined} data-fullscreen={fullScreen && !forcePhone || undefined}>
+    <section className={`${styles.surface} ${css.frame}`} data-navigation={hideNav ? 'content' : navigation} data-shell-topnav={shellTopNav || undefined} data-client-cabinet={clientCabinet || undefined} data-flower-cabinet={flowerCabinet || undefined} data-flower-app={flowerApp || undefined} data-template={app.support ? 'support' : app.prokat ? 'prokat' : undefined}>
     {showChromeHeader ? <header className={`${styles.appHeader} ${css.header}`} data-brand-only={mobileBrandOnly || undefined}>
       <div className={`${css.chromeBar} ${presentation.contentWidth}`}>
         {flowerCabinet

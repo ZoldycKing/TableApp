@@ -106,6 +106,17 @@
   display: none;
 }
 .frame { position: relative; max-width: none; background: var(--v2-bg); color: var(--v2-ink); font-size: 14px; line-height: 20px; border-color: var(--v2-line); border-radius: var(--v2-frame-radius, 16px); min-height: min(640px,calc(100dvh - 48px)); display: grid; grid-template-areas: "header" "body" "nav"; grid-template-columns: minmax(0,1fr); grid-template-rows: auto var(--v2-content-track, 1fr) auto; }
+/* Builder checklist: selected screen only — no app sidebar/nav chrome. */
+.frame[data-navigation="content"] {
+  grid-template-areas: "header" "body";
+  grid-template-rows: auto var(--v2-content-track, 1fr);
+  background: var(--sc-bg-elevated);
+  border: 1px solid var(--sc-border);
+  box-shadow: var(--sc-shadow-hairline);
+}
+.frame[data-navigation="content"] .body { margin: 0; overflow: auto; background: var(--sc-bg-elevated); border-radius: 0; box-shadow: none; }
+.frame[data-navigation="content"] .header { border-bottom: 1px solid var(--sc-border); }
+.container[data-builder-preview] .frame[data-navigation="content"] { min-height: min(560px, calc(100dvh - 160px)); }
 .container[data-contained="true"] .frame { --v2-content-track: minmax(0, 1fr); height: 100%; min-height: 0; max-width: none; box-shadow: var(--shadow-soft); }
 .container[data-fullscreen="true"] .frame { border: 0; border-radius: 0; box-shadow: none; }
 .container .header { grid-area: header; justify-content: start; min-height: 64px; padding: 12px 0; }

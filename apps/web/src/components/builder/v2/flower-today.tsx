@@ -47,7 +47,7 @@ const EMPTY: FlowerTodayPayload = {
   orders: [],
 }
 
-export function FlowerTodayScreen({ app }: { app: AppV2 }) {
+export function FlowerTodayScreen({ app, builderGuide = false }: { app: AppV2; /** Builder checklist: empty rows get a next-step hint. */ builderGuide?: boolean }) {
   const published = usePublishedV2()
   const theme = useContext(BuilderThemeContext)
   const flower = app.flower
@@ -173,7 +173,12 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
 
         <section className={css.section} aria-labelledby="flower-assemble-heading">
           <h2 id="flower-assemble-heading">Собрать в ближайшие 2 часа</h2>
-          {!data.assembleSoon.length ? <p className={css.empty}>Нет срочных заказов на сборку.</p> : (
+          {!data.assembleSoon.length ? (
+            <p className={css.empty}>
+              Нет срочных заказов на сборку.
+              {builderGuide ? <span className={css.emptyHint}> Добавьте заказы в разделе «Данные» или на экране «Заказы».</span> : null}
+            </p>
+          ) : (
             <ul className={css.rowList}>
               {data.assembleSoon.map(item => (
                 <li key={item.id} className={`${css.row} ${css.assembleRow}`}>
@@ -230,7 +235,12 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
 
         <section className={css.section} aria-labelledby="flower-slots-heading">
           <h2 id="flower-slots-heading">Доставки по часам</h2>
-          {!data.slots.length ? <p className={css.empty}>Интервалы доставки не настроены.</p> : (
+          {!data.slots.length ? (
+            <p className={css.empty}>
+              Интервалы доставки не настроены.
+              {builderGuide ? <span className={css.emptyHint}> Откройте экран «Доставка» и задайте интервалы.</span> : null}
+            </p>
+          ) : (
             <ul className={css.slotGrid}>
               {data.slots.map(slot => {
                 const countLabel = slot.max != null
@@ -263,7 +273,12 @@ export function FlowerTodayScreen({ app }: { app: AppV2 }) {
 
         <section className={css.section} aria-labelledby="flower-soon-heading">
           <h2 id="flower-soon-heading">Скоро продать</h2>
-          {!data.soonSell.length ? <p className={css.empty}>Нет позиций со статусом «Скоро продать».</p> : (
+          {!data.soonSell.length ? (
+            <p className={css.empty}>
+              Нет позиций со статусом «Скоро продать».
+              {builderGuide ? <span className={css.emptyHint}> Отметьте позиции на складе или в «Товарах».</span> : null}
+            </p>
+          ) : (
             <>
               <div className={css.soonHead} aria-hidden>
                 <span>Позиция</span>

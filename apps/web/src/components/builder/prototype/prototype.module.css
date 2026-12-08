@@ -90,6 +90,140 @@
 .modeSeg { display: inline-flex; align-items: center; justify-self: center; gap: 2px; padding: 3px; border-radius: 10px; background: var(--pn-soft); }
 .modeSeg > button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--pn-g); font-size: 13px; white-space: nowrap; }
 .modeSeg > button[aria-current] { color: var(--pn-ink); font-weight: 500; background: var(--pn-acc2); box-shadow: none; }
+
+/* Checklist progress: 1 Данные → 2 Экраны → 3 Опубликация */
+.progressSteps {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  overflow-x: auto;
+}
+.progressStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pn-g);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.progressStep + .progressStep::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  margin-right: 2px;
+  background: var(--pn-ln);
+  flex: none;
+}
+.progressMark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--pn-ln);
+  background: var(--pn-elevated);
+  color: var(--pn-g);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.progressStep[data-current] {
+  color: var(--sc-accent-text, var(--pn-acc3));
+}
+.progressStep[data-current] .progressMark {
+  border-color: var(--sc-accent, var(--pn-acc));
+  background: var(--sc-accent, var(--pn-acc));
+  color: var(--sc-on-accent, #fff);
+}
+.progressStep[data-done] {
+  color: var(--pn-ink2);
+}
+.progressStep[data-done] .progressMark {
+  border-color: var(--pn-ln);
+  background: var(--pn-soft);
+  color: var(--pn-ink);
+}
+.screenGroups { display: grid; gap: 18px; min-width: 0; }
+.screenGroup { display: grid; gap: 6px; min-width: 0; }
+.screenGroupHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+}
+.screenGroupHead h3 {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  color: var(--pn-g);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.previewAudience {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin: 0 0 8px;
+  min-width: 0;
+  color: var(--pn-g);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.previewAudience strong {
+  color: var(--pn-ink);
+  font-weight: 600;
+}
+.screenPicker {
+  display: none;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+.screenPickerTrigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--pn-elevated);
+  color: var(--pn-ink);
+  box-shadow: inset 0 0 0 1px var(--pn-ln);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+.screenPickerTrigger small {
+  margin-left: auto;
+  color: var(--pn-g);
+  font-size: 12px;
+  font-weight: 500;
+}
+.screenPickerTrigger svg:last-child { color: var(--pn-g); flex: none; }
+.propertiesSlot {
+  /* Reserved for PR B «Этот экран» blocks panel — keep layout rail even when empty. */
+  min-width: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 .undoGroup { display: flex; gap: 4px; }
 .iconButton {
   display: inline-grid;
@@ -170,6 +304,7 @@
 .device[data-device="mobile"] { width: min(390px, 100%); }
 .device[data-device="desktop"] { width: 100%; max-width: none; border-radius: 16px; box-shadow: 0 0 0 1px rgba(20, 21, 22, .08), 0 18px 40px -28px rgba(27, 77, 179, .35); background: var(--pn-paper); }
 .workspace[data-props="false"] { grid-template-columns: 288px minmax(0, 1fr); }
+.workspace[data-editing="true"] { grid-template-columns: 288px minmax(0, 1fr) 308px; }
 .devBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 46px; padding: 0 16px; border-bottom: 1px solid var(--pn-ln2); color: var(--pn-ink); font-size: 13px; font-weight: 500; }
 .devBar > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .devBody { position: relative; min-height: 260px; padding: 20px 18px 16px; }
@@ -406,7 +541,7 @@ button.recordRow:hover { background: var(--pn-soft); }
   .header { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; height: auto; min-height: 60px; padding: 10px 12px; }
   .brandArea { grid-column: 1; grid-row: 1; }
   .headerActions { grid-column: 2; grid-row: 1; }
-  .modeSeg { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  .modeSeg, .progressSteps { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   .desktopOnly { display: none; }
   .workspace, .workspace[data-props="false"] { grid-template-columns: minmax(0, 1fr); }
   .mobilePanels { display: flex; flex-shrink: 0; gap: 2px; margin: 0 8px 8px; padding: 3px; border-radius: 10px; background: var(--pn-soft); }
@@ -416,6 +551,11 @@ button.recordRow:hover { background: var(--pn-soft); }
   .workspace[data-panel="screens"] > [data-area="screens"], .workspace[data-panel="canvas"] > [data-area="canvas"], .workspace[data-panel="properties"] > [data-area="properties"] { display: flex; flex-direction: column; }
   .workspace[data-panel="screens"] > .sidebar, .workspace[data-panel="properties"] > .properties { display: block; }
   .workspace[data-panel="canvas"] > .canvasMain { display: flex; }
+  /* Phone checklist: screen list moves into a sheet trigger above the preview. */
+  .workspace[data-editing="true"] > .sidebar[data-area="screens"] { display: none !important; }
+  .screenPicker { display: block; }
+  .progressStep span:not(.progressMark) { font-size: 12px; }
+  .progressStep { padding: 0 8px 0 4px; gap: 6px; }
   .mobileBack { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--pn-soft); color: var(--pn-ink2); font-size: 12.5px; }
   .properties { padding: 14px 16px 48px; }
   .panelHeading .mobileBack { margin-left: auto; }
@@ -431,8 +571,12 @@ button.recordRow:hover { background: var(--pn-soft); }
   .header { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 10px 8px; }
   .brandArea { grid-column: auto; grid-row: auto; }
   .headerActions { grid-column: auto; grid-row: auto; justify-content: space-between; }
-  .modeSeg { grid-column: auto; grid-row: auto; justify-self: stretch; }
+  .modeSeg, .progressSteps { grid-column: auto; grid-row: auto; justify-self: stretch; }
   .modeSeg > button { flex: 1; padding: 0 6px; }
+  .progressSteps { justify-content: space-between; gap: 0; }
+  .progressStep { flex: 1; justify-content: center; min-width: 0; padding: 0 4px; }
+  .progressStep + .progressStep::before { display: none; }
+  .progressStep > span:not(.progressMark) { overflow: hidden; text-overflow: ellipsis; }
   .headerDivider, .draftTag { display: none; }
   .studioName input { max-width: 150px; }
   .deviceToggle { display: none; }

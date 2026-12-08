@@ -78,6 +78,14 @@
   white-space: nowrap;
 }
 
+.emptyHint {
+  display: block;
+  margin-top: 6px;
+  color: var(--v2-muted, var(--sc-text-2));
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .section {
   display: grid;
   gap: 12px;

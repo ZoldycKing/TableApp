@@ -6,7 +6,23 @@ import type { BuilderV2Table } from '@/lib/builder-v2'
 
 export const NODE_KINDS = appV2ComponentCatalog
 export const v2Id = () => `node_${crypto.randomUUID().replaceAll('-', '')}`
-export const newScreen = (app: AppV2, name: string): AppV2 => { const id = v2Id(); return { ...app, homeScreenId: app.homeScreenId ?? id, screens: [...app.screens, { id, name, icon: 'apps', navigation: true, audience: { kind: 'roles', roleIds: app.roles.map(role => role.id) }, contextTableId: null, rootIds: [], events: { enter: null } }] } }
+export const newScreen = (app: AppV2, name: string, audience?: AppV2['screens'][number]['audience']): AppV2 => {
+  const id = v2Id()
+  return {
+    ...app,
+    homeScreenId: app.homeScreenId ?? id,
+    screens: [...app.screens, {
+      id,
+      name,
+      icon: 'apps',
+      navigation: true,
+      audience: audience ?? { kind: 'roles', roleIds: app.roles.map(role => role.id) },
+      contextTableId: null,
+      rootIds: [],
+      events: { enter: null },
+    }],
+  }
+}
 export function editorCatalog(app: AppV2, tables: readonly BuilderV2Table[]) { return { workspaceId: app.workspaceId, tables: new Map(tables.map(table => [table.id, { workspaceId: app.workspaceId }])), fields: new Map(tables.flatMap(table => table.fields.map(field => [field.id, { tableId: table.id, type: field.type, ...(field.relationTableId ? { relationTableId: field.relationTableId } : {}), ...(field.choices ? { choiceIds: field.choices.map(choice => choice.id) } : {}) }] as const))), views: new Map(tables.flatMap(table => table.views.map(view => [view.id, { tableId: table.id }] as const))) } }
 
 export function replaceNode(app: AppV2, next: AppV2Node): AppV2 { return { ...app, nodes: app.nodes.map(node => node.id === next.id ? next : node) } }

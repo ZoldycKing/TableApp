@@ -89,13 +89,13 @@ describe('owner general question permissions', () => {
     actions.get.mockResolvedValueOnce({ ok: false, error: 'Не удалось загрузить список' })
     render(<GeneralMessageAccess />)
     fireEvent.click(screen.getByRole('button', { name: TITLE }))
-    expect((await screen.findByRole('alert', {}, { timeout: 5000 })).textContent).toBe('Не удалось загрузить список')
+    expect((await screen.findByRole('alert')).textContent).toBe('Не удалось загрузить список')
     expect(screen.queryByText('Пока нет участников с ролью редактора. Владельцы бизнеса уже могут отвечать.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Повторить загрузку' }))
-    await screen.findByRole('checkbox', { name: LABEL }, { timeout: 5000 })
+    await screen.findByRole('checkbox', { name: LABEL })
     expect(actions.get).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('alert')).toBeNull()
-  })
+  }, 15_000)
 
   it('states that owners already answer when the server returns no eligible editors', async () => {
     actions.get.mockResolvedValue({ ok: true, operators: [] })

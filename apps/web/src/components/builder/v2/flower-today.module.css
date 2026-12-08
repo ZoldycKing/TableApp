@@ -64,18 +64,36 @@
   color: var(--v2-muted, var(--sc-text-2));
   letter-spacing: 0.01em;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .kpi strong {
   font-size: 15px;
   font-weight: 650;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@container (max-width: 420px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 280px) {
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.emptyHint {
+  display: block;
+  margin-top: 6px;
+  color: var(--v2-muted, var(--sc-text-2));
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .section {

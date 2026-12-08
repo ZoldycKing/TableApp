@@ -663,7 +663,7 @@ import {
 
 const cell = (row: AppV2Record, fieldId: string) => (row as Partial<BuilderV2DataRecord>).display?.[fieldId] ?? String(row.values[fieldId] ?? '')
 
-export type AppV2RendererProps = { app: AppV2; screenId: string; tables: readonly BuilderV2Table[]; actor: AppV2Actor; rows?: Readonly<Record<string, readonly AppV2Record[]>>; record?: AppV2Record; live?: boolean; editing?: boolean; selectedId?: string | null; onSelect?: (id: string) => void; onAdd?: (parentId: string | null) => void; onNavigate?: (screenId: string, recordId?: string) => void; workingForm?: WorkingFormOptions & { formId: string }; rootNodeIds?: readonly string[]; businessApps?: readonly BuilderBusinessApp[]; businessLinks?: Readonly<Record<string, BuilderBusinessLink>>; statusFormId?: string; openCreate?: boolean }
+export type AppV2RendererProps = { app: AppV2; screenId: string; tables: readonly BuilderV2Table[]; actor: AppV2Actor; rows?: Readonly<Record<string, readonly AppV2Record[]>>; record?: AppV2Record; live?: boolean; editing?: boolean; /** Builder checklist: empty-state next steps (editor only, not published). */ builderGuide?: boolean; selectedId?: string | null; onSelect?: (id: string) => void; onAdd?: (parentId: string | null) => void; onNavigate?: (screenId: string, recordId?: string) => void; workingForm?: WorkingFormOptions & { formId: string }; rootNodeIds?: readonly string[]; businessApps?: readonly BuilderBusinessApp[]; businessLinks?: Readonly<Record<string, BuilderBusinessLink>>; statusFormId?: string; openCreate?: boolean }
 
 /** One component tree for the editor and authenticated preview; no mutation engine lives here. */
 export function AppV2Renderer(props: AppV2RendererProps) {
@@ -1820,7 +1820,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
             }
             return <>
               {cardLayout && <span className={catalog ? presentation.photo : ui.catalogPhoto} data-illustrated={Boolean(image)} aria-hidden="true">
-                {image ? <BuilderV2Picture item={image} /> : <BuilderV2RecordAvatar id={row?.id ?? node.id} name={row && label !== 'Без названия' ? label : undefined} icon={catalog ? 'box' : 'apps'} />}
+                {image ? <BuilderV2Picture item={image} /> : <BuilderV2RecordAvatar id={row?.id ?? node.id} name={row && label !== 'Без названия' ? label : undefined} icon={catalog ? 'box' : 'apps'} tone={!catalog} />}
               </span>}
               <strong>{label}</strong>
               {time(row) && <small>{time(row)}</small>}
@@ -2524,7 +2524,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
   }
   if (flower?.todayScreenId && screen?.id === flower.todayScreenId) {
     return <div className={`${styles.canvasBlocks} ${ui.screenBlocks} ${ui.shellScreen}`} data-layout="list" data-flower-today-screen>
-      <FlowerTodayScreen app={props.app} />
+      <FlowerTodayScreen app={props.app} builderGuide={Boolean(props.builderGuide)} />
     </div>
   }
   if (!props.editing && flower?.ordersScreenId && screen?.id === flower.ordersScreenId) {

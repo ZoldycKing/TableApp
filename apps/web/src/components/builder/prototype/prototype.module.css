@@ -514,7 +514,7 @@
   position: absolute;
   top: 0;
   left: 8px;
-  max-width: calc(100% - 16px);
+  max-width: min(240px, calc(100% - 16px));
   transform: translateY(-100%);
   padding: 2px 8px;
   overflow: hidden;

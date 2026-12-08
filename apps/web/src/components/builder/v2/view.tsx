@@ -585,6 +585,7 @@ import ui from './view.module.css'
 import scroll from './scroll-overflow.module.css'
 import { useScrollOverflow } from './scroll-overflow'
 import { NODE_KINDS } from './model'
+import { blockLabel } from './blocks-panel'
 import { builderV2PreviewRecordParent, builderV2RecordParent, collectionCardScreen } from './collection-navigation'
 import { BuilderV2FormPreview, BuilderV2FormInput, type WorkingFormOptions } from './form-preview'
 import { BookingScreen } from './booking-screens'
@@ -2162,7 +2163,10 @@ export function AppV2Renderer(props: AppV2RendererProps) {
       }
       const container = 'childIds' in node || node.type === 'collection'
       return <section key={id} className={styles.canvasBlock} data-kind={node.type} data-selected={props.editing && props.selectedId === id} data-editing={props.editing}>
-        {props.editing && <button type="button" className={container ? styles.groupPick : styles.blockPick} aria-label={`Выбрать элемент «${node.name}»`} onClick={() => props.onSelect?.(id)}><span>{NODE_KINDS[node.type][0]}</span></button>}{content}
+        {props.editing && (() => {
+          const label = blockLabel(node)
+          return <button type="button" className={container ? styles.groupPick : styles.blockPick} aria-label={`Выбрать элемент «${label}»`} onClick={() => props.onSelect?.(id)}><span title={label}>{label}</span></button>
+        })()}{content}
       </section>
     })
   }

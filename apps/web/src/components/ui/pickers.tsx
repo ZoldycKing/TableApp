@@ -113,9 +113,16 @@ export function DateField({
   const listId = useId()
   const [cursor, setCursor] = useCursor(value)
   const { panel, style } = useFloatingPanel(open, anchor)
+  const inputRef = useRef<HTMLInputElement>(null)
   useDismiss(open, [root, panel], () => setOpen(false))
   useEffect(() => { setMounted(true) }, [])
   useEffect(() => { if (mounted && defaultOpen) setOpen(true) }, [mounted, defaultOpen])
+  useEffect(() => {
+    if (!open) return
+    // Keep focus on the date field while the calendar is open so sibling selects
+    // do not keep a focus ring from the previous tab stop.
+    inputRef.current?.focus({ preventScroll: true })
+  }, [open])
   const dayMonth = mask === 'day-month'
   const text = (() => {
     if (!dayMonth) return formatRuDate(value)
@@ -162,6 +169,7 @@ export function DateField({
       <div className={css.anchor} ref={anchor}>
         <div className={css.control} data-disabled={disabled || undefined} data-embedded={embedded || undefined}>
           <input
+            ref={inputRef}
             id={id}
             className={`${css.controlInput} ${css.mono}`}
             type="text"
@@ -170,6 +178,8 @@ export function DateField({
             aria-labelledby={`${listId}-label`}
             aria-label={labelHidden ? label : undefined}
             aria-required={required || undefined}
+            aria-expanded={open}
+            aria-haspopup="dialog"
             disabled={disabled}
             placeholder={placeholder === 'Дата' ? (dayMonth ? 'дд.мм' : 'дд.мм.гггг') : placeholder}
             value={shown}
@@ -185,11 +195,17 @@ export function DateField({
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-label={`Открыть календарь: ${label}`}
+            tabIndex={-1}
             disabled={disabled}
+            onMouseDown={event => {
+              // Keep focus on the date input (and off sibling selects) when opening.
+              event.preventDefault()
+            }}
             onClick={() => {
               const parsed = parseIsoDate(value)
               if (parsed) setCursor({ year: parsed.getFullYear(), month: parsed.getMonth() + 1 })
               setOpen(current => !current)
+              inputRef.current?.focus({ preventScroll: true })
             }}
           >
             <IconCalendar size={16} aria-hidden />

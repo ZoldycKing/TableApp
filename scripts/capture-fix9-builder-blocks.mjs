@@ -123,6 +123,53 @@ async function selfCheck(page, key) {
   return info
 }
 
+async function selfCheckToday(page, key) {
+  const info = await page.evaluate(() => {
+    const root = document.querySelector('[data-flower-today]')
+    const panel = root?.querySelector('[data-shell-panel]')
+    const panelBorder = panel ? getComputedStyle(panel).borderTopWidth : ''
+    const panelBg = panel ? getComputedStyle(panel).backgroundColor : ''
+    const cards = root?.querySelector('[data-cards]')
+    const tiles = [...(cards?.children ?? [])]
+    const labels = tiles.map(tile => (tile.querySelector('p, small')?.textContent || '').trim())
+    const values = tiles.map(tile => {
+      const value = [...tile.querySelectorAll('p')].at(-1) || tile.querySelector('b, strong')
+      return getComputedStyle(value || tile).fontWeight
+    })
+    const gaps = cards ? getComputedStyle(cards).gap || getComputedStyle(cards).columnGap : ''
+    const columns = cards ? getComputedStyle(cards).gridTemplateColumns.split(' ').filter(Boolean).length : 0
+    const section = root?.querySelector('section h2')
+    const sectionPad = section ? (() => {
+      const panelEl = section.closest('[data-shell-panel]')
+      return panelEl ? getComputedStyle(panelEl).paddingLeft : ''
+    })() : ''
+    const clipped = (root?.scrollWidth || 0) > (root?.clientWidth || 0) + 2
+    return {
+      panelBorder,
+      panelBg,
+      labels,
+      tileCount: tiles.length,
+      columns,
+      gaps,
+      valueWeights: values,
+      sectionPad,
+      clipped,
+      hasAssemble: Boolean(root?.textContent?.includes('Собрать в ближайшие')),
+    }
+  })
+  report.checks[key] = info
+  if (info.tileCount < 3) fail(key, `expected 3 KPI tiles, got ${info.tileCount}`)
+  if (!info.labels.includes('Выручка') || !info.labels.includes('Чеки') || !info.labels.includes('В работе')) {
+    fail(key, `KPI labels incomplete: ${info.labels.join(',')}`)
+  }
+  const borderPx = Number.parseFloat(info.panelBorder || '0')
+  if (borderPx > 0.5) fail(key, `outer panel still bordered: ${info.panelBorder}`)
+  if (info.clipped) fail(key, 'today horizontal clip')
+  if (!info.hasAssemble) fail(key, 'assemble section missing')
+  console.log('check', key, JSON.stringify(info))
+  return info
+}
+
 const browser = await chromium.launch({ headless: true })
 
 {
@@ -161,6 +208,28 @@ const browser = await chromium.launch({ headless: true })
   await selfCheck(page, 'add')
   await shot(page, 'fix9-builder-add-1440')
   await page.keyboard.press('Escape')
+  await page.waitForTimeout(200)
+  // Ensure library sheet/scrim is gone before navigating screens.
+  for (let i = 0; i < 3; i++) {
+    if (await page.locator('[data-sheet="true"], [role="dialog"]').first().isVisible().catch(() => false)) {
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(150)
+      continue
+    }
+    break
+  }
+  await dismiss(page)
+
+  // Flower «Сегодня» KPI layout (owner home).
+  const today = page.locator('[data-group="team"]').getByRole('button', { name: 'Сегодня' })
+  if (await today.isVisible().catch(() => false)) {
+    await today.click({ force: true })
+    await page.waitForTimeout(700)
+    await dismiss(page)
+  }
+  await page.waitForSelector('[data-flower-today]', { timeout: 30000 })
+  await selfCheckToday(page, 'today-1440')
+  await shot(page, 'fix9-today-1440')
   await context.close()
 }
 
@@ -191,6 +260,23 @@ const browser = await chromium.launch({ headless: true })
   await page.waitForSelector('[aria-label="Блоки экрана"]', { timeout: 30000 })
   await selfCheck(page, '390')
   await shot(page, 'fix9-builder-blocks-390')
+
+  const appTab = page.getByRole('button', { name: 'Приложение' })
+  if (await appTab.isVisible().catch(() => false)) await appTab.click()
+  await page.waitForTimeout(300)
+  await dismiss(page)
+  const picker2 = page.locator('[class*="screenPickerTrigger"]')
+  if (await picker2.isVisible().catch(() => false)) {
+    await picker2.click()
+    await page.waitForTimeout(250)
+    const todayOpt = page.getByRole('dialog').getByRole('button', { name: 'Сегодня' })
+    if (await todayOpt.isVisible().catch(() => false)) await todayOpt.click()
+    else await page.keyboard.press('Escape')
+    await page.waitForTimeout(600)
+  }
+  await page.waitForSelector('[data-flower-today]', { timeout: 30000 })
+  await selfCheckToday(page, 'today-390')
+  await shot(page, 'fix9-today-390')
   await context.close()
 }
 

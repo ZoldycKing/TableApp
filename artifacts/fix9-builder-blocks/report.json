@@ -3,7 +3,9 @@
     "fix9-builder-blocks-1440",
     "fix9-builder-selected-1440",
     "fix9-builder-add-1440",
-    "fix9-builder-blocks-390"
+    "fix9-today-1440",
+    "fix9-builder-blocks-390",
+    "fix9-today-390"
   ],
   "checks": {
     "390": {
@@ -89,6 +91,46 @@
         "hasMetric": true,
         "hasGroup": true
       }
+    },
+    "today-1440": {
+      "panelBorder": "0px",
+      "panelBg": "rgba(0, 0, 0, 0)",
+      "labels": [
+        "Выручка",
+        "Чеки",
+        "В работе"
+      ],
+      "tileCount": 3,
+      "columns": 3,
+      "gaps": "12px",
+      "valueWeights": [
+        "780",
+        "780",
+        "780"
+      ],
+      "sectionPad": "",
+      "clipped": false,
+      "hasAssemble": true
+    },
+    "today-390": {
+      "panelBorder": "0px",
+      "panelBg": "rgba(0, 0, 0, 0)",
+      "labels": [
+        "Выручка",
+        "Чеки",
+        "В работе"
+      ],
+      "tileCount": 3,
+      "columns": 2,
+      "gaps": "12px",
+      "valueWeights": [
+        "780",
+        "780",
+        "780"
+      ],
+      "sectionPad": "",
+      "clipped": false,
+      "hasAssemble": true
     }
   },
   "failures": [],

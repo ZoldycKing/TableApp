@@ -163,14 +163,14 @@ export function FlowerTodayScreen({ app, builderGuide = false }: { app: AppV2; /
     <div className={css.root} data-flower-today>
       <ListScreenShell
         title={`Сегодня, ${dayLabel}`}
+        metricLayout="cards"
+        metrics={[
+          { key: 'revenue', caption: 'Выручка', value: data.revenueLabel },
+          { key: 'checks', caption: 'Чеки', value: data.orderCount },
+          { key: 'progress', caption: 'В работе', value: data.inProgress },
+        ]}
         footer={error ? <p role="alert" className={css.error}>{error}</p> : loading ? <p className={css.status}>Загружаем…</p> : null}
       >
-        <div className={css.kpis} aria-label="Показатели на сегодня">
-          <span className={css.kpi}><small>Выручка</small><strong>{data.revenueLabel}</strong></span>
-          <span className={css.kpi}><small>Чеки</small><strong>{data.orderCount}</strong></span>
-          <span className={css.kpi}><small>В работе</small><strong>{data.inProgress}</strong></span>
-        </div>
-
         <section className={css.section} aria-labelledby="flower-assemble-heading">
           <h2 id="flower-assemble-heading">Собрать в ближайшие 2 часа</h2>
           {!data.assembleSoon.length ? (

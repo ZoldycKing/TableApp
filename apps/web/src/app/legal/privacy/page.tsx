@@ -67,7 +67,12 @@ export default function PrivacyPage() {
       </p>
 
       <h2>Что мы получаем и зачем</h2>
-      <div className={styles.legalTableWrap}>
+      <div
+        className={styles.legalTableWrap}
+        role="region"
+        aria-label="Какие данные мы получаем и зачем"
+        tabIndex={0}
+      >
         <table className={styles.legalTable}>
           <thead>
             <tr>

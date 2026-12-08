@@ -59,19 +59,19 @@
 .legal {
   margin: 24px 0 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
-  color: var(--sc-text-3);
+  color: var(--sc-text-2);
 }
 
 .legal a {
-  color: inherit;
+  color: var(--sc-text);
   text-decoration: underline;
   text-underline-offset: 2px;
   transition: color 0.15s var(--sc-ease);
 }
 
-.legal a:hover { color: var(--sc-text); }
+.legal a:hover { color: var(--sc-accent-text); }
 
 @media (max-width: 389px) {
   .shell { padding: 32px 16px; }

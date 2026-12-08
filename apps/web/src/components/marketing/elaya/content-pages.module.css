@@ -12,7 +12,8 @@
 .sectionBand[data-tone='plain'] { background: transparent; }
 .sectionBand[data-tone='white'] { background: var(--sc-bg-elevated); }
 /* Beige is light-only in brand tokens; dark falls back to surface so bands stay AA. */
-.sectionBand[data-tone='sand'] { background: var(--sc-bg-beige); }
+/* Neutral band — keep G3 white/grey (no warm beige wash). */
+.sectionBand[data-tone='sand'] { background: var(--sc-bg-page); }
 .sectionBand .section { margin: 0 auto; }
 .section[data-width=narrow] { max-width: 960px; }
 .section[data-width=plans] { max-width: 1280px; }
@@ -165,9 +166,18 @@
 }
 .legalMuted { margin: 0; font-size: 14px; line-height: 1.55; color: var(--sc-text-3); }
 .legalList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.legalTableWrap { overflow-x: auto; border: 1px solid var(--sc-border); border-radius: 16px; }
+.legalTableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--sc-border);
+  border-radius: 16px;
+  /* Keyboard can reach the scrollport when the table overflows on narrow viewports. */
+  outline-offset: 3px;
+}
+.legalTableWrap:focus-visible {
+  outline: 2px solid var(--sc-accent);
+}
 .legalTable { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; line-height: 1.45; }
-.legalTable thead { background: var(--sc-bg-surface); color: var(--sc-text-3); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.legalTable thead { background: var(--sc-bg-surface); color: var(--sc-text-2); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
 .legalTable th { padding: 8px 12px; font-weight: 600; border-bottom: 1px solid var(--sc-border); }
 .legalTable td { padding: 8px 12px; color: var(--sc-text-2); border-top: 1px solid var(--sc-border); vertical-align: top; }
 .notFound {

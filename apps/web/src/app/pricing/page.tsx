@@ -70,7 +70,7 @@ export default async function PricingPage() {
   const member = await currentMember()
 
   return (
-    <MarketingShell signedIn={Boolean(member)}>
+    <MarketingShell signedIn={Boolean(member)} headerCta="secondary">
       <PageHero
         trail={[{ href: '/', label: 'Scatta' }, { label: 'Тарифы' }]}
         title="Начните бесплатно."
@@ -114,6 +114,7 @@ export default async function PricingPage() {
         href={member ? '/app' : '/login'}
         label={member ? 'В рабочее пространство' : 'Начать бесплатно'}
         secondary={{ href: '/templates', label: 'Посмотреть шаблоны' }}
+        tone="secondary"
       />
     </MarketingShell>
   )

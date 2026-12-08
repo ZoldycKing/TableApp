@@ -4506,7 +4506,7 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   grid-template-columns: minmax(0, 1fr) 36px 40px;
   gap: 4px;
   align-items: center;
-  min-height: 44px;
+  min-height: 56px;
   padding: 2px 6px 2px 4px;
   border-bottom: 1px solid color-mix(in srgb, var(--v2-line, var(--sc-border)) 70%, transparent);
   background: transparent;
@@ -4517,12 +4517,12 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
 .flowerSaleRow[data-oos] { opacity: 0.55; }
 .flowerSaleRowMain {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(5.75rem, auto);
   gap: 10px;
   align-items: center;
   min-width: 0;
-  min-height: 40px;
-  padding: 4px 6px;
+  min-height: 52px;
+  padding: 6px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -4538,6 +4538,8 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   border-radius: 999px;
   background: var(--v2-muted, var(--sc-text-muted));
   justify-self: center;
+  align-self: start;
+  margin-top: 6px;
 }
 .flowerSaleRowDot[data-tint='rose'] { background: var(--sc-st-overdue-text); }
 .flowerSaleRowDot[data-tint='tulip'] { background: color-mix(in srgb, var(--sc-st-overdue-text) 58%, var(--v2-surface)); }
@@ -4561,11 +4563,15 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   height: 28px;
   border-radius: 8px;
   object-fit: cover;
+  align-self: start;
+  margin-top: 2px;
 }
 .flowerSaleRowCopy {
   display: grid;
+  grid-template-rows: auto 22px;
   gap: 2px;
   min-width: 0;
+  align-content: center;
 }
 .flowerSaleRowCopy > strong {
   overflow: hidden;
@@ -4573,19 +4579,42 @@ button.recordButton:hover strong { color: var(--v2-accent, var(--sc-accent)); }
   white-space: nowrap;
   font-size: 14px;
   font-weight: 650;
+  line-height: 1.25;
 }
-.flowerSaleRowMeta {
+.flowerSaleRowChipSlot {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
   align-items: center;
+  min-height: 22px;
+  min-width: 0;
+}
+.flowerSaleRowChipSlot > .statusBadge {
+  margin: 0;
+  max-width: 100%;
+}
+.flowerSaleRowStats {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  align-content: center;
+  min-width: 5.75rem;
   color: var(--v2-muted, var(--sc-text-muted));
   font-size: 12px;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.flowerSaleRowPrice {
+  color: var(--v2-ink, var(--sc-text));
+  font-size: 13px;
+  font-weight: 650;
+}
+.flowerSaleRowStock {
+  color: var(--v2-muted, var(--sc-text-muted));
 }
 .flowerSaleRowQty {
   color: var(--v2-accent, var(--sc-accent));
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }

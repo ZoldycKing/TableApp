@@ -17,7 +17,6 @@ import {
 } from '@/lib/flower-sale-shared'
 import {
   flowerSaleBarcodeMatch,
-  flowerSaleGoodsCategory,
   flowerSaleHallChips,
   flowerSaleMatchesQuery,
   flowerSaleTileInCategory,
@@ -884,7 +883,6 @@ export function FlowerKassaEditor() {
     const selectedQty = qtyByItem.get(tile.itemId) ?? 0
     const pinned = pins.includes(tile.itemId)
     const oos = tile.stock <= 0
-    const goodsLabel = flowerSaleGoodsCategory(tile, catalogCategories)?.name ?? ''
     return <div
       key={tile.itemId}
       className={ui.flowerSaleRow}
@@ -905,16 +903,17 @@ export function FlowerKassaEditor() {
           : <span className={ui.flowerSaleRowDot} data-tint={dotTint} aria-hidden />}
         <span className={ui.flowerSaleRowCopy}>
           <strong>{tile.name}</strong>
-          <span className={ui.flowerSaleRowMeta}>
+          <span className={ui.flowerSaleRowChipSlot}>
             {tile.freshnessLabel
               ? <span className={ui.statusBadge} data-tone={builderV2StatusTone(tile.freshnessLabel)}>{tile.freshnessLabel}</span>
               : null}
-            {goodsLabel ? <span>{goodsLabel}</span> : null}
-            <span>{tile.stock} шт</span>
-            <span>{purchaseMoney(stem)}/шт</span>
           </span>
         </span>
-        {selectedQty > 0 ? <span className={ui.flowerSaleRowQty} aria-hidden>×{selectedQty}</span> : null}
+        <span className={ui.flowerSaleRowStats}>
+          <span className={ui.flowerSaleRowPrice}>{purchaseMoney(stem)}/шт</span>
+          <span className={ui.flowerSaleRowStock}>{tile.stock} шт</span>
+          {selectedQty > 0 ? <span className={ui.flowerSaleRowQty} aria-hidden>×{selectedQty}</span> : null}
+        </span>
       </button>
       <button
         type="button"

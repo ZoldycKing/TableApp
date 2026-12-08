@@ -18,7 +18,14 @@
       "dialogTitle": "",
       "nativeSelect": false,
       "clipped": false,
-      "rowCount": 2
+      "rowCount": 2,
+      "tintedAvatars": [],
+      "iconLabel": "Тег",
+      "metricIcon": {
+        "distinct": false,
+        "hasMetric": false,
+        "hasGroup": false
+      }
     },
     "list": {
       "rows": [
@@ -32,7 +39,14 @@
       "dialogTitle": "",
       "nativeSelect": false,
       "clipped": false,
-      "rowCount": 2
+      "rowCount": 2,
+      "tintedAvatars": [],
+      "iconLabel": "Тег",
+      "metricIcon": {
+        "distinct": false,
+        "hasMetric": false,
+        "hasGroup": false
+      }
     },
     "selected": {
       "rows": [
@@ -46,7 +60,14 @@
       "dialogTitle": "",
       "nativeSelect": false,
       "clipped": false,
-      "rowCount": 2
+      "rowCount": 2,
+      "tintedAvatars": [],
+      "iconLabel": "",
+      "metricIcon": {
+        "distinct": false,
+        "hasMetric": false,
+        "hasGroup": false
+      }
     },
     "add": {
       "rows": [
@@ -60,7 +81,14 @@
       "dialogTitle": "Добавить блок",
       "nativeSelect": false,
       "clipped": false,
-      "rowCount": 2
+      "rowCount": 2,
+      "tintedAvatars": [],
+      "iconLabel": "",
+      "metricIcon": {
+        "distinct": true,
+        "hasMetric": true,
+        "hasGroup": true
+      }
     }
   },
   "failures": [],

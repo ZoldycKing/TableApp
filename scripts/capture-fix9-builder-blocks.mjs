@@ -80,20 +80,42 @@ async function selfCheck(page, key) {
       const root = document.querySelector('[class*="editor"]') || document.body
       return root.scrollWidth > root.clientWidth + 2
     })()
-    return { rows, add, back, hasSelectedPreview: Boolean(selectedPreview), chipBg, dialogTitle, nativeSelect, clipped, rowCount: rows.length }
+    const avatars = [...document.querySelectorAll('[class*="catalogPhoto"] [data-tone], [class*="photo"] [data-tone], [class*="recordAvatar"][data-tone]')]
+      .filter(el => el.offsetParent !== null)
+      .map(el => el.getAttribute('data-tone'))
+      .filter(tone => tone && tone !== 'neutral')
+    const iconLabel = (() => {
+      const stack = [...document.querySelectorAll('[data-area="properties"] [class*="stack"], [data-area="properties"] label')].find(el => /^Иконка/.test((el.textContent || '').trim()) || (el.querySelector('[class*="label"]')?.textContent || '') === 'Иконка')
+      const btn = stack?.querySelector('button')
+      return (btn?.textContent || '').replace(/\s+/g, ' ').trim()
+    })()
+    const metricIcon = (() => {
+      const row = [...document.querySelectorAll('[role="dialog"] button')].find(b => (b.textContent || '').includes('Показатель') && (b.textContent || '').includes('Количество'))
+      const group = [...document.querySelectorAll('[role="dialog"] button')].find(b => (b.textContent || '').includes('Группа') && (b.textContent || '').includes('Элементы в одном'))
+      const metricSvg = row?.querySelector('svg')?.outerHTML || ''
+      const groupSvg = group?.querySelector('svg')?.outerHTML || ''
+      return { distinct: Boolean(metricSvg && groupSvg && metricSvg !== groupSvg), hasMetric: Boolean(row), hasGroup: Boolean(group) }
+    })()
+    return { rows, add, back, hasSelectedPreview: Boolean(selectedPreview), chipBg, dialogTitle, nativeSelect, clipped, rowCount: rows.length, tintedAvatars: avatars, iconLabel, metricIcon }
   })
   report.checks[key] = info
   if (key === 'list' || key === '390') {
     if (info.rowCount < 1) fail(key, 'blocks list empty')
     if (!info.add) fail(key, 'Добавить блок missing')
   }
+  if (key === '390') {
+    if (!info.iconLabel) fail(key, 'icon label missing')
+    if (/Текущая иконка/i.test(info.iconLabel)) fail(key, `generic icon label: ${info.iconLabel}`)
+  }
   if (key === 'selected') {
     if (!info.back) fail(key, 'missing Экран back link')
     if (!info.hasSelectedPreview) fail(key, 'preview selection missing')
     if (!info.chipBg || info.chipBg === 'rgba(0, 0, 0, 0)') fail(key, `selected chip missing: ${info.chipBg}`)
+    if (info.tintedAvatars?.length) fail(key, `tinted placeholders: ${info.tintedAvatars.join(',')}`)
   }
   if (key === 'add') {
     if (!/Добавить блок/.test(info.dialogTitle)) fail(key, `add popover missing: ${info.dialogTitle}`)
+    if (!info.metricIcon?.distinct) fail(key, 'Показатель icon not distinct from Группа')
   }
   if (info.clipped) fail(key, 'horizontal clip')
   if (info.nativeSelect) fail(key, 'native select in properties')
@@ -119,22 +141,23 @@ const browser = await chromium.launch({ headless: true })
   const goods = page.locator('[data-group="team"]').getByRole('button', { name: 'Товары' })
   if (await goods.isVisible().catch(() => false)) {
     await goods.click()
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(600)
     await dismiss(page)
   }
-  await page.waitForSelector('[aria-label="Блоки экрана"]', { timeout: 30000 })
+  await page.waitForSelector('[aria-label="Блоки экрана"]', { timeout: 60000 })
+  await dismiss(page)
   await selfCheck(page, 'list')
   await shot(page, 'fix9-builder-blocks-1440')
 
   const firstBlock = page.locator('[aria-label="Блоки экрана"] li').first().locator('button[class*="blockRowMain"], button').first()
   await firstBlock.click()
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(500)
   await selfCheck(page, 'selected')
   await shot(page, 'fix9-builder-selected-1440')
 
   // Keep selection for insert-after; open add popover.
   await page.getByRole('button', { name: 'Добавить блок' }).first().click()
-  await page.waitForSelector('[role="dialog"]', { timeout: 10000 })
+  await page.waitForSelector('[role="dialog"]', { timeout: 15000 })
   await selfCheck(page, 'add')
   await shot(page, 'fix9-builder-add-1440')
   await page.keyboard.press('Escape')

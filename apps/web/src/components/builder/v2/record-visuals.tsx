@@ -7,7 +7,8 @@ import { Avatar } from '@/components/ui/avatar'
 import { builderV2RecordTone, builderV2StatusTone } from './record-presentation'
 import ui from './view.module.css'
 
-export function BuilderV2RecordAvatar({ name, id, icon = 'apps', tone = true, forceIcon = false }: { name?: string; id: string; icon?: string; tone?: boolean; forceIcon?: boolean }) {
+export function BuilderV2RecordAvatar({ name, id, icon = 'apps', tone = false, forceIcon = false }: { name?: string; id: string; icon?: string; tone?: boolean; forceIcon?: boolean }) {
+  // Product/list placeholders stay neutral grey; hashed tints are opt-in only (people marks). Status badges stay semantic elsewhere.
   return <span className={`${presentation.avatar} ${ui.recordAvatar}`} data-tone={tone ? builderV2RecordTone(id) : undefined} aria-hidden="true" style={name && !forceIcon ? { background: 'transparent', padding: 0, overflow: 'hidden' } : undefined}>
     {name && !forceIcon ? <Avatar id={id || name} fill label={name} neutral={!tone} /> : <ProtoIcon name={icon} size={19} />}
   </span>

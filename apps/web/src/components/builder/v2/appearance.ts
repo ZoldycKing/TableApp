@@ -15,9 +15,10 @@ export const BUILDER_V2_COLORS = {
 export const BUILDER_V2_ICONS = [
   ['apps','Обзор'],['home','Главная'],['table','Таблица'],['template','Список'],
   ['folder','Папка'],['calendar','Календарь'],['chart','Диаграмма'],['users','Люди'],
-  ['box','Склад'],['clipboard','Задачи'],['wallet','Финансы'],['book','Заметки'],
+  ['user','Профиль'],['box','Склад'],['clipboard','Задачи'],['wallet','Финансы'],['book','Заметки'],
   ['wrench','Работы'],['heart','Личное'],['star','Избранное'],['action','Действия'],
-  ['plus','Добавление'],['settings','Настройки'],
+  ['plus','Добавление'],['settings','Настройки'],['tag','Тег'],['receipt','Чек'],
+  ['truck','Доставка'],['trash','Корзина'],['flower','Цветы'],['gauge','Показатель'],
 ] as const
 export type Rgb = readonly [number, number, number]
 

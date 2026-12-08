@@ -253,9 +253,7 @@
 }
 .blockRowMain:hover { background: var(--pn-soft); }
 .blockRow[data-selected] .blockRowMain:hover { background: transparent; }
-.blockRowMain[data-static] { cursor: default; }
-.blockRowMain[data-static]:hover { background: transparent; }
-.blockRow[data-template] { opacity: 0.92; }
+.blockRow[data-template] { opacity: 0.96; }
 .blockRowLabel {
   display: grid;
   gap: 1px;
@@ -471,35 +469,77 @@
 .dropLine > span { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: var(--pn-acc); color: #fff; font-size: 12px; white-space: nowrap; }
 .stageHint { flex-shrink: 0; padding: 0 16px 12px; color: #4A5D86; font-size: 12.5px; text-align: center; }
 
-.canvasBlocks { display: grid; gap: 14px; min-width: 0; }
+.canvasBlocks { display: grid; gap: 18px; min-width: 0; }
+/* Room for the outward ring + kind pill above the first block. */
+.canvasBlocks:has(> .canvasBlock[data-editing="true"]) {
+  padding-block: 28px 10px;
+  padding-inline: 8px;
+}
 .canvasBlocks > .canvasBlock:not(:has(*)) { display: none; }
 .canvasBlock { position: relative; min-width: 0; border-radius: 10px; overflow-wrap: anywhere; }
-/* Neutral hairline on hover/selected; blue token only on the selected chip. */
-.canvasBlock[data-editing="true"]:hover { outline: 1px solid var(--pn-ln); outline-offset: 4px; }
-.canvasBlock[data-selected="true"] { outline: 1px solid var(--pn-ln); outline-offset: 4px; }
-.blockPick { position: absolute; z-index: 2; inset: -4px; width: calc(100% + 8px); padding: 0; border: 0; border-radius: 12px; background: transparent; }
-.blockPick > span {
-  position: absolute; top: -12px; left: 6px; max-width: calc(100% - 12px);
-  padding: 1px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  border-radius: 5px; background: var(--pn-soft); color: var(--pn-ink2);
-  font-size: 12px; line-height: 16px; opacity: 0; pointer-events: none;
-  box-shadow: inset 0 0 0 1px var(--pn-ln);
+/*
+ * Selection chrome: absolute ring inset -6px (never overlaps content),
+ * kind pill sits fully above the ring (bottom edge on the ring’s top).
+ */
+.canvasBlock[data-editing="true"]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -6px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  pointer-events: none;
+  box-sizing: border-box;
 }
-.blockPick:hover > span, .blockPick:focus-visible > span { opacity: 1; }
-.canvasBlock[data-selected="true"] > .blockPick > span {
-  opacity: 1; background: var(--pn-acc); color: var(--sc-on-accent); box-shadow: none;
+.canvasBlock[data-editing="true"]:hover::before { border-color: var(--pn-ln); }
+.canvasBlock[data-selected="true"]::before {
+  border-color: var(--pn-acc);
+  border-width: 2px;
 }
-.groupPick { position: absolute; z-index: 2; inset: -4px; width: calc(100% + 8px); padding: 0; border: 0; border-radius: 12px; background: transparent; }
+.blockPick,
+.groupPick {
+  position: absolute;
+  z-index: 2;
+  inset: -6px;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+.blockPick > span,
 .groupPick > span {
-  position: absolute; top: -12px; left: 6px; max-width: calc(100% - 12px);
-  padding: 1px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  border-radius: 5px; background: var(--pn-soft); color: var(--pn-ink2);
-  font-size: 12px; line-height: 16px; opacity: 0; pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  transform: translateY(-100%);
+  padding: 2px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: var(--pn-soft);
+  color: var(--pn-ink2);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
   box-shadow: inset 0 0 0 1px var(--pn-ln);
 }
-.groupPick:hover > span, .groupPick:focus-visible > span { opacity: 1; }
+.blockPick:hover > span,
+.blockPick:focus-visible > span,
+.groupPick:hover > span,
+.groupPick:focus-visible > span { opacity: 1; }
+.canvasBlock[data-selected="true"] > .blockPick > span,
 .canvasBlock[data-selected="true"] > .groupPick > span {
-  opacity: 1; background: var(--pn-acc); color: var(--sc-on-accent); box-shadow: none;
+  opacity: 1;
+  background: var(--pn-acc);
+  color: var(--sc-on-accent);
+  box-shadow: none;
 }
 .canvasBlock[data-kind="columns"] { padding-top: 4px; }
 .canvasBlock .addInside { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }

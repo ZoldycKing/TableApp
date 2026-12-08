@@ -41,6 +41,7 @@ export function ListScreenShell({
   footer,
   hideHeader,
   desktopActions,
+  wrapMetrics,
 }: {
   title?: ReactNode
   meta?: ReactNode
@@ -60,6 +61,8 @@ export function ListScreenShell({
   hideHeader?: boolean
   /** Header actions stay on the desktop row; the phone uses the round add button. */
   desktopActions?: boolean
+  /** Builder: wrap the cards metrics row (e.g. selection chrome). */
+  wrapMetrics?: (metrics: ReactNode) => ReactNode
 }) {
   const visibleMetrics = metrics?.filter(metric => {
     if (metric.value == null || metric.value === '' || metric.value === '—') return false
@@ -95,6 +98,7 @@ export function ListScreenShell({
         : <div key={metric.key} className={shell.metric} data-tile={cards || undefined} data-wide={metric.wide || undefined}>{body}</div>
     })}
   </div> : null
+  const metricsNode = cards && summary ? (wrapMetrics ? wrapMetrics(summary) : summary) : null
   return <div className={shell.shell} data-layout="list">
     {!hideHeader && (title || actions) ? <header className={shell.header}>
       <div className={shell.headerCopy}>
@@ -103,7 +107,7 @@ export function ListScreenShell({
       </div>
       {actions ? <div className={shell.headerActions} data-desktop-only={desktopActions || undefined}>{actions}</div> : null}
     </header> : null}
-    {cards ? summary : null}
+    {metricsNode}
     <div className={shell.panel} data-shell-panel="">
       {!cards ? summary : null}
       {filterBar ?? ((tabs?.length || search || selects) ? <div className={shell.filters}>

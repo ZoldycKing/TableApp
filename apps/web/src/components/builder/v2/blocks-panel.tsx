@@ -50,6 +50,14 @@ export function isFlowerTodayScreen(app: AppV2, screenId: string): boolean {
   return Boolean(app.flower?.todayScreenId && app.flower.todayScreenId === screenId)
 }
 
+export function isFlowerTodayTemplateId(id: string): boolean {
+  return FLOWER_TODAY_TEMPLATE_BLOCKS.some(block => block.id === id)
+}
+
+export function flowerTodayTemplateBlock(id: string) {
+  return FLOWER_TODAY_TEMPLATE_BLOCKS.find(block => block.id === id)
+}
+
 export function blockLabel(node: AppV2Node): string {
   const kind = NODE_KINDS[node.type]?.[0] ?? node.type
   if (node.type === 'button' && node.label.trim()) return node.label.trim()
@@ -85,17 +93,25 @@ export function BuilderBlocksPanel({
       {hasList ? (
         <ul className={styles.blocksList} aria-label="Блоки экрана">
           {template
-            ? FLOWER_TODAY_TEMPLATE_BLOCKS.map(block => (
-                <li key={block.id} className={styles.blockRow} data-template="">
-                  <span className={styles.blockRowMain} data-static="">
-                    <span className={styles.elementMark}><ProtoIcon name={block.icon} size={18} /></span>
-                    <span className={styles.blockRowLabel}>
-                      <strong>{block.name}</strong>
-                      <small>{block.kind} · шаблон</small>
-                    </span>
-                  </span>
-                </li>
-              ))
+            ? FLOWER_TODAY_TEMPLATE_BLOCKS.map(block => {
+                const selected = selectedId === block.id
+                return (
+                  <li key={block.id} className={styles.blockRow} data-template="" data-selected={selected || undefined}>
+                    <button
+                      type="button"
+                      className={styles.blockRowMain}
+                      aria-current={selected ? 'true' : undefined}
+                      onClick={() => onSelect(block.id)}
+                    >
+                      <span className={styles.elementMark}><ProtoIcon name={block.icon} size={18} /></span>
+                      <span className={styles.blockRowLabel}>
+                        <strong>{block.name}</strong>
+                        <small>{block.kind} · шаблон</small>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })
             : null}
           {ids.map((id, index) => {
             const node = app.nodes.find(item => item.id === id)

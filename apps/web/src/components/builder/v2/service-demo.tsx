@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { fieldTimeZone, instantToWallClock, wallClockToInstant, type Field } from '@tableapp/schema'
 import { canOpenAppV2Screen, type AppV2Actor, type AppV2Record } from '@tableapp/schema/app-v2'
 import type { BuilderV2Table } from '@/lib/builder-v2'
+import { MESSAGES_SCREEN, withV2MessagesNav } from '@/lib/builder-v2-messages'
 import { projectServiceRows } from '@/lib/service-persist'
 import { templateExample } from '@/lib/templates/presentation'
 import { buildServiceV2App } from '@/lib/templates/service-v2'
@@ -35,7 +36,7 @@ export function serviceTemplateDemoModel(example = templateExample('service')) {
   return { app, tables, rows }
 }
 
-type DemoWho = 'sergey' | 'andrey' | 'petrov' | 'sidorova' | 'kim'
+type DemoWho = 'sergey' | 'andrey' | 'petrov' | 'sidorova' | 'kim' | 'gusev' | 'orlov'
 
 function demoNowMs(at = new Date()) {
   const wall = instantToWallClock(at, 'Europe/Moscow')
@@ -59,6 +60,8 @@ function goalFor(model: ReturnType<typeof serviceTemplateDemoModel>, view: strin
   const base = { who: 'andrey' as DemoWho, open: null as ServiceOpen, conversationShot: undefined as ServiceConversationShot | undefined }
   const bare = view.replace(/:files$/, '').replace(/-files$/, '')
   if (view === 'client' || view === 'cabinet') return { ...base, who: 'sidorova' as const, screenId: kit.clientListScreenId, recordId: undefined, open: null }
+  /** Both sections empty — kit EmptyState + Russian client name in the sidebar. */
+  if (view === 'client-empty') return { ...base, who: 'orlov' as const, screenId: kit.clientListScreenId, recordId: undefined, open: null }
   if (bare === 'client-repair' || view === 'client-repair-files') return { ...base, who: 'sidorova' as const, screenId: kit.clientRepairScreenId, recordId: repair('РМ-1042')?.id, open: null, conversationShot: conversationShotFor(view, false) }
   if (view === 'dashboard') return { ...base, who: 'sergey' as const, screenId: kit.dashboardScreenId, recordId: undefined, open: null }
   if (view === 'clients') return { ...base, who: 'sergey' as const, screenId: kit.clientsScreenId, recordId: undefined, open: null }
@@ -86,8 +89,16 @@ function actorFor(who: DemoWho): AppV2Actor {
   if (who === 'petrov') return { authenticated: true, id: 'demo_petrov', roleIds: ['client'], email: 'a.petrov@mail.ru', name: 'Алексей Петров', company: '' }
   if (who === 'sidorova') return { authenticated: true, id: 'demo_sidorova', roleIds: ['client'], email: 'm.sidorova@yandex.ru', name: 'Мария Сидорова', company: '' }
   if (who === 'kim') return { authenticated: true, id: 'demo_kim', roleIds: ['client'], email: 'm.kim@inbox.ru', name: 'Михаил Ким', company: '' }
+  if (who === 'gusev') return { authenticated: true, id: 'demo_gusev', roleIds: ['client'], email: 'a.gusev@mail.ru', name: 'Антон Гусев', company: '' }
+  if (who === 'orlov') return { authenticated: true, id: 'demo_orlov', roleIds: ['client'], email: 'i.orlov@mail.ru', name: 'Игорь Орлов', company: '' }
   if (who === 'sergey') return { authenticated: true, id: 'demo_sergey', roleIds: ['owner'], email: 'sergey@service-demo.ru', name: 'Сергей Волков', company: '' }
   return { authenticated: true, id: 'demo_andrey', roleIds: ['staff'], email: 'andrey@service-demo.ru', name: 'Андрей Морозов', company: '' }
+}
+
+function accountProfileFor(who: DemoWho, actor: AppV2Actor) {
+  if (who === 'sergey') return { name: actor.name || 'Сергей Волков', role: 'Владелец' }
+  if (who === 'andrey') return { name: actor.name || 'Андрей Морозов', role: 'Сотрудник' }
+  return { name: actor.name || actor.email || 'Клиент', role: 'Клиент' }
 }
 
 export function ServiceDemo({ view = 'repairs', bare = false, scheme, phone = false }: { view?: string; bare?: boolean; scheme?: 'light'; phone?: boolean }) {
@@ -109,16 +120,17 @@ export function ServiceDemo({ view = 'repairs', bare = false, scheme, phone = fa
     setRecordId(goal.recordId)
     setOpen(goal.open)
     setConversationShot(goal.conversationShot)
-    setRows(goal.who === 'petrov' || goal.who === 'sidorova' || goal.who === 'kim' ? projectServiceRows(model.app, actor, model.rows) : model.rows)
+    setRows(goal.who === 'petrov' || goal.who === 'sidorova' || goal.who === 'kim' || goal.who === 'gusev' || goal.who === 'orlov' ? projectServiceRows(model.app, actor, model.rows) : model.rows)
   }, [model, view])
   if (!model?.app.service || !screenId) return <div data-service-root data-service-screen="loading" />
   const themed = scheme ? { ...model.app, theme: { ...model.app.theme, scheme: 'light' as const } } : model.app
   const actor = actorFor(who)
-  const visible = { ...themed, screens: themed.screens.filter(screen => canOpenAppV2Screen(themed, actor, screen.id)) }
+  const withMessages = withV2MessagesNav(themed, actor)
+  const visible = { ...withMessages, screens: withMessages.screens.filter(screen => screen.id === MESSAGES_SCREEN || canOpenAppV2Screen(themed, actor, screen.id)) }
   const navigate = (id: string, rowId?: string) => { setScreenId(id); setRecordId(rowId); setOpen(null) }
   return <BuilderV2Theme app={themed}><ServiceRowsContext value={{ rows, setRows, open, now: demoNowMs(), sample: true, conversationShot }}>
     <div data-service-root data-service-screen={view} data-preview-screen={screenId} data-conversation-files={conversationShot ? '1' : undefined}>
-      <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={phone} deviceMode={phone ? 'phone' : 'auto'} fullScreen={bare} onNavigate={navigate}>
+      <BuilderV2AppFrame app={visible} screenId={screenId} title="" phone={phone} deviceMode={phone ? 'phone' : 'desktop'} fullScreen={bare} onNavigate={navigate} accountProfile={accountProfileFor(who, actor)}>
         <AppV2Renderer live app={visible} tables={model.tables} actor={actor} screenId={screenId} record={rows.find(row => row.id === recordId)} onNavigate={navigate} />
       </BuilderV2AppFrame>
     </div>

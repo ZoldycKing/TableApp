@@ -48,6 +48,7 @@ export const service: TemplateDef = {
         { key: 'vektor', values: { name: 'ООО «Вектор»', email: 'office@vektor-demo.ru', phone: '+7 495 120-44-00', note: 'Корпоративные ноутбуки. Акт выдачи на бухгалтерию.' } },
         { key: 'kim', values: { name: 'Михаил Ким', email: 'm.kim@inbox.ru', phone: '+7 916 700-18-25', note: 'Кафе «Огонёк» — техника на кухне, срочные сроки.' } },
         { key: 'gusev', values: { name: 'Антон Гусев', email: 'a.gusev@mail.ru', phone: '+7 903 555-00-11', note: 'Забирает сам, предоплату вносит при приёмке.' } },
+        { key: 'orlov', values: { name: 'Игорь Орлов', email: 'i.orlov@mail.ru', phone: '+7 926 111-22-33', note: 'Новый клиент — ремонтов ещё нет, кабинет пустой.' } },
       ],
     },
     {

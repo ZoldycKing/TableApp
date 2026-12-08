@@ -15,6 +15,17 @@ export function emptyFlowerBasket(requestId = crypto.randomUUID()): FlowerBasket
   return { requestId, items: [] }
 }
 
+/** In-memory empty baskets so repeated reads keep a stable requestId until written. */
+const ephemeralEmpty = new Map<string, FlowerBasket>()
+
+function emptyBasketFor(appId: string): FlowerBasket {
+  const existing = ephemeralEmpty.get(appId)
+  if (existing) return existing
+  const next = emptyFlowerBasket()
+  ephemeralEmpty.set(appId, next)
+  return next
+}
+
 export function flowerBasketPayload(basket: FlowerBasket) {
   return serializeFlowerCart(basket)
 }
@@ -107,17 +118,20 @@ export function readFlowerBasket(appId: string): FlowerBasket {
   if (typeof window === 'undefined') return emptyFlowerBasket('00000000-0000-4000-8000-000000000000')
   try {
     const raw = window.sessionStorage.getItem(key(appId))
-    if (!raw) return emptyFlowerBasket()
+    if (!raw) return emptyBasketFor(appId)
     const parsed = accept(JSON.parse(raw) as Partial<FlowerBasket>)
-    return parsed ?? emptyFlowerBasket()
+    if (!parsed) return emptyBasketFor(appId)
+    ephemeralEmpty.delete(appId)
+    return parsed
   } catch {
-    return emptyFlowerBasket()
+    return emptyBasketFor(appId)
   }
 }
 
 export function writeFlowerBasket(appId: string, basket: FlowerBasket) {
   if (typeof window === 'undefined') return
   try {
+    ephemeralEmpty.delete(appId)
     window.sessionStorage.setItem(key(appId), serializeFlowerCart(basket))
     window.dispatchEvent(new CustomEvent(eventName, { detail: { appId } }))
   } catch {

@@ -17,6 +17,7 @@ import { prepareOrderDeliveryWrite, assertOrderDeliveryDeletion } from './order-
 import { prepareOrderStockWrite, assertOrderStockDeletion } from './order-stock-store'
 import { prepareProductionStockWrite, assertProductionStockDeletion, type ProductionStockAuthorization } from './production-stock-write'
 import { memberTableFields,restrictedTables,tablePermission,type TableMember } from './table-permissions'
+import { publishRowNotificationEvent } from './notifications/publish-row'
 
 export class RowWriteError extends Error {
   constructor(readonly code: 'missing' | 'conflict' | 'denied' | 'invalid', message: string) {
@@ -175,6 +176,12 @@ export async function createRow(context: RowTransaction, tableId: string, data: 
   if (!inserted.length) throw new RowWriteError('conflict', 'Идентификатор строки уже занят')
   await linkRowAttachments(tableId, id, fields, after, context.tx, actor)
   await history(context, tableId, id, 'create', actor, null, after)
+  await publishRowNotificationEvent(
+    context.workspaceId,
+    'row.created',
+    { tableId, rowId: id, data: after },
+    context.tx,
+  )
   return { id, duplicate: false }
 }
 
@@ -206,6 +213,12 @@ export async function updateRow(context: RowTransaction, tableId: string, rowId:
     .where(and(eq(rows.id, rowId), eq(rows.tableId, tableId), isNull(rows.deletedAt)))
   await linkRowAttachments(tableId, rowId, fields, changed, context.tx, actor)
   await history(context, tableId, rowId, 'update', actor, before, after)
+  await publishRowNotificationEvent(
+    context.workspaceId,
+    'row.updated',
+    { tableId, rowId, data: after },
+    context.tx,
+  )
   return after
 }
 

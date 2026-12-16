@@ -15,7 +15,7 @@ export function AppSettingsShell({
 }: {
   appId: string
   appName: string
-  section: 'payments'
+  section: 'payments' | 'notifications'
   showPayments?: boolean
   children: ReactNode
 }) {
@@ -31,8 +31,8 @@ export function AppSettingsShell({
         <span className={css.here}>Настройки</span>
       </nav>
 
-      {showPayments ? (
-        <nav className={css.tabs} aria-label="Разделы настроек">
+      <nav className={css.tabs} aria-label="Разделы настроек">
+        {showPayments ? (
           <Link
             href={`/apps/${encodeURIComponent(appId)}/payments`}
             className={css.tab}
@@ -40,8 +40,15 @@ export function AppSettingsShell({
           >
             Оплата
           </Link>
-        </nav>
-      ) : null}
+        ) : null}
+        <Link
+          href={`/apps/${encodeURIComponent(appId)}/notifications`}
+          className={css.tab}
+          aria-current={section === 'notifications' ? 'page' : undefined}
+        >
+          Уведомления
+        </Link>
+      </nav>
 
       <div className={css.body}>{children}</div>
     </div>

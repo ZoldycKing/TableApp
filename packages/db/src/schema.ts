@@ -1093,13 +1093,12 @@ export const appPayments = pgTable('app_payments', {
 ])
 
 /**
- * Простой outbox доменных событий для будущего движка сценариев (PR D).
- * C1 только пишет; обработчик сценариев — позже.
+ * Outbox доменных событий для движка сценариев (уведомления).
  */
 export const domainEvents = pgTable('domain_events', {
   id: text('id').primaryKey(),
   workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
-  /** Например `app_payment.succeeded`. */
+  /** Например `app_payment.succeeded` / `row.created`. */
   type: text('type').notNull(),
   payload: jsonb('payload').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1108,4 +1107,77 @@ export const domainEvents = pgTable('domain_events', {
 }, (t) => [
   index('domain_events_pending_idx').on(t.workspaceId, t.processedAt, t.createdAt),
   index('domain_events_type_idx').on(t.type, t.createdAt),
+])
+
+// --- Уведомления: каналы, рецепты, лог, отложенные задачи --------------------
+
+/** Каналы доставки уведомлений приложения (email / Telegram). */
+export const appNotificationChannels = pgTable('app_notification_channels', {
+  appId: text('app_id').primaryKey().references(() => apps.id, { onDelete: 'cascade' }),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  emailEnabled: boolean('email_enabled').notNull().default(false),
+  telegramEnabled: boolean('telegram_enabled').notNull().default(false),
+  /** AES-GCM шифротекст токена бота (AI_SECRETS_KEY). */
+  telegramBotTokenCipher: text('telegram_bot_token_cipher'),
+  telegramBotTokenHint: text('telegram_bot_token_hint'),
+  /** chat_id владельца для исходящих сообщений. */
+  telegramChatId: text('telegram_chat_id'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('app_notification_channels_workspace_idx').on(t.workspaceId),
+])
+
+/** Готовый рецепт уведомления (один на kind в приложении). */
+export const appNotificationRecipes = pgTable('app_notification_recipes', {
+  id: text('id').primaryKey(),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  enabled: boolean('enabled').notNull().default(false),
+  channel: text('channel').notNull().default('email'),
+  params: jsonb('params').notNull().default({}),
+  template: text('template').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('app_notification_recipes_kind_key').on(t.appId, t.kind),
+  index('app_notification_recipes_app_idx').on(t.appId),
+])
+
+/** Лог отправок (идемпотентность по ключу). */
+export const appNotificationDeliveries = pgTable('app_notification_deliveries', {
+  id: text('id').primaryKey(),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  recipeId: text('recipe_id').references(() => appNotificationRecipes.id, { onDelete: 'set null' }),
+  channel: text('channel').notNull(),
+  status: text('status').notNull(),
+  error: text('error'),
+  recipientHint: text('recipient_hint'),
+  preview: text('preview'),
+  idempotencyKey: text('idempotency_key').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('app_notification_deliveries_idem_key').on(t.idempotencyKey),
+  index('app_notification_deliveries_app_idx').on(t.appId, t.createdAt),
+])
+
+/** Отложенные задачи (напоминания, проверка предоплаты). */
+export const appNotificationJobs = pgTable('app_notification_jobs', {
+  id: text('id').primaryKey(),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  recipeId: text('recipe_id').notNull().references(() => appNotificationRecipes.id, { onDelete: 'cascade' }),
+  eventType: text('event_type').notNull(),
+  payload: jsonb('payload').notNull().default({}),
+  readyAt: timestamp('ready_at', { withTimezone: true }).notNull(),
+  status: text('status').notNull().default('queued'),
+  attempts: integer('attempts').notNull().default(0),
+  lastError: text('last_error'),
+  idempotencyKey: text('idempotency_key').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+}, (t) => [
+  uniqueIndex('app_notification_jobs_idem_key').on(t.idempotencyKey),
+  index('app_notification_jobs_ready_idx').on(t.status, t.readyAt),
 ])

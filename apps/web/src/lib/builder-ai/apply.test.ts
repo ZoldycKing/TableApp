@@ -10,6 +10,7 @@ const tables: BuilderV2Table[] = [{
   primaryFieldId: 'fld_name',
   fields: [
     { id: 'fld_name', name: 'Имя', type: 'text' },
+    { id: 'fld_phone', name: 'Телефон', type: 'phone' },
     { id: 'fld_mail', name: 'Почта', type: 'email' },
   ],
   views: [],
@@ -50,7 +51,11 @@ describe('applyBuilderAiProposal', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.app.screens.some(screen => screen.name === 'Клиенты')).toBe(true)
-    expect(result.app.nodes.some(node => node.type === 'collection')).toBe(true)
+    const collection = result.app.nodes.find(node => node.type === 'collection')
+    expect(collection?.type).toBe('collection')
+    if (collection?.type === 'collection') {
+      expect(collection.subtitleFieldId).toBe('fld_phone')
+    }
     expect(result.app.nodes.some(node => node.type === 'form')).toBe(true)
   })
 

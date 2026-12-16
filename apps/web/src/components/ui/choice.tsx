@@ -4,7 +4,7 @@ import { IconCheck } from '@tabler/icons-react'
 import css from './ui.module.css'
 
 export function Checkbox({
-  checked, onChecked, label, disabled = false, labelHidden = false, demoFocus = false,
+  checked, onChecked, label, disabled = false, labelHidden = false, demoFocus = false, align = 'center',
 }: {
   checked: boolean
   onChecked: (checked: boolean) => void
@@ -14,6 +14,8 @@ export function Checkbox({
   labelHidden?: boolean
   /** Static focus ring for /design-kit demos (does not steal real focus). */
   demoFocus?: boolean
+  /** `start` — длинный текст: квадрат у первой строки, подпись слева. */
+  align?: 'center' | 'start'
 }) {
   return (
     <button
@@ -23,10 +25,11 @@ export function Checkbox({
       aria-checked={checked}
       disabled={disabled}
       data-demo-focus={demoFocus || undefined}
+      data-align={align === 'start' ? 'start' : undefined}
       onClick={() => onChecked(!checked)}
     >
       <span className={css.box} aria-hidden>{checked ? <IconCheck size={12} stroke={2.5} /> : null}</span>
-      {labelHidden ? <span className={css.srOnly}>{label}</span> : label}
+      {labelHidden ? <span className={css.srOnly}>{label}</span> : <span className={css.choiceLabel}>{label}</span>}
     </button>
   )
 }

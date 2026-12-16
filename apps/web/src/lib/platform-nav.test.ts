@@ -38,16 +38,17 @@ describe('состав', () => {
     }
   })
 
-  it('мёртвых разделов нет: ни тарифа, ни дорожной карты, ни настроек', () => {
+  it('мёртвых разделов нет: ни тарифа, ни дорожной карты, ни общих настроек', () => {
     /*
      * Страниц под них ещё не существует. Пункт, ведущий в пустоту, хуже
      * отсутствующего: человек нажимает, попадает на ошибку и перестаёт
-     * доверять остальному меню.
+     * доверять остальному меню. «ИИ-модель» — живой раздел владельца.
      */
     const hrefs = NAV_ITEMS.map((item) => item.href)
     expect(hrefs).not.toContain('/billing')
     expect(hrefs).not.toContain('/roadmap')
     expect(hrefs).not.toContain('/settings')
+    expect(hrefs).toContain('/ai')
   })
 
   it('безопасность не в списке разделов', () => {
@@ -73,9 +74,10 @@ describe('подсветка вложенных страниц', () => {
     expect(activeNavId('/apps/app_123/settings')).toBe('apps')
   })
 
-  it('расход и команда подсвечивают себя', () => {
+  it('расход, команда и ИИ-модель подсвечивают себя', () => {
     expect(activeNavId('/usage')).toBe('usage')
     expect(activeNavId('/team')).toBe('team')
+    expect(activeNavId('/ai')).toBe('ai')
   })
   it('общая переписка подсвечивает «Сообщения»', () => {
     expect(activeNavId('/messages')).toBe('messages')
@@ -111,18 +113,20 @@ describe('подсветка вложенных страниц', () => {
 })
 
 describe('видимость по роли', () => {
-  it('сейчас все разделы открыты всем участникам', () => {
-    /*
-     * Ни один раздел платформы не закрыт по роли — закрыты отдельные
-     * действия внутри них. Список это лишь отражает.
-     */
+  it('ИИ-модель видит только владелец', () => {
+    expect(navItemsFor('owner').some((item) => item.id === 'ai')).toBe(true)
+    expect(navItemsFor('editor').some((item) => item.id === 'ai')).toBe(false)
+    expect(navItemsFor('viewer').some((item) => item.id === 'ai')).toBe(false)
+  })
+
+  it('остальные разделы открыты всем участникам', () => {
+    const shared = NAV_ITEMS.filter((item) => !item.roles)
     for (const role of ['owner', 'editor', 'viewer']) {
-      expect(navItemsFor(role).length, role).toBe(NAV_ITEMS.length)
+      expect(navItemsFor(role).filter((item) => !item.roles).length, role).toBe(shared.length)
     }
   })
 
   it('пункт с ролями показывается только им', () => {
-    // Место под тариф, который будет только владельцу.
     const items: NavItem[] = [{ ...NAV_ITEMS[0]!, id: 'billing', roles: ['owner'] }]
     const forOwner = items.filter((item) => !item.roles || item.roles.includes('owner'))
     const forEditor = items.filter((item) => !item.roles || item.roles.includes('editor'))

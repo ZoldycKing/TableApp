@@ -246,6 +246,13 @@
       "when": 1796215000000,
       "tag": "0034_drop_system_views",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797431809081,
+      "tag": "0035_curvy_meltdown",
+      "breakpoints": true
     }
   ]
 }

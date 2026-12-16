@@ -232,6 +232,19 @@
   color: var(--sc-text);
   font-size: 14.5px;
   cursor: pointer;
+  text-align: left;
+}
+.choice[data-align='start'] {
+  align-items: flex-start;
+  width: 100%;
+}
+.choiceLabel {
+  min-width: 0;
+  text-align: left;
+  line-height: 1.4;
+}
+.choice[data-align='start'] .box {
+  margin-top: 2px;
 }
 .box, .knob {
   display: grid;

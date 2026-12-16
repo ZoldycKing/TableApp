@@ -113,6 +113,15 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'workspace',
     match: ['/usage'],
   },
+  {
+    id: 'ai',
+    label: 'ИИ-модель',
+    href: '/ai',
+    icon: 'spark',
+    group: 'workspace',
+    match: ['/ai'],
+    roles: ['owner'],
+  },
 ]
 
 /** Пункты, положенные этой роли. */

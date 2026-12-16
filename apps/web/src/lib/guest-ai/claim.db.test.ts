@@ -7,19 +7,15 @@ import { GUEST_AI_DRAFT_TTL_MS, newId } from '@tableapp/schema'
 const env = resolve(import.meta.dirname, '../../../../.env')
 if (!process.env.DATABASE_URL && existsSync(env)) process.loadEnvFile(env)
 
-vi.mock('./reply', () => ({
-  runGuestAiReply: vi.fn(async ({ text }: { text: string }) => ({
-    ok: true as const,
-    reply: {
-      message: `Тестовый ответ на «${text.slice(0, 80)}». Соберу список и форму.`,
-      proposal: {
-        kind: 'clarify' as const,
-        question: 'Для кого приложение?',
-        chips: ['Клиенты', 'Команда'],
-      },
-    },
-  })),
-}))
+vi.mock('./reply', async () => {
+  const { planGuestAiReply } = await import('./plan')
+  return {
+    runGuestAiReply: vi.fn(async ({ text, preview }: { text: string; preview: unknown }) => ({
+      ok: true as const,
+      reply: planGuestAiReply({ text, preview: preview as never }),
+    })),
+  }
+})
 
 describe.skipIf(!process.env.DATABASE_URL)('guest AI draft claim', () => {
   let data: typeof import('@tableapp/db')
@@ -84,7 +80,22 @@ describe.skipIf(!process.env.DATABASE_URL)('guest AI draft claim', () => {
     const messages = await history.loadBuilderAiHistory(workspaceId, claimed.appId)
     expect(messages.map(item => item.role)).toEqual(['user', 'assistant'])
     expect(messages[0]!.content).toContain('заявок')
-    expect(messages[1]!.content).toContain('Тестовый ответ')
+    expect(messages[1]!.content).toMatch(/колонки|Клиент|Статус/)
+    expect(messages[1]!.content).not.toMatch(/тестового режима|Подключите встроенную/)
+    expect(messages[1]!.proposal?.kind).toBe('change')
+    if (messages[1]!.proposal?.kind === 'change') {
+      expect(messages[1]!.proposal.operations.some(op => op.op === 'build_starter')).toBe(false)
+      expect(messages[1]!.proposal.operations.some(op => op.op === 'add_collection')).toBe(true)
+    }
+
+    const [appRow] = await data.db.select().from(data.apps).where(eq(data.apps.id, claimed.appId))
+    const definition = (await import('@tableapp/schema/app-definition')).readAppDefinition(appRow?.draft)
+    expect(definition.ok && definition.formatVersion === 2).toBe(true)
+    if (definition.ok && definition.formatVersion === 2) {
+      // До «Применить» — пустая главная, без списка из стартера.
+      expect(definition.app.nodes).toEqual([])
+      expect(definition.app.sources).toEqual([])
+    }
 
     const again = await claim.claimGuestAiDraft({
       draftId: created.draft.draftId,

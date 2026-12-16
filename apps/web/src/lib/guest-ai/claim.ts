@@ -7,19 +7,20 @@ import {
   readSheets,
 } from '@tableapp/import'
 import {
-  builderAiProposalSchema,
-  type BuilderAiProposal,
+  guestAiSheetPreviewSchema,
+  type GuestAiReply,
+  type GuestAiSheetPreview,
 } from '@tableapp/schema'
 import { readAppDefinition, validateAppV2Definition } from '@tableapp/schema/app-definition'
 import { and, eq, isNull } from 'drizzle-orm'
 import { lockAppSlugs, uniqueSlug } from '@/lib/app-slug'
 import { appendBuilderAiMessage } from '@/lib/builder-ai/history'
 import { loadBuilderV2Catalog, newBuilderV2App } from '@/lib/builder-v2'
-import { prepareImportedBuilderApp } from '@/lib/builder-v2-import'
 import { runSheetImport } from '@/lib/import-run'
 import { writeRows } from '@/lib/row-mutations'
 import type { Member } from '@/lib/session'
 import { base64ToBytes, isSpreadsheetName } from './file'
+import { planGuestAiReply, suggestGuestScreenName } from './plan'
 import { hashClaimToken } from './security'
 
 export type ClaimGuestDraftResult =
@@ -101,16 +102,29 @@ async function createBlankGuestApp(member: Member, draftId: string, name: string
   })
 }
 
-function parseProposal(value: unknown): BuilderAiProposal | null {
+function parsePreview(value: unknown): GuestAiSheetPreview | null {
   if (value == null) return null
-  const parsed = builderAiProposalSchema.safeParse(value)
+  const parsed = guestAiSheetPreviewSchema.safeParse(value)
   return parsed.success ? parsed.data : null
+}
+
+/** Ответ для посева чата: с реальными id таблицы после импорта. */
+function claimReply(
+  draft: typeof guestAiDrafts.$inferSelect,
+  table: { id: string; name: string; fields: { id: string; name: string; type: string }[] } | null,
+): GuestAiReply {
+  return planGuestAiReply({
+    text: draft.text,
+    preview: parsePreview(draft.sheetPreview),
+    table,
+  })
 }
 
 async function seedGuestChat(
   member: Member,
   appId: string,
   draft: typeof guestAiDrafts.$inferSelect,
+  table: { id: string; name: string; fields: { id: string; name: string; type: string }[] } | null,
 ): Promise<void> {
   const [any] = await db
     .select({ id: aiBuilderMessages.id })
@@ -119,27 +133,25 @@ async function seedGuestChat(
     .limit(1)
   if (any) return
 
+  const reply = claimReply(draft, table)
   await appendBuilderAiMessage({
     workspaceId: member.workspaceId,
     appId,
     role: 'user',
     content: draft.text,
   })
-  if (draft.assistantMessage) {
-    await appendBuilderAiMessage({
-      workspaceId: member.workspaceId,
-      appId,
-      role: 'assistant',
-      content: draft.assistantMessage,
-      proposal: parseProposal(draft.assistantProposal),
-    })
-  }
+  await appendBuilderAiMessage({
+    workspaceId: member.workspaceId,
+    appId,
+    role: 'assistant',
+    content: reply.message,
+    proposal: reply.proposal,
+  })
 }
 
 /**
- * После входа: импорт файла (если был), создание приложения-черновика,
- * посев истории ИИ-чата. Повторный claim того же черновика в том же пространстве
- * возвращает уже созданное приложение.
+ * После входа: импорт файла (если был), пустое приложение-черновик (экраны — после «Применить»),
+ * посев истории ИИ-чата с конкретным предложением по колонкам. Повторный claim идемпотентен.
  */
 export async function claimGuestAiDraft(input: {
   draftId: string
@@ -161,14 +173,15 @@ export async function claimGuestAiDraft(input: {
   }
 
   if (draft.claimedAppId && draft.claimedWorkspaceId === input.member.workspaceId) {
-    await seedGuestChat(input.member, draft.claimedAppId, draft)
+    await seedGuestChat(input.member, draft.claimedAppId, draft, null)
     return { ok: true, appId: draft.claimedAppId, alreadyClaimed: true }
   }
   if (draft.claimedAt) {
     return { ok: false, error: 'Этот черновик уже использован в другом пространстве' }
   }
 
-  let appId: string
+  let importedTableId: string | null = null
+  let appName = draft.text.split(/[.!?\n]/u)[0]?.trim() || 'Черновик с лендинга'
 
   if (draft.fileContent && draft.fileName) {
     const material = await materializeImport(draft)
@@ -185,17 +198,28 @@ export async function claimGuestAiDraft(input: {
       { workspaceId: input.member.workspaceId, userId: input.member.userId },
     )
     if (!imported.ok) return { ok: false, error: imported.error }
-    const prepared = await prepareImportedBuilderApp(runId, imported.tableId ?? undefined, input.member)
-    if (!prepared.ok) return prepared
-    appId = prepared.appId
-  } else {
-    const nameHint = draft.text.split(/[.!?\n]/u)[0]?.trim() || 'Черновик с лендинга'
-    const created = await createBlankGuestApp(input.member, draftId, nameHint)
-    if (!created.ok) return created
-    appId = created.appId
+    importedTableId = imported.tableId
+    appName = suggestGuestScreenName(draft.text, material.sheet)
   }
 
-  await seedGuestChat(input.member, appId, draft)
+  const created = await createBlankGuestApp(input.member, draftId, appName)
+  if (!created.ok) return created
+  const appId = created.appId
+
+  let tableMeta: { id: string; name: string; fields: { id: string; name: string; type: string }[] } | null = null
+  if (importedTableId) {
+    const catalog = await loadBuilderV2Catalog(input.member.workspaceId)
+    const found = catalog.tables.find(item => item.id === importedTableId)
+    if (found) {
+      tableMeta = {
+        id: found.id,
+        name: found.name,
+        fields: found.fields.map(field => ({ id: field.id, name: field.name, type: field.type })),
+      }
+    }
+  }
+
+  await seedGuestChat(input.member, appId, draft, tableMeta)
 
   const marked = await db
     .update(guestAiDrafts)

@@ -1,0 +1,100 @@
+.root {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  min-width: 0;
+  padding: 18px 20px 96px;
+  color: var(--sc-text);
+  font-family: var(--font-scatta-sans), var(--sc-font);
+  display: grid;
+  gap: 20px;
+  justify-items: stretch;
+}
+
+@media (min-width: 640px) {
+  .root {
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-bottom: 48px;
+  }
+}
+
+.column {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+  max-width: 40rem;
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-md);
+  background: var(--sc-bg-surface, var(--sc-bg));
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.cardHint {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.meta {
+  margin: 0;
+  color: var(--sc-text-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.actionsEnd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.check {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.check[data-tone='ok'] {
+  color: var(--sc-ok, var(--sc-text-2));
+}
+
+.check[data-tone='error'] {
+  color: var(--sc-danger, var(--sc-text));
+  font-weight: 600;
+}
+
+.denied {
+  max-width: 40rem;
+}

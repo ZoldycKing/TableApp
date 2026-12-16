@@ -43,6 +43,10 @@ export const ID_PREFIX = {
   aiChat: 'ach',
   /** Гостевой черновик с лендинга (текст + опциональный файл, 24 часа). */
   guestAiDraft: 'gad',
+  /** Платёж внутри приложения (ЮKassa магазин владельца). */
+  appPayment: 'apy',
+  /** Доменное событие (outbox для сценариев). */
+  domainEvent: 'devt',
 } as const
 
 export type IdKind = keyof typeof ID_PREFIX

@@ -267,6 +267,13 @@
       "when": 1797440000000,
       "tag": "0037_guest_ai_draft",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797444000000,
+      "tag": "0038_app_payments",
+      "breakpoints": true
     }
   ]
 }

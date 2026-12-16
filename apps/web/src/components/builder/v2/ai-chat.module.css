@@ -26,6 +26,13 @@
   color: var(--ai-ink);
 }
 
+/* В шторке — без собственной карточки: контент на фоне Modal. */
+.panel[data-embedded='true'] {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .heading {
   display: flex;
   align-items: center;
@@ -249,6 +256,10 @@
   border-top: 1px solid color-mix(in srgb, var(--ai-ink) 8%, transparent);
 }
 
+.panel[data-embedded='true'] .composer {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
 .composerBox {
   display: grid;
   gap: 6px;
@@ -262,15 +273,20 @@
   box-shadow: inset 0 0 0 1.5px var(--ai-acc), 0 0 0 4px color-mix(in srgb, var(--ai-acc) 14%, transparent);
 }
 
-.composerInput {
+/* Специфичность выше .editor textarea (resize/border/фон). */
+.panel .composerBox textarea.composerInput {
+  display: block;
   width: 100%;
+  min-width: 0;
   min-height: 40px;
-  max-height: 140px;
+  max-height: 160px;
+  height: auto;
   margin: 0;
   padding: 6px 4px 2px;
   border: 0;
   border-radius: 0;
   resize: none;
+  overflow-x: hidden;
   overflow-y: auto;
   background: transparent;
   color: var(--ai-ink);
@@ -278,13 +294,19 @@
   font-size: 14px;
   line-height: 1.4;
   box-shadow: none;
-}
-
-.composerInput:focus {
   outline: none;
+  appearance: none;
+  field-sizing: content;
 }
 
-.composerInput:disabled {
+.panel .composerBox textarea.composerInput:focus,
+.panel .composerBox textarea.composerInput:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+
+.panel .composerBox textarea.composerInput:disabled {
   opacity: 0.6;
 }
 

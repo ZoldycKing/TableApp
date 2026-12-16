@@ -488,7 +488,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
             setPanel(next ? 'ai' : 'canvas')
             return next
           })
-        }}><ProtoIcon name="chat" size={16} />ИИ</button> : null}
+        }}><ProtoIcon name="chat" size={16} /><span>ИИ</span></button> : null}
         {editing && tab !== 'data' ? <button type="button" className={`${styles.outlineButton} ${styles.desktopOnly}`} aria-current={appearance ? 'page' : undefined} onClick={openAppearance}>Оформление</button> : null}
         {canEdit && <button type="button" className={`${styles.outlineButton} ${styles.desktopOnly}`} onClick={() => setModal({ type: 'access' })}>Доступ</button>}
         <button type="button" className={editing ? styles.outlineButton : styles.secondary} aria-label={editing ? 'Предпросмотр' : 'К редактору'} onClick={() => { setEditing(!editing); setTab('screens'); setAppearance(false); setPanel('canvas') }}><ProtoIcon name={editing ? 'eye' : 'back'} size={16} /><span className={ui.widePreview}>{editing ? 'Предпросмотр' : 'К редактору'}</span><span className={ui.compactPreview}>{editing ? 'Просмотр' : 'Редактор'}</span></button>

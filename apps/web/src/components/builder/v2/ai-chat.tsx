@@ -42,7 +42,7 @@ function changeLines(proposal: BuilderAiProposal, tables: readonly BuilderV2Tabl
 function resizeComposer(node: HTMLTextAreaElement | null) {
   if (!node) return
   node.style.height = '0px'
-  node.style.height = `${Math.min(140, Math.max(40, node.scrollHeight))}px`
+  node.style.height = `${Math.min(160, Math.max(40, node.scrollHeight))}px`
 }
 
 export function BuilderAiChat({
@@ -180,7 +180,12 @@ export function BuilderAiChat({
   }
 
   return (
-    <aside className={styles.panel} data-area="ai" aria-label="ИИ-чат конструктора">
+    <aside
+      className={styles.panel}
+      data-area="ai"
+      data-embedded={hideHeading ? 'true' : undefined}
+      aria-label="ИИ-чат конструктора"
+    >
       {hideHeading ? null : (
         <div className={styles.heading}>
           <h2>ИИ-помощник</h2>

@@ -403,8 +403,30 @@
 .workspace[data-editing="true"][data-ai="true"] { grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) 308px; }
 .workspace[data-editing="true"][data-ai="true"][data-props="false"] { grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); }
 .aiDesktop { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.aiSheetBody { display: flex; flex-direction: column; min-height: min(72vh, 640px); margin: -4px -4px 0; }
-.aiSheetBody > * { flex: 1; min-height: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.aiSheetBody {
+  display: flex;
+  flex-direction: column;
+  /* Снимаем padding Modal (.modalBody = 16px). */
+  margin: -16px;
+  width: calc(100% + 32px);
+  min-height: min(70dvh, 560px);
+  height: calc(100% + 32px);
+  max-height: none;
+}
+.aiSheetBody > * {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+@media (max-width: 767px) {
+  .aiSheetBody {
+    /* На телефоне у sheet ещё padding-bottom с safe-area. */
+    margin-bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
+    height: calc(100% + 16px + 20px + env(safe-area-inset-bottom, 0px));
+  }
+}
 .sidebar, .properties { min-width: 0; min-height: 0; overflow-y: auto; background: var(--pn-panel); border-radius: 14px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--pn-ink) 7%, transparent), 0 1px 3px color-mix(in srgb, var(--pn-ink) 4%, transparent); }
 .sidebar { padding: 14px 12px 16px; }
 .properties { padding: 14px 16px 48px; }
@@ -833,7 +855,15 @@ button.recordRow:hover { background: var(--pn-soft); }
 @media (max-width: 700px) {
   .header { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 10px 8px; }
   .brandArea { grid-column: auto; grid-row: auto; }
-  .headerActions { grid-column: auto; grid-row: auto; justify-content: space-between; }
+  .headerActions {
+    grid-column: auto;
+    grid-row: auto;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
   .modeSeg, .progressSteps { grid-column: auto; grid-row: auto; justify-self: stretch; }
   .modeSeg > button { flex: 1; padding: 0 6px; }
   .progressSteps { justify-content: space-between; gap: 0; }
@@ -844,7 +874,21 @@ button.recordRow:hover { background: var(--pn-soft); }
   .studioName input { max-width: 150px; }
   .deviceToggle { display: none; }
   .outlineButton span { display: none; }
-  .outlineButton { width: 36px; padding: 0; justify-content: center; }
+  .outlineButton {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    overflow: visible;
+  }
+  .outlineButton :global(svg) { display: block; margin: 0; flex-shrink: 0; }
+  .publishButton {
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .headerMenu { flex-shrink: 0; }
   .workspace { padding: 0 0 6px; }
   .errorBanner, .noticeBanner { margin: 0 16px 6px; }
   .modeCaption { display: none; }

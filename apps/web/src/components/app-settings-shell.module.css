@@ -1,0 +1,97 @@
+.root {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  min-width: 0;
+  padding: 18px 20px 96px;
+  color: var(--sc-text);
+  font-family: var(--font-scatta-sans), var(--sc-font);
+  display: grid;
+  gap: 16px;
+  justify-items: stretch;
+}
+
+@media (min-width: 640px) {
+  .root {
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-bottom: 48px;
+  }
+}
+
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--sc-text-3);
+}
+
+.back {
+  color: var(--sc-accent-text, var(--sc-text-2));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.back:hover {
+  color: var(--sc-text);
+}
+
+.sep {
+  color: var(--sc-text-3);
+}
+
+.appName,
+.here {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.appName {
+  color: var(--sc-text-2);
+  font-weight: 500;
+}
+
+.here {
+  color: var(--sc-text);
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--sc-radius-sm, 8px) var(--sc-radius-sm, 8px) 0 0;
+  color: var(--sc-text-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tab:hover {
+  background: var(--sc-bg-hover, var(--sc-bg-surface));
+  color: var(--sc-text);
+}
+
+.tab[aria-current='page'] {
+  color: var(--sc-text);
+  font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--sc-accent, var(--sc-brand));
+}
+
+.body {
+  min-width: 0;
+}

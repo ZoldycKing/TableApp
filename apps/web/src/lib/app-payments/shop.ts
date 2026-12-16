@@ -1,12 +1,14 @@
 import { appPaymentShops, db } from '@tableapp/db'
 import {
   appPaymentShopInputSchema,
+  type AppPaymentKeyMode,
   type AppPaymentShopInput,
   type AppPaymentShopPublic,
 } from '@tableapp/schema'
 import { eq } from 'drizzle-orm'
-import { decryptSecret, encryptSecret, maskSecret, secretHint, aiSecretsReady } from '@/lib/ai/encrypt'
-import { appPaymentsAccess, appPaymentsProviderMode } from './config'
+import { decryptSecret, encryptSecret, secretHint, aiSecretsReady } from '@/lib/ai/encrypt'
+import { appPaymentsAccess, appPaymentsProviderMode, appPaymentsWebhookUrl } from './config'
+import { keyModeFromSecret } from './key-mode'
 import { merchantProvider } from './provider'
 
 /** Тот же AES-GCM ключ, что для ИИ; без него магазин не сохраняем. */
@@ -14,66 +16,58 @@ function secretsUnavailableReason(): string {
   return 'Сохранение ключа магазина сейчас недоступно. Обратитесь к администратору сервиса.'
 }
 
-function maskShopId(shopId: string): string {
-  const clean = shopId.trim()
-  if (clean.length <= 4) return '••••'
-  return `••••${clean.slice(-4)}`
+function emptyPublic(
+  patch: Partial<AppPaymentShopPublic> & Pick<AppPaymentShopPublic, 'available' | 'reason'>,
+): AppPaymentShopPublic {
+  return {
+    connected: false,
+    shopId: null,
+    secretSaved: false,
+    keyMode: null,
+    fiscalEnabled: false,
+    lastCheckOk: null,
+    lastCheckAt: null,
+    connectedAt: null,
+    lastWebhookAt: null,
+    webhookUrl: appPaymentsWebhookUrl(),
+    ...patch,
+  }
+}
+
+function toPublic(row: typeof appPaymentShops.$inferSelect): AppPaymentShopPublic {
+  const mode = (['test', 'live', 'unknown'] as const).includes(row.keyMode as AppPaymentKeyMode)
+    ? (row.keyMode as AppPaymentKeyMode)
+    : 'unknown'
+  return {
+    connected: true,
+    shopId: row.shopId,
+    secretSaved: true,
+    keyMode: mode,
+    fiscalEnabled: row.fiscalEnabled,
+    lastCheckOk: row.lastCheckOk,
+    lastCheckAt: row.lastCheckAt?.toISOString() ?? null,
+    connectedAt: row.connectedAt.toISOString(),
+    lastWebhookAt: row.lastWebhookAt?.toISOString() ?? null,
+    webhookUrl: appPaymentsWebhookUrl(),
+    available: true,
+    reason: null,
+  }
 }
 
 export async function loadAppPaymentShop(appId: string, workspaceId: string): Promise<AppPaymentShopPublic> {
   const access = await appPaymentsAccess(workspaceId)
   if (!access.ok) {
-    return {
-      connected: false,
-      shopIdMasked: null,
-      secretMasked: null,
-      fiscalEnabled: false,
-      lastCheckOk: null,
-      lastCheckAt: null,
-      connectedAt: null,
-      available: false,
-      reason: access.reason,
-    }
+    return emptyPublic({ available: false, reason: access.reason, webhookUrl: null })
   }
   if (!aiSecretsReady()) {
-    return {
-      connected: false,
-      shopIdMasked: null,
-      secretMasked: null,
-      fiscalEnabled: false,
-      lastCheckOk: null,
-      lastCheckAt: null,
-      connectedAt: null,
-      available: false,
-      reason: secretsUnavailableReason(),
-    }
+    return emptyPublic({ available: false, reason: secretsUnavailableReason() })
   }
 
   const [row] = await db.select().from(appPaymentShops).where(eq(appPaymentShops.appId, appId)).limit(1)
   if (!row || row.workspaceId !== workspaceId) {
-    return {
-      connected: false,
-      shopIdMasked: null,
-      secretMasked: null,
-      fiscalEnabled: false,
-      lastCheckOk: null,
-      lastCheckAt: null,
-      connectedAt: null,
-      available: true,
-      reason: null,
-    }
+    return emptyPublic({ available: true, reason: null })
   }
-  return {
-    connected: true,
-    shopIdMasked: maskShopId(row.shopId),
-    secretMasked: maskSecret('', row.secretHint),
-    fiscalEnabled: row.fiscalEnabled,
-    lastCheckOk: row.lastCheckOk,
-    lastCheckAt: row.lastCheckAt?.toISOString() ?? null,
-    connectedAt: row.connectedAt.toISOString(),
-    available: true,
-    reason: null,
-  }
+  return toPublic(row)
 }
 
 export async function saveAppPaymentShop(
@@ -99,6 +93,7 @@ export async function saveAppPaymentShop(
   const now = new Date()
   const cipher = encryptSecret(parsed.data.secretKey)
   const hint = secretHint(parsed.data.secretKey)
+  const keyMode = keyModeFromSecret(parsed.data.secretKey)
   await db
     .insert(appPaymentShops)
     .values({
@@ -107,6 +102,7 @@ export async function saveAppPaymentShop(
       shopId: parsed.data.shopId,
       secretCipher: cipher,
       secretHint: hint,
+      keyMode,
       fiscalEnabled: parsed.data.fiscalEnabled,
       lastCheckOk: true,
       lastCheckAt: now,
@@ -119,6 +115,7 @@ export async function saveAppPaymentShop(
         shopId: parsed.data.shopId,
         secretCipher: cipher,
         secretHint: hint,
+        keyMode,
         fiscalEnabled: parsed.data.fiscalEnabled,
         lastCheckOk: true,
         lastCheckAt: now,
@@ -174,6 +171,14 @@ export async function disconnectAppPaymentShop(
   if (!access.ok) return { ok: false, error: access.reason }
   await db.delete(appPaymentShops).where(eq(appPaymentShops.appId, appId))
   return { ok: true }
+}
+
+export async function touchAppPaymentWebhook(appId: string): Promise<void> {
+  const now = new Date()
+  await db
+    .update(appPaymentShops)
+    .set({ lastWebhookAt: now, updatedAt: now })
+    .where(eq(appPaymentShops.appId, appId))
 }
 
 export async function loadShopCredentials(

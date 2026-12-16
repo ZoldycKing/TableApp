@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server'
+import { appPayments, db } from '@tableapp/db'
+import { eq } from 'drizzle-orm'
 import { settleAppPayment } from '@/lib/app-payments/settle'
 import { fromProvider } from '@/lib/payments/sender'
 import { appPaymentsFlagEnabled } from '@/lib/app-payments/config'
+import { touchAppPaymentWebhook } from '@/lib/app-payments/shop'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -43,5 +46,13 @@ export async function POST(request: Request) {
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: result.error }, { status: 422 })
   }
+
+  const [payment] = paymentId
+    ? await db.select({ appId: appPayments.appId }).from(appPayments).where(eq(appPayments.id, paymentId)).limit(1)
+    : providerId
+      ? await db.select({ appId: appPayments.appId }).from(appPayments).where(eq(appPayments.providerId, providerId)).limit(1)
+      : []
+  if (payment?.appId) await touchAppPaymentWebhook(payment.appId)
+
   return NextResponse.json({ ok: true, action: result.action })
 }

@@ -1043,10 +1043,14 @@ export const appPaymentShops = pgTable('app_payment_shops', {
   shopId: text('shop_id').notNull(),
   secretCipher: text('secret_cipher').notNull(),
   secretHint: text('secret_hint').notNull(),
+  /** `test` | `live` | `unknown` — по префиксу ключа, без показа самого ключа. */
+  keyMode: text('key_mode').notNull().default('unknown'),
   /** Передавать receipt при создании платежа (фискализация магазина). */
   fiscalEnabled: boolean('fiscal_enabled').notNull().default(false),
   lastCheckOk: boolean('last_check_ok'),
   lastCheckAt: timestamp('last_check_at', { withTimezone: true }),
+  /** Последний принятый webhook (для мягкого предупреждения). */
+  lastWebhookAt: timestamp('last_webhook_at', { withTimezone: true }),
   connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [

@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import type { AppPaymentShopPublic } from '@tableapp/schema'
+import {
+  APP_PAYMENT_KEY_MODE_LABELS,
+  APP_PAYMENT_WEBHOOK_EVENTS,
+  type AppPaymentShopPublic,
+} from '@tableapp/schema'
 import {
   disconnectAppPaymentShopAction,
   saveAppPaymentShopAction,
@@ -27,10 +31,61 @@ type CheckState =
   | { status: 'ok'; text: string }
   | { status: 'error'; text: string }
 
-function connectedAtLabel(iso: string | null): string {
-  if (!iso) return ''
-  const day = formatRuDate(iso.slice(0, 10))
-  return day ? `Подключено ${day}` : ''
+function connectedAtValue(iso: string | null): string {
+  if (!iso) return '—'
+  return formatRuDate(iso.slice(0, 10)) || '—'
+}
+
+function WebhookBlock({
+  url,
+  lastWebhookAt,
+  busy,
+}: {
+  url: string | null
+  lastWebhookAt: string | null
+  busy: boolean
+}) {
+  const toast = useToast()
+  if (!url) return null
+
+  const onCopy = () => {
+    if (!navigator.clipboard?.writeText) {
+      toast.push('Не удалось скопировать адрес', 'bad')
+      return
+    }
+    void navigator.clipboard.writeText(url).then(
+      () => toast.push('Адрес скопирован', 'ok'),
+      () => toast.push('Не удалось скопировать адрес', 'bad'),
+    )
+  }
+
+  return (
+    <section className={css.card} aria-labelledby="pay-webhook-title">
+      <h2 id="pay-webhook-title" className={css.cardTitle}>Уведомления ЮKassa</h2>
+      <p className={css.cardHint}>
+        В личном кабинете ЮKassa укажите этот адрес HTTP-уведомлений
+        и отметьте события ниже.
+      </p>
+      <div className={css.webhookBox}>
+        <div className={css.webhookUrl}>
+          <code>{url}</code>
+          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={onCopy}>
+            Скопировать
+          </Button>
+        </div>
+        <ul className={css.events}>
+          {APP_PAYMENT_WEBHOOK_EVENTS.map(event => (
+            <li key={event}><code>{event}</code></li>
+          ))}
+        </ul>
+        {!lastWebhookAt ? (
+          <p className={css.warn} role="status">
+            Пока не было ни одного уведомления. Проверьте адрес и список событий в кабинете ЮKassa.
+          </p>
+        ) : null}
+      </div>
+    </section>
+  )
 }
 
 function AppPaymentSettingsBody({
@@ -39,6 +94,7 @@ function AppPaymentSettingsBody({
   initial,
   denied = false,
   defaultFormOpen = false,
+  defaultDisconnectOpen = false,
 }: {
   appId: string
   appName: string
@@ -46,10 +102,13 @@ function AppPaymentSettingsBody({
   denied?: boolean
   /** Только для скриншотов /dev — сразу открыть форму. */
   defaultFormOpen?: boolean
+  /** Только для скриншотов /dev — сразу открыть подтверждение отключения. */
+  defaultDisconnectOpen?: boolean
 }) {
   const toast = useToast()
   const [shop, setShop] = useState(initial)
   const [formOpen, setFormOpen] = useState(false)
+  const [disconnectOpen, setDisconnectOpen] = useState(false)
   const [shopId, setShopId] = useState('')
   const [secretKey, setSecretKey] = useState('')
   const [fiscalEnabled, setFiscalEnabled] = useState(false)
@@ -57,14 +116,17 @@ function AppPaymentSettingsBody({
   const [pending, startTransition] = useTransition()
   const [busy, setBusy] = useState(false)
 
-  // Modal через portal — открываем после гидрации, чтобы SSR/client совпали.
   useEffect(() => {
     if (defaultFormOpen) setFormOpen(true)
   }, [defaultFormOpen])
 
+  useEffect(() => {
+    if (defaultDisconnectOpen) setDisconnectOpen(true)
+  }, [defaultDisconnectOpen])
+
   if (denied || !shop) {
     return (
-      <div className={css.root}>
+      <div className={css.panel}>
         <PageHeader title="Оплата" subtitle={appName} />
         <div className={css.denied}>
           <EmptyState
@@ -77,7 +139,7 @@ function AppPaymentSettingsBody({
   }
 
   const openForm = () => {
-    setShopId('')
+    setShopId(shop.connected && shop.shopId ? shop.shopId : '')
     setSecretKey('')
     setFiscalEnabled(shop.fiscalEnabled)
     setCheck({ status: 'idle' })
@@ -136,18 +198,22 @@ function AppPaymentSettingsBody({
     setBusy(true)
     void disconnectAppPaymentShopAction(appId).then(result => {
       setBusy(false)
+      setDisconnectOpen(false)
       if (!result.ok) {
         toast.push(result.error, 'bad')
         return
       }
       setShop({
         connected: false,
-        shopIdMasked: null,
-        secretMasked: null,
+        shopId: null,
+        secretSaved: false,
+        keyMode: null,
         fiscalEnabled: false,
         lastCheckOk: null,
         lastCheckAt: null,
         connectedAt: null,
+        lastWebhookAt: null,
+        webhookUrl: shop.webhookUrl,
         available: shop.available,
         reason: shop.reason,
       })
@@ -155,8 +221,12 @@ function AppPaymentSettingsBody({
     })
   }
 
+  const keyModeLabel = shop.keyMode
+    ? APP_PAYMENT_KEY_MODE_LABELS[shop.keyMode]
+    : '—'
+
   return (
-    <div className={css.root}>
+    <div className={css.panel}>
       <PageHeader
         title="Оплата"
         subtitle={`ЮKassa для приложения «${appName}». Деньги приходят на ваш магазин.`}
@@ -171,15 +241,11 @@ function AppPaymentSettingsBody({
 
         <section className={css.card} aria-labelledby="pay-shop-title">
           <h2 id="pay-shop-title" className={css.cardTitle}>Магазин ЮKassa</h2>
-          <p className={css.cardHint}>
-            Укажите идентификатор магазина и секретный ключ из личного кабинета ЮKassa.
-            Ключ хранится на сервере в зашифрованном виде.
-          </p>
 
           {!shop.connected ? (
             <EmptyState
               title="Магазин ещё не подключён"
-              hint="После проверки подключения можно принимать оплату по записям в приложении."
+              hint="Укажите идентификатор магазина и секретный ключ из личного кабинета ЮKassa. Ключ хранится на сервере в зашифрованном виде."
               action={(
                 <Button variant="primary" disabled={!shop.available || busy} onClick={openForm}>
                   Подключить магазин
@@ -193,11 +259,28 @@ function AppPaymentSettingsBody({
                   {shop.lastCheckOk === false ? 'Нужна проверка' : 'Подключено'}
                 </Badge>
               </div>
-              <p className={css.meta}>
-                Магазин {shop.shopIdMasked} · ключ {shop.secretMasked}
-                {shop.fiscalEnabled ? ' · чеки 54-ФЗ' : ''}
-              </p>
-              {shop.connectedAt ? <p className={css.meta}>{connectedAtLabel(shop.connectedAt)}</p> : null}
+              <dl className={css.rows}>
+                <div className={css.row}>
+                  <dt className={css.rowDt}>Магазин</dt>
+                  <dd className={css.rowDd}>{shop.shopId ?? '—'}</dd>
+                </div>
+                <div className={css.row}>
+                  <dt className={css.rowDt}>Ключ</dt>
+                  <dd className={css.rowDd}>Ключ сохранён</dd>
+                </div>
+                <div className={css.row}>
+                  <dt className={css.rowDt}>Режим</dt>
+                  <dd className={css.rowDd}>{keyModeLabel}</dd>
+                </div>
+                <div className={css.row}>
+                  <dt className={css.rowDt}>Чеки 54-ФЗ</dt>
+                  <dd className={css.rowDd}>{shop.fiscalEnabled ? 'Передаём' : 'Не передаём'}</dd>
+                </div>
+                <div className={css.row}>
+                  <dt className={css.rowDt}>Подключено</dt>
+                  <dd className={css.rowDd}>{connectedAtValue(shop.connectedAt)}</dd>
+                </div>
+              </dl>
               <div className={css.actions}>
                 <Button variant="secondary" disabled={busy} onClick={onRecheck}>
                   Проверить подключение
@@ -205,13 +288,21 @@ function AppPaymentSettingsBody({
                 <Button variant="secondary" disabled={busy} onClick={openForm}>
                   Изменить
                 </Button>
-                <Button variant="ghost" disabled={busy} onClick={onDisconnect}>
+                <Button variant="danger" disabled={busy} onClick={() => setDisconnectOpen(true)}>
                   Отключить
                 </Button>
               </div>
             </>
           )}
         </section>
+
+        {shop.available ? (
+          <WebhookBlock
+            url={shop.webhookUrl}
+            lastWebhookAt={shop.connected ? shop.lastWebhookAt : null}
+            busy={busy}
+          />
+        ) : null}
       </div>
 
       <Modal
@@ -225,21 +316,21 @@ function AppPaymentSettingsBody({
           <div className={css.actionsEnd}>
             <Button
               type="button"
-              variant="secondary"
-              disabled={!canTest}
-              loading={check.status === 'pending'}
-              onClick={onTest}
-            >
-              Проверить подключение
-            </Button>
-            <Button
-              type="button"
               variant="primary"
               disabled={!canSave}
               loading={busy || pending}
               onClick={onSave}
             >
               {shop.connected ? 'Сохранить' : 'Подключить'}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!canTest}
+              loading={check.status === 'pending'}
+              onClick={onTest}
+            >
+              Проверить подключение
             </Button>
           </div>
         )}
@@ -259,6 +350,7 @@ function AppPaymentSettingsBody({
             onChange={event => setSecretKey(event.target.value)}
             autoComplete="off"
             required
+            hint={shop.connected ? 'Введите ключ заново — сохранённый ключ не показывается.' : undefined}
           />
           <Checkbox
             align="start"
@@ -271,6 +363,39 @@ function AppPaymentSettingsBody({
           {check.status === 'error' ? <p className={css.check} data-tone="error" role="alert">{check.text}</p> : null}
         </div>
       </Modal>
+
+      <Modal
+        title="Отключить магазин?"
+        description="Новые платежи станут недоступны, история сохранится."
+        open={disconnectOpen}
+        onClose={() => { if (!busy) setDisconnectOpen(false) }}
+        sheet
+        footer={(
+          <div className={css.actionsEnd}>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={busy}
+              loading={busy}
+              onClick={onDisconnect}
+            >
+              Отключить
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setDisconnectOpen(false)}
+            >
+              Отмена
+            </Button>
+          </div>
+        )}
+      >
+        <p className={css.cardHint}>
+          Магазин ЮKassa будет отключён от этого приложения. Уже созданные платежи и статусы в записях останутся.
+        </p>
+      </Modal>
     </div>
   )
 }
@@ -281,6 +406,7 @@ export function AppPaymentSettings(props: {
   initial: AppPaymentShopPublic | null
   denied?: boolean
   defaultFormOpen?: boolean
+  defaultDisconnectOpen?: boolean
 }) {
   return (
     <ToastProvider>

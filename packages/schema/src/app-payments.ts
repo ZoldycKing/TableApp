@@ -42,18 +42,42 @@ export const appPaymentShopInputSchema = z.object({
 }).strict()
 export type AppPaymentShopInput = z.infer<typeof appPaymentShopInputSchema>
 
+/** Режим ключа ЮKassa: test_… / live_… */
+export const APP_PAYMENT_KEY_MODES = ['test', 'live', 'unknown'] as const
+export type AppPaymentKeyMode = (typeof APP_PAYMENT_KEY_MODES)[number]
+
+export const APP_PAYMENT_KEY_MODE_LABELS: Record<AppPaymentKeyMode, string> = {
+  test: 'Тестовый',
+  live: 'Боевой',
+  unknown: 'Не определён',
+}
+
 export const appPaymentShopPublicSchema = z.object({
   connected: z.boolean(),
-  shopIdMasked: z.string().nullable(),
-  secretMasked: z.string().nullable(),
+  /** Идентификатор магазина целиком — не секрет. */
+  shopId: z.string().nullable(),
+  /** Ключ на сервере есть; в UI никогда не показываем хвост. */
+  secretSaved: z.boolean(),
+  keyMode: z.enum(APP_PAYMENT_KEY_MODES).nullable(),
   fiscalEnabled: z.boolean(),
   lastCheckOk: z.boolean().nullable(),
   lastCheckAt: z.string().datetime().nullable(),
   connectedAt: z.string().datetime().nullable(),
+  /** Когда впервые/последний раз пришёл webhook (мягкое предупреждение, если null). */
+  lastWebhookAt: z.string().datetime().nullable(),
+  /** Публичный URL для кабинета ЮKassa. */
+  webhookUrl: z.string().url().nullable(),
   available: z.boolean(),
   reason: z.string().nullable(),
 }).strict()
 export type AppPaymentShopPublic = z.infer<typeof appPaymentShopPublicSchema>
+
+/** События, которые владелец отмечает в кабинете ЮKassa. */
+export const APP_PAYMENT_WEBHOOK_EVENTS = [
+  'payment.succeeded',
+  'payment.canceled',
+  'refund.succeeded',
+] as const
 
 export const startAppPaymentInputSchema = z.object({
   appId: z.string().min(1).max(80),

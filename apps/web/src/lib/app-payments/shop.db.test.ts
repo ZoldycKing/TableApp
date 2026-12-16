@@ -92,8 +92,10 @@ describe.skipIf(!process.env.DATABASE_URL)('app payment shop', () => {
     expect(saved.ok).toBe(true)
     if (!saved.ok) return
     expect(saved.shop.connected).toBe(true)
-    expect(saved.shop.shopIdMasked).toMatch(/••••1234|••••/)
-    expect(saved.shop.secretMasked).toMatch(/^••••/)
+    expect(saved.shop.shopId).toBe('shop_test_1234')
+    expect(saved.shop.secretSaved).toBe(true)
+    expect(saved.shop.keyMode).toBe('test')
+    expect(saved.shop.webhookUrl).toContain('/api/app-payments/yookassa')
 
     const started = await create.startAppPayment(workspaceId, userId, {
       appId,

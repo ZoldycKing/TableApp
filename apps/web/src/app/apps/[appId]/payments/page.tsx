@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm'
 import { notFound } from 'next/navigation'
 import { AppChrome } from '@/components/app-chrome'
 import { AppPaymentSettings } from '@/components/app-payment-settings'
+import { AppSettingsShell } from '@/components/app-settings-shell'
+import { appPaymentsFlagEnabled } from '@/lib/app-payments/config'
 import { loadAppPaymentShop } from '@/lib/app-payments/shop'
 import { canAdminister } from '@/lib/roles'
 import { listMemberships, requireWorkspaceMember as requireMember } from '@/lib/session'
@@ -24,8 +26,12 @@ export default async function AppPaymentsPage({ params }: { params: Promise<{ ap
     .limit(1)
   if (!record || record.workspaceId !== member.workspaceId) notFound()
 
+  const flagOn = appPaymentsFlagEnabled()
   const allowed = canAdminister(member.role)
-  const shop = allowed ? await loadAppPaymentShop(appId, member.workspaceId) : null
+  // Прямой заход при выключенном флаге — то же понятное состояние, что и по тарифу.
+  const shop = allowed
+    ? await loadAppPaymentShop(appId, member.workspaceId)
+    : null
 
   const chrome = {
     member: { email: member.email, workspaceName: member.workspaceName, role: member.role },
@@ -35,12 +41,19 @@ export default async function AppPaymentsPage({ params }: { params: Promise<{ ap
 
   return (
     <AppChrome {...chrome}>
-      <AppPaymentSettings
+      <AppSettingsShell
         appId={appId}
         appName={record.name}
-        initial={shop}
-        denied={!allowed}
-      />
+        section="payments"
+        showPayments={flagOn}
+      >
+        <AppPaymentSettings
+          appId={appId}
+          appName={record.name}
+          initial={shop}
+          denied={!allowed}
+        />
+      </AppSettingsShell>
     </AppChrome>
   )
 }

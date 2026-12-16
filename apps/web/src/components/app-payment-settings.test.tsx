@@ -19,50 +19,59 @@ afterEach(() => {
 
 const emptyShop: AppPaymentShopPublic = {
   connected: false,
-  shopIdMasked: null,
-  secretMasked: null,
+  shopId: null,
+  secretSaved: false,
+  keyMode: null,
   fiscalEnabled: false,
   lastCheckOk: null,
   lastCheckAt: null,
   connectedAt: null,
+  lastWebhookAt: null,
+  webhookUrl: 'http://127.0.0.1:3000/api/app-payments/yookassa',
   available: true,
   reason: null,
 }
 
 const connectedShop: AppPaymentShopPublic = {
   connected: true,
-  shopIdMasked: '••••1234',
-  secretMasked: '••••key1',
+  shopId: '109087',
+  secretSaved: true,
+  keyMode: 'test',
   fiscalEnabled: true,
   lastCheckOk: true,
   lastCheckAt: '2026-03-15T12:00:00.000Z',
   connectedAt: '2026-03-15T12:00:00.000Z',
+  lastWebhookAt: null,
+  webhookUrl: 'http://127.0.0.1:3000/api/app-payments/yookassa',
   available: true,
   reason: null,
 }
 
 describe('AppPaymentSettings', () => {
-  it('пустое состояние', () => {
-    render(<AppPaymentSettings appId="app_1" appName="Заказы" initial={emptyShop} />)
+  it('пустое состояние без дубля инструкции', () => {
+    render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={emptyShop} />)
     expect(screen.getByRole('heading', { name: 'Оплата' })).toBeTruthy()
     expect(screen.getByText('Магазин ещё не подключён')).toBeTruthy()
+    expect(screen.getAllByText(/Укажите идентификатор магазина/).length).toBe(1)
     expect(screen.getByRole('button', { name: 'Подключить магазин' })).toBeTruthy()
+    expect(screen.getByText(/payment\.succeeded/)).toBeTruthy()
     expect(screen.queryByText(/PAYMENTS_/)).toBeNull()
     expect(screen.queryByText(/mock/i)).toBeNull()
   })
 
   it('отказ не-владельцу', () => {
-    render(<AppPaymentSettings appId="app_1" appName="Заказы" initial={null} denied />)
+    render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={null} denied />)
     expect(screen.getByText('Настройки недоступны')).toBeTruthy()
   })
 
-  it('недоступно по тарифу или флагу', () => {
+  it('недоступно по тарифу', () => {
     render(<AppPaymentSettings
       appId="app_1"
-      appName="Заказы"
+      appName="Запись клиентов"
       initial={{
         ...emptyShop,
         available: false,
+        webhookUrl: null,
         reason: 'Оплата в приложениях входит в тарифы «Бизнес» и «Масштаб»',
       }}
     />)
@@ -71,39 +80,41 @@ describe('AppPaymentSettings', () => {
     expect(screen.getByRole('button', { name: 'Подключить магазин' })).toHaveProperty('disabled', true)
   })
 
-  it('открывает форму и проверяет подключение', async () => {
-    actions.testAppPaymentShopAction.mockResolvedValue({ ok: true })
-    render(<AppPaymentSettings appId="app_1" appName="Заказы" initial={emptyShop} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Подключить магазин' }))
-    fireEvent.change(screen.getByLabelText('Идентификатор магазина'), { target: { value: 'shop_1234' } })
-    fireEvent.change(screen.getByLabelText('Секретный ключ'), { target: { value: 'test_secret_ok' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Проверить подключение' }))
-    await waitFor(() => {
-      expect(screen.getByText('Подключение проверено')).toBeTruthy()
-    })
-    expect(actions.testAppPaymentShopAction).toHaveBeenCalled()
+  it('подключённый магазин: полный shopId, без хвоста ключа, строки', () => {
+    render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={connectedShop} />)
+    expect(screen.getAllByText('Подключено').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('109087')).toBeTruthy()
+    expect(screen.getByText('Ключ сохранён')).toBeTruthy()
+    expect(screen.getByText('Тестовый')).toBeTruthy()
+    expect(screen.getByText('Передаём')).toBeTruthy()
+    expect(screen.getByText('15.03.2026')).toBeTruthy()
+    expect(screen.queryByText(/••••/)).toBeNull()
+    expect(screen.getByText(/Пока не было ни одного уведомления/)).toBeTruthy()
   })
 
-  it('подключённый магазин показывает маски и дату', () => {
-    render(<AppPaymentSettings appId="app_1" appName="Заказы" initial={connectedShop} />)
-    expect(screen.getByText('Подключено')).toBeTruthy()
-    expect(screen.getByText(/••••1234/)).toBeTruthy()
-    expect(screen.getByText(/чеки 54-ФЗ/)).toBeTruthy()
-    expect(screen.getByText('Подключено 15.03.2026')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Проверить подключение' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Изменить' })).toBeTruthy()
+  it('отключение через подтверждение', async () => {
+    actions.disconnectAppPaymentShopAction.mockResolvedValue({ ok: true })
+    render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={connectedShop} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Отключить' }))
+    expect(screen.getByText('Отключить магазин?')).toBeTruthy()
+    expect(screen.getByText(/история сохранится/i)).toBeTruthy()
+    const confirm = screen.getAllByRole('button', { name: 'Отключить' }).at(-1)!
+    fireEvent.click(confirm)
+    await waitFor(() => {
+      expect(actions.disconnectAppPaymentShopAction).toHaveBeenCalled()
+      expect(screen.getByText('Магазин ещё не подключён')).toBeTruthy()
+    })
   })
 
   it('сохраняет магазин после формы', async () => {
     actions.saveAppPaymentShopAction.mockResolvedValue({ ok: true, shop: connectedShop })
-    render(<AppPaymentSettings appId="app_1" appName="Заказы" initial={emptyShop} />)
+    render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={emptyShop} />)
     fireEvent.click(screen.getByRole('button', { name: 'Подключить магазин' }))
-    fireEvent.change(screen.getByLabelText('Идентификатор магазина'), { target: { value: 'shop_1234' } })
+    fireEvent.change(screen.getByLabelText('Идентификатор магазина'), { target: { value: '109087' } })
     fireEvent.change(screen.getByLabelText('Секретный ключ'), { target: { value: 'test_secret_ok' } })
     fireEvent.click(screen.getByRole('button', { name: 'Подключить' }))
     await waitFor(() => {
-      expect(screen.getByText('Подключено')).toBeTruthy()
+      expect(screen.getByText('Ключ сохранён')).toBeTruthy()
     })
-    expect(actions.saveAppPaymentShopAction).toHaveBeenCalled()
   })
 })

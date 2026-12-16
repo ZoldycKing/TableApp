@@ -1,22 +1,8 @@
-.root {
-  width: 100%;
-  max-width: 72rem;
-  margin-inline: auto;
-  min-width: 0;
-  padding: 18px 20px 96px;
-  color: var(--sc-text);
-  font-family: var(--font-scatta-sans), var(--sc-font);
+.panel {
   display: grid;
   gap: 20px;
-  justify-items: stretch;
-}
-
-@media (min-width: 640px) {
-  .root {
-    padding-left: 24px;
-    padding-right: 24px;
-    padding-bottom: 48px;
-  }
+  min-width: 0;
+  width: 100%;
 }
 
 .column {
@@ -52,11 +38,49 @@
   line-height: 1.45;
 }
 
-.meta {
+/* EmptyState в карточке: подсказка на всю ширину колонки. */
+.card [role='status'] > p {
+  max-width: none;
+}
+
+.rows {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
   margin: 0;
-  color: var(--sc-text-2);
-  font-size: 13.5px;
-  line-height: 1.45;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+@media (max-width: 419px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+.rowDt {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.rowDd {
+  margin: 0;
+  min-width: 0;
+  color: var(--sc-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .actions {
@@ -68,10 +92,24 @@
 
 .actionsEnd {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: 8px;
   width: 100%;
+}
+
+.actionsEnd > * {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .actionsEnd {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .actionsEnd > * {
+    width: auto;
+  }
 }
 
 .form {
@@ -93,6 +131,56 @@
 .check[data-tone='error'] {
   color: var(--sc-danger, var(--sc-text));
   font-weight: 600;
+}
+
+.warn {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sc-radius-sm, 8px);
+  background: color-mix(in srgb, var(--sc-amber) 14%, transparent);
+  color: var(--sc-text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.webhookBox {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.webhookUrl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.webhookUrl code {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-sm, 8px);
+  background: var(--sc-bg, var(--sc-bg-surface));
+  color: var(--sc-text);
+  font-family: var(--font-scatta-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.events {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--sc-text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.events li {
+  margin: 0;
 }
 
 .denied {

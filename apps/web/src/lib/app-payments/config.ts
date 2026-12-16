@@ -37,3 +37,9 @@ export function appPaymentsProviderMode(): 'mock' | 'yookassa' {
   if (process.env.NODE_ENV !== 'production') return 'mock'
   return 'yookassa'
 }
+
+/** URL уведомлений для кабинета ЮKassa (без имён env в UI). */
+export function appPaymentsWebhookUrl(): string {
+  const base = (process.env.SITE_URL ?? process.env.APP_URL ?? 'http://127.0.0.1:3000').trim().replace(/\/$/, '')
+  return `${base}/api/app-payments/yookassa`
+}

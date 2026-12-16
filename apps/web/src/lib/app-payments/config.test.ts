@@ -21,4 +21,10 @@ describe('app payments access config', () => {
     const { appPaymentsFlagEnabled } = await import('./config')
     expect(appPaymentsFlagEnabled()).toBe(true)
   })
+
+  it('webhook URL без имён env', async () => {
+    vi.stubEnv('SITE_URL', 'https://example.test')
+    const { appPaymentsWebhookUrl } = await import('./config')
+    expect(appPaymentsWebhookUrl()).toBe('https://example.test/api/app-payments/yookassa')
+  })
 })

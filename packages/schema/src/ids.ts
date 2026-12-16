@@ -39,6 +39,8 @@ export const ID_PREFIX = {
   payment: 'pay',
   /** Подключённая сторонняя ИИ-модель пространства. */
   aiProvider: 'aip',
+  /** Сообщение ИИ-чата в конструкторе приложения. */
+  aiChat: 'ach',
 } as const
 
 export type IdKind = keyof typeof ID_PREFIX

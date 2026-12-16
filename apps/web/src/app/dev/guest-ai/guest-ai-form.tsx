@@ -50,7 +50,7 @@ export function DevGuestAiForm() {
   return (
     <main style={{ maxWidth: 640, margin: '40px auto', padding: 24, fontFamily: 'system-ui, sans-serif' }}>
       <h1 style={{ fontSize: 22, marginBottom: 8 }}>Guest AI draft (dev)</h1>
-      <p style={{ color: '#555', marginBottom: 24 }}>
+      <p style={{ marginBottom: 24, opacity: 0.75 }}>
         Публичный API без лендинга. После ответа перейдите по loginPath — после входа откроется конструктор с чатом.
       </p>
       <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
@@ -77,14 +77,14 @@ export function DevGuestAiForm() {
           {busy ? 'Отправляем…' : 'Создать черновик'}
         </button>
       </form>
-      {error ? <p role="alert" style={{ color: '#b00020', marginTop: 16 }}>{error}</p> : null}
+      {error ? <p role="alert" style={{ marginTop: 16, fontWeight: 600 }}>{error}</p> : null}
       {result ? (
         <section style={{ marginTop: 24, display: 'grid', gap: 8 }}>
           <h2 style={{ fontSize: 16 }}>Ответ ИИ</h2>
-          <p style={{ whiteSpace: 'pre-wrap', background: '#f6f6f6', padding: 12, borderRadius: 8 }}>
+          <p style={{ whiteSpace: 'pre-wrap', padding: 12, border: '1px solid currentColor', borderRadius: 8, opacity: 0.95 }}>
             {result.reply.message}
           </p>
-          <p style={{ fontSize: 13, color: '#444' }}>
+          <p style={{ fontSize: 13, opacity: 0.8 }}>
             draftId: <code>{result.draftId}</code>
             {result.hasFile ? ' · файл приложен' : ''}
           </p>

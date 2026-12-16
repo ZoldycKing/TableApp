@@ -158,6 +158,22 @@ export function validateAppV2(app: AppV2, catalog: AppV2Catalog, options: { mode
       if(selected&&!['image','attachment','url','text','long_text'].includes(selected.type))issue('media_field_type',ownPath,'Выберите поле с фотографиями, файлами или ссылками')
     }
     if (node.type === 'button') event(node.events.press, context, `${ownPath}.events.press`)
+    if (node.type === 'pay') {
+      if (insideCollection || context.formId) issue('pay_placement', ownPath, 'Добавьте оплату на карточку записи')
+      if (!context.rowTableId) issue('pay_context', ownPath, 'Оплата нужна на экране с записью')
+      if (node.amount.kind === 'field') {
+        const found = field(node.amount.fieldId, context.rowTableId ?? '', ownPath)
+        if (found && !['number', 'formula', 'rollup', 'count'].includes(found.type)) {
+          issue('pay_amount_type', ownPath, 'Сумма берётся из числового поля')
+        }
+      }
+      if (node.mode === 'prepay_percent' && (node.prepayPercent == null || node.prepayPercent < 1 || node.prepayPercent > 99)) {
+        issue('pay_prepay_percent', ownPath, 'Укажите процент предоплаты от 1 до 99')
+      }
+      if (node.mode === 'prepay_fixed' && !(node.prepayFixedRubles && node.prepayFixedRubles > 0)) {
+        issue('pay_prepay_fixed', ownPath, 'Укажите сумму предоплаты')
+      }
+    }
     if (node.type === 'business') {
       if (insideCollection || context.formId) issue('business_placement', ownPath, 'Добавьте бизнес-операцию на экран или в карточку')
       if (node.target?.appId === app.id) issue('business_self_reference', ownPath, 'Выберите другое опубликованное приложение')

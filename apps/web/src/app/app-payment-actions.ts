@@ -1,6 +1,6 @@
 'use server'
 
-import { apps, db } from '@tableapp/db'
+import { appPayments, apps, db } from '@tableapp/db'
 import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { authorizeApp } from '@/lib/authorize'
@@ -65,6 +65,40 @@ export async function startAppPaymentAction(input: StartAppPaymentInput) {
   const gate = await requireAppOwner(input.appId)
   if (!gate.ok) return gate
   return startAppPayment(gate.member.workspaceId, gate.member.userId, input)
+}
+
+/** Конечный пользователь: создать платёж по записи (или вернуть pending). */
+export async function startRecordAppPaymentAction(input: StartAppPaymentInput) {
+  const auth = await authorizeApp(input.appId)
+  if (!auth.ok) return auth
+  const [app] = await db.select({ id: apps.id, workspaceId: apps.workspaceId }).from(apps).where(eq(apps.id, input.appId)).limit(1)
+  if (!app || app.workspaceId !== auth.member.workspaceId) {
+    return { ok: false as const, error: 'Приложение не найдено' }
+  }
+  return startAppPayment(auth.member.workspaceId, auth.member.userId, input)
+}
+
+/** После возврата с ЮKassa — дотянуть статус и текст тоста. */
+export async function settleReturnAppPaymentAction(paymentId: string) {
+  const [payment] = await db
+    .select({ appId: appPayments.appId, workspaceId: appPayments.workspaceId })
+    .from(appPayments)
+    .where(eq(appPayments.id, paymentId))
+    .limit(1)
+  if (!payment) return { ok: false as const, error: 'Платёж не найден' }
+  const auth = await authorizeApp(payment.appId)
+  if (!auth.ok) return auth
+  if (auth.member.workspaceId !== payment.workspaceId) {
+    return { ok: false as const, error: 'Платёж не найден' }
+  }
+  const result = await settleAppPayment({ paymentId })
+  if (!result.ok) return result
+  const message =
+    result.action === 'succeed' ? 'Оплата прошла'
+      : result.action === 'cancel' ? 'Оплата отменена'
+        : result.action === 'refund' ? 'Оформлен возврат'
+          : 'Статус оплаты обновлён'
+  return { ok: true as const, action: result.action, message }
 }
 
 /** Dev/test: подтвердить mock-платёж и прогнать settle. */

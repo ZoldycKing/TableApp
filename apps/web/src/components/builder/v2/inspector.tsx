@@ -6,6 +6,7 @@ import {BuilderV2ChartSettings} from './chart-settings'
 import {BoardMoveSettings} from './board-move-settings'
 import {CollectionActionSettings} from './collection-action-settings'
 import { BuilderBusinessSettings } from './business-operation'
+import { BuilderPaySettings } from './pay-block'
 import { TeamCalendarSettings } from './team-calendar-settings'
 import type { BuilderBusinessApp } from '@/lib/builder-v2-business-types'
 import { useId, useState } from 'react'
@@ -102,8 +103,8 @@ function ValueEditor({ value, table, screenTable, onChange,literalLabel='Тек�
   </>
 }
 
-export function BuilderV2Inspector({ app, screenId, selected, tables, businessApps = [], onBack, onNode, onScreen, onHome, onMove, onDuplicate, onDelete, onPlace, onSource, onSourceSettings, onCard, onMoveScreen, onDeleteScreen, onFormAction, onOpenForm, onFormMode, onDeleteAction, onOpenAction, onFormWorkflow, onButtonAction, onButtonWorkflow,onItemAction,onItemWorkflow,onOpenItemAction,onBoardMove,onEnterConfigure,onEnterWorkflow,onOpenEnter,canOpenEnter }: {
-  app: AppV2; screenId: string; selected?: AppV2Node; tables: readonly BuilderV2Table[]; businessApps?: readonly BuilderBusinessApp[]; onBack?: () => void; onNode: (node: AppV2Node) => void; onScreen: (patch: Partial<AppV2['screens'][number]>) => void; onHome: () => void; onMove: (delta: number) => void; onDuplicate: () => void; onDelete: () => void; onPlace: (parentId: string | null) => void; onSource: (tableId: string) => void; onSourceSettings: (patch: BuilderV2SourcePatch) => void; onCard?: (screenId: string | null | 'create') => void; onMoveScreen: (delta: number) => void; onDeleteScreen: () => void; onFormAction?: (roles: string[] | null) => void; onOpenForm?: () => void; onFormMode?: (mode: 'create' | 'edit') => void; onDeleteAction?: (roles: string[] | null) => void; onOpenAction?: () => void; onFormWorkflow?: (flow: AppV2['workflows'][number]) => string | null; onButtonAction?: (roles: string[] | null) => void; onBoardMove?:(roles:string[]|null)=>void;onItemAction?:(roles:string[]|null)=>void;onOpenItemAction?:()=>void;onItemWorkflow?:(flow:AppV2['workflows'][number])=>string|null;onButtonWorkflow?: (flow: AppV2['workflows'][number]) => string | null;onEnterConfigure?:(roles:string[]|null)=>void;onEnterWorkflow?:(flow:AppV2['workflows'][number])=>string|null;onOpenEnter?:()=>void;canOpenEnter?:boolean
+export function BuilderV2Inspector({ app, screenId, selected, tables, businessApps = [], paymentsConnected = false, paymentsAvailable = false, onBack, onNode, onScreen, onHome, onMove, onDuplicate, onDelete, onPlace, onSource, onSourceSettings, onCard, onMoveScreen, onDeleteScreen, onFormAction, onOpenForm, onFormMode, onDeleteAction, onOpenAction, onFormWorkflow, onButtonAction, onButtonWorkflow,onItemAction,onItemWorkflow,onOpenItemAction,onBoardMove,onEnterConfigure,onEnterWorkflow,onOpenEnter,canOpenEnter }: {
+  app: AppV2; screenId: string; selected?: AppV2Node; tables: readonly BuilderV2Table[]; businessApps?: readonly BuilderBusinessApp[]; paymentsConnected?: boolean; paymentsAvailable?: boolean; onBack?: () => void; onNode: (node: AppV2Node) => void; onScreen: (patch: Partial<AppV2['screens'][number]>) => void; onHome: () => void; onMove: (delta: number) => void; onDuplicate: () => void; onDelete: () => void; onPlace: (parentId: string | null) => void; onSource: (tableId: string) => void; onSourceSettings: (patch: BuilderV2SourcePatch) => void; onCard?: (screenId: string | null | 'create') => void; onMoveScreen: (delta: number) => void; onDeleteScreen: () => void; onFormAction?: (roles: string[] | null) => void; onOpenForm?: () => void; onFormMode?: (mode: 'create' | 'edit') => void; onDeleteAction?: (roles: string[] | null) => void; onOpenAction?: () => void; onFormWorkflow?: (flow: AppV2['workflows'][number]) => string | null; onButtonAction?: (roles: string[] | null) => void; onBoardMove?:(roles:string[]|null)=>void;onItemAction?:(roles:string[]|null)=>void;onOpenItemAction?:()=>void;onItemWorkflow?:(flow:AppV2['workflows'][number])=>string|null;onButtonWorkflow?: (flow: AppV2['workflows'][number]) => string | null;onEnterConfigure?:(roles:string[]|null)=>void;onEnterWorkflow?:(flow:AppV2['workflows'][number])=>string|null;onOpenEnter?:()=>void;canOpenEnter?:boolean
 }) {
   const [tab, setTab] = useState<'element' | 'data'>('element'), panelId = useId()
   const screen = app.screens.find(screen => screen.id === screenId)!
@@ -187,6 +188,16 @@ export function BuilderV2Inspector({ app, screenId, selected, tables, businessAp
     )}
     {'value' in selected && selected.type!=='gallery'&&selected.type!=='files'&& <ValueEditor literalLabel={selected.type==='video'?'Ссылка на видео':selected.type==='image'?'Ссылка на изображение':undefined} value={selected.value} table={rowTable} screenTable={tables.find(table => table.id === screen.contextTableId)} onChange={value => onNode({ ...selected, value, ...((selected.type === 'text' || selected.type === 'heading') && value.kind === 'literal' && typeof value.value === 'string' ? { name: value.value.slice(0, 120) } : {}) })} />}
     {selected.type === 'business' && <BuilderBusinessSettings node={selected} apps={businessApps} tableId={screen.contextTableId} onChange={onNode} />}
+    {selected.type === 'pay' && (
+      <BuilderPaySettings
+        node={selected}
+        table={rowTable}
+        appId={app.id}
+        paymentsConnected={paymentsConnected}
+        paymentsAvailable={paymentsAvailable}
+        onChange={onNode}
+      />
+    )}
     {selected.type === 'team_calendar' && <TeamCalendarSettings app={app} node={selected} tables={tables} onChange={onNode}/>}
     {selected.type === 'profile' && <>
       <fieldset><legend>Имя или название</legend><ValueEditor value={selected.title} table={rowTable} onChange={title => onNode({ ...selected, title })}/></fieldset>

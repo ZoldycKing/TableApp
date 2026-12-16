@@ -5,6 +5,8 @@ import {useState,useEffect,useRef,useCallback,type ReactNode} from 'react'
 import {usePublishedV2Back} from './use-published-back'
 import {useRouter} from 'next/navigation'
 import {inspectPublishedV2DeleteAction,submitPublishedV2DeleteAction,readPublishedV2DataAction,readPublishedV2RecordAction,inspectPublishedV2FormAction,submitPublishedV2FormAction,inspectPublishedV2ButtonAction,submitPublishedV2ButtonAction} from '@/app/builder-v2-published-actions'
+import { settleReturnAppPaymentAction } from '@/app/app-payment-actions'
+import { ToastProvider, useToast } from '@/components/ui'
 import { loadFlowerAccountAction } from '@/app/flower-account-actions'
 import { isClientOnlyActor } from '@/lib/app-v2-actor'
 import type {loadPublishedV2Page} from '@/lib/builder-v2-published-page'
@@ -21,8 +23,27 @@ import { builderV2HeaderProfile } from './record-presentation'
 import { ConversationInbox, parseConversationTarget } from '@/components/runtime/conversation-inbox'
 import { MESSAGES_SCREEN, v2MessagesOperator } from '@/lib/builder-v2-messages'
 type Page=Extract<Awaited<ReturnType<typeof loadPublishedV2Page>>,{login:false}>
-type Data=Omit<Page,'asOf'> & { asOf?: number; openCreate?: boolean }
+type Data=Omit<Page,'asOf'> & {
+  asOf?: number
+  openCreate?: boolean
+  paymentsConnected?: boolean
+  paymentsAvailable?: boolean
+  sectionId?: string
+  statusFormId?: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  businessLinks?: any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  enter?: any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  buttons?: any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  rowActions?: any
+}
 export function PublishedV2Runtime({data}:{data:Data}){
+  return <ToastProvider><PublishedV2RuntimeBody data={data}/></ToastProvider>
+}
+function PublishedV2RuntimeBody({data}:{data:Data}){
+  const toast=useToast()
   const router=useRouter(),{app,actor,revision,screenId,recordId,record,title,buttons,tables,rowActions,enter,openCreate}=data,slug=app.slug
   const messages=screenId===MESSAGES_SCREEN
   const page=app.screens.find(screen=>screen.id===screenId)!
@@ -46,6 +67,19 @@ export function PublishedV2Runtime({data}:{data:Data}){
   // Clear notice on navigation. Header accessory is owned by the active screen
   // (OrderActionPanel cleanup); clearing it here races the child's mount effect.
   useEffect(()=>{setNotice('')},[screenId,recordId])
+  // Возврат с ЮKassa: ?pay=<paymentId> → settle + тост.
+  useEffect(()=>{
+    if(typeof window==='undefined')return
+    const url=new URL(window.location.href)
+    const paymentId=url.searchParams.get('pay')
+    if(!paymentId)return
+    url.searchParams.delete('pay')
+    window.history.replaceState(window.history.state, '', url.pathname+url.search)
+    void settleReturnAppPaymentAction(paymentId).then(result=>{
+      if(result.ok){toast.push(result.message,'ok');router.refresh()}
+      else toast.push(result.error,'bad')
+    })
+  },[router,toast])
   const refresh=(message?:string)=>{if(message)setNotice(message);setDataVersion(value=>value+1);router.refresh()}
   const history=usePublishedV2Back(app,{screenId,recordId},router)
   const navigate=(nextScreen:string,rowId?:string,options?:{automatic?:boolean;replace?:boolean})=>{
@@ -103,7 +137,7 @@ export function PublishedV2Runtime({data}:{data:Data}){
           : page.contextTableId && !recordId
             ? <p className={ui.hint}>Откройте запись из списка.</p>
             : <BuilderV2OrderWorkbench app={app} parent={parent} tables={tables} recordId={recordId} record={record} onOpen={id => navigate(screenId, id, { replace: true })}>
-                <AppV2Renderer key={JSON.stringify([revision,actor,screenId,recordId,record])} live app={app} actor={actor} screenId={screenId} record={record} tables={tables} businessLinks={data.businessLinks} onNavigate={navigate} statusFormId={data.statusFormId} openCreate={Boolean(openCreate)} />
+                <AppV2Renderer key={JSON.stringify([revision,actor,screenId,recordId,record])} live app={app} actor={actor} screenId={screenId} record={record} tables={tables} businessLinks={data.businessLinks} paymentsConnected={data.paymentsConnected} paymentsAvailable={data.paymentsAvailable} onNavigate={navigate} statusFormId={data.statusFormId} openCreate={Boolean(openCreate)} />
               </BuilderV2OrderWorkbench>}
       </BuilderV2AppFrame>
     </BuilderV2Theme>

@@ -107,6 +107,20 @@ export const appV2NodeSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...base, type: z.literal('field'), value: appV2BindingSchema, label: z.string().max(120) }),
   z.strictObject({ ...base, type: z.literal('profile'), title: appV2BindingSchema, subtitle: appV2BindingSchema.nullable(), image: appV2BindingSchema.nullable(), contacts: z.array(z.strictObject({ label: z.string().max(80), kind: z.enum(['phone', 'email', 'text']), value: appV2BindingSchema })).max(8), childIds: z.array(id).max(100) }),
   z.strictObject({ ...base, type: z.literal('button'), label: z.string().min(1).max(100), variant: z.enum(['primary', 'secondary', 'danger']).default('primary'), events: z.strictObject({ press: id.nullable() }) }),
+  /** Оплата ЮKassa: кнопка на карточке записи (C2). */
+  z.strictObject({
+    ...base,
+    type: z.literal('pay'),
+    label: z.string().min(1).max(100).default('Оплатить'),
+    amount: z.discriminatedUnion('kind', [
+      z.strictObject({ kind: z.literal('field'), fieldId: id }),
+      z.strictObject({ kind: z.literal('fixed'), rubles: z.number().positive().max(50_000_000) }),
+    ]),
+    mode: z.enum(['full', 'prepay_percent', 'prepay_fixed']).default('full'),
+    prepayPercent: z.number().int().min(1).max(99).optional(),
+    prepayFixedRubles: z.number().positive().max(50_000_000).optional(),
+    descriptionTemplate: z.string().min(1).max(250).default('Оплата «{{title}}»'),
+  }),
   z.strictObject({ ...base, type: z.literal('business'), target: z.strictObject({ appId: id, operation: appV2BusinessOperationSchema }).nullable() }),
   z.strictObject({ ...base, type: z.literal('divider') }),
   z.strictObject({ ...base, type: z.literal('group'), appearance: z.enum(['plain', 'card']).default('plain'), childIds: z.array(id).max(500) }),

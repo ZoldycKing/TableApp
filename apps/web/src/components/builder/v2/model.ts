@@ -140,6 +140,23 @@ export function addNode(app: AppV2, screenId: string, type: AppV2Node['type'], t
   else if(type==='video')node={...base,type,value:{kind:'literal',value:''},caption:''}
   else if (type === 'image') node = { ...base, type, value: { kind: 'literal', value: '' }, alt: '' }
   else if (type === 'button') node = { ...base, type, label: 'Кнопка', variant: 'primary', events: { press: null } }
+  else if (type === 'pay') {
+    if (!context.rowTableId) throw new Error('Добавьте оплату на карточку записи')
+    const own = tables.find(table => table.id === context.rowTableId)
+    const amountField = own?.fields.find(field => field.type === 'number' && /сумм|цена|стоим|amount|price|total/i.test(field.name))
+      ?? own?.fields.find(field => field.type === 'number')
+    node = {
+      ...base,
+      type,
+      name: 'Оплатить',
+      label: 'Оплатить',
+      amount: amountField
+        ? { kind: 'field', fieldId: amountField.id }
+        : { kind: 'fixed', rubles: 1500 },
+      mode: 'full',
+      descriptionTemplate: 'Оплата «{{title}}»',
+    }
+  }
   else if (type === 'business') node = { ...base, type, target: null }
   else if (type === 'divider') node = { ...base, type }
   else if (type === 'group') node = { ...base, type, appearance: 'card', childIds: [] }

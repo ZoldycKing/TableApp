@@ -602,6 +602,12 @@ import {PublishedV2Button} from './published-button'
 import {BoardMoveRow} from './board-move'
 import {CollectionActionRow} from './collection-action-row'
 import { BuilderBusinessOperation } from './business-operation'
+import { BuilderPayBlock } from './pay-block'
+import {
+  APP_PAYMENT_ROW_STATUS_LABELS,
+  APP_PAYMENT_STATUS_FIELD_NAME,
+  type AppPaymentRowStatus,
+} from '@tableapp/schema'
 import type { BuilderBusinessApp, BuilderBusinessLink } from '@/lib/builder-v2-business-types'
 import { builderV2CardLayout, builderV2CatalogCell, builderV2CatalogPrice, builderV2FormattedAmount } from '@/lib/builder-v2-catalog'
 import presentation from '@/components/runtime/app-presentation.module.css'
@@ -664,7 +670,7 @@ import {
 
 const cell = (row: AppV2Record, fieldId: string) => (row as Partial<BuilderV2DataRecord>).display?.[fieldId] ?? String(row.values[fieldId] ?? '')
 
-export type AppV2RendererProps = { app: AppV2; screenId: string; tables: readonly BuilderV2Table[]; actor: AppV2Actor; rows?: Readonly<Record<string, readonly AppV2Record[]>>; record?: AppV2Record; live?: boolean; editing?: boolean; /** Builder checklist: empty-state next steps (editor only, not published). */ builderGuide?: boolean; selectedId?: string | null; onSelect?: (id: string) => void; onAdd?: (parentId: string | null) => void; onNavigate?: (screenId: string, recordId?: string) => void; workingForm?: WorkingFormOptions & { formId: string }; rootNodeIds?: readonly string[]; businessApps?: readonly BuilderBusinessApp[]; businessLinks?: Readonly<Record<string, BuilderBusinessLink>>; statusFormId?: string; openCreate?: boolean }
+export type AppV2RendererProps = { app: AppV2; screenId: string; tables: readonly BuilderV2Table[]; actor: AppV2Actor; rows?: Readonly<Record<string, readonly AppV2Record[]>>; record?: AppV2Record; live?: boolean; editing?: boolean; /** Builder checklist: empty-state next steps (editor only, not published). */ builderGuide?: boolean; selectedId?: string | null; onSelect?: (id: string) => void; onAdd?: (parentId: string | null) => void; onNavigate?: (screenId: string, recordId?: string) => void; workingForm?: WorkingFormOptions & { formId: string }; rootNodeIds?: readonly string[]; businessApps?: readonly BuilderBusinessApp[]; businessLinks?: Readonly<Record<string, BuilderBusinessLink>>; statusFormId?: string; openCreate?: boolean; paymentsConnected?: boolean; paymentsAvailable?: boolean }
 
 /** One component tree for the editor and authenticated preview; no mutation engine lives here. */
 export function AppV2Renderer(props: AppV2RendererProps) {
@@ -1038,6 +1044,44 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         content=published?published.buttonState(node.id)?.kind==='delete'?<PublishedV2Delete node={node} screenId={props.screenId} recordId={props.record?.id}/>:<PublishedV2Button node={node} screenId={props.screenId} recordId={props.record?.id} itemId={itemId} itemLabel={itemLabel}/>:itemId&&!props.editing&&props.live&&builderV2ButtonAction(props.app,node)?<Link href={`/apps/${encodeURIComponent(props.app.id)}/actions/${encodeURIComponent(node.id)}?screen=${encodeURIComponent(props.screenId)}${props.record?`&row=${encodeURIComponent(props.record.id)}`:''}&item=${encodeURIComponent(itemId)}`} className={buttonStyle} aria-label={itemLabel?`${node.label}: ${itemLabel}`:undefined}>{node.label}</Link>:<button type="button" className={buttonStyle} disabled>{node.label}</button>
       }
       else if (node.type === 'business') content = <BuilderBusinessOperation node={node} link={props.businessLinks?.[node.id]} apps={props.businessApps} />
+      else if (node.type === 'pay') {
+        const payTable = recordTable ?? (props.record ? props.tables.find(table => table.id === props.record!.tableId) : undefined)
+        const statusField = payTable?.fields.find(field =>
+          field.name.trim().toLocaleLowerCase('ru-RU') === APP_PAYMENT_STATUS_FIELD_NAME.toLocaleLowerCase('ru-RU'),
+        )
+        const statusRaw = statusField && props.record ? props.record.values[statusField.id] : null
+        const statusChoice = statusField?.choices?.find(choice => choice.id === statusRaw)
+        const statusLabel = statusChoice?.name ?? (typeof statusRaw === 'string' ? statusRaw : '')
+        const status = (Object.entries(APP_PAYMENT_ROW_STATUS_LABELS).find(([, label]) => label === statusLabel)?.[0]
+          ?? (statusLabel === 'Не оплачено' ? 'canceled' : statusLabel === 'Предоплата' ? 'prepaid' : null)) as AppPaymentRowStatus | null
+        const amountValue = node.amount.kind === 'field' && props.record
+          ? props.record.values[node.amount.fieldId]
+          : undefined
+        const titleFieldId = screen?.recordTitleFieldId
+          ?? payTable?.primaryFieldId
+          ?? payTable?.fields[0]?.id
+        const recordTitle = titleFieldId && props.record
+          ? String(props.record.values[titleFieldId] ?? '')
+          : ''
+        content = (
+          <BuilderPayBlock
+            node={node}
+            appId={props.app.id}
+            tableId={payTable?.id ?? null}
+            recordId={props.record?.id}
+            recordTitle={recordTitle}
+            amountValue={amountValue}
+            status={status}
+            paymentsConnected={Boolean(props.paymentsConnected)}
+            paymentsAvailable={props.paymentsAvailable !== false}
+            editing={props.editing}
+            live={props.live}
+            returnPath={published
+              ? `/a/${encodeURIComponent(published.slug)}?screen=${encodeURIComponent(props.screenId)}${props.record ? `&row=${encodeURIComponent(props.record.id)}` : ''}`
+              : undefined}
+          />
+        )
+      }
       else if (node.type === 'input') {
         const countPayload = Boolean(inventory?.countPayloadFieldId && node.fieldId === inventory.countPayloadFieldId)
         const parentForm = props.app.nodes.find(entry => entry.type === 'form' && entry.childIds.includes(node.id))

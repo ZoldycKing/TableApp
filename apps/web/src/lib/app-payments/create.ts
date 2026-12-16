@@ -4,14 +4,15 @@ import {
   startAppPaymentInputSchema,
   type StartAppPaymentInput,
 } from '@tableapp/schema'
-import { eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { appPaymentsAccess, appPaymentsProviderMode } from './config'
 import { chargeKopecks } from './charge'
 import { merchantProvider } from './provider'
 import { loadShopCredentials } from './shop'
+import { writePaymentStatusToRow } from './status-field'
 
 export type StartAppPaymentResult =
-  | { ok: true; paymentId: string; confirmationUrl: string; chargeKopecks: number }
+  | { ok: true; paymentId: string; confirmationUrl: string; chargeKopecks: number; reused?: boolean }
   | { ok: false; error: string }
 
 export async function startAppPayment(
@@ -32,9 +33,40 @@ export async function startAppPayment(
   const creds = await loadShopCredentials(parsed.data.appId, workspaceId)
   if (!creds) return { ok: false, error: 'Подключите магазин ЮKassa в настройках оплаты' }
 
+  // Повторное нажатие не создаёт дубль, пока предыдущий платёж pending.
+  const [pending] = await db
+    .select()
+    .from(appPayments)
+    .where(and(
+      eq(appPayments.appId, parsed.data.appId),
+      eq(appPayments.tableId, parsed.data.tableId),
+      eq(appPayments.rowId, parsed.data.rowId),
+      eq(appPayments.status, 'pending'),
+    ))
+    .orderBy(asc(appPayments.createdAt))
+    .limit(1)
+  if (pending?.confirmationUrl) {
+    return {
+      ok: true,
+      paymentId: pending.id,
+      confirmationUrl: pending.confirmationUrl,
+      chargeKopecks: pending.chargeAmount,
+      reused: true,
+    }
+  }
+
   const paymentId = newId('appPayment')
-  const returnUrl = parsed.data.returnUrl
+  const baseReturn = parsed.data.returnUrl
     ?? `${(options?.appUrl ?? process.env.APP_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '')}/apps/${encodeURIComponent(parsed.data.appId)}`
+  const returnUrl = (() => {
+    try {
+      const url = new URL(baseReturn)
+      url.searchParams.set('pay', paymentId)
+      return url.toString()
+    } catch {
+      return baseReturn
+    }
+  })()
   const description = (parsed.data.description ?? 'Оплата').slice(0, 250)
 
   const receipt = creds.fiscalEnabled
@@ -97,6 +129,12 @@ export async function startAppPayment(
         updatedAt: new Date(),
       })
       .where(eq(appPayments.id, paymentId))
+    await writePaymentStatusToRow({
+      workspaceId,
+      tableId: parsed.data.tableId,
+      rowId: parsed.data.rowId,
+      status: 'pending',
+    })
     return {
       ok: true,
       paymentId,

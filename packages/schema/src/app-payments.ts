@@ -6,6 +6,7 @@ export const APP_PAYMENTS_PLANS: readonly PlanId[] = ['business', 'scale'] as co
 
 /** Статусы оплаты в записи таблицы (поле «Оплата»). */
 export const APP_PAYMENT_ROW_STATUSES = [
+  'unpaid',
   'pending',
   'prepaid',
   'paid',
@@ -15,6 +16,7 @@ export const APP_PAYMENT_ROW_STATUSES = [
 export type AppPaymentRowStatus = (typeof APP_PAYMENT_ROW_STATUSES)[number]
 
 export const APP_PAYMENT_ROW_STATUS_LABELS: Record<AppPaymentRowStatus, string> = {
+  unpaid: 'Не оплачено',
   pending: 'Ожидает оплаты',
   prepaid: 'Предоплата внесена',
   paid: 'Оплачено',
@@ -22,9 +24,15 @@ export const APP_PAYMENT_ROW_STATUS_LABELS: Record<AppPaymentRowStatus, string> 
   refunded: 'Возврат',
 }
 
-/** Устаревший статус C1 — читаем как «Отменено». */
+/** Синонимы ярлыков → канонический статус. */
 export const APP_PAYMENT_ROW_STATUS_ALIASES: Record<string, AppPaymentRowStatus> = {
-  unpaid: 'canceled',
+  'не оплачено': 'unpaid',
+  'ожидает оплаты': 'pending',
+  'предоплата внесена': 'prepaid',
+  предоплата: 'prepaid',
+  оплачено: 'paid',
+  отменено: 'canceled',
+  возврат: 'refunded',
 }
 
 /** Имя поля статуса в таблице (если есть — обновляем по имени). */

@@ -602,7 +602,7 @@ import {PublishedV2Button} from './published-button'
 import {BoardMoveRow} from './board-move'
 import {CollectionActionRow} from './collection-action-row'
 import { BuilderBusinessOperation } from './business-operation'
-import { BuilderPayBlock } from './pay-block'
+import { BuilderPayBlock, PayStatusBadge } from './pay-block'
 import {
   APP_PAYMENT_ROW_STATUS_LABELS,
   APP_PAYMENT_STATUS_FIELD_NAME,
@@ -1028,9 +1028,19 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         const field = fieldTable?.fields.find(field => field.id === fieldId)
         const value = resolve(node.value, record)
         const href = !props.editing ? builderV2ContactHref(field?.type, raw(node.value, record)) : undefined
+        const payStatusField = field?.type === 'single_select'
+          && field.name.trim().toLocaleLowerCase('ru-RU') === APP_PAYMENT_STATUS_FIELD_NAME.toLocaleLowerCase('ru-RU')
+        const payStatus = payStatusField
+          ? ((Object.entries(APP_PAYMENT_ROW_STATUS_LABELS).find(([, label]) => label === value)?.[0]
+            ?? (value ? null : 'unpaid')) as AppPaymentRowStatus | null)
+          : null
         content = <div className={ui.row}>
           <RecordFieldLabel as="small" label={node.label} field={field} />
-          <strong>{href ? <a className={ui.contactLink} href={href}>{value}</a> : value || '—'}</strong>
+          <strong>
+            {payStatusField
+              ? <PayStatusBadge status={payStatus ?? (value ? null : 'unpaid')} />
+              : href ? <a className={ui.contactLink} href={href}>{value}</a> : value || '—'}
+          </strong>
         </div>
       }
       else if (node.type === 'divider') content = <hr className={styles.divider} />
@@ -1053,7 +1063,7 @@ export function AppV2Renderer(props: AppV2RendererProps) {
         const statusChoice = statusField?.choices?.find(choice => choice.id === statusRaw)
         const statusLabel = statusChoice?.name ?? (typeof statusRaw === 'string' ? statusRaw : '')
         const status = (Object.entries(APP_PAYMENT_ROW_STATUS_LABELS).find(([, label]) => label === statusLabel)?.[0]
-          ?? (statusLabel === 'Не оплачено' ? 'canceled' : statusLabel === 'Предоплата' ? 'prepaid' : null)) as AppPaymentRowStatus | null
+          ?? (statusLabel === 'Предоплата' ? 'prepaid' : statusLabel ? null : 'unpaid')) as AppPaymentRowStatus | null
         const amountValue = node.amount.kind === 'field' && props.record
           ? props.record.values[node.amount.fieldId]
           : undefined

@@ -9,7 +9,7 @@ import {
 } from '@tableapp/schema'
 import type { AppV2Node } from '@tableapp/schema/app-v2'
 import { startRecordAppPaymentAction } from '@/app/app-payment-actions'
-import { Button, Select, TextField, useToast } from '@/components/ui'
+import { Chip, Select, TextField, useToast } from '@/components/ui'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import {
   formatKopecks,
@@ -19,9 +19,14 @@ import {
 } from '@/lib/app-payments/amount'
 import { builderV2StatusTone } from './record-presentation'
 import css from './pay-block.module.css'
+import viewCss from './view.module.css'
 import styles from '../prototype/prototype.module.css'
 
 type PayNode = Extract<AppV2Node, { type: 'pay' }>
+
+const TITLE_TOKEN = '{{title}}'
+const SAMPLE_TITLE = 'Стрижка'
+const SAMPLE_AMOUNT_RUBLES = 1500
 
 const MODE_OPTIONS: { value: AppPaymentMode; label: string }[] = [
   { value: 'full', label: 'Полная оплата' },
@@ -30,16 +35,108 @@ const MODE_OPTIONS: { value: AppPaymentMode; label: string }[] = [
 ]
 
 export function payStatusTone(status: AppPaymentRowStatus | null): string {
-  if (!status) return 'neutral'
+  if (!status || status === 'unpaid') return 'neutral'
+  if (status === 'paid') return 'mint'
+  if (status === 'pending' || status === 'prepaid') return 'amber'
+  if (status === 'canceled' || status === 'refunded') return 'rose'
   return builderV2StatusTone(APP_PAYMENT_ROW_STATUS_LABELS[status])
 }
 
 export function PayStatusBadge({ status }: { status: AppPaymentRowStatus | null }) {
-  if (!status) return null
+  const resolved = status ?? 'unpaid'
   return (
-    <span className={css.badge} data-tone={payStatusTone(status)}>
-      {APP_PAYMENT_ROW_STATUS_LABELS[status]}
+    <span className={`${viewCss.statusBadge} ${css.badge}`} data-tone={payStatusTone(resolved)}>
+      {APP_PAYMENT_ROW_STATUS_LABELS[resolved]}
     </span>
+  )
+}
+
+function amountPreview(node: PayNode): { main: string; sample: string | null } | { error: string } {
+  const amountKind = node.amount.kind
+  const amount = resolveAmountKopecks(
+    amountKind === 'fixed'
+      ? { kind: 'fixed', fixedRubles: node.amount.kind === 'fixed' ? node.amount.rubles : 0 }
+      : { kind: 'field', fieldValue: SAMPLE_AMOUNT_RUBLES },
+  )
+  if (!amount.ok) return { error: amount.error }
+  const charge = resolveCharge({
+    amountKopecks: amount.amountKopecks,
+    mode: node.mode,
+    prepayPercent: node.prepayPercent,
+    prepayFixedRubles: node.prepayFixedRubles,
+  })
+  if (!charge.ok) return { error: charge.error }
+  const total = formatKopecks(amount.amountKopecks)
+  const pay = formatKopecks(charge.chargeKopecks)
+  const sample = amountKind === 'field' ? `на примере записи «${SAMPLE_TITLE}»` : null
+  if (node.mode === 'prepay_percent') {
+    const percent = node.prepayPercent ?? 30
+    return { main: `Предоплата ${percent}% — ${pay} из ${total}`, sample }
+  }
+  if (node.mode === 'prepay_fixed') {
+    return { main: `Предоплата ${pay} — ${pay} из ${total}`, sample }
+  }
+  return { main: `К оплате: ${pay}`, sample }
+}
+
+function PayDescriptionEditor({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (next: string) => void
+}) {
+  const hasTitle = value.includes(TITLE_TOKEN)
+  const [before, after] = hasTitle ? (value.split(TITLE_TOKEN) as [string, string]) : [value, '']
+
+  return (
+    <div className={css.desc}>
+      <span className={css.descLabel}>Описание платежа</span>
+      <div className={css.descField} role="group" aria-label="Описание платежа">
+        <input
+          className={css.descInput}
+          aria-label="Текст до названия записи"
+          value={before}
+          maxLength={200}
+          onChange={event => {
+            const nextBefore = event.target.value
+            onChange(hasTitle ? `${nextBefore}${TITLE_TOKEN}${after}` : nextBefore)
+          }}
+        />
+        {hasTitle ? (
+          <>
+            <span className={css.inlineChip} aria-label="Переменная: название записи">Название записи</span>
+            <input
+              className={css.descInput}
+              aria-label="Текст после названия записи"
+              value={after}
+              maxLength={200}
+              onChange={event => onChange(`${before}${TITLE_TOKEN}${event.target.value}`)}
+            />
+          </>
+        ) : null}
+      </div>
+      <div className={css.descTools}>
+        <Chip
+          tone="info"
+          pressed={hasTitle}
+          onPressed={pressed => {
+            if (pressed) {
+              const base = value.trim() || 'Оплата «'
+              const withOpen = base.endsWith('«') || base.endsWith('"') || base.endsWith('„')
+                ? base
+                : `${base}${base.endsWith(' ') ? '' : ' '}«`
+              onChange(`${withOpen}${TITLE_TOKEN}»`)
+              return
+            }
+            onChange(`${before}${after}`.replace(/\s+/g, ' ').trim() || 'Оплата')
+          }}
+        >
+          Название записи
+        </Chip>
+      </div>
+      <p className={css.descHint}>Можно вставить название записи в описание платежа.</p>
+    </div>
   )
 }
 
@@ -64,25 +161,7 @@ export function BuilderPaySettings({
   const amountKind = node.amount.kind
   const fieldId = node.amount.kind === 'field' ? node.amount.fieldId : ''
   const fixedRubles = node.amount.kind === 'fixed' ? String(node.amount.rubles) : ''
-
-  const preview = (() => {
-    const amount = resolveAmountKopecks(
-      amountKind === 'fixed'
-        ? { kind: 'fixed', fixedRubles: node.amount.kind === 'fixed' ? node.amount.rubles : 0 }
-        : { kind: 'field', fieldValue: 1500 },
-    )
-    if (!amount.ok) return amount.error
-    const charge = resolveCharge({
-      amountKopecks: amount.amountKopecks,
-      mode: node.mode,
-      prepayPercent: node.prepayPercent,
-      prepayFixedRubles: node.prepayFixedRubles,
-    })
-    if (!charge.ok) return charge.error
-    const label = node.mode === 'full' ? 'К оплате' : 'Предоплата'
-    const sample = amountKind === 'field' ? ' (пример 1 500 ₽)' : ''
-    return `${label}: ${formatKopecks(charge.chargeKopecks)}${sample}`
-  })()
+  const preview = amountPreview(node)
 
   return (
     <div className={css.settings}>
@@ -184,20 +263,37 @@ export function BuilderPaySettings({
         />
       ) : null}
 
-      <TextField
-        label="Описание платежа"
-        hint="В шаблоне можно использовать {{title}} — название записи."
-        maxLength={250}
+      <PayDescriptionEditor
         value={node.descriptionTemplate}
-        onChange={event => onChange({ ...node, descriptionTemplate: event.target.value })}
+        onChange={descriptionTemplate => onChange({ ...node, descriptionTemplate })}
       />
 
       <div className={css.preview}>
         <p className={css.previewLabel}>Предпросмотр суммы</p>
-        <p className={css.previewValue}>{preview}</p>
+        {'error' in preview ? (
+          <p className={css.previewValue}>{preview.error}</p>
+        ) : (
+          <>
+            <p className={css.previewValue}>{preview.main}</p>
+            {preview.sample ? <p className={css.previewSample}>{preview.sample}</p> : null}
+          </>
+        )}
       </div>
     </div>
   )
+}
+
+function payButtonLabel(input: {
+  label: string
+  status: AppPaymentRowStatus | null
+  chargeKopecks: number
+  amountKopecks: number
+}): string {
+  if (input.status === 'prepaid') {
+    const remaining = Math.max(0, input.amountKopecks - input.chargeKopecks)
+    return remaining > 0 ? `Доплатить ${formatKopecks(remaining)}` : input.label
+  }
+  return `${input.label} ${formatKopecks(input.chargeKopecks)}`
 }
 
 export function BuilderPayBlock({
@@ -245,7 +341,11 @@ export function BuilderPayBlock({
       })
     : amount
 
+  const remainingKopecks = amount.ok && charge.ok && status === 'prepaid'
+    ? Math.max(0, amount.amountKopecks - charge.chargeKopecks)
+    : null
   const showHint = !paymentsAvailable || !paymentsConnected
+  const settled = status === 'paid' || status === 'refunded'
   const canPay = Boolean(
     live
     && !editing
@@ -254,12 +354,13 @@ export function BuilderPayBlock({
     && tableId
     && recordId
     && charge.ok
-    && status !== 'paid'
-    && status !== 'refunded',
+    && !settled
+    && (status !== 'prepaid' || (remainingKopecks != null && remainingKopecks > 0)),
   )
 
   const onPay = () => {
-    if (!canPay || !tableId || !recordId || !charge.ok) return
+    if (!canPay || !tableId || !recordId || !charge.ok || !amount.ok) return
+    const topUp = status === 'prepaid' && remainingKopecks != null && remainingKopecks > 0
     setBusy(true)
     startTransition(() => {
       const returnUrl = returnPath
@@ -269,12 +370,12 @@ export function BuilderPayBlock({
         appId,
         tableId,
         rowId: recordId,
-        amountKopecks: charge.amountKopecks,
-        mode: node.mode,
-        prepayPercent: node.prepayPercent,
-        prepayFixedKopecks: node.prepayFixedRubles != null
-          ? Math.round(node.prepayFixedRubles * 100)
-          : undefined,
+        amountKopecks: topUp ? remainingKopecks : charge.amountKopecks,
+        mode: topUp ? 'full' : node.mode,
+        prepayPercent: topUp ? undefined : node.prepayPercent,
+        prepayFixedKopecks: topUp || node.prepayFixedRubles == null
+          ? undefined
+          : Math.round(node.prepayFixedRubles * 100),
         description: renderPayDescription(node.descriptionTemplate, recordTitle),
         returnUrl,
       }).then(result => {
@@ -293,20 +394,20 @@ export function BuilderPayBlock({
     })
   }
 
+  const buttonText = charge.ok && amount.ok
+    ? payButtonLabel({
+        label: node.label,
+        status,
+        chargeKopecks: charge.chargeKopecks,
+        amountKopecks: amount.amountKopecks,
+      })
+    : node.label
+
   return (
     <div className={css.block}>
-      <div className={css.row}>
-        <PayStatusBadge status={status} />
-        {status === 'paid' || status === 'refunded' ? null : charge.ok ? (
-          <p className={css.amount}>
-            {node.mode === 'full' ? 'К оплате' : 'Предоплата'}
-            {' · '}
-            {formatKopecks(charge.chargeKopecks)}
-          </p>
-        ) : (
-          <p className={css.hint} role="status">{charge.error}</p>
-        )}
-      </div>
+      {!charge.ok ? (
+        <p className={css.hint} role="status">{charge.error}</p>
+      ) : null}
 
       {showHint ? (
         <p className={css.hint} role="status">
@@ -321,50 +422,49 @@ export function BuilderPayBlock({
         </p>
       ) : null}
 
-      {status === 'paid' || status === 'refunded' ? null : (
+      {settled ? null : (
         <button
           type="button"
           className={styles.primary}
           disabled={!canPay || busy || pending}
           onClick={onPay}
         >
-          {busy || pending ? 'Открываем оплату…' : node.label}
+          {busy || pending ? 'Открываем оплату…' : buttonText}
         </button>
       )}
     </div>
   )
 }
 
-/** Dev/preview: статичная карточка без серверных вызовов. */
+/** Dev/preview: статичная кнопка оплаты без серверных вызовов. */
 export function BuilderPayPreview({
   label = 'Оплатить',
   status,
-  amountLabel,
+  chargeKopecks = 150_000,
+  amountKopecks = 150_000,
   shopConnected = true,
   appId = 'app_dev_pay',
 }: {
   label?: string
   status: AppPaymentRowStatus | null
-  amountLabel: string
+  chargeKopecks?: number
+  amountKopecks?: number
   shopConnected?: boolean
   appId?: string
 }) {
   const settled = status === 'paid' || status === 'refunded'
+  const text = payButtonLabel({ label, status, chargeKopecks, amountKopecks })
   return (
     <div className={css.block}>
-      <div className={css.row}>
-        <PayStatusBadge status={status} />
-        {!settled && amountLabel ? <p className={css.amount}>{amountLabel}</p> : null}
-      </div>
       {!shopConnected ? (
         <p className={css.hint} role="status">
           Магазин ещё не подключён.{' '}
           <Link href={`/apps/${encodeURIComponent(appId)}/payments`}>Настройки → Оплата</Link>
         </p>
       ) : settled ? null : (
-        <Button type="button" variant="primary">
-          {label}
-        </Button>
+        <button type="button" className={styles.primary}>
+          {text}
+        </button>
       )}
     </div>
   )

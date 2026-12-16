@@ -10,15 +10,13 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Transaction } from '@/lib/db-transaction'
 
 const CHOICE_IDS: Record<AppPaymentRowStatus, string> = {
+  unpaid: 'sel_pay_unpaid',
   pending: 'sel_pay_pending',
   prepaid: 'sel_pay_prepaid',
   paid: 'sel_pay_paid',
   canceled: 'sel_pay_canceled',
   refunded: 'sel_pay_refunded',
 }
-
-/** Старый id из C1. */
-const LEGACY_UNPAID_ID = 'sel_pay_unpaid'
 
 function choiceColor(status: AppPaymentRowStatus): string {
   if (status === 'paid') return 'green'
@@ -51,14 +49,9 @@ export async function writePaymentStatusToRow(input: {
   const options = (field.options ?? {}) as { choices?: { id: string; name: string }[] }
   const choices = Array.isArray(options.choices) ? options.choices : []
   const label = APP_PAYMENT_ROW_STATUS_LABELS[input.status]
-  let choiceId = choices.find(choice => choice.name === label)?.id
+  const choiceId = choices.find(choice => choice.name === label)?.id
     ?? choices.find(choice => choice.id === CHOICE_IDS[input.status])?.id
     ?? null
-  if (!choiceId && input.status === 'canceled') {
-    choiceId = choices.find(choice => choice.id === LEGACY_UNPAID_ID)?.id
-      ?? choices.find(choice => choice.name === 'Не оплачено')?.id
-      ?? null
-  }
   if (!choiceId) {
     // Нет подходящего варианта — не ломаем чужое поле.
     return
@@ -104,5 +97,6 @@ export async function ensurePaymentStatusField(tableId: string, connection: Tran
 export function normalizeRowPaymentStatus(raw: string | null | undefined): AppPaymentRowStatus | null {
   if (!raw) return null
   if (raw in APP_PAYMENT_ROW_STATUS_LABELS) return raw as AppPaymentRowStatus
-  return APP_PAYMENT_ROW_STATUS_ALIASES[raw] ?? null
+  const key = raw.trim().toLocaleLowerCase('ru-RU')
+  return APP_PAYMENT_ROW_STATUS_ALIASES[key] ?? null
 }

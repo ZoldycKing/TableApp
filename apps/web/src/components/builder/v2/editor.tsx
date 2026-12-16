@@ -134,6 +134,7 @@ export function AppV2Editor(props: {
   initialScreen?: string
   initialRecordId?: string
   fromImport?: boolean
+  initialAiOpen?: boolean
   initialLearning?: BuilderLearningProgress | null
 }) {
   return (
@@ -143,7 +144,7 @@ export function AppV2Editor(props: {
   )
 }
 
-function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialLearning = null }: {
+function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialAiOpen = false, initialLearning = null }: {
   initialApp: AppV2
   initialRevision: string
   initialPublishedRevision?: string | null
@@ -154,6 +155,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
   initialScreen?: string
   initialRecordId?: string
   fromImport?: boolean
+  initialAiOpen?: boolean
   initialLearning?: BuilderLearningProgress | null
 }) {
   const toast = useToast()
@@ -163,7 +165,9 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
   const [publishedRevision, setPublishedRevision] = useState(initialPublishedRevision)
   const navigation = useBuilderV2Navigation(app, initialScreen, initialRecordId), screenId = navigation.screenId
   const record = useBuilderV2Record(app, screenId, navigation.recordId)
-  const learning = useBuilderLearning(app.id, initialLearning, fromImport, canEdit)
+  /** С черновика (?ai=1) тур не стартуем, пока открыт ИИ-чат. */
+  const learning = useBuilderLearning(app.id, initialLearning, fromImport && !initialAiOpen, canEdit)
+  const deferLearning = useRef(Boolean(initialAiOpen && canEdit && (fromImport || !initialLearning)))
   const [learningHelp, setLearningHelp] = useState<'overview' | BuilderLearningStep | null>(null)
   const [openingExample, setOpeningExample] = useState(false)
   useEffect(() => { if (record.learning) learning.apply(record.learning); if (record.learningError) learning.setError(record.learningError) }, [record.learning, record.learningError, learning.apply, learning.setError])
@@ -174,12 +178,41 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
   const openAppearance=()=>{setTab('screens');setAppearance(true);setEditing(true);setSelectedId(null);setInspectScreen(false);setPanel('properties')}
   const openScreens=()=>{setTab('screens');setAppearance(false);setEditing(true);setPanel('canvas')}
   const openData=()=>{setVisitedData(true);setTab('data');setAppearance(false);setSelectedId(null);setInspectScreen(false);setEditing(true);setPanel('canvas')}
-  const [selectedId, setSelectedId] = useState<string | null>(null), [panel, setPanel] = useState<Panel>('canvas'), [editing, setEditing] = useState(!(fromImport || initialLearning && !initialLearning.paused && builderLearningStep(initialLearning))), [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
-  const [aiOpen, setAiOpen] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null), [panel, setPanel] = useState<Panel>(initialAiOpen && canEdit ? 'ai' : 'canvas'), [editing, setEditing] = useState(!(fromImport || initialLearning && !initialLearning.paused && builderLearningStep(initialLearning)) || Boolean(initialAiOpen && canEdit)), [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
+  const [aiOpen, setAiOpen] = useState(Boolean(initialAiOpen && canEdit))
   useScrollOverflow(panelTabsRef, [editing, panel, appearance])
   const [modal, setModal] = useState<Modal>(null), [search, setSearch] = useState(''), [error, setError] = useState(''), [notice, setNotice] = useState(''), [status, setStatus] = useState('Сохранено'), [saving, setSaving] = useState(false), [conflict, setConflict] = useState(false)
   const [visitedData, setVisitedData] = useState(false)
   const [reloadError, setReloadError] = useState('')
+  const releaseDeferredLearning = useCallback(() => {
+    if (!deferLearning.current || !canEdit) return
+    deferLearning.current = false
+    if (!learning.progress) void learning.perform('start')
+    else if (learning.progress.paused) void learning.perform('resume')
+  }, [canEdit, learning])
+  const closeAiChat = useCallback(() => {
+    setModal(current => current?.type === 'ai-sheet' ? null : current)
+    setAiOpen(false)
+    setPanel('canvas')
+    releaseDeferredLearning()
+  }, [releaseDeferredLearning])
+  useEffect(() => {
+    if (!initialAiOpen || !canEdit) return
+    const narrow = typeof window !== 'undefined' && window.innerWidth < 1100
+    if (narrow) {
+      setTab('screens')
+      setAppearance(false)
+      setPanel('ai')
+      setModal({ type: 'ai-sheet' })
+      setAiOpen(true)
+      setEditing(true)
+    }
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('ai')) {
+      url.searchParams.delete('ai')
+      window.history.replaceState(builderV2HistoryData(), '', url)
+    }
+  }, [initialAiOpen, canEdit])
   const page = app.screens.find(screen => screen.id === screenId) ?? app.screens[0]
   // At 1440 the selected-screen «Свойства» rail is always open (consistent for team and client).
   const showProperties = appearance || Boolean(selectedId) || inspectScreen || (editing && Boolean(page))
@@ -472,6 +505,10 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
         {canEdit ? <button type="button" className={styles.outlineButton} aria-pressed={aiOpen || modal?.type === 'ai-sheet' || panel === 'ai' || undefined} onClick={() => {
           const narrow = typeof window !== 'undefined' && window.innerWidth < 1100
           if (narrow) {
+            if (aiOpen || modal?.type === 'ai-sheet') {
+              closeAiChat()
+              return
+            }
             setEditing(true)
             setTab('screens')
             setAppearance(false)
@@ -486,6 +523,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
           setAiOpen(open => {
             const next = !open
             setPanel(next ? 'ai' : 'canvas')
+            if (!next) releaseDeferredLearning()
             return next
           })
         }}><ProtoIcon name="chat" size={16} /><span>ИИ</span></button> : null}
@@ -496,7 +534,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
         {canEdit && <div className={styles.headerMenu} ref={headerMenuRef}><button type="button" className={styles.iconButton} aria-label="Ещё действия" aria-haspopup="menu" aria-expanded={headerMenuOpen} aria-controls="builder-header-menu" onClick={() => setHeaderMenuOpen(open => !open)}><ProtoIcon name="more" /></button>{headerMenuOpen && <div className={styles.headerMenuPanel}><p className={styles.menuPublication}><span className={styles.prototypeLabel} title={publicationLabel}>{publicationShort === publicationLabel ? publicationLabel : publicationShort}</span></p><div id="builder-header-menu" role="menu"><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setLearningHelp('overview') }}>Первые шаги</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); openAppearance() }}>Оформление</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setModal({ type: 'access' }) }}>Доступ</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setModal({ type: 'runs' }) }}>История</button><button type="button" role="menuitem" disabled={!history.past.length} onClick={() => { setHeaderMenuOpen(false); undo() }}>Отменить</button><button type="button" role="menuitem" disabled={!history.future.length} onClick={() => { setHeaderMenuOpen(false); redo() }}>Повторить</button></div></div>}</div>}
       </div>
     </header>
-    {canEdit && <BuilderLearningBar listScreen={listScreen} progress={learning.progress} loading={learning.loading} saveAction={learningForm?learningForm.configured?'Открыть форму':'Настроить сохранение':'Добавить форму'} saveDescription={learningForm?learningForm.configured?undefined:'Выберите действие после отправки и роль, которой разрешено сохранять данные.':'Добавьте в приложение форму, через которую будете сохранять данные.'} busy={learning.busy || openingExample} error={learningHelp ? '' : learning.error} onAction={() => void learningAction()} onPause={() => void learning.perform('pause')} onSkip={() => { const step = learning.progress && builderLearningStep(learning.progress); if (step) void learning.perform(`skip_${step}`) }} onHelp={setLearningHelp} onRetry={() => { if (record.learningError) record.retry(); else void learning.retry() }} />}
+    {canEdit && !aiOpen && modal?.type !== 'ai-sheet' && <BuilderLearningBar listScreen={listScreen} progress={learning.progress} loading={learning.loading} saveAction={learningForm?learningForm.configured?'Открыть форму':'Настроить сохранение':'Добавить форму'} saveDescription={learningForm?learningForm.configured?undefined:'Выберите действие после отправки и роль, которой разрешено сохранять данные.':'Добавьте в приложение форму, через которую будете сохранять данные.'} busy={learning.busy || openingExample} error={learningHelp ? '' : learning.error} onAction={() => void learningAction()} onPause={() => void learning.perform('pause')} onSkip={() => { const step = learning.progress && builderLearningStep(learning.progress); if (step) void learning.perform(`skip_${step}`) }} onHelp={setLearningHelp} onRetry={() => { if (record.learningError) record.retry(); else void learning.retry() }} />}
     {!editing && (!learning.progress || learning.progress.paused) && !learning.loading && <div className={ui.context}>Вы видите данные по своим правам в пространстве. Можно открывать записи из списков. Формы можно проверить без сохранения в таблицы.</div>}
     {(error || notice) && <div className={error ? styles.errorBanner : styles.noticeBanner} role={error ? 'alert' : 'status'}><span>{error || notice}</span>{error && canEdit && !conflict && <button type="button" className={styles.textButton} disabled={saving} onClick={() => void flush()}>Повторить сохранение</button>}{conflict && <button type="button" className={styles.textButton} onClick={() => { setReloadError(''); setModal({ type: 'reload' }) }}>Загрузить серверную версию</button>}{!conflict && <button type="button" className={styles.iconButton} aria-label="Закрыть сообщение" onClick={() => { if (!conflict) setError(''); setNotice('') }}><ProtoIcon name="close" /></button>}</div>}
     {tab === 'data' ? <div className={styles.dataWorkspace}>
@@ -512,7 +550,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
     </div> : <>
     {editing && tab === 'screens' && !appearance && <nav ref={panelTabsRef} className={`${styles.mobilePanels} ${ui.mobilePanelTabs} ${scroll.row}`} aria-label="Панели редактора">{([['ai', 'ИИ'], ['canvas', 'Приложение'], ['properties', 'Свойства']] as const).map(([id, title]) => <button type="button" key={id} aria-current={panel === id || (id === 'properties' && panel === 'screens') ? 'page' : undefined} onClick={() => {setAppearance(false);setTab('screens'); if (id === 'ai') { setAiOpen(true); setPanel('ai'); setModal({ type: 'ai-sheet' }); return } setPanel(id === 'properties' && !showProperties ? 'properties' : id); if (id === 'properties' && !showProperties) setInspectScreen(true)}}>{title}</button>)}</nav>}
     <div className={`${styles.workspace} ${ui.editorWorkspace}`} data-editing={editing} data-panel={panel === 'screens' ? 'canvas' : panel} data-props={editing ? 'true' : 'false'} data-ai={editing && aiOpen ? 'true' : 'false'}>
-      {editing && aiOpen && modal?.type !== 'ai-sheet' ? <div className={styles.aiDesktop} data-area="ai"><BuilderAiChat app={app} tables={tables} canEdit={canEdit} onClose={() => { setAiOpen(false); setPanel('canvas') }} onApply={next => commit(next)} onUndo={undo} canUndo={history.past.length > 0} onTablesMaybeChanged={async () => { const result = await reloadBuilderTablesAction(app.id); if (result.ok) { setTables(result.tables); return result.tables } return tables }} /></div> : null}
+      {editing && aiOpen && modal?.type !== 'ai-sheet' ? <div className={styles.aiDesktop} data-area="ai"><BuilderAiChat app={app} tables={tables} canEdit={canEdit} onClose={closeAiChat} onApply={next => commit(next)} onUndo={undo} canUndo={history.past.length > 0} onTablesMaybeChanged={async () => { const result = await reloadBuilderTablesAction(app.id); if (result.ok) { setTables(result.tables); return result.tables } return tables }} onApplied={releaseDeferredLearning} onProposalSettled={releaseDeferredLearning} /></div> : null}
       {editing && !aiOpen && <aside className={styles.sidebar} data-area="screens">
         <div className={styles.panelHeading}><h2>Экраны</h2></div>
         <BuilderScreenGroups app={app} currentId={page?.id} canEdit={canEdit} onChoose={chooseScreenFromList} onAdd={addScreenToGroup} />
@@ -605,7 +643,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
     <Modal
       title="ИИ-помощник"
       open={modal?.type === 'ai-sheet'}
-      onClose={() => { setModal(null); setAiOpen(false); setPanel('canvas') }}
+      onClose={closeAiChat}
       sheet
       flush
       size="lg"
@@ -617,11 +655,13 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
             tables={tables}
             canEdit={canEdit}
             hideHeading
-            onClose={() => { setModal(null); setAiOpen(false); setPanel('canvas') }}
+            onClose={closeAiChat}
+            onProposalSettled={releaseDeferredLearning}
             onApply={next => commit(next)}
             onUndo={undo}
             canUndo={history.past.length > 0}
             onApplied={() => {
+              releaseDeferredLearning()
               setModal(null)
               setAiOpen(false)
               setPanel('canvas')

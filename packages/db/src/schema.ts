@@ -985,3 +985,48 @@ export const aiBuilderMessages = pgTable('ai_builder_messages', {
   uniqueIndex('ai_builder_messages_app_seq_key').on(t.appId, t.sequence),
   index('ai_builder_messages_app_idx').on(t.appId, t.sequence),
 ])
+
+/**
+ * Гостевой черновик с лендинга: текст + опциональный файл, один ответ ИИ.
+ * Живёт 24 часа, после входа claim создаёт приложение и импортирует таблицу.
+ */
+export const guestAiDrafts = pgTable('guest_ai_drafts', {
+  id: text('id').primaryKey(),
+  /** HMAC-SHA256 токена claim; сам токен отдаём один раз при создании. */
+  claimTokenHash: text('claim_token_hash').notNull(),
+  text: text('text').notNull(),
+  fileName: text('file_name'),
+  fileMime: text('file_mime'),
+  /** Base64 содержимого файла (до 15 МБ исходника). */
+  fileContent: text('file_content'),
+  sheetPreview: jsonb('sheet_preview'),
+  assistantMessage: text('assistant_message'),
+  assistantProposal: jsonb('assistant_proposal'),
+  aiReplied: boolean('ai_replied').notNull().default(false),
+  createdIpHash: text('created_ip_hash').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  claimedAt: timestamp('claimed_at', { withTimezone: true }),
+  claimedWorkspaceId: text('claimed_workspace_id'),
+  claimedAppId: text('claimed_app_id'),
+}, (t) => [
+  index('guest_ai_drafts_expires_idx').on(t.expiresAt),
+  index('guest_ai_drafts_ip_idx').on(t.createdIpHash, t.createdAt),
+])
+
+/** Глобальный суточный счётчик гостевых ответов ИИ (ключ — YYYY-MM-DD, Москва). */
+export const guestAiDaily = pgTable('guest_ai_daily', {
+  dayKey: text('day_key').primaryKey(),
+  repliesUsed: integer('replies_used').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** Почасовой лимит черновиков с одного IP. */
+export const guestAiIpHourly = pgTable('guest_ai_ip_hourly', {
+  ipHash: text('ip_hash').notNull(),
+  hourKey: text('hour_key').notNull(),
+  draftsCreated: integer('drafts_created').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.ipHash, t.hourKey], name: 'guest_ai_ip_hourly_pk' }),
+])

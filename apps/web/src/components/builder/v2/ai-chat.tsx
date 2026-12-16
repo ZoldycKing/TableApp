@@ -56,6 +56,7 @@ export function BuilderAiChat({
   onTablesMaybeChanged,
   hideHeading = false,
   onApplied,
+  onProposalSettled,
 }: {
   app: AppV2
   tables: readonly BuilderV2Table[]
@@ -69,6 +70,8 @@ export function BuilderAiChat({
   hideHeading?: boolean
   /** После успешного применения (например закрыть шторку и показать тост). */
   onApplied?: () => void
+  /** После применения или отклонения предложения (например отложить тур обучения). */
+  onProposalSettled?: () => void
 }) {
   const [messages, setMessages] = useState<BuilderAiChatMessage[]>([])
   const [loading, setLoading] = useState(true)
@@ -155,6 +158,7 @@ export function BuilderAiChat({
       setMessages(current => current.map(item => item.id === message.id ? status.message : item))
       setLastAppliedId(message.id)
       onApplied?.()
+      onProposalSettled?.()
     }
   }
 
@@ -166,6 +170,7 @@ export function BuilderAiChat({
     })
     if (status.ok) {
       setMessages(current => current.map(item => item.id === message.id ? status.message : item))
+      onProposalSettled?.()
     }
   }
 

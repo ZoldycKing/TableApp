@@ -41,6 +41,8 @@ export const ID_PREFIX = {
   aiProvider: 'aip',
   /** Сообщение ИИ-чата в конструкторе приложения. */
   aiChat: 'ach',
+  /** Гостевой черновик с лендинга (текст + опциональный файл, 24 часа). */
+  guestAiDraft: 'gad',
 } as const
 
 export type IdKind = keyof typeof ID_PREFIX

@@ -56,12 +56,14 @@ export async function runBuilderAiTurn(input: {
       },
     }
   } catch (error) {
-    // При ошибке провайдера всё же даём локальный план по эвристике, если запрос понятен
-    if (isAiError(error) && (error.code === 'LIMIT_REACHED' || error.code === 'NOT_CONFIGURED' || error.code === 'PROVIDER_ERROR')) {
-      return { ok: false, error: friendlyAiError(error) }
-    }
+    // Даже при сбое модели предлагаем понятный план по тексту — конструктор не должен «молчать».
     const fallback = planBuilderAiFallback(input.userText, context)
-    if (fallback.proposal) return { ok: true, reply: fallback }
+    if (fallback.proposal) {
+      const note = isAiError(error)
+        ? `${friendlyAiError(error)} Пока собрал вариант по вашему запросу.`
+        : fallback.message
+      return { ok: true, reply: { message: note.slice(0, 4000), proposal: fallback.proposal } }
+    }
     return { ok: false, error: friendlyAiError(error) }
   }
 }

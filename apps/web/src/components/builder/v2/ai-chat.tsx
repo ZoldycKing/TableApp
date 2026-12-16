@@ -29,6 +29,7 @@ export function BuilderAiChat({
   onUndo,
   canUndo,
   onTablesMaybeChanged,
+  hideHeading = false,
 }: {
   app: AppV2
   tables: readonly BuilderV2Table[]
@@ -38,6 +39,8 @@ export function BuilderAiChat({
   onUndo: () => void
   canUndo: boolean
   onTablesMaybeChanged: () => Promise<readonly BuilderV2Table[]>
+  /** В шторке заголовок уже у Modal — не дублируем. */
+  hideHeading?: boolean
 }) {
   const [messages, setMessages] = useState<BuilderAiChatMessage[]>([])
   const [loading, setLoading] = useState(true)
@@ -144,12 +147,14 @@ export function BuilderAiChat({
 
   return (
     <aside className={styles.panel} data-area="ai" aria-label="ИИ-чат конструктора">
-      <div className={styles.heading}>
-        <h2>ИИ-помощник</h2>
-        <button type="button" className={styles.close} aria-label="Закрыть чат" onClick={onClose}>
-          <ProtoIcon name="close" size={16} />
-        </button>
-      </div>
+      {hideHeading ? null : (
+        <div className={styles.heading}>
+          <h2>ИИ-помощник</h2>
+          <button type="button" className={styles.close} aria-label="Закрыть чат" onClick={onClose}>
+            <ProtoIcon name="close" size={16} />
+          </button>
+        </div>
+      )}
 
       <div className={styles.body}>
         {loading ? (

@@ -582,12 +582,9 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
             app={app}
             tables={tables}
             canEdit={canEdit}
+            hideHeading
             onClose={() => { setModal(null); setAiOpen(false); setPanel('canvas') }}
-            onApply={next => {
-              const ok = commit(next)
-              if (ok) { setModal(null); setAiOpen(false); setPanel('canvas') }
-              return ok
-            }}
+            onApply={next => commit(next)}
             onUndo={undo}
             canUndo={history.past.length > 0}
             onTablesMaybeChanged={async () => {

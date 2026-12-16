@@ -32,7 +32,7 @@ export async function loadPublishedV2Page(slug:string,request:{screen?:string;ro
       if(!v2MessagesAvailable(app,actor))throw new RowWriteError('denied','Этот экран недоступен')
       const label=v2MessagesLabel(actor)
       const nav=withV2MessagesNav({...app,authentication:{mode:'invite_only',defaultRoleId:null,members:[]},roles:app.roles.filter(role=>actor.roleIds.includes(role.id)),policy:{tables:[],workflows:[]},screens:visibleScreens.map(item=>({...item,catalog:undefined,rootIds:[],events:{enter:null}})),nodes:[],sources:[],workflows:[]},actor)
-      return {login:false as const,asOf:Date.now(),app:nav,tables:[],actor,revision,screenId:MESSAGES_SCREEN,recordId:request.row,record:undefined,title:label,buttons:{},rowActions:{}}
+      return {login:false as const,asOf:Date.now(),app:nav,tables:[],actor,revision,screenId:MESSAGES_SCREEN,recordId:request.row,record:undefined,title:label,buttons:{},rowActions:{},paymentsConnected:false,paymentsAvailable:false}
     }
     // Create-product deep link opens the items list with the form dialog, so the list stays behind.
     const openCreate = Boolean(app.inventory && request.screen === app.inventory.createItemScreenId)

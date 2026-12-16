@@ -23,7 +23,7 @@ import { builderV2HeaderProfile } from './record-presentation'
 import { ConversationInbox, parseConversationTarget } from '@/components/runtime/conversation-inbox'
 import { MESSAGES_SCREEN, v2MessagesOperator } from '@/lib/builder-v2-messages'
 type Page=Extract<Awaited<ReturnType<typeof loadPublishedV2Page>>,{login:false}>
-type Data=Omit<Page,'asOf'> & {
+type Data=Omit<Page,'asOf'|'paymentsConnected'|'paymentsAvailable'> & {
   asOf?: number
   openCreate?: boolean
   paymentsConnected?: boolean

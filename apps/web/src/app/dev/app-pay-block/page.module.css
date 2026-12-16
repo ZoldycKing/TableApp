@@ -1,0 +1,150 @@
+.shell {
+  min-height: 100dvh;
+  background: var(--sc-bg-page);
+}
+
+/* Demo has canvas + properties only — not the 3-column studio grid. */
+.builderWorkspace {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) !important;
+}
+
+.canvasPane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--sc-bg-page);
+}
+
+.canvasCard {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 18px 16px 20px;
+  border-radius: 16px;
+  background: var(--sc-bg-elevated);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc-text) 7%, transparent);
+}
+
+.canvasScreen {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* Selection ring hugs the button (fit-content), same chrome as other blocks. */
+.paySelect {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin: 8px 0 4px;
+  padding: 0;
+}
+
+.recordTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.fact dt {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13px;
+}
+
+.fact dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.userChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--sc-bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--sc-border);
+  color: var(--sc-text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.publishedShell {
+  min-height: 100dvh;
+  background: var(--sc-bg-page);
+}
+
+.publishedShell :global([data-app-frame]) {
+  background: var(--sc-bg-page) !important;
+}
+
+.publishedShell :global([data-app-frame] .body),
+.publishedShell :global([class*='body']) {
+  background: var(--sc-bg-page) !important;
+}
+
+.publishedCard {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 560px);
+  margin: 16px auto 24px;
+  padding: 12px 16px 28px;
+  border-radius: 16px;
+  background: var(--sc-bg-elevated);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc-text) 7%, transparent);
+}
+
+/* Blocks stay fully visible; inspector scrolls on its own. */
+.propertiesPane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.blocksPane {
+  flex: none;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+}
+
+.inspectorPane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-bottom: 24px;
+}
+
+@media (max-width: 1099px) {
+  .shell [data-area='canvas'] {
+    display: none;
+  }
+
+  .shell [data-editing='true'] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

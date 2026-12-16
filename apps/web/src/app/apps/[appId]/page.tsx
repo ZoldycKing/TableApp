@@ -19,6 +19,7 @@ import { AppVersionHistory } from '@/components/app-version-history'
 import { PublicationStatus } from '@/components/publication-status'
 import { loadBuilderBusinessApps } from '@/lib/builder-v2-business'
 import { appPaymentsFlagEnabled } from '@/lib/app-payments/config'
+import { loadAppPaymentShop } from '@/lib/app-payments/shop'
 
 /*
  * В поиске этой странице делать нечего: за ней рабочее пространство.
@@ -52,7 +53,9 @@ export default async function AppEditorPage({ params, searchParams }: { params: 
     if (!auth.ok || definition.app.id !== record.id || definition.app.workspaceId !== record.workspaceId) notFound()
     const [{ AppV2Editor }, metadata, learning] = await Promise.all([import('@/components/builder/v2/editor'), loadBuilderV2Catalog(member.workspaceId), loadBuilderLearning(definition.app, member)])
     const businessApps = await loadBuilderBusinessApps(member.workspaceId, metadata.catalog.views)
-    return <AppV2Editor key={record.id} initialApp={{ ...definition.app, slug: record.slug }} initialRevision={builderV2Revision(record.draft)} initialPublishedRevision={record.published ? builderV2Revision(record.published) : null} tables={metadata.tables} businessApps={businessApps} canEdit={builderV2Enabled() && member.role !== 'viewer'} initialScreen={query.screen} initialRecordId={query.row} fromImport={query.start === '1'} initialAiOpen={openAi} initialLearning={learning} showPayments={appPaymentsFlagEnabled()} actor={{ authenticated: true, roleIds: definition.app.authentication.members.find(entry => entry.email.toLowerCase() === member.email.toLowerCase())?.roleIds ?? [], id: member.userId, email: member.email, name: member.name, company: '' }} />
+    const paymentsOn = appPaymentsFlagEnabled()
+    const shop = paymentsOn ? await loadAppPaymentShop(record.id, member.workspaceId) : null
+    return <AppV2Editor key={record.id} initialApp={{ ...definition.app, slug: record.slug }} initialRevision={builderV2Revision(record.draft)} initialPublishedRevision={record.published ? builderV2Revision(record.published) : null} tables={metadata.tables} businessApps={businessApps} canEdit={builderV2Enabled() && member.role !== 'viewer'} initialScreen={query.screen} initialRecordId={query.row} fromImport={query.start === '1'} initialAiOpen={openAi} initialLearning={learning} showPayments={paymentsOn} paymentsConnected={Boolean(shop?.connected)} paymentsAvailable={Boolean(shop?.available)} actor={{ authenticated: true, roleIds: definition.app.authentication.members.find(entry => entry.email.toLowerCase() === member.email.toLowerCase())?.roleIds ?? [], id: member.userId, email: member.email, name: member.name, company: '' }} />
   }
 
   const parsed = appSchema.safeParse({ ...(record.draft as Record<string, unknown>), slug: record.slug })

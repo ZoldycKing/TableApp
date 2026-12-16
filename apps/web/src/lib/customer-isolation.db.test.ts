@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { eq, inArray } from 'drizzle-orm'
+import { asc, eq, inArray } from 'drizzle-orm'
 import { newId } from '@tableapp/schema'
 import { templateExample } from './templates/presentation'
 
@@ -152,16 +152,17 @@ describe.skipIf(!process.env.DATABASE_URL)('shared customer login with separate 
     state.member = { userId: fixture.userId, email: `${fixture.userId}@example.invalid`, name: null,
       workspaceId: fixture.workspaceId, workspaceName: 'First business', role: 'owner' }
     const before = (await database.db.select().from(database.apps).where(eq(database.apps.id, first.app.id)))[0]!
-    const rowsBefore = await database.db.select().from(database.rows).where(eq(database.rows.tableId, first.table('orders').id))
-    const historyBefore = await database.db.select().from(database.rowChanges).where(eq(database.rowChanges.tableId, first.table('orders').id))
+    const orders = first.table('orders').id
+    const rowsBefore = await database.db.select().from(database.rows).where(eq(database.rows.tableId, orders)).orderBy(asc(database.rows.id))
+    const historyBefore = await database.db.select().from(database.rowChanges).where(eq(database.rowChanges.tableId, orders)).orderBy(asc(database.rowChanges.id))
     const { enableRepeatRequestsAction } = await import('@/app/portal-setup-actions')
-    const result = await enableRepeatRequestsAction(first.app.id, first.table('orders').id, legacy)
+    const result = await enableRepeatRequestsAction(first.app.id, orders, legacy)
     if (!result.ok) throw new Error(result.error)
     const after = (await database.db.select().from(database.apps).where(eq(database.apps.id, first.app.id)))[0]!
     expect(after.published).toEqual(before.published)
     expect(after.publishedAt).toEqual(before.publishedAt)
-    expect(await database.db.select().from(database.rows).where(eq(database.rows.tableId, first.table('orders').id))).toEqual(rowsBefore)
-    expect(await database.db.select().from(database.rowChanges).where(eq(database.rowChanges.tableId, first.table('orders').id))).toEqual(historyBefore)
+    expect(await database.db.select().from(database.rows).where(eq(database.rows.tableId, orders)).orderBy(asc(database.rows.id))).toEqual(rowsBefore)
+    expect(await database.db.select().from(database.rowChanges).where(eq(database.rowChanges.tableId, orders)).orderBy(asc(database.rowChanges.id))).toEqual(historyBefore)
     expect((await enableRepeatRequestsAction(first.app.id, first.table('orders').id, result.app)).ok).toBe(true)
     expect((await enableRepeatRequestsAction(first.app.id, first.table('orders').id, legacy)).ok).toBe(false)
     expect((await enableRepeatRequestsAction(second.app.id, second.table('orders').id, second.app)).ok).toBe(false)

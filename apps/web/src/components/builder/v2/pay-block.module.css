@@ -1,0 +1,190 @@
+.block {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  justify-items: stretch;
+}
+
+.block[data-editing='true'] {
+  justify-items: start;
+}
+
+.block > :is(button, a) {
+  width: 100%;
+}
+
+.block[data-editing='true'] > :is(button, a) {
+  width: auto;
+  min-width: 10rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.hint a {
+  color: var(--sc-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.settings {
+  display: grid;
+  gap: 12px;
+}
+
+.preview {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sc-bg-soft, var(--sc-bg));
+  box-shadow: inset 0 0 0 1px var(--sc-border-subtle);
+}
+
+.previewLabel {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 12px;
+}
+
+.previewValue {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+
+.previewSample {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.badge {
+  margin: 0;
+  font-weight: 650;
+}
+
+.badge[data-tone='mint'] {
+  color: var(--sc-success-text, var(--sc-success));
+  background: var(--sc-success-soft);
+}
+
+.badge[data-tone='amber'] {
+  color: var(--sc-warning-text, var(--sc-warning));
+  background: var(--sc-warning-soft);
+}
+
+.badge[data-tone='rose'] {
+  color: var(--sc-danger-text, var(--sc-danger));
+  background: var(--sc-danger-soft);
+}
+
+.badge[data-tone='neutral'] {
+  color: var(--sc-text-2);
+  background: color-mix(in srgb, var(--sc-text) 8%, var(--sc-bg-elevated));
+}
+
+.desc {
+  display: grid;
+  gap: 6px;
+}
+
+.descLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sc-text-2);
+}
+
+.descField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 6px 0 12px;
+  border-radius: 10px;
+  background: var(--sc-bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--sc-border);
+}
+
+.descField:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--sc-accent), 0 0 0 4px color-mix(in srgb, var(--sc-accent) 12%, transparent);
+}
+
+.descEditor {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 6px 0;
+  color: var(--sc-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.descEditor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--sc-text-3);
+}
+
+.inlineChip {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  flex: none;
+  margin: 0 2px;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.descInsert {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-accent-text, var(--sc-accent));
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.descInsert:hover:not(:disabled) {
+  background: var(--sc-accent-soft);
+}
+
+.descInsert:disabled {
+  color: var(--sc-text-3);
+  cursor: default;
+  opacity: 0.7;
+}
+
+.descHint {
+  margin: 0;
+  color: var(--sc-text-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}

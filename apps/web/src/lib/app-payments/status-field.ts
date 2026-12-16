@@ -1,5 +1,6 @@
 import { db, fields as fieldsTable, rows } from '@tableapp/db'
 import {
+  APP_PAYMENT_ROW_STATUS_ALIASES,
   APP_PAYMENT_ROW_STATUS_LABELS,
   APP_PAYMENT_STATUS_FIELD_NAME,
   newId,
@@ -10,9 +11,18 @@ import type { Transaction } from '@/lib/db-transaction'
 
 const CHOICE_IDS: Record<AppPaymentRowStatus, string> = {
   unpaid: 'sel_pay_unpaid',
+  pending: 'sel_pay_pending',
   prepaid: 'sel_pay_prepaid',
   paid: 'sel_pay_paid',
+  canceled: 'sel_pay_canceled',
   refunded: 'sel_pay_refunded',
+}
+
+function choiceColor(status: AppPaymentRowStatus): string {
+  if (status === 'paid') return 'green'
+  if (status === 'refunded' || status === 'canceled') return 'red'
+  if (status === 'prepaid' || status === 'pending') return 'yellow'
+  return 'gray'
 }
 
 /**
@@ -39,7 +49,7 @@ export async function writePaymentStatusToRow(input: {
   const options = (field.options ?? {}) as { choices?: { id: string; name: string }[] }
   const choices = Array.isArray(options.choices) ? options.choices : []
   const label = APP_PAYMENT_ROW_STATUS_LABELS[input.status]
-  let choiceId = choices.find(choice => choice.name === label)?.id
+  const choiceId = choices.find(choice => choice.name === label)?.id
     ?? choices.find(choice => choice.id === CHOICE_IDS[input.status])?.id
     ?? null
   if (!choiceId) {
@@ -71,7 +81,7 @@ export async function ensurePaymentStatusField(tableId: string, connection: Tran
   const choices = (Object.keys(APP_PAYMENT_ROW_STATUS_LABELS) as AppPaymentRowStatus[]).map(status => ({
     id: CHOICE_IDS[status],
     name: APP_PAYMENT_ROW_STATUS_LABELS[status],
-    color: status === 'paid' ? 'green' : status === 'refunded' ? 'red' : status === 'prepaid' ? 'yellow' : 'gray',
+    color: choiceColor(status),
   }))
   await connection.insert(fieldsTable).values({
     id,
@@ -82,4 +92,11 @@ export async function ensurePaymentStatusField(tableId: string, connection: Tran
     options: { choices },
   })
   return id
+}
+
+export function normalizeRowPaymentStatus(raw: string | null | undefined): AppPaymentRowStatus | null {
+  if (!raw) return null
+  if (raw in APP_PAYMENT_ROW_STATUS_LABELS) return raw as AppPaymentRowStatus
+  const key = raw.trim().toLocaleLowerCase('ru-RU')
+  return APP_PAYMENT_ROW_STATUS_ALIASES[key] ?? null
 }

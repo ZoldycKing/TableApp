@@ -11,6 +11,7 @@ import {
   saveAppPaymentShopAction,
   testAppPaymentShopAction,
 } from '@/app/app-payment-actions'
+import { IconCopy } from '@tabler/icons-react'
 import {
   Badge,
   Button,
@@ -21,6 +22,7 @@ import {
   PageHeader,
   TextField,
   ToastProvider,
+  Tooltip,
   useToast,
 } from '@/components/ui'
 import css from './app-payment-settings.module.css'
@@ -49,6 +51,22 @@ function copyWebhookUrl(url: string, toast: { push: (message: string, tone?: 'ok
 
 const WEBHOOK_PENDING = 'Адрес уведомлений появится после настройки домена'
 
+/** Начало домена видно слева, хвост пути — справа; середина схлопывается многоточием. */
+export function splitWebhookDisplay(url: string): { start: string; end: string } {
+  try {
+    const parsed = new URL(url)
+    const path = `${parsed.pathname}${parsed.search}${parsed.hash}`
+    const host = `${parsed.protocol}//${parsed.host}`
+    const parts = path.split('/').filter(Boolean)
+    const end = parts.length ? `/${parts.slice(-2).join('/')}` : ''
+    const start = `${host}${path.slice(0, Math.max(0, path.length - end.length))}`
+    return { start, end: end || path }
+  } catch {
+    const keep = Math.min(28, Math.max(12, Math.floor(url.length / 3)))
+    return { start: url.slice(0, -keep), end: url.slice(-keep) }
+  }
+}
+
 function WebhookFields({
   url,
   busy,
@@ -66,17 +84,30 @@ function WebhookFields({
       </div>
     )
   }
+  const { start, end } = splitWebhookDisplay(url)
   return (
     <div className={css.webhookBox}>
       <p className={css.cardHint}>
         В личном кабинете ЮKassa укажите этот адрес HTTP-уведомлений
         и отметьте события ниже.
       </p>
-      <div className={css.webhookUrl}>
-        <code>{url}</code>
-        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => copyWebhookUrl(url, toast)}>
-          Скопировать
-        </Button>
+      <div className={css.webhookField}>
+        <code className={css.webhookText} title={url}>
+          <span className={css.webhookStart}>{start}</span>
+          <span className={css.webhookEnd}>{end}</span>
+        </code>
+        <Tooltip content="Скопировать">
+          <button
+            type="button"
+            className={css.webhookCopy}
+            aria-label="Скопировать"
+            title="Скопировать"
+            disabled={busy}
+            onClick={() => copyWebhookUrl(url, toast)}
+          >
+            <IconCopy size={16} stroke={1.75} aria-hidden />
+          </button>
+        </Tooltip>
       </div>
       <ul className={css.events}>
         {APP_PAYMENT_WEBHOOK_EVENTS.map(event => (

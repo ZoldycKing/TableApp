@@ -4,20 +4,35 @@ import type { PlanId } from './plans'
 /** Планы, в которые входит приём оплаты в приложениях (дорогие тарифы). */
 export const APP_PAYMENTS_PLANS: readonly PlanId[] = ['business', 'scale'] as const
 
-/** Статусы оплаты в записи таблицы. */
+/** Статусы оплаты в записи таблицы (поле «Оплата»). */
 export const APP_PAYMENT_ROW_STATUSES = [
   'unpaid',
+  'pending',
   'prepaid',
   'paid',
+  'canceled',
   'refunded',
 ] as const
 export type AppPaymentRowStatus = (typeof APP_PAYMENT_ROW_STATUSES)[number]
 
 export const APP_PAYMENT_ROW_STATUS_LABELS: Record<AppPaymentRowStatus, string> = {
   unpaid: 'Не оплачено',
-  prepaid: 'Предоплата',
+  pending: 'Ожидает оплаты',
+  prepaid: 'Предоплата внесена',
   paid: 'Оплачено',
+  canceled: 'Отменено',
   refunded: 'Возврат',
+}
+
+/** Синонимы ярлыков → канонический статус. */
+export const APP_PAYMENT_ROW_STATUS_ALIASES: Record<string, AppPaymentRowStatus> = {
+  'не оплачено': 'unpaid',
+  'ожидает оплаты': 'pending',
+  'предоплата внесена': 'prepaid',
+  предоплата: 'prepaid',
+  оплачено: 'paid',
+  отменено: 'canceled',
+  возврат: 'refunded',
 }
 
 /** Имя поля статуса в таблице (если есть — обновляем по имени). */

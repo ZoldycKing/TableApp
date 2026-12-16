@@ -20,6 +20,8 @@ import { builderV2StatusForm } from './builder-v2-status-form'
 import { calendarCreateTarget } from './team-calendar-prefill'
 import { isBuilderV2OrderTable } from '@/components/builder/v2/record-presentation'
 import { MESSAGES_SCREEN, v2MessagesAvailable, v2MessagesLabel, withV2MessagesNav } from './builder-v2-messages'
+import { appPaymentsFlagEnabled } from './app-payments/config'
+import { loadAppPaymentShop } from './app-payments/shop'
 
 /** Only the current visible page is serialized; access lists, policies and action bodies stay server-side. */
 export async function loadPublishedV2Page(slug:string,request:{screen?:string;row?:string}){
@@ -30,7 +32,7 @@ export async function loadPublishedV2Page(slug:string,request:{screen?:string;ro
       if(!v2MessagesAvailable(app,actor))throw new RowWriteError('denied','Этот экран недоступен')
       const label=v2MessagesLabel(actor)
       const nav=withV2MessagesNav({...app,authentication:{mode:'invite_only',defaultRoleId:null,members:[]},roles:app.roles.filter(role=>actor.roleIds.includes(role.id)),policy:{tables:[],workflows:[]},screens:visibleScreens.map(item=>({...item,catalog:undefined,rootIds:[],events:{enter:null}})),nodes:[],sources:[],workflows:[]},actor)
-      return {login:false as const,asOf:Date.now(),app:nav,tables:[],actor,revision,screenId:MESSAGES_SCREEN,recordId:request.row,record:undefined,title:label,buttons:{},rowActions:{}}
+      return {login:false as const,asOf:Date.now(),app:nav,tables:[],actor,revision,screenId:MESSAGES_SCREEN,recordId:request.row,record:undefined,title:label,buttons:{},rowActions:{},paymentsConnected:false,paymentsAvailable:false}
     }
     // Create-product deep link opens the items list with the form dialog, so the list stays behind.
     const openCreate = Boolean(app.inventory && request.screen === app.inventory.createItemScreenId)
@@ -171,6 +173,30 @@ export async function loadPublishedV2Page(slug:string,request:{screen?:string;ro
     const titleFieldId = screen.catalog?.titleFieldId ?? screen.recordTitleFieldId ?? current.tables.find(table=>table.id===screen.contextTableId)?.primaryFieldId
     const purchaseSection = builderV2InventoryPurchaseSection(app, screen.id)
     const sectionId = parent?.screenId ?? purchaseSection
-    return {login:false as const,asOf:Date.now(),...(enter?{enter}:{}),app:safe,tables,actor,revision,screenId:screen.id,...(sectionId?{sectionId}:{}),...(statusFormId?{statusFormId}:{}),...(openCreate?{openCreate:true as const}:{}),recordId:request.row,record:selected?.record,title:selected?(titleFieldId&&selected.record.display[titleFieldId]||'Запись'):screen.name,buttons,rowActions,...(Object.keys(businessLinks).length ? { businessLinks } : {})}
+    const paymentsOn = appPaymentsFlagEnabled()
+    const shop = paymentsOn && nodes.some(node => node.type === 'pay')
+      ? await loadAppPaymentShop(app.id, app.workspaceId)
+      : null
+    return {
+      login: false as const,
+      asOf: Date.now(),
+      ...(enter ? { enter } : {}),
+      app: safe,
+      tables,
+      actor,
+      revision,
+      screenId: screen.id,
+      ...(sectionId ? { sectionId } : {}),
+      ...(statusFormId ? { statusFormId } : {}),
+      ...(openCreate ? { openCreate: true as const } : {}),
+      recordId: request.row,
+      record: selected?.record,
+      title: selected ? (titleFieldId && selected.record.display[titleFieldId] || 'Запись') : screen.name,
+      buttons,
+      rowActions,
+      ...(Object.keys(businessLinks).length ? { businessLinks } : {}),
+      paymentsConnected: Boolean(shop?.connected),
+      paymentsAvailable: paymentsOn ? Boolean(shop?.available) : false,
+    }
   })
 }

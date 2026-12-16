@@ -13,10 +13,11 @@ function rowStatusFor(
   mode: AppPaymentMode,
 ): AppPaymentRowStatus {
   if (paymentStatus === 'refunded') return 'refunded'
+  if (paymentStatus === 'canceled') return 'canceled'
   if (paymentStatus === 'succeeded') {
     return mode === 'full' ? 'paid' : 'prepaid'
   }
-  return 'unpaid'
+  return 'pending'
 }
 
 function eventTypeFor(

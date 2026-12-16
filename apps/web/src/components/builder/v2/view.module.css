@@ -993,6 +993,12 @@
   padding-block: clamp(16px, 2.4cqw, 24px);
   padding-inline: clamp(16px, 2.4cqw, 24px);
 }
+/* Record cards (stack): keep 16px under the header when content padding is zeroed on phone. */
+@container builder-app (max-width: 759px) {
+  .screenBlocks[data-layout='stack'] {
+    padding-top: 16px;
+  }
+}
 .screenBlocks > [data-kind="form"] { width: min(100%, 46rem); }
 .screenBlocks > [data-kind="form"]:has([data-flower-checkout-editor]),
 .screenBlocks > [data-kind="form"]:has([data-flower-checkout]),

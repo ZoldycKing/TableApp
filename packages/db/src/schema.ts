@@ -956,3 +956,32 @@ export const aiUsagePeriods = pgTable('ai_usage_periods', {
   primaryKey({ columns: [t.workspaceId, t.periodKey], name: 'ai_usage_periods_pk' }),
   index('ai_usage_periods_workspace_idx').on(t.workspaceId),
 ])
+
+/**
+ * История ИИ-чата конструктора: одно сообщение на строку, привязка к
+ * приложению через составной FK (workspace_id, app_id).
+ *
+ * `proposal` — JSON предложения (clarify | change); статус применения
+ * хранится рядом, чтобы после перезагрузки показать «Применено».
+ */
+export const aiBuilderMessages = pgTable('ai_builder_messages', {
+  id: text('id').primaryKey(),
+  workspaceId: text('workspace_id').notNull(),
+  appId: text('app_id').notNull(),
+  /** `user` | `assistant` */
+  role: text('role').notNull(),
+  content: text('content').notNull(),
+  proposal: jsonb('proposal'),
+  /** `none` | `pending` | `applied` | `dismissed` */
+  proposalStatus: text('proposal_status').notNull().default('none'),
+  sequence: integer('sequence').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  foreignKey({
+    name: 'ai_builder_messages_owned_app_fk',
+    columns: [t.workspaceId, t.appId],
+    foreignColumns: [apps.workspaceId, apps.id],
+  }).onDelete('cascade'),
+  uniqueIndex('ai_builder_messages_app_seq_key').on(t.appId, t.sequence),
+  index('ai_builder_messages_app_idx').on(t.appId, t.sequence),
+])

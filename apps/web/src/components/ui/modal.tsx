@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import css from './ui.module.css'
 
 export function Modal({
-  title, description, open, onClose, children, footer, size = 'md', sheet = false,
+  title, description, open, onClose, children, footer, size = 'md', sheet = false, flush = false,
 }: {
   title: string
   /** Muted-строка под заголовком (например, пояснение лимита). */
@@ -19,6 +19,8 @@ export function Modal({
   size?: 'md' | 'lg'
   /** На узком экране — шторка снизу; на ≥768 остаётся по центру. */
   sheet?: boolean
+  /** Без padding у body — контент на всю площадь (чат в шторке). */
+  flush?: boolean
 }) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
@@ -55,6 +57,7 @@ export function Modal({
         className={css.modal}
         data-size={size === 'lg' ? 'lg' : undefined}
         data-sheet={sheet ? 'true' : undefined}
+        data-flush={flush ? 'true' : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

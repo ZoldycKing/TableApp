@@ -43,7 +43,7 @@
 .editor :is(button, a, input, textarea, select):focus-visible,
 .dialog :is(button, input, select):focus-visible { outline: 2px solid var(--v2-accent, var(--sc-accent)); outline-offset: 3px; }
 .editor :is(h1, h2, h3, p), .dialog :is(h2, p) { margin: 0; }
-.editor :is(input, select, textarea):not(:where([data-app-frame] *)),
+.editor :is(input, select, textarea):not(:where([data-app-frame] *, [data-ai-composer] *)),
 .dialog input, .dialog select {
   min-width: 0;
   width: 100%;
@@ -54,7 +54,7 @@
   color: var(--v2-ink, var(--sc-accent));
   background: var(--v2-surface, #fff);
 }
-.editor textarea { resize: vertical; }
+.editor textarea:not(:where([data-ai-composer] *)) { resize: vertical; }
 .editor label:not(:where([data-app-frame] *)), .dialog label { display: grid; gap: 8px; font-size: 14px; }
 .editor .checkbox { display: flex; align-items: center; gap: 12px; }
 .editor .checkbox input { width: 18px; height: 18px; min-height: 0; accent-color: var(--v2-accent, var(--sc-accent)); }
@@ -400,6 +400,26 @@
 
 .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 288px minmax(0, 1fr) 308px; gap: 8px; padding: 0 8px 8px; }
 .workspace[data-editing="false"] { grid-template-columns: minmax(0, 1fr); }
+.workspace[data-editing="true"][data-ai="true"] { grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) 308px; }
+.workspace[data-editing="true"][data-ai="true"][data-props="false"] { grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); }
+.aiDesktop { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.aiSheetBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: min(70dvh, 560px);
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  width: 100%;
+}
+.aiSheetBody > * {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
 .sidebar, .properties { min-width: 0; min-height: 0; overflow-y: auto; background: var(--pn-panel); border-radius: 14px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--pn-ink) 7%, transparent), 0 1px 3px color-mix(in srgb, var(--pn-ink) 4%, transparent); }
 .sidebar { padding: 14px 12px 16px; }
 .properties { padding: 14px 16px 48px; }
@@ -770,7 +790,10 @@ button.recordRow:hover { background: var(--pn-soft); }
   .workspace,
   .workspace[data-props="false"],
   .workspace[data-props="true"],
-  .workspace[data-editing="true"] { grid-template-columns: minmax(0, 1fr); }
+  .workspace[data-editing="true"],
+  .workspace[data-editing="true"][data-ai="true"],
+  .workspace[data-editing="true"][data-ai="true"][data-props="false"] { grid-template-columns: minmax(0, 1fr); }
+  .aiDesktop { display: none !important; }
   .mobilePanels { display: flex; flex-shrink: 0; gap: 2px; margin: 0 16px 8px; padding: 3px; border-radius: 10px; background: var(--pn-soft); box-shadow: none; }
   .mobilePanels > button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--pn-g); font-size: 13px; font-weight: 500; }
   .mobilePanels > button[aria-current] { background: var(--pn-acc2); color: var(--pn-ink); font-weight: 500; box-shadow: none; }
@@ -825,7 +848,15 @@ button.recordRow:hover { background: var(--pn-soft); }
 @media (max-width: 700px) {
   .header { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 10px 8px; }
   .brandArea { grid-column: auto; grid-row: auto; }
-  .headerActions { grid-column: auto; grid-row: auto; justify-content: space-between; }
+  .headerActions {
+    grid-column: auto;
+    grid-row: auto;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
   .modeSeg, .progressSteps { grid-column: auto; grid-row: auto; justify-self: stretch; }
   .modeSeg > button { flex: 1; padding: 0 6px; }
   .progressSteps { justify-content: space-between; gap: 0; }
@@ -836,7 +867,21 @@ button.recordRow:hover { background: var(--pn-soft); }
   .studioName input { max-width: 150px; }
   .deviceToggle { display: none; }
   .outlineButton span { display: none; }
-  .outlineButton { width: 36px; padding: 0; justify-content: center; }
+  .outlineButton {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    overflow: visible;
+  }
+  .outlineButton :global(svg) { display: block; margin: 0; flex-shrink: 0; }
+  .publishButton {
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .headerMenu { flex-shrink: 0; }
   .workspace { padding: 0 0 6px; }
   .errorBanner, .noticeBanner { margin: 0 16px 6px; }
   .modeCaption { display: none; }

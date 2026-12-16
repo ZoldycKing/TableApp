@@ -253,6 +253,13 @@
       "when": 1797431809081,
       "tag": "0035_curvy_meltdown",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797436000000,
+      "tag": "0036_ai_builder_chat",
+      "breakpoints": true
     }
   ]
 }

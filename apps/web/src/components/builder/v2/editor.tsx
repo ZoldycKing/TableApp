@@ -15,7 +15,7 @@ import type { BuilderBusinessApp } from '@/lib/builder-v2-business-types'
 import { createDraftSaveQueue } from '@/lib/draft-save-queue'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import { Logo } from '@/components/marketing/logo'
-import { Button, Modal, Select, TextField } from '@/components/ui'
+import { Button, Modal, Select, TextField, ToastProvider, useToast } from '@/components/ui'
 import { BuilderThemeContext } from '../prototype/theme-context'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
@@ -62,10 +62,12 @@ import {
   showBlock,
 } from './blocks-panel'
 import { appV2ChildIds } from '@tableapp/schema/app-v2'
+import { BuilderAiChat } from './ai-chat'
+import { reloadBuilderTablesAction } from '@/app/builder-ai-actions'
 
 type History = { past: AppV2[]; app: AppV2; future: AppV2[] }
-type Modal = { type: 'fields'; parentId: string } | { type: 'library'; parentId: string | null } | { type: 'source'; parentId: string | null; nodeType: 'collection' | 'metric' | 'chart' | 'form'; history?: boolean } | { type: 'page'; group?: BuilderScreenGroup } | { type: 'screens-sheet' } | { type: 'delete-page' } | { type: 'reload' } | { type: 'leave' } | {type:'runs'} | {type:'publish'} | {type:'access'} | null
-type Panel = 'screens' | 'canvas' | 'properties'
+type Modal = { type: 'fields'; parentId: string } | { type: 'library'; parentId: string | null } | { type: 'source'; parentId: string | null; nodeType: 'collection' | 'metric' | 'chart' | 'form'; history?: boolean } | { type: 'page'; group?: BuilderScreenGroup } | { type: 'screens-sheet' } | { type: 'delete-page' } | { type: 'reload' } | { type: 'leave' } | {type:'runs'} | {type:'publish'} | {type:'access'} | { type: 'ai-sheet' } | null
+type Panel = 'screens' | 'canvas' | 'properties' | 'ai'
 
 function NameForm({ onCreate }: { onCreate: (name: string) => void }) {
   const [name, setName] = useState('')
@@ -121,7 +123,40 @@ function SourceForm({ tables, onChoose }: { tables: readonly BuilderV2Table[]; o
     </form>
   )
 }
-export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialLearning = null }: { initialApp: AppV2; initialRevision: string; initialPublishedRevision?: string | null; tables: readonly BuilderV2Table[]; businessApps?: readonly BuilderBusinessApp[]; canEdit: boolean; actor: AppV2Actor; initialScreen?: string; initialRecordId?: string; fromImport?: boolean; initialLearning?: BuilderLearningProgress | null }) {
+export function AppV2Editor(props: {
+  initialApp: AppV2
+  initialRevision: string
+  initialPublishedRevision?: string | null
+  tables: readonly BuilderV2Table[]
+  businessApps?: readonly BuilderBusinessApp[]
+  canEdit: boolean
+  actor: AppV2Actor
+  initialScreen?: string
+  initialRecordId?: string
+  fromImport?: boolean
+  initialLearning?: BuilderLearningProgress | null
+}) {
+  return (
+    <ToastProvider>
+      <AppV2EditorBody {...props} />
+    </ToastProvider>
+  )
+}
+
+function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialLearning = null }: {
+  initialApp: AppV2
+  initialRevision: string
+  initialPublishedRevision?: string | null
+  tables: readonly BuilderV2Table[]
+  businessApps?: readonly BuilderBusinessApp[]
+  canEdit: boolean
+  actor: AppV2Actor
+  initialScreen?: string
+  initialRecordId?: string
+  fromImport?: boolean
+  initialLearning?: BuilderLearningProgress | null
+}) {
+  const toast = useToast()
   const router = useRouter(), revision = useRef(initialRevision), conflictRef = useRef(false)
   const [history, setHistory] = useState<History>({ past: [], app: initialApp, future: [] }), app = history.app
   const [tables, setTables] = useState(initialTables)
@@ -140,6 +175,7 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
   const openScreens=()=>{setTab('screens');setAppearance(false);setEditing(true);setPanel('canvas')}
   const openData=()=>{setVisitedData(true);setTab('data');setAppearance(false);setSelectedId(null);setInspectScreen(false);setEditing(true);setPanel('canvas')}
   const [selectedId, setSelectedId] = useState<string | null>(null), [panel, setPanel] = useState<Panel>('canvas'), [editing, setEditing] = useState(!(fromImport || initialLearning && !initialLearning.paused && builderLearningStep(initialLearning))), [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
+  const [aiOpen, setAiOpen] = useState(false)
   useScrollOverflow(panelTabsRef, [editing, panel, appearance])
   const [modal, setModal] = useState<Modal>(null), [search, setSearch] = useState(''), [error, setError] = useState(''), [notice, setNotice] = useState(''), [status, setStatus] = useState('Сохранено'), [saving, setSaving] = useState(false), [conflict, setConflict] = useState(false)
   const [visitedData, setVisitedData] = useState(false)
@@ -433,6 +469,26 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
           <button type="button" className={styles.iconButton} aria-label="Отменить изменение" disabled={!canEdit || !history.past.length} onClick={undo}><ProtoIcon name="undo" /></button>
           <button type="button" className={styles.iconButton} aria-label="Повторить изменение" disabled={!canEdit || !history.future.length} onClick={redo}><ProtoIcon name="redo" /></button>
         </div>
+        {canEdit ? <button type="button" className={styles.outlineButton} aria-pressed={aiOpen || modal?.type === 'ai-sheet' || panel === 'ai' || undefined} onClick={() => {
+          const narrow = typeof window !== 'undefined' && window.innerWidth < 1100
+          if (narrow) {
+            setEditing(true)
+            setTab('screens')
+            setAppearance(false)
+            setPanel('ai')
+            setModal({ type: 'ai-sheet' })
+            setAiOpen(true)
+            return
+          }
+          setEditing(true)
+          setTab('screens')
+          setAppearance(false)
+          setAiOpen(open => {
+            const next = !open
+            setPanel(next ? 'ai' : 'canvas')
+            return next
+          })
+        }}><ProtoIcon name="chat" size={16} /><span>ИИ</span></button> : null}
         {editing && tab !== 'data' ? <button type="button" className={`${styles.outlineButton} ${styles.desktopOnly}`} aria-current={appearance ? 'page' : undefined} onClick={openAppearance}>Оформление</button> : null}
         {canEdit && <button type="button" className={`${styles.outlineButton} ${styles.desktopOnly}`} onClick={() => setModal({ type: 'access' })}>Доступ</button>}
         <button type="button" className={editing ? styles.outlineButton : styles.secondary} aria-label={editing ? 'Предпросмотр' : 'К редактору'} onClick={() => { setEditing(!editing); setTab('screens'); setAppearance(false); setPanel('canvas') }}><ProtoIcon name={editing ? 'eye' : 'back'} size={16} /><span className={ui.widePreview}>{editing ? 'Предпросмотр' : 'К редактору'}</span><span className={ui.compactPreview}>{editing ? 'Просмотр' : 'Редактор'}</span></button>
@@ -454,9 +510,10 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
         </div>)}</div> : <div className={styles.historyEmpty}><span className={styles.elementMark}><ProtoIcon name="table" size={24} /></span><h2>Сначала добавьте блок со списком</h2><p>На вкладке «Экраны» нажмите «Добавить блок» и выберите список или форму — таблица появится здесь.</p></div>}
       </main>
     </div> : <>
-    {editing && tab === 'screens' && !appearance && <nav ref={panelTabsRef} className={`${styles.mobilePanels} ${ui.mobilePanelTabs} ${scroll.row}`} aria-label="Панели редактора">{([['canvas', 'Приложение'], ['properties', 'Свойства']] as const).map(([id, title]) => <button type="button" key={id} aria-current={panel === id || (id === 'properties' && panel === 'screens') ? 'page' : undefined} onClick={() => {setAppearance(false);setTab('screens');setPanel(id === 'properties' && !showProperties ? 'properties' : id); if (id === 'properties' && !showProperties) setInspectScreen(true)}}>{title}</button>)}</nav>}
-    <div className={`${styles.workspace} ${ui.editorWorkspace}`} data-editing={editing} data-panel={panel === 'screens' ? 'canvas' : panel} data-props={editing ? 'true' : 'false'}>
-      {editing && <aside className={styles.sidebar} data-area="screens">
+    {editing && tab === 'screens' && !appearance && <nav ref={panelTabsRef} className={`${styles.mobilePanels} ${ui.mobilePanelTabs} ${scroll.row}`} aria-label="Панели редактора">{([['ai', 'ИИ'], ['canvas', 'Приложение'], ['properties', 'Свойства']] as const).map(([id, title]) => <button type="button" key={id} aria-current={panel === id || (id === 'properties' && panel === 'screens') ? 'page' : undefined} onClick={() => {setAppearance(false);setTab('screens'); if (id === 'ai') { setAiOpen(true); setPanel('ai'); setModal({ type: 'ai-sheet' }); return } setPanel(id === 'properties' && !showProperties ? 'properties' : id); if (id === 'properties' && !showProperties) setInspectScreen(true)}}>{title}</button>)}</nav>}
+    <div className={`${styles.workspace} ${ui.editorWorkspace}`} data-editing={editing} data-panel={panel === 'screens' ? 'canvas' : panel} data-props={editing ? 'true' : 'false'} data-ai={editing && aiOpen ? 'true' : 'false'}>
+      {editing && aiOpen && modal?.type !== 'ai-sheet' ? <div className={styles.aiDesktop} data-area="ai"><BuilderAiChat app={app} tables={tables} canEdit={canEdit} onClose={() => { setAiOpen(false); setPanel('canvas') }} onApply={next => commit(next)} onUndo={undo} canUndo={history.past.length > 0} onTablesMaybeChanged={async () => { const result = await reloadBuilderTablesAction(app.id); if (result.ok) { setTables(result.tables); return result.tables } return tables }} /></div> : null}
+      {editing && !aiOpen && <aside className={styles.sidebar} data-area="screens">
         <div className={styles.panelHeading}><h2>Экраны</h2></div>
         <BuilderScreenGroups app={app} currentId={page?.id} canEdit={canEdit} onChoose={chooseScreenFromList} onAdd={addScreenToGroup} />
       </aside>}
@@ -543,6 +600,40 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
     <Modal title="Экраны" open={modal?.type === 'screens-sheet'} onClose={() => setModal(null)} sheet>
       {modal?.type === 'screens-sheet' ? (
         <BuilderScreenGroups app={app} currentId={page?.id} canEdit={canEdit} onChoose={chooseScreenFromList} onAdd={group => { setModal({ type: 'page', group }) }} />
+      ) : null}
+    </Modal>
+    <Modal
+      title="ИИ-помощник"
+      open={modal?.type === 'ai-sheet'}
+      onClose={() => { setModal(null); setAiOpen(false); setPanel('canvas') }}
+      sheet
+      flush
+      size="lg"
+    >
+      {modal?.type === 'ai-sheet' ? (
+        <div className={styles.aiSheetBody}>
+          <BuilderAiChat
+            app={app}
+            tables={tables}
+            canEdit={canEdit}
+            hideHeading
+            onClose={() => { setModal(null); setAiOpen(false); setPanel('canvas') }}
+            onApply={next => commit(next)}
+            onUndo={undo}
+            canUndo={history.past.length > 0}
+            onApplied={() => {
+              setModal(null)
+              setAiOpen(false)
+              setPanel('canvas')
+              toast.push('Изменения применены', 'ok', { label: 'Отменить', run: undo }, 5000)
+            }}
+            onTablesMaybeChanged={async () => {
+              const result = await reloadBuilderTablesAction(app.id)
+              if (result.ok) { setTables(result.tables); return result.tables }
+              return tables
+            }}
+          />
+        </div>
       ) : null}
     </Modal>
     <Modal title="Выберите таблицу" open={modal?.type === 'source'} onClose={() => setModal(null)}>

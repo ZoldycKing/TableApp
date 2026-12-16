@@ -18,7 +18,7 @@ export function aiSecretsReady(): boolean {
 
 export function aiSecretsHint(): string | null {
   if (aiSecretsReady()) return null
-  return 'Сервер не настроен для хранения ключей (нет AI_SECRETS_KEY). Свою модель подключить пока нельзя — работает только встроенный GigaChat, если он доступен.'
+  return 'Подключение своей модели сейчас недоступно. Работает только встроенный GigaChat, если он доступен.'
 }
 
 function resolveKey(): Buffer | null {

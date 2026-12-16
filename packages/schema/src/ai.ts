@@ -20,6 +20,27 @@ export const AI_PROVIDER_LABELS: Record<AiProviderKind, string> = {
   gemini: 'Google Gemini',
 }
 
+/**
+ * Популярные имена моделей для Select в кабинете.
+ * Значение `__custom__` — «Своё» (свободный ввод).
+ */
+export const AI_CUSTOM_MODEL_VALUE = '__custom__' as const
+
+export const AI_POPULAR_MODELS: Record<Exclude<AiProviderKind, 'openai_compatible'>, { value: string; label: string }[]> = {
+  anthropic: [
+    { value: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5' },
+    { value: 'claude-opus-4', label: 'Claude Opus 4' },
+    { value: 'claude-haiku-4-5', label: 'Claude Haiku 4.5' },
+    { value: AI_CUSTOM_MODEL_VALUE, label: 'Своё' },
+  ],
+  gemini: [
+    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+    { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+    { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
+    { value: AI_CUSTOM_MODEL_VALUE, label: 'Своё' },
+  ],
+}
+
 export const aiProviderKindSchema = z.enum(AI_PROVIDER_KINDS)
 export const aiSourceSchema = z.enum(AI_SOURCES)
 

@@ -67,7 +67,7 @@ describe('completeChat', () => {
     expect(commitAiTokens).toHaveBeenCalled()
     expect(result.transport).toBe('mock')
     expect(result.billedBuiltin).toBe(true)
-    expect(result.content).toMatch(/учебной модели/i)
+    expect(result.content).toMatch(/тестового режима/i)
   })
 
   it('на своей модели лимит не трогает', async () => {

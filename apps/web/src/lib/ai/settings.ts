@@ -38,13 +38,14 @@ function builtinStatus(): AiSettingsView['builtin'] {
   if (mockAllowed()) {
     return {
       available: true,
-      reason: 'GIGACHAT_AUTH_KEY не задан — в разработке отвечает учебная модель.',
-      modelName: 'Учебная модель (mock)',
+      /** Неброская пометка для владельца; имена env в UI не показываем. */
+      reason: 'Тестовый режим',
+      modelName: AI_BUILTIN_MODEL_NAME,
     }
   }
   return {
     available: false,
-    reason: 'Встроенная модель недоступна: на сервере нет GIGACHAT_AUTH_KEY.',
+    reason: 'Встроенная модель временно недоступна',
     modelName: AI_BUILTIN_MODEL_NAME,
   }
 }

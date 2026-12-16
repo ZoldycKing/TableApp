@@ -1,13 +1,15 @@
+/* Выравнивание как у /usage и /team: оболочка 72rem, контент слева. */
 .root {
   width: 100%;
-  max-width: 40rem;
+  max-width: 72rem;
   margin-inline: auto;
   min-width: 0;
   padding: 18px 20px 96px;
   color: var(--sc-text);
   font-family: var(--font-scatta-sans), var(--sc-font);
   display: grid;
-  gap: 28px;
+  gap: 20px;
+  justify-items: stretch;
 }
 
 @media (min-width: 640px) {
@@ -18,26 +20,41 @@
   }
 }
 
-.stack {
+.column {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+  max-width: 40rem;
+}
+
+.card {
   display: grid;
   gap: 14px;
   min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-md);
+  background: var(--sc-bg-surface, var(--sc-bg));
 }
 
-.section {
-  display: grid;
-  gap: 12px;
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
   min-width: 0;
-  padding-top: 4px;
-  border-top: 1px solid var(--sc-border);
 }
 
-.section:first-of-type {
-  border-top: 0;
-  padding-top: 0;
+.cardHeaderMain {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 12rem;
 }
 
-.sectionTitle {
+.cardTitle {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
@@ -45,25 +62,18 @@
   line-height: 1.3;
 }
 
-.sectionHint {
+.cardHint {
   margin: 0;
   color: var(--sc-text-3);
   font-size: 13.5px;
   line-height: 1.45;
 }
 
-.modelCard {
-  display: grid;
-  gap: 10px;
-  padding: 14px 0 4px;
-  min-width: 0;
-}
-
 .modelRow {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 12px;
+  gap: 8px 10px;
   min-width: 0;
 }
 
@@ -82,9 +92,33 @@
   line-height: 1.4;
 }
 
-.usageBlock {
+.modeNote {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--sc-text-3);
+}
+
+.modeNote[data-tone='error'] {
+  color: var(--sc-danger-text);
+}
+
+.usageGrid {
   display: grid;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .usageGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+  }
+}
+
+.usageItem {
+  display: grid;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -93,12 +127,12 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 4px 10px;
 }
 
 .usageLabel {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--sc-text-2);
   line-height: 1.35;
 }
@@ -115,10 +149,11 @@
 .bar {
   position: relative;
   width: 100%;
-  height: 6px;
+  height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--sc-border) 70%, var(--sc-bg-muted, var(--sc-bg-surface)));
+  background: var(--sc-bg-muted, color-mix(in srgb, var(--sc-border) 55%, var(--sc-bg-surface)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-border) 80%, transparent);
 }
 
 .barFill {
@@ -141,7 +176,7 @@
 .usageNote {
   margin: 0;
   font-size: 12.5px;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--sc-text-3);
 }
 
@@ -162,9 +197,8 @@
 .warning {
   display: grid;
   gap: 10px;
-  padding: 12px 0;
+  padding: 12px 0 4px;
   border-top: 1px solid var(--sc-border);
-  border-bottom: 1px solid var(--sc-border);
 }
 
 .warningTitle {
@@ -179,6 +213,7 @@
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--sc-text-2);
+  text-align: left;
 }
 
 .actions {
@@ -188,19 +223,19 @@
   align-items: center;
 }
 
+.actionsEnd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 @media (max-width: 639px) {
-  .actions > :global(button),
-  .actions > :global(a) {
+  .actionsEnd > :global(button) {
     flex: 1 1 100%;
     justify-content: center;
   }
-}
-
-.checkRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
 }
 
 .checkStatus {
@@ -266,27 +301,28 @@
 
 .banner {
   margin: 0;
-  padding: 10px 0;
+  padding: 10px 12px;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid var(--sc-border);
+  background: var(--sc-bg-surface);
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--sc-text-2);
-  border-bottom: 1px solid var(--sc-border);
 }
 
 .banner[data-tone='error'] {
+  border-color: color-mix(in srgb, var(--sc-danger) 28%, transparent);
+  background: color-mix(in srgb, var(--sc-danger) 8%, transparent);
   color: var(--sc-danger-text);
-}
-
-.banner[data-tone='ok'] {
-  color: var(--sc-success-text, var(--sc-text-2));
 }
 
 .skeletonStack {
   display: grid;
   gap: 12px;
   padding-top: 8px;
+  max-width: 40rem;
 }
 
 .denied {
-  padding-top: 8px;
+  max-width: 40rem;
 }

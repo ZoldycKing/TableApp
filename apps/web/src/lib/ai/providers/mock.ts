@@ -11,8 +11,8 @@ export const mockAdapter: AiProviderAdapter = {
     const last = [...input.messages].reverse().find((m) => m.role === 'user')
     const prompt = last?.content?.trim() || 'привет'
     const content =
-      `Это ответ учебной модели Scatta на запрос «${prompt.slice(0, 120)}». ` +
-      'Подключите GIGACHAT_AUTH_KEY или свою модель, чтобы получать настоящие ответы.'
+      `Это ответ тестового режима Scatta на запрос «${prompt.slice(0, 120)}». ` +
+      'Подключите встроенную модель или свою, чтобы получать настоящие ответы.'
     const promptTokens = Math.max(1, Math.ceil(input.messages.reduce((sum, m) => sum + m.content.length, 0) / 4))
     const completionTokens = Math.max(1, Math.ceil(content.length / 4))
     return {

@@ -1,12 +1,15 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import {
+  AI_CUSTOM_MODEL_VALUE,
+  AI_POPULAR_MODELS,
   AI_PROVIDER_KINDS,
   AI_PROVIDER_LABELS,
   type AiProviderKind,
   type AiSettingsView,
   type AiSource,
+  usageRatio,
 } from '@tableapp/schema'
 import {
   deleteAiProviderAction,
@@ -20,6 +23,7 @@ import {
   Checkbox,
   EmptyState,
   formatRuDate,
+  Modal,
   PageHeader,
   Select,
   Skeleton,
@@ -28,7 +32,6 @@ import {
   useToast,
   ruPlural,
 } from '@/components/ui'
-import { usageRatio } from '@tableapp/schema'
 import css from './ai-model-settings.module.css'
 
 type CheckState =
@@ -76,9 +79,41 @@ const emptyDraft = {
   kind: 'openai_compatible' as AiProviderKind,
   label: '',
   model: '',
+  modelPick: '' as string,
   baseUrl: '',
   apiKey: '',
   riskAccepted: false,
+}
+
+function UsageMeter({
+  label,
+  used,
+  limit,
+  tone,
+  note,
+}: {
+  label: string
+  used: number
+  limit: number
+  tone: 'ok' | 'warning' | 'reached'
+  note: string
+}) {
+  return (
+    <div className={css.usageItem}>
+      <div className={css.usageHead}>
+        <p className={css.usageLabel}>{label}</p>
+        <p className={css.usageNums}>
+          {used.toLocaleString('ru-RU')}
+          {' / '}
+          {limit.toLocaleString('ru-RU')}
+        </p>
+      </div>
+      <div className={css.bar} data-tone={tone} aria-hidden>
+        <span className={css.barFill} style={{ width: `${fillPercent(used, limit)}%` }} />
+      </div>
+      <p className={css.usageNote} data-tone={tone}>{note}</p>
+    </div>
+  )
 }
 
 function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
@@ -86,7 +121,9 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
   const [settings, setSettings] = useState<AiSettingsView | null>(initial)
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState(emptyDraft)
+  const [formOpen, setFormOpen] = useState(false)
   const [check, setCheck] = useState<CheckState>({ status: 'idle' })
+  const [currentCheck, setCurrentCheck] = useState<CheckState>({ status: 'idle' })
   const [pending, startTransition] = useTransition()
   const [busy, setBusy] = useState(false)
 
@@ -94,14 +131,18 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
     setSettings(initial)
   }, [initial])
 
+  const popularOptions = useMemo(() => {
+    if (draft.kind === 'openai_compatible') return null
+    return AI_POPULAR_MODELS[draft.kind]
+  }, [draft.kind])
+
   if (!settings) {
     return (
       <div className={css.root}>
         <PageHeader title="ИИ-модель" />
         <div className={css.skeletonStack} aria-busy="true" aria-label="Загрузка настроек">
           <Skeleton height={28} width="40%" />
-          <Skeleton height={14} width="70%" />
-          <Skeleton height={6} width="100%" />
+          <Skeleton height={120} width="100%" />
           <Skeleton height={120} width="100%" />
         </div>
       </div>
@@ -151,21 +192,32 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
       : 'Включена своя модель')
   }
 
+  const resolvedModel = () => {
+    if (draft.kind === 'openai_compatible') return draft.model.trim()
+    if (draft.modelPick === AI_CUSTOM_MODEL_VALUE) return draft.model.trim()
+    return draft.modelPick.trim()
+  }
+
   const onSave = () => {
     if (!draft.riskAccepted) {
       setError('Подтвердите, что понимаете риск передачи данных стороннему провайдеру')
       return
     }
+    const model = resolvedModel()
     run(async () => {
       const result = await saveAiProviderAction({
         kind: draft.kind,
         label: draft.label.trim() || AI_PROVIDER_LABELS[draft.kind],
-        model: draft.model.trim(),
-        baseUrl: draft.baseUrl.trim(),
+        model,
+        baseUrl: draft.kind === 'openai_compatible' ? draft.baseUrl.trim() : '',
         apiKey: draft.apiKey,
         riskAccepted: true as const,
       })
-      if (result.ok) setDraft(emptyDraft)
+      if (result.ok) {
+        setDraft(emptyDraft)
+        setFormOpen(false)
+        setCheck({ status: 'idle' })
+      }
       return result
     }, 'Модель подключена')
   }
@@ -176,236 +228,261 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
       const result = await testAiConnectionAction({
         type: 'draft',
         kind: draft.kind,
-        model: draft.model.trim(),
-        baseUrl: draft.baseUrl.trim(),
+        model: resolvedModel(),
+        baseUrl: draft.kind === 'openai_compatible' ? draft.baseUrl.trim() : null,
         apiKey: draft.apiKey,
       })
       if (result.ok) {
-        setCheck({ status: 'ok', text: `Подключение работает · ${result.model}` })
+        setCheck({ status: 'ok', text: `Ключ принят · ${result.model}` })
       } else {
         setCheck({ status: 'error', text: result.error })
       }
     })()
   }
 
-  const onTestBuiltin = () => {
-    setCheck({ status: 'pending' })
+  const onTestCurrent = () => {
+    setCurrentCheck({ status: 'pending' })
     void (async () => {
-      const result = await testAiConnectionAction({ type: 'builtin' })
+      const result = activeCustom
+        ? await testAiConnectionAction({ type: 'provider', providerId: activeCustom.id })
+        : await testAiConnectionAction({ type: 'builtin' })
       if (result.ok) {
-        setCheck({ status: 'ok', text: `Ответ получен · ${result.model}` })
+        setCurrentCheck({ status: 'ok', text: `Ответ получен · ${result.model}` })
       } else {
-        setCheck({ status: 'error', text: result.error })
-      }
-    })()
-  }
-
-  const onTestProvider = (providerId: string) => {
-    setCheck({ status: 'pending' })
-    void (async () => {
-      const result = await testAiConnectionAction({ type: 'provider', providerId })
-      if (result.ok) {
-        setCheck({ status: 'ok', text: `Подключение работает · ${result.model}` })
-      } else {
-        setCheck({ status: 'error', text: result.error })
+        setCurrentCheck({ status: 'error', text: result.error })
       }
     })()
   }
 
   const needsBaseUrl = draft.kind === 'openai_compatible'
-  const canSubmit =
-    draft.model.trim().length > 0
+  const modelReady = resolvedModel().length > 0
+  const canTestDraft =
+    settings.secretsReady
     && draft.apiKey.length >= 8
-    && draft.riskAccepted
+    && modelReady
     && (!needsBaseUrl || draft.baseUrl.trim().length > 0)
-    && settings.secretsReady
     && !busy
+  const canSubmit =
+    canTestDraft
+    && draft.riskAccepted
+
+  const openForm = () => {
+    setDraft(emptyDraft)
+    setCheck({ status: 'idle' })
+    setFormOpen(true)
+  }
+
+  const closeForm = () => {
+    setFormOpen(false)
+    setCheck({ status: 'idle' })
+  }
+
+  const builtinNote = !activeCustom
+    ? (settings.builtin.available
+      ? settings.builtin.reason
+      : settings.builtin.reason)
+    : null
 
   return (
     <div className={css.root}>
       <PageHeader title="ИИ-модель" />
 
-      {error ? <p className={css.banner} data-tone="error" role="alert">{error}</p> : null}
-      {settings.secretsHint ? (
-        <p className={css.banner} role="status">{settings.secretsHint}</p>
-      ) : null}
-      {!settings.builtin.available && settings.builtin.reason ? (
-        <p className={css.banner} data-tone="error" role="status">{settings.builtin.reason}</p>
-      ) : null}
-      {settings.builtin.available && settings.builtin.reason ? (
-        <p className={css.banner} role="status">{settings.builtin.reason}</p>
-      ) : null}
+      <div className={css.column}>
+        {error ? <p className={css.banner} data-tone="error" role="alert">{error}</p> : null}
+        {settings.secretsHint ? (
+          <p className={css.banner} role="status">{settings.secretsHint}</p>
+        ) : null}
 
-      <section className={css.section} aria-labelledby="ai-current-title">
-        <h2 id="ai-current-title" className={css.sectionTitle}>Текущая модель</h2>
-        <div className={css.modelCard}>
-          <div className={css.modelRow}>
-            <p className={css.modelName}>
-              {activeCustom ? activeCustom.label : 'GigaChat'}
-            </p>
-            <Badge tone={activeCustom ? 'neutral' : 'info'}>
-              {activeCustom ? 'Своя модель' : 'Встроенная'}
-            </Badge>
+        <section className={css.card} aria-labelledby="ai-current-title">
+          <div className={css.cardHeader}>
+            <div className={css.cardHeaderMain}>
+              <h2 id="ai-current-title" className={css.cardTitle}>Текущая модель</h2>
+              <div className={css.modelRow}>
+                <p className={css.modelName}>
+                  {activeCustom ? activeCustom.label : 'GigaChat'}
+                </p>
+                <Badge tone={activeCustom ? 'neutral' : 'info'}>
+                  {activeCustom ? 'Своя модель' : 'Встроенная'}
+                </Badge>
+              </div>
+              <p className={css.modelMeta}>
+                {activeCustom
+                  ? `${AI_PROVIDER_LABELS[activeCustom.kind]} · ${activeCustom.model} · ключ ${activeCustom.apiKeyMasked}`
+                  : 'Встроенная модель Scatta · лимит по тарифу'}
+              </p>
+              {builtinNote ? (
+                <p className={css.modeNote} data-tone={!settings.builtin.available ? 'error' : undefined} role="status">
+                  {builtinNote}
+                </p>
+              ) : null}
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy || (!activeCustom && !settings.builtin.available)}
+              loading={currentCheck.status === 'pending'}
+              onClick={onTestCurrent}
+            >
+              Проверить
+            </Button>
           </div>
-          <p className={css.modelMeta}>
-            {activeCustom
-              ? `${AI_PROVIDER_LABELS[activeCustom.kind]} · ${activeCustom.model} · ключ ${activeCustom.apiKeyMasked}`
-              : `${settings.builtin.modelName} · лимит по тарифу`}
-          </p>
-          <div className={css.actions}>
-            {activeCustom ? (
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => switchSource('builtin')}
-              >
-                Вернуться на GigaChat
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                disabled={busy || !settings.builtin.available}
-                loading={check.status === 'pending'}
-                onClick={onTestBuiltin}
-              >
-                Проверить подключение
-              </Button>
-            )}
-          </div>
-          {check.status !== 'idle' && !activeCustom ? (
+
+          {currentCheck.status === 'ok' || currentCheck.status === 'error' ? (
             <p
               className={css.checkStatus}
-              data-tone={check.status === 'ok' ? 'ok' : check.status === 'error' ? 'error' : undefined}
+              data-tone={currentCheck.status === 'ok' ? 'ok' : 'error'}
               role="status"
             >
-              {check.status === 'pending' ? 'Проверяем…' : check.text}
+              {currentCheck.text}
             </p>
           ) : null}
-        </div>
-      </section>
 
-      {settings.builtinLimitApplies ? (
-        <section className={css.section} aria-labelledby="ai-usage-title">
-          <h2 id="ai-usage-title" className={css.sectionTitle}>Расход встроенной модели</h2>
-          <p className={css.sectionHint}>
-            Лимит обновляется {resetLabel(settings.usage.resetsAt)}. Своя модель лимит не расходует.
-          </p>
-          <div className={css.usageBlock}>
-            <div className={css.usageHead}>
-              <p className={css.usageLabel}>Запросы</p>
-              <p className={css.usageNums}>
-                {settings.usage.requestsUsed.toLocaleString('ru-RU')}
-                {' / '}
-                {settings.usage.requestsLimit.toLocaleString('ru-RU')}
+          {activeCustom ? (
+            <div className={css.actions}>
+              <Button variant="secondary" disabled={busy} onClick={() => switchSource('builtin')}>
+                Вернуться на GigaChat
+              </Button>
+              <p className={css.cardHint}>Лимит встроенной модели сейчас не применяется.</p>
+            </div>
+          ) : (
+            <>
+              <p className={css.cardHint}>
+                Лимит обновляется {resetLabel(settings.usage.resetsAt)}. Своя модель лимит не расходует.
               </p>
-            </div>
-            <div className={css.bar} data-tone={reqTone} aria-hidden>
-              <span
-                className={css.barFill}
-                style={{ width: `${fillPercent(settings.usage.requestsUsed, settings.usage.requestsLimit)}%` }}
-              />
-            </div>
-            <p className={css.usageNote} data-tone={reqTone}>
-              {reqTone === 'reached'
-                ? 'Лимит запросов исчерпан. Подключите свою модель или дождитесь обновления.'
-                : `Осталось ${countLabel(
-                    Math.max(0, settings.usage.requestsLimit - settings.usage.requestsUsed),
-                    'запрос',
-                    'запроса',
-                    'запросов',
-                  )}.`}
-            </p>
+              <div className={css.usageGrid}>
+                <UsageMeter
+                  label="Запросы"
+                  used={settings.usage.requestsUsed}
+                  limit={settings.usage.requestsLimit}
+                  tone={reqTone}
+                  note={reqTone === 'reached'
+                    ? 'Лимит запросов исчерпан'
+                    : `Осталось ${countLabel(
+                        Math.max(0, settings.usage.requestsLimit - settings.usage.requestsUsed),
+                        'запрос',
+                        'запроса',
+                        'запросов',
+                      )}`}
+                />
+                <UsageMeter
+                  label="Токены"
+                  used={settings.usage.tokensUsed}
+                  limit={settings.usage.tokensLimit}
+                  tone={tokTone}
+                  note={tokTone === 'reached'
+                    ? 'Лимит токенов исчерпан'
+                    : `Осталось ${(Math.max(0, settings.usage.tokensLimit - settings.usage.tokensUsed)).toLocaleString('ru-RU')}`}
+                />
+              </div>
+            </>
+          )}
+        </section>
 
-            <div className={css.usageHead}>
-              <p className={css.usageLabel}>Токены</p>
-              <p className={css.usageNums}>
-                {settings.usage.tokensUsed.toLocaleString('ru-RU')}
-                {' / '}
-                {settings.usage.tokensLimit.toLocaleString('ru-RU')}
-              </p>
-            </div>
-            <div className={css.bar} data-tone={tokTone} aria-hidden>
-              <span
-                className={css.barFill}
-                style={{ width: `${fillPercent(settings.usage.tokensUsed, settings.usage.tokensLimit)}%` }}
-              />
-            </div>
-            <p className={css.usageNote} data-tone={tokTone}>
-              {tokTone === 'reached'
-                ? 'Лимит токенов исчерпан. Подключите свою модель или дождитесь обновления.'
-                : `Осталось ${settings.usage.tokensLimit - settings.usage.tokensUsed > 0
-                    ? (settings.usage.tokensLimit - settings.usage.tokensUsed).toLocaleString('ru-RU')
-                    : '0'} токенов.`}
+        <section className={css.card} aria-labelledby="ai-own-title">
+          <div className={css.cardHeaderMain}>
+            <h2 id="ai-own-title" className={css.cardTitle}>Своя модель</h2>
+            <p className={css.cardHint}>
+              OpenAI-совместимый API, Anthropic или Google Gemini. Ключ хранится на сервере
+              в зашифрованном виде и в браузер целиком не возвращается.
             </p>
           </div>
-        </section>
-      ) : (
-        <section className={css.section}>
-          <p className={css.sectionHint}>
-            Сейчас работает ваша модель — лимит встроенного GigaChat не применяется.
-          </p>
-        </section>
-      )}
 
-      <section className={css.section} aria-labelledby="ai-own-title">
-        <h2 id="ai-own-title" className={css.sectionTitle}>Своя модель</h2>
-        <p className={css.sectionHint}>
-          OpenAI-совместимый API (OpenAI, DeepSeek, OpenRouter, локальный шлюз), Anthropic или Google Gemini.
-          Ключ хранится на сервере в зашифрованном виде и в браузер целиком не возвращается.
-        </p>
+          {settings.providers.length === 0 ? (
+            <EmptyState
+              title="Своя модель ещё не подключена"
+              hint="Подключите провайдера — после проверки можно сделать его основным вместо GigaChat."
+              action={(
+                <Button
+                  variant="primary"
+                  disabled={!settings.secretsReady || busy}
+                  onClick={openForm}
+                >
+                  Подключить свою модель
+                </Button>
+              )}
+            />
+          ) : (
+            <>
+              <div className={css.providerList}>
+                {settings.providers.map((provider) => {
+                  const isActive = settings.activeProviderId === provider.id && settings.source === 'custom'
+                  return (
+                    <div key={provider.id} className={css.providerItem}>
+                      <div className={css.providerTop}>
+                        <p className={css.providerName}>{provider.label}</p>
+                        {isActive ? <Badge tone="ok">Активна</Badge> : null}
+                      </div>
+                      <p className={css.providerMeta}>
+                        {AI_PROVIDER_LABELS[provider.kind]} · {provider.model} · {provider.apiKeyMasked}
+                      </p>
+                      <div className={css.actions}>
+                        {!isActive ? (
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => switchSource('custom', provider.id)}
+                          >
+                            Сделать основной
+                          </Button>
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => {
+                            run(() => deleteAiProviderAction(provider.id), 'Модель удалена')
+                          }}
+                        >
+                          Удалить
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className={css.actions}>
+                <Button
+                  variant="secondary"
+                  disabled={!settings.secretsReady || busy}
+                  onClick={openForm}
+                >
+                  Добавить ещё
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
 
-        {settings.providers.length === 0 ? (
-          <EmptyState
-            title="Своя модель ещё не подключена"
-            hint="Добавьте провайдера ниже — после проверки можно сделать его основным."
-          />
-        ) : (
-          <div className={css.providerList}>
-            {settings.providers.map((provider) => {
-              const isActive = settings.activeProviderId === provider.id && settings.source === 'custom'
-              return (
-                <div key={provider.id} className={css.providerItem}>
-                  <div className={css.providerTop}>
-                    <p className={css.providerName}>{provider.label}</p>
-                    {isActive ? <Badge tone="ok">Активна</Badge> : null}
-                  </div>
-                  <p className={css.providerMeta}>
-                    {AI_PROVIDER_LABELS[provider.kind]} · {provider.model} · {provider.apiKeyMasked}
-                  </p>
-                  <div className={css.actions}>
-                    {!isActive ? (
-                      <Button
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={() => switchSource('custom', provider.id)}
-                      >
-                        Сделать основной
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      loading={check.status === 'pending'}
-                      onClick={() => onTestProvider(provider.id)}
-                    >
-                      Проверить подключение
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        run(() => deleteAiProviderAction(provider.id), 'Модель удалена')
-                      }}
-                    >
-                      Удалить
-                    </Button>
-                  </div>
-                </div>
-              )
-            })}
+      <Modal
+        title="Подключить свою модель"
+        description="Данные запросов будут уходить выбранному провайдеру."
+        open={formOpen}
+        onClose={closeForm}
+        sheet
+        size="lg"
+        footer={(
+          <div className={css.actionsEnd}>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!canTestDraft}
+              loading={check.status === 'pending'}
+              onClick={onTestDraft}
+            >
+              Проверить ключ
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={!canSubmit}
+              loading={busy || pending}
+              onClick={onSave}
+            >
+              Подключить и сделать основной
+            </Button>
           </div>
         )}
-
+      >
         <form
           className={css.form}
           onSubmit={(event) => {
@@ -419,7 +496,15 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
             options={KIND_OPTIONS}
             disabled={busy || !settings.secretsReady}
             onValue={(value) => {
-              setDraft((prev) => ({ ...prev, kind: value as AiProviderKind }))
+              const kind = value as AiProviderKind
+              const first = kind === 'openai_compatible' ? '' : (AI_POPULAR_MODELS[kind][0]?.value ?? '')
+              setDraft((prev) => ({
+                ...prev,
+                kind,
+                model: '',
+                modelPick: first === AI_CUSTOM_MODEL_VALUE ? AI_CUSTOM_MODEL_VALUE : first,
+                baseUrl: '',
+              }))
               setCheck({ status: 'idle' })
             }}
           />
@@ -444,15 +529,43 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
               onChange={(event) => setDraft((prev) => ({ ...prev, baseUrl: event.target.value }))}
             />
           ) : null}
-          <TextField
-            label="Имя модели"
-            hint="Как в кабинете провайдера: gpt-4o-mini, deepseek-chat, claude-sonnet-4-5…"
-            value={draft.model}
-            disabled={busy || !settings.secretsReady}
-            maxLength={120}
-            autoComplete="off"
-            onChange={(event) => setDraft((prev) => ({ ...prev, model: event.target.value }))}
-          />
+          {popularOptions ? (
+            <>
+              <Select
+                label="Модель"
+                value={draft.modelPick || popularOptions[0]!.value}
+                options={popularOptions}
+                disabled={busy || !settings.secretsReady}
+                onValue={(value) => {
+                  setDraft((prev) => ({
+                    ...prev,
+                    modelPick: value,
+                    model: value === AI_CUSTOM_MODEL_VALUE ? prev.model : '',
+                  }))
+                }}
+              />
+              {draft.modelPick === AI_CUSTOM_MODEL_VALUE ? (
+                <TextField
+                  label="Своё имя модели"
+                  value={draft.model}
+                  disabled={busy || !settings.secretsReady}
+                  maxLength={120}
+                  autoComplete="off"
+                  onChange={(event) => setDraft((prev) => ({ ...prev, model: event.target.value }))}
+                />
+              ) : null}
+            </>
+          ) : (
+            <TextField
+              label="Имя модели"
+              hint="Как в кабинете провайдера: gpt-4o-mini, deepseek-chat…"
+              value={draft.model}
+              disabled={busy || !settings.secretsReady}
+              maxLength={120}
+              autoComplete="off"
+              onChange={(event) => setDraft((prev) => ({ ...prev, model: event.target.value }))}
+            />
+          )}
           <TextField
             label="Ключ API"
             type="password"
@@ -472,6 +585,7 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
               за соблюдение 152-ФЗ и договоров с клиентами.
             </p>
             <Checkbox
+              align="start"
               label="Понимаю риск и подтверждаю передачу данных выбранному провайдеру"
               checked={draft.riskAccepted}
               disabled={busy || !settings.secretsReady}
@@ -479,34 +593,17 @@ function AiModelSettingsBody({ initial }: { initial: AiSettingsView | null }) {
             />
           </div>
 
-          <div className={css.checkRow}>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy || !settings.secretsReady || draft.apiKey.length < 8 || !draft.model.trim() || (needsBaseUrl && !draft.baseUrl.trim())}
-              loading={check.status === 'pending'}
-              onClick={onTestDraft}
+          {check.status === 'ok' || check.status === 'error' ? (
+            <p
+              className={css.checkStatus}
+              data-tone={check.status === 'ok' ? 'ok' : 'error'}
+              role="status"
             >
-              Проверить подключение
-            </Button>
-            {check.status !== 'idle' ? (
-              <p
-                className={css.checkStatus}
-                data-tone={check.status === 'ok' ? 'ok' : check.status === 'error' ? 'error' : undefined}
-                role="status"
-              >
-                {check.status === 'pending' ? 'Проверяем…' : check.text}
-              </p>
-            ) : null}
-          </div>
-
-          <div className={css.actions}>
-            <Button type="submit" variant="primary" disabled={!canSubmit} loading={busy || pending}>
-              Подключить и сделать основной
-            </Button>
-          </div>
+              {check.text}
+            </p>
+          ) : null}
         </form>
-      </section>
+      </Modal>
     </div>
   )
 }

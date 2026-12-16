@@ -36,14 +36,30 @@ const baseSettings: AiSettingsView = {
   secretsHint: null,
 }
 
+function openConnectForm() {
+  fireEvent.click(screen.getByRole('button', { name: 'Подключить свою модель' }))
+}
+
 describe('AiModelSettings', () => {
-  it('показывает текущую модель, расход и форму своей модели', () => {
+  it('пустое состояние без открытой формы', () => {
     render(<AiModelSettings initial={baseSettings} />)
     expect(screen.getByRole('heading', { name: 'ИИ-модель' })).toBeTruthy()
     expect(screen.getByText('GigaChat')).toBeTruthy()
     expect(screen.getByText(/12\s*\/\s*50/)).toBeTruthy()
-    expect(screen.getByText('Передача данных третьей стороне')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Подключить и сделать основной' })).toBeTruthy()
+    expect(screen.getByText('Своя модель ещё не подключена')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Подключить свою модель' })).toBeTruthy()
+    expect(screen.queryByText('Передача данных третьей стороне')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Проверить' })).toBeTruthy()
+  })
+
+  it('не показывает имена env в тестовом режиме', () => {
+    render(<AiModelSettings initial={{
+      ...baseSettings,
+      builtin: { available: true, reason: 'Тестовый режим', modelName: 'GigaChat' },
+    }} />)
+    expect(screen.getByText('Тестовый режим')).toBeTruthy()
+    expect(screen.queryByText(/GIGACHAT/)).toBeNull()
+    expect(screen.queryByText(/mock/i)).toBeNull()
   })
 
   it('владельцу-не показывает отказ; denied — EmptyState', () => {
@@ -51,8 +67,10 @@ describe('AiModelSettings', () => {
     expect(screen.getByText('Раздел только для владельца')).toBeTruthy()
   })
 
-  it('не даёт сохранить без чекбокса риска', () => {
+  it('открывает форму и не даёт сохранить без чекбокса риска', () => {
     render(<AiModelSettings initial={baseSettings} />)
+    openConnectForm()
+    expect(screen.getByText('Передача данных третьей стороне')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Имя модели'), { target: { value: 'gpt-4o-mini' } })
     fireEvent.change(screen.getByLabelText('Базовый URL'), {
       target: { value: 'https://api.openai.com' },
@@ -60,6 +78,7 @@ describe('AiModelSettings', () => {
     fireEvent.change(screen.getByLabelText('Ключ API'), { target: { value: 'sk-test-123456' } })
     const submit = screen.getByRole('button', { name: 'Подключить и сделать основной' })
     expect(submit).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Проверить ключ' })).toBeTruthy()
     fireEvent.click(submit)
     expect(actions.saveAiProviderAction).not.toHaveBeenCalled()
   })
@@ -87,6 +106,7 @@ describe('AiModelSettings', () => {
     })
 
     render(<AiModelSettings initial={baseSettings} />)
+    openConnectForm()
     fireEvent.change(screen.getByLabelText('Имя модели'), { target: { value: 'gpt-4o-mini' } })
     fireEvent.change(screen.getByLabelText('Базовый URL'), {
       target: { value: 'https://api.openai.com' },

@@ -110,7 +110,7 @@ describe('AppPaymentSettings', () => {
   it('в форме показывает URL уведомлений', () => {
     render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={emptyShop} />)
     fireEvent.click(screen.getByRole('button', { name: 'Подключить магазин' }))
-    expect(screen.getByText(/app\.tableapp\.ru\/api\/app-payments\/yookassa/)).toBeTruthy()
+    expect(screen.getByTitle('https://app.tableapp.ru/api/app-payments/yookassa')).toBeTruthy()
     expect(screen.getByText(/payment\.succeeded/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Скопировать' })).toBeTruthy()
   })

@@ -57,12 +57,24 @@
   font-weight: 650;
 }
 
-.badge[data-tone='mint'] { color: #065f46; background: #dcfce7; }
-.badge[data-tone='amber'] { color: #854d0e; background: #fef3c7; }
-.badge[data-tone='rose'] { color: var(--sc-st-overdue-text, #9f1239); background: var(--sc-st-overdue-bg, #ffe4e6); }
+.badge[data-tone='mint'] {
+  color: var(--sc-success-text, var(--sc-success));
+  background: var(--sc-success-soft);
+}
+
+.badge[data-tone='amber'] {
+  color: var(--sc-warning-text, var(--sc-warning));
+  background: var(--sc-warning-soft);
+}
+
+.badge[data-tone='rose'] {
+  color: var(--sc-danger-text, var(--sc-danger));
+  background: var(--sc-danger-soft);
+}
+
 .badge[data-tone='neutral'] {
   color: var(--sc-text-2);
-  background: color-mix(in srgb, var(--sc-text) 8%, var(--sc-bg-elevated, #fff));
+  background: color-mix(in srgb, var(--sc-text) 8%, var(--sc-bg-elevated));
 }
 
 .desc {

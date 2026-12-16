@@ -896,3 +896,63 @@ export const payments = pgTable('payments', {
   uniqueIndex('payments_provider_idx').on(t.providerId),
   index('payments_workspace_idx').on(t.workspaceId, t.createdAt),
 ])
+
+// --- ИИ-модели ----------------------------------------------------------------
+
+/**
+ * Подключённые владельцем сторонние ИИ-модели.
+ *
+ * Ключ API хранится только шифротекстом (`api_key_cipher`); в браузер уходит
+ * маска из `api_key_hint`. Перед сохранением владелец обязан подтвердить риск
+ * передачи данных провайдеру (152-ФЗ) — момент согласия в `risk_accepted_at`.
+ */
+export const aiProviders = pgTable('ai_providers', {
+  id: text('id').primaryKey(),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  /** `openai_compatible` | `anthropic` | `gemini` */
+  kind: text('kind').notNull(),
+  label: text('label').notNull(),
+  model: text('model').notNull(),
+  /** Базовый URL для OpenAI-совместимых шлюзов. */
+  baseUrl: text('base_url'),
+  apiKeyCipher: text('api_key_cipher').notNull(),
+  /** Последние символы ключа для маски «••••ab12». */
+  apiKeyHint: text('api_key_hint').notNull(),
+  riskAcceptedAt: timestamp('risk_accepted_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('ai_providers_workspace_idx').on(t.workspaceId, t.createdAt),
+])
+
+/**
+ * Какую модель использует пространство: встроенный GigaChat или свою.
+ *
+ * Когда `source = custom` и указан `active_provider_id`, лимит встроенной
+ * модели не применяется. Переключение обратно на `builtin` — в любой момент.
+ */
+export const workspaceAiSettings = pgTable('workspace_ai_settings', {
+  workspaceId: text('workspace_id')
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  /** `builtin` | `custom` */
+  source: text('source').notNull().default('builtin'),
+  activeProviderId: text('active_provider_id').references(() => aiProviders.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/**
+ * Расход встроенной модели за календарный месяц (ключ периода — YYYY-MM, Москва).
+ *
+ * Считаются только вызовы GigaChat. Своя модель пространство сюда не пишет.
+ */
+export const aiUsagePeriods = pgTable('ai_usage_periods', {
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  periodKey: text('period_key').notNull(),
+  requestsUsed: integer('requests_used').notNull().default(0),
+  tokensUsed: integer('tokens_used').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.periodKey], name: 'ai_usage_periods_pk' }),
+  index('ai_usage_periods_workspace_idx').on(t.workspaceId),
+])

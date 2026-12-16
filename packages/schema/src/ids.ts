@@ -37,6 +37,8 @@ export const ID_PREFIX = {
   import: 'imp',
   /** Платёж за подписку. Он же ключ идемпотентности у провайдера. */
   payment: 'pay',
+  /** Подключённая сторонняя ИИ-модель пространства. */
+  aiProvider: 'aip',
 } as const
 
 export type IdKind = keyof typeof ID_PREFIX

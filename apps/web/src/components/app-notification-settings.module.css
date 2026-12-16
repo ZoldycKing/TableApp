@@ -165,7 +165,7 @@
 
 .logError {
   margin: 0;
-  color: var(--sc-danger, #c62828);
+  color: var(--sc-danger);
   font-size: 13px;
   line-height: 1.4;
   overflow-wrap: anywhere;

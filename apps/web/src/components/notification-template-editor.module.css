@@ -47,8 +47,8 @@
   min-height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  background: var(--sc-accent-soft, #e8f0fe);
-  color: var(--sc-accent-text, #266df0);
+  background: var(--sc-accent-soft);
+  color: var(--sc-accent-text);
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.2;
@@ -71,7 +71,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--sc-accent, #266df0);
+  color: var(--sc-accent);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -79,7 +79,7 @@
 }
 
 .insert:hover:not(:disabled) {
-  background: var(--sc-accent-soft, #e8f0fe);
+  background: var(--sc-accent-soft);
 }
 
 .insert:disabled {
@@ -89,7 +89,7 @@
 }
 
 .insert:focus-visible {
-  outline: 2px solid var(--sc-accent, #266df0);
+  outline: 2px solid var(--sc-accent);
   outline-offset: 2px;
 }
 

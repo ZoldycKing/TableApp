@@ -1,7 +1,14 @@
 import type { BuilderAiOp, BuilderAiProposal } from '@tableapp/schema'
 import { validateAppV2, type AppV2 } from '@tableapp/schema/app-v2'
 import type { BuilderV2Table } from '@/lib/builder-v2'
-import { addNode, editorCatalog, newScreen } from '@/components/builder/v2/model'
+import { addNode, editorCatalog, newScreen, replaceNode } from '@/components/builder/v2/model'
+
+function collectionSubtitleFieldId(table: BuilderV2Table, titleFieldId: string) {
+  const preferred = table.fields.find(field => field.id !== titleFieldId && field.type === 'phone')
+    ?? table.fields.find(field => field.id !== titleFieldId && field.type === 'single_select')
+    ?? table.fields.find(field => field.id !== titleFieldId && ['email', 'text', 'date', 'datetime', 'number'].includes(field.type))
+  return preferred?.id ?? null
+}
 
 export type BuilderAiApplyResult =
   | { ok: true; app: AppV2; createdFields: { tableId: string; fieldName: string; fieldType: string }[] }
@@ -97,6 +104,13 @@ function applyOp(
         throw new Error('Экран для списка не найден')
       }
       const result = addNode(next, screenId, 'collection', tables, null, table.id)
+      const node = result.app.nodes.find(item => item.id === result.id)
+      if (node?.type === 'collection') {
+        const subtitleFieldId = collectionSubtitleFieldId(table, node.titleFieldId)
+        if (subtitleFieldId) {
+          return { app: replaceNode(result.app, { ...node, subtitleFieldId }) }
+        }
+      }
       return { app: result.app }
     }
     case 'add_form': {
@@ -129,7 +143,13 @@ function applyOp(
       for (const table of ordered) {
         next = newScreen(next, table.name.slice(0, 120))
         const screenId = next.screens.at(-1)!.id
-        next = addNode(next, screenId, 'collection', tables, null, table.id).app
+        const collection = addNode(next, screenId, 'collection', tables, null, table.id)
+        next = collection.app
+        const node = next.nodes.find(item => item.id === collection.id)
+        if (node?.type === 'collection') {
+          const subtitleFieldId = collectionSubtitleFieldId(table, node.titleFieldId)
+          if (subtitleFieldId) next = replaceNode(next, { ...node, subtitleFieldId })
+        }
         next = addNode(next, screenId, 'form', tables, null, table.id).app
       }
       return { app: { ...next, name: app.name } }

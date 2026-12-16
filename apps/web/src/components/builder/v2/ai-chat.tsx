@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   BUILDER_AI_EXAMPLE_PROMPTS,
   type BuilderAiChatMessage,
+  type BuilderAiOp,
   type BuilderAiProposal,
 } from '@tableapp/schema'
 import type { AppV2 } from '@tableapp/schema/app-v2'
@@ -16,9 +17,33 @@ import {
   setBuilderAiProposalStatusAction,
 } from '@/app/builder-ai-actions'
 import { applyBuilderAiProposal, collectBuilderAiFields } from '@/lib/builder-ai/apply'
+import { builderAiChangeLines } from '@/lib/builder-ai/change-lines'
 import { Button, Chip, EmptyState, Modal, Skeleton } from '@/components/ui'
 import { ProtoIcon } from '../prototype/icons'
 import styles from './ai-chat.module.css'
+
+function enrichOps(ops: BuilderAiOp[], tables: readonly BuilderV2Table[]): BuilderAiOp[] {
+  return ops.map(op => {
+    if (!('tableId' in op) || !op.tableId) return op
+    if ('tableName' in op && op.tableName) return op
+    const table = tables.find(item => item.id === op.tableId)
+    return table ? { ...op, tableName: table.name } : op
+  })
+}
+
+function changeLines(proposal: BuilderAiProposal, tables: readonly BuilderV2Table[]) {
+  if (proposal.kind !== 'change') return []
+  return builderAiChangeLines({
+    ...proposal,
+    operations: enrichOps(proposal.operations, tables),
+  })
+}
+
+function resizeComposer(node: HTMLTextAreaElement | null) {
+  if (!node) return
+  node.style.height = '0px'
+  node.style.height = `${Math.min(140, Math.max(40, node.scrollHeight))}px`
+}
 
 export function BuilderAiChat({
   app,
@@ -30,6 +55,7 @@ export function BuilderAiChat({
   canUndo,
   onTablesMaybeChanged,
   hideHeading = false,
+  onApplied,
 }: {
   app: AppV2
   tables: readonly BuilderV2Table[]
@@ -41,6 +67,8 @@ export function BuilderAiChat({
   onTablesMaybeChanged: () => Promise<readonly BuilderV2Table[]>
   /** В шторке заголовок уже у Modal — не дублируем. */
   hideHeading?: boolean
+  /** После успешного применения (например закрыть шторку и показать тост). */
+  onApplied?: () => void
 }) {
   const [messages, setMessages] = useState<BuilderAiChatMessage[]>([])
   const [loading, setLoading] = useState(true)
@@ -51,6 +79,7 @@ export function BuilderAiChat({
   const [attachOpen, setAttachOpen] = useState(false)
   const [lastAppliedId, setLastAppliedId] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const loaded = useRef(false)
 
   useEffect(() => {
@@ -66,6 +95,10 @@ export function BuilderAiChat({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' })
   }, [messages, sending])
+
+  useEffect(() => {
+    resizeComposer(inputRef.current)
+  }, [text])
 
   const send = async (value: string) => {
     const trimmed = value.trim()
@@ -121,6 +154,7 @@ export function BuilderAiChat({
     if (status.ok) {
       setMessages(current => current.map(item => item.id === message.id ? status.message : item))
       setLastAppliedId(message.id)
+      onApplied?.()
     }
   }
 
@@ -211,8 +245,11 @@ export function BuilderAiChat({
             ) : null}
             {message.role === 'assistant' && message.proposal?.kind === 'change' && message.proposalStatus === 'pending' ? (
               <div className={styles.proposal}>
-                <p className={styles.proposalLabel}>Предложение</p>
-                <p className={styles.proposalSummary}>{message.proposal.summary}</p>
+                <ul className={styles.changeList}>
+                  {changeLines(message.proposal, tables).map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
                 <div className={styles.proposalActions}>
                   <Button
                     size="sm"
@@ -236,11 +273,23 @@ export function BuilderAiChat({
                 </div>
               </div>
             ) : null}
-            {message.role === 'assistant' && message.proposalStatus === 'applied' ? (
-              <div className={styles.applied}>
-                <span>Применено</span>
+            {message.role === 'assistant' && message.proposal?.kind === 'change' && message.proposalStatus === 'applied' ? (
+              <div className={styles.proposal} data-state="applied">
+                <div className={styles.proposalHead}>
+                  <span className={styles.proposalCheck} aria-hidden>
+                    <ProtoIcon name="check" size={14} />
+                  </span>
+                  <p className={styles.proposalTitle}>Применено</p>
+                </div>
+                <ul className={styles.changeList}>
+                  {changeLines(message.proposal, tables).map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
                 {lastAppliedId === message.id && canUndo ? (
-                  <Button size="sm" variant="ghost" onClick={onUndo}>Отменить</Button>
+                  <div className={styles.proposalActions}>
+                    <Button size="sm" variant="ghost" onClick={onUndo}>Отменить</Button>
+                  </div>
                 ) : null}
               </div>
             ) : null}
@@ -265,21 +314,13 @@ export function BuilderAiChat({
           void send(text)
         }}
       >
-        <div className={styles.composerRow}>
-          <button
-            type="button"
-            className={styles.attach}
-            aria-label="Прикрепить таблицу"
-            title="Прикрепить таблицу"
-            disabled={!canEdit || sending}
-            onClick={() => setAttachOpen(true)}
-          >
-            <ProtoIcon name="table" size={18} />
-          </button>
+        <div className={styles.composerBox}>
           <label className="sr-only" htmlFor="builder-ai-input">Сообщение ИИ</label>
           <textarea
+            ref={inputRef}
             id="builder-ai-input"
-            rows={2}
+            className={styles.composerInput}
+            rows={1}
             value={text}
             disabled={!canEdit || sending}
             placeholder={canEdit ? 'Опишите, что сделать…' : 'Нужны права редактора'}
@@ -290,23 +331,27 @@ export function BuilderAiChat({
                 void send(text)
               }
             }}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              resize: 'none',
-              border: 0,
-              borderRadius: 10,
-              padding: '9px 12px',
-              background: 'var(--pn-elevated)',
-              boxShadow: 'inset 0 0 0 1px var(--pn-ln)',
-              color: 'var(--pn-ink)',
-              fontSize: 14,
-              fontFamily: 'inherit',
-            }}
           />
-          <Button type="submit" size="sm" disabled={!canEdit || !text.trim()} loading={sending}>
-            Отправить
-          </Button>
+          <div className={styles.composerToolbar}>
+            <button
+              type="button"
+              className={styles.attach}
+              aria-label="Прикрепить таблицу"
+              title="Прикрепить таблицу"
+              disabled={!canEdit || sending}
+              onClick={() => setAttachOpen(true)}
+            >
+              <ProtoIcon name="table" size={18} />
+            </button>
+            <button
+              type="submit"
+              className={styles.send}
+              aria-label="Отправить"
+              disabled={!canEdit || !text.trim() || sending}
+            >
+              <ProtoIcon name="send" size={16} />
+            </button>
+          </div>
         </div>
       </form>
 

@@ -15,7 +15,7 @@ import type { BuilderBusinessApp } from '@/lib/builder-v2-business-types'
 import { createDraftSaveQueue } from '@/lib/draft-save-queue'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import { Logo } from '@/components/marketing/logo'
-import { Button, Modal, Select, TextField } from '@/components/ui'
+import { Button, Modal, Select, TextField, ToastProvider, useToast } from '@/components/ui'
 import { BuilderThemeContext } from '../prototype/theme-context'
 import { ProtoIcon } from '../prototype/icons'
 import styles from '../prototype/prototype.module.css'
@@ -123,7 +123,40 @@ function SourceForm({ tables, onChoose }: { tables: readonly BuilderV2Table[]; o
     </form>
   )
 }
-export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialLearning = null }: { initialApp: AppV2; initialRevision: string; initialPublishedRevision?: string | null; tables: readonly BuilderV2Table[]; businessApps?: readonly BuilderBusinessApp[]; canEdit: boolean; actor: AppV2Actor; initialScreen?: string; initialRecordId?: string; fromImport?: boolean; initialLearning?: BuilderLearningProgress | null }) {
+export function AppV2Editor(props: {
+  initialApp: AppV2
+  initialRevision: string
+  initialPublishedRevision?: string | null
+  tables: readonly BuilderV2Table[]
+  businessApps?: readonly BuilderBusinessApp[]
+  canEdit: boolean
+  actor: AppV2Actor
+  initialScreen?: string
+  initialRecordId?: string
+  fromImport?: boolean
+  initialLearning?: BuilderLearningProgress | null
+}) {
+  return (
+    <ToastProvider>
+      <AppV2EditorBody {...props} />
+    </ToastProvider>
+  )
+}
+
+function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialLearning = null }: {
+  initialApp: AppV2
+  initialRevision: string
+  initialPublishedRevision?: string | null
+  tables: readonly BuilderV2Table[]
+  businessApps?: readonly BuilderBusinessApp[]
+  canEdit: boolean
+  actor: AppV2Actor
+  initialScreen?: string
+  initialRecordId?: string
+  fromImport?: boolean
+  initialLearning?: BuilderLearningProgress | null
+}) {
+  const toast = useToast()
   const router = useRouter(), revision = useRef(initialRevision), conflictRef = useRef(false)
   const [history, setHistory] = useState<History>({ past: [], app: initialApp, future: [] }), app = history.app
   const [tables, setTables] = useState(initialTables)
@@ -587,6 +620,12 @@ export function AppV2Editor({ initialApp, initialRevision, initialPublishedRevis
             onApply={next => commit(next)}
             onUndo={undo}
             canUndo={history.past.length > 0}
+            onApplied={() => {
+              setModal(null)
+              setAiOpen(false)
+              setPanel('canvas')
+              toast.push('Изменения применены', 'ok', { label: 'Отменить', run: undo }, 5000)
+            }}
             onTablesMaybeChanged={async () => {
               const result = await reloadBuilderTablesAction(app.id)
               if (result.ok) { setTables(result.tables); return result.tables }

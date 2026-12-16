@@ -89,8 +89,8 @@ export function planBuilderAiFallback(
         kind: 'change',
         summary: `Новый экран «${screenName}» со списком и формой по таблице «${table.name}».`,
         operations: [
-          { op: 'add_collection', tableId: table.id, newScreenName: screenName },
-          { op: 'add_form', tableId: table.id, screenName },
+          { op: 'add_collection', tableId: table.id, tableName: table.name, newScreenName: screenName },
+          { op: 'add_form', tableId: table.id, tableName: table.name, screenName },
         ],
       },
     }
@@ -105,7 +105,7 @@ export function planBuilderAiFallback(
           kind: 'change',
           summary: `Экран «Задачи» со списком «${table.name}» — сделать главным.`,
           operations: [
-            { op: 'add_collection', tableId: table.id, newScreenName: 'Задачи' },
+            { op: 'add_collection', tableId: table.id, tableName: table.name, newScreenName: 'Задачи' },
             { op: 'set_home', matchName: 'Задачи' },
           ],
         },
@@ -150,8 +150,8 @@ export function planBuilderAiFallback(
           kind: 'change',
           summary: `Экран «Заказы» со списком и формой по «${orders.name}».`,
           operations: [
-            { op: 'add_collection', tableId: orders.id, newScreenName: 'Заказы' },
-            { op: 'add_form', tableId: orders.id, screenName: 'Заказы' },
+            { op: 'add_collection', tableId: orders.id, tableName: orders.name, newScreenName: 'Заказы' },
+            { op: 'add_form', tableId: orders.id, tableName: orders.name, screenName: 'Заказы' },
           ],
         },
       }

@@ -1,21 +1,12 @@
 import css from './ui.module.css'
+import { avatarInitials } from './avatar-initials'
+
+export { avatarInitials } from './avatar-initials'
 
 function toneOf(seed: string) {
   let hash = 0
   for (let index = 0; index < seed.length; index += 1) hash = (hash * 33 + seed.charCodeAt(index)) >>> 0
   return String(hash % 6)
-}
-
-/** 1–2 буквы из имени; без имени — из id. */
-export function avatarInitials(label?: string, id = '') {
-  const source = (label || id || '?').trim()
-  const parts = source.split(/[\s._@-]+/).filter(Boolean)
-  if (parts.length >= 2) {
-    const first = parts[0]!.charAt(0)
-    const second = parts[1]!.charAt(0)
-    return `${first}${second}`.toLocaleUpperCase('ru-RU')
-  }
-  return source.slice(0, 2).toLocaleUpperCase('ru-RU')
 }
 
 /**

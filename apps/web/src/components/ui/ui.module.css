@@ -33,6 +33,8 @@
 .button[data-variant='ghost']:hover { color: var(--sc-text); background: var(--sc-bg-surface); }
 .button[data-variant='danger'] { background: var(--sc-danger); color: #fff; }
 .button[data-variant='danger']:hover { background: var(--sc-danger-hover); }
+.button[data-variant='danger-ghost'] { background: transparent; color: var(--sc-danger-text, var(--sc-danger)); }
+.button[data-variant='danger-ghost']:hover { color: var(--sc-danger); background: var(--sc-danger-soft); }
 .button[data-variant='brand'] {
   background: var(--sc-text);
   color: #fff;
@@ -432,22 +434,34 @@
     place-items: end stretch;
     padding: 0;
   }
+  /* По умолчанию шторка по высоте контента (не на весь экран с пустотой). */
   .modal[data-sheet='true'],
   .modal[data-size='lg'][data-sheet='true'] {
     width: 100%;
     max-width: none;
-    height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
+    height: auto;
     max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
     border-radius: 16px 16px 0 0;
   }
   .modal[data-sheet='true'] .modalBody {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
     overflow: auto;
     -webkit-overflow-scrolling: touch;
+    padding-bottom: 20px;
+  }
+  .modal[data-sheet='true'] .modalFoot {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .modal[data-sheet='true']:not(:has(.modalFoot)) .modalBody {
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
+  /* Полная высота — только flush (чат и т.п.). */
+  .modal[data-sheet='true'][data-flush='true'] {
+    height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
+  }
   .modal[data-sheet='true'][data-flush='true'] .modalBody {
+    flex: 1 1 auto;
     padding: 0;
     overflow: hidden;
   }

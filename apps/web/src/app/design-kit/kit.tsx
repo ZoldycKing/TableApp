@@ -37,7 +37,8 @@ const BUTTON_ROLES: { variant: ButtonVariant; label: string; note: string }[] = 
   { variant: 'primary', label: 'Создать бронь', note: 'Основное действие в формах и модалках (синяя заливка).' },
   { variant: 'secondary', label: 'Отмена', note: 'Вторичное действие / отмена.' },
   { variant: 'ghost', label: 'Войти', note: 'Тихое действие в шапке и списках.' },
-  { variant: 'danger', label: 'Удалить', note: 'Разрушающее действие.' },
+  { variant: 'danger', label: 'Удалить', note: 'Разрушающее действие (заливка в подтверждении).' },
+  { variant: 'danger-ghost', label: 'Отключить', note: 'Опасное действие в карточке: красный текст без заливки.' },
   { variant: 'brand', label: 'Попробовать', note: 'Чёрная пилюля: только CTA лендинга и крупные CTA кабинета по макету.' },
 ]
 

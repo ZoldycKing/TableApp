@@ -136,6 +136,8 @@ export function AppV2Editor(props: {
   fromImport?: boolean
   initialAiOpen?: boolean
   initialLearning?: BuilderLearningProgress | null
+  /** Пункт «Оплата» в меню — только при PAYMENTS_ENABLED. */
+  showPayments?: boolean
 }) {
   return (
     <ToastProvider>
@@ -144,7 +146,7 @@ export function AppV2Editor(props: {
   )
 }
 
-function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialAiOpen = false, initialLearning = null }: {
+function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialAiOpen = false, initialLearning = null, showPayments = false }: {
   initialApp: AppV2
   initialRevision: string
   initialPublishedRevision?: string | null
@@ -157,6 +159,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
   fromImport?: boolean
   initialAiOpen?: boolean
   initialLearning?: BuilderLearningProgress | null
+  showPayments?: boolean
 }) {
   const toast = useToast()
   const router = useRouter(), revision = useRef(initialRevision), conflictRef = useRef(false)
@@ -531,7 +534,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
         {canEdit && <button type="button" className={`${styles.outlineButton} ${styles.desktopOnly}`} onClick={() => setModal({ type: 'access' })}>Доступ</button>}
         <button type="button" className={editing ? styles.outlineButton : styles.secondary} aria-label={editing ? 'Предпросмотр' : 'К редактору'} onClick={() => { setEditing(!editing); setTab('screens'); setAppearance(false); setPanel('canvas') }}><ProtoIcon name={editing ? 'eye' : 'back'} size={16} /><span className={ui.widePreview}>{editing ? 'Предпросмотр' : 'К редактору'}</span><span className={ui.compactPreview}>{editing ? 'Просмотр' : 'Редактор'}</span></button>
         {canEdit && <button type="button" className={styles.publishButton} disabled={saving || conflict || logoUploading} onClick={() => void flush().then(result => { if (result.ok) setModal({ type: 'publish' }) })}>Опубликовать</button>}
-        {canEdit && <div className={styles.headerMenu} ref={headerMenuRef}><button type="button" className={styles.iconButton} aria-label="Ещё действия" aria-haspopup="menu" aria-expanded={headerMenuOpen} aria-controls="builder-header-menu" onClick={() => setHeaderMenuOpen(open => !open)}><ProtoIcon name="more" /></button>{headerMenuOpen && <div className={styles.headerMenuPanel}><p className={styles.menuPublication}><span className={styles.prototypeLabel} title={publicationLabel}>{publicationShort === publicationLabel ? publicationLabel : publicationShort}</span></p><div id="builder-header-menu" role="menu"><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setLearningHelp('overview') }}>Первые шаги</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); openAppearance() }}>Оформление</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setModal({ type: 'access' }) }}>Доступ</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setModal({ type: 'runs' }) }}>История</button><button type="button" role="menuitem" disabled={!history.past.length} onClick={() => { setHeaderMenuOpen(false); undo() }}>Отменить</button><button type="button" role="menuitem" disabled={!history.future.length} onClick={() => { setHeaderMenuOpen(false); redo() }}>Повторить</button></div></div>}</div>}
+        {canEdit && <div className={styles.headerMenu} ref={headerMenuRef}><button type="button" className={styles.iconButton} aria-label="Ещё действия" aria-haspopup="menu" aria-expanded={headerMenuOpen} aria-controls="builder-header-menu" onClick={() => setHeaderMenuOpen(open => !open)}><ProtoIcon name="more" /></button>{headerMenuOpen && <div className={styles.headerMenuPanel}><p className={styles.menuPublication}><span className={styles.prototypeLabel} title={publicationLabel}>{publicationShort === publicationLabel ? publicationLabel : publicationShort}</span></p><div id="builder-header-menu" role="menu"><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setLearningHelp('overview') }}>Первые шаги</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); openAppearance() }}>Оформление</button><button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setModal({ type: 'access' }) }}>Доступ</button>{showPayments ? <button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); router.push(`/apps/${encodeURIComponent(app.id)}/payments`) }}>Оплата</button> : null}<button type="button" role="menuitem" onClick={() => { setHeaderMenuOpen(false); setModal({ type: 'runs' }) }}>История</button><button type="button" role="menuitem" disabled={!history.past.length} onClick={() => { setHeaderMenuOpen(false); undo() }}>Отменить</button><button type="button" role="menuitem" disabled={!history.future.length} onClick={() => { setHeaderMenuOpen(false); redo() }}>Повторить</button></div></div>}</div>}
       </div>
     </header>
     {canEdit && !aiOpen && modal?.type !== 'ai-sheet' && <BuilderLearningBar listScreen={listScreen} progress={learning.progress} loading={learning.loading} saveAction={learningForm?learningForm.configured?'Открыть форму':'Настроить сохранение':'Добавить форму'} saveDescription={learningForm?learningForm.configured?undefined:'Выберите действие после отправки и роль, которой разрешено сохранять данные.':'Добавьте в приложение форму, через которую будете сохранять данные.'} busy={learning.busy || openingExample} error={learningHelp ? '' : learning.error} onAction={() => void learningAction()} onPause={() => void learning.perform('pause')} onSkip={() => { const step = learning.progress && builderLearningStep(learning.progress); if (step) void learning.perform(`skip_${step}`) }} onHelp={setLearningHelp} onRetry={() => { if (record.learningError) record.retry(); else void learning.retry() }} />}

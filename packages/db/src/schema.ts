@@ -1030,3 +1030,82 @@ export const guestAiIpHourly = pgTable('guest_ai_ip_hourly', {
 }, (t) => [
   primaryKey({ columns: [t.ipHash, t.hourKey], name: 'guest_ai_ip_hourly_pk' }),
 ])
+
+// --- Оплата в приложениях (магазин ЮKassa владельца) ---------------------------
+
+/**
+ * Подключение магазина ЮKassa к приложению.
+ * Секретный ключ — только шифротекст (AES-GCM, тот же контур, что AI_SECRETS_KEY).
+ */
+export const appPaymentShops = pgTable('app_payment_shops', {
+  appId: text('app_id').primaryKey().references(() => apps.id, { onDelete: 'cascade' }),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  shopId: text('shop_id').notNull(),
+  secretCipher: text('secret_cipher').notNull(),
+  secretHint: text('secret_hint').notNull(),
+  /** `test` | `live` | `unknown` — по префиксу ключа, без показа самого ключа. */
+  keyMode: text('key_mode').notNull().default('unknown'),
+  /** Передавать receipt при создании платежа (фискализация магазина). */
+  fiscalEnabled: boolean('fiscal_enabled').notNull().default(false),
+  lastCheckOk: boolean('last_check_ok'),
+  lastCheckAt: timestamp('last_check_at', { withTimezone: true }),
+  /** Последний принятый webhook (для мягкого предупреждения). */
+  lastWebhookAt: timestamp('last_webhook_at', { withTimezone: true }),
+  connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('app_payment_shops_workspace_idx').on(t.workspaceId),
+])
+
+/**
+ * Платежи клиентов внутри приложения (не подписка платформы).
+ * id = Idempotence-Key у ЮKassa.
+ */
+export const appPayments = pgTable('app_payments', {
+  id: text('id').primaryKey(),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  tableId: text('table_id').notNull(),
+  rowId: text('row_id').notNull(),
+  /** Полная сумма заказа в копейках. */
+  amount: integer('amount').notNull(),
+  /** Сколько списываем сейчас (полная или предоплата). */
+  chargeAmount: integer('charge_amount').notNull(),
+  currency: text('currency').notNull().default('RUB'),
+  /** `full` | `prepay_percent` | `prepay_fixed` */
+  mode: text('mode').notNull().default('full'),
+  /** `pending` | `succeeded` | `canceled` | `refunded` */
+  status: text('status').notNull().default('pending'),
+  provider: text('provider').notNull().default('yookassa'),
+  providerId: text('provider_id'),
+  confirmationUrl: text('confirmation_url'),
+  description: text('description'),
+  receiptSent: boolean('receipt_sent').notNull().default(false),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  providerAt: timestamp('provider_at', { withTimezone: true }),
+  actorId: text('actor_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('app_payments_provider_idx').on(t.providerId),
+  index('app_payments_app_idx').on(t.appId, t.createdAt),
+  index('app_payments_row_idx').on(t.tableId, t.rowId),
+])
+
+/**
+ * Простой outbox доменных событий для будущего движка сценариев (PR D).
+ * C1 только пишет; обработчик сценариев — позже.
+ */
+export const domainEvents = pgTable('domain_events', {
+  id: text('id').primaryKey(),
+  workspaceId: text('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  /** Например `app_payment.succeeded`. */
+  type: text('type').notNull(),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** null — ещё не забрано движком сценариев. */
+  processedAt: timestamp('processed_at', { withTimezone: true }),
+}, (t) => [
+  index('domain_events_pending_idx').on(t.workspaceId, t.processedAt, t.createdAt),
+  index('domain_events_type_idx').on(t.type, t.createdAt),
+])

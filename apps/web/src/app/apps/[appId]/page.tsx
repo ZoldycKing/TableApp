@@ -34,11 +34,12 @@ export async function generateMetadata({ params }: { params: Promise<{ appId: st
 
 export const dynamic = 'force-dynamic'
 
-export default async function AppEditorPage({ params, searchParams }: { params: Promise<{ appId: string }>; searchParams: Promise<{ advanced?: string; screen?: string; row?: string; start?: string }> }) {
+export default async function AppEditorPage({ params, searchParams }: { params: Promise<{ appId: string }>; searchParams: Promise<{ advanced?: string; screen?: string; row?: string; start?: string; ai?: string }> }) {
   const member = await requireMember()
   const { appId } = await params
   const query = await searchParams
   const advanced = query.advanced === '1'
+  const openAi = query.ai === '1'
 
   const [record] = await db.select({ ...getTableColumns(apps), hasUnpublishedChanges: sql<boolean>`${apps.draft} is distinct from ${apps.published}` }).from(apps).where(eq(apps.id, appId)).limit(1)
   // Чужое приложение не должно открываться даже по прямой ссылке.
@@ -50,7 +51,7 @@ export default async function AppEditorPage({ params, searchParams }: { params: 
     if (!auth.ok || definition.app.id !== record.id || definition.app.workspaceId !== record.workspaceId) notFound()
     const [{ AppV2Editor }, metadata, learning] = await Promise.all([import('@/components/builder/v2/editor'), loadBuilderV2Catalog(member.workspaceId), loadBuilderLearning(definition.app, member)])
     const businessApps = await loadBuilderBusinessApps(member.workspaceId, metadata.catalog.views)
-    return <AppV2Editor key={record.id} initialApp={{ ...definition.app, slug: record.slug }} initialRevision={builderV2Revision(record.draft)} initialPublishedRevision={record.published ? builderV2Revision(record.published) : null} tables={metadata.tables} businessApps={businessApps} canEdit={builderV2Enabled() && member.role !== 'viewer'} initialScreen={query.screen} initialRecordId={query.row} fromImport={query.start === '1'} initialLearning={learning} actor={{ authenticated: true, roleIds: definition.app.authentication.members.find(entry => entry.email.toLowerCase() === member.email.toLowerCase())?.roleIds ?? [], id: member.userId, email: member.email, name: member.name, company: '' }} />
+    return <AppV2Editor key={record.id} initialApp={{ ...definition.app, slug: record.slug }} initialRevision={builderV2Revision(record.draft)} initialPublishedRevision={record.published ? builderV2Revision(record.published) : null} tables={metadata.tables} businessApps={businessApps} canEdit={builderV2Enabled() && member.role !== 'viewer'} initialScreen={query.screen} initialRecordId={query.row} fromImport={query.start === '1'} initialAiOpen={openAi} initialLearning={learning} actor={{ authenticated: true, roleIds: definition.app.authentication.members.find(entry => entry.email.toLowerCase() === member.email.toLowerCase())?.roleIds ?? [], id: member.userId, email: member.email, name: member.name, company: '' }} />
   }
 
   const parsed = appSchema.safeParse({ ...(record.draft as Record<string, unknown>), slug: record.slug })

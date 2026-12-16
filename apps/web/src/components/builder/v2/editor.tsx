@@ -134,6 +134,7 @@ export function AppV2Editor(props: {
   initialScreen?: string
   initialRecordId?: string
   fromImport?: boolean
+  initialAiOpen?: boolean
   initialLearning?: BuilderLearningProgress | null
 }) {
   return (
@@ -143,7 +144,7 @@ export function AppV2Editor(props: {
   )
 }
 
-function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialLearning = null }: {
+function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision = null, tables: initialTables, businessApps = [], canEdit, actor, initialScreen, initialRecordId, fromImport = false, initialAiOpen = false, initialLearning = null }: {
   initialApp: AppV2
   initialRevision: string
   initialPublishedRevision?: string | null
@@ -154,6 +155,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
   initialScreen?: string
   initialRecordId?: string
   fromImport?: boolean
+  initialAiOpen?: boolean
   initialLearning?: BuilderLearningProgress | null
 }) {
   const toast = useToast()
@@ -174,12 +176,29 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
   const openAppearance=()=>{setTab('screens');setAppearance(true);setEditing(true);setSelectedId(null);setInspectScreen(false);setPanel('properties')}
   const openScreens=()=>{setTab('screens');setAppearance(false);setEditing(true);setPanel('canvas')}
   const openData=()=>{setVisitedData(true);setTab('data');setAppearance(false);setSelectedId(null);setInspectScreen(false);setEditing(true);setPanel('canvas')}
-  const [selectedId, setSelectedId] = useState<string | null>(null), [panel, setPanel] = useState<Panel>('canvas'), [editing, setEditing] = useState(!(fromImport || initialLearning && !initialLearning.paused && builderLearningStep(initialLearning))), [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
-  const [aiOpen, setAiOpen] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null), [panel, setPanel] = useState<Panel>(initialAiOpen && canEdit ? 'ai' : 'canvas'), [editing, setEditing] = useState(!(fromImport || initialLearning && !initialLearning.paused && builderLearningStep(initialLearning)) || Boolean(initialAiOpen && canEdit)), [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
+  const [aiOpen, setAiOpen] = useState(Boolean(initialAiOpen && canEdit))
   useScrollOverflow(panelTabsRef, [editing, panel, appearance])
   const [modal, setModal] = useState<Modal>(null), [search, setSearch] = useState(''), [error, setError] = useState(''), [notice, setNotice] = useState(''), [status, setStatus] = useState('Сохранено'), [saving, setSaving] = useState(false), [conflict, setConflict] = useState(false)
   const [visitedData, setVisitedData] = useState(false)
   const [reloadError, setReloadError] = useState('')
+  useEffect(() => {
+    if (!initialAiOpen || !canEdit) return
+    const narrow = typeof window !== 'undefined' && window.innerWidth < 1100
+    if (narrow) {
+      setTab('screens')
+      setAppearance(false)
+      setPanel('ai')
+      setModal({ type: 'ai-sheet' })
+      setAiOpen(true)
+      setEditing(true)
+    }
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('ai')) {
+      url.searchParams.delete('ai')
+      window.history.replaceState(builderV2HistoryData(), '', url)
+    }
+  }, [initialAiOpen, canEdit])
   const page = app.screens.find(screen => screen.id === screenId) ?? app.screens[0]
   // At 1440 the selected-screen «Свойства» rail is always open (consistent for team and client).
   const showProperties = appearance || Boolean(selectedId) || inspectScreen || (editing && Boolean(page))

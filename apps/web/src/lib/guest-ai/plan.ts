@@ -89,7 +89,7 @@ export function planGuestAiReply(input: {
 
   const rowsNote = rowCount > 0 ? `${rowCount} ${rowCount === 1 ? 'строка' : rowCount < 5 ? 'строки' : 'строк'}` : 'данные'
   const message = [
-    `В таблице «${tableName}» вижу ${rowsNote} и колонки: ${fieldList}.`,
+    `В таблице «${tableName}» вижу ${rowsNote} и колонки: ${fieldList}. `,
     text ? `По запросу «${text.slice(0, 120)}» ` : '',
     `соберу экран «${screenName}» со списком этих полей и формой новой записи`,
     statusCol ? `, а «${statusCol}» покажу в карточке списка и в форме` : '',

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import Link from 'next/link'
 import {
   APP_PAYMENT_ROW_STATUS_LABELS,
@@ -9,7 +9,7 @@ import {
 } from '@tableapp/schema'
 import type { AppV2Node } from '@tableapp/schema/app-v2'
 import { startRecordAppPaymentAction } from '@/app/app-payment-actions'
-import { Chip, Select, TextField, useToast } from '@/components/ui'
+import { Select, TextField, useToast } from '@/components/ui'
 import type { BuilderV2Table } from '@/lib/builder-v2'
 import {
   formatKopecks,
@@ -17,6 +17,12 @@ import {
   resolveAmountKopecks,
   resolveCharge,
 } from '@/lib/app-payments/amount'
+import {
+  insertPayTitleToken,
+  parsePayDescription,
+  payDescriptionHasTitle,
+  serializePayDescription,
+} from './pay-description'
 import { builderV2StatusTone } from './record-presentation'
 import css from './pay-block.module.css'
 import viewCss from './view.module.css'
@@ -24,7 +30,6 @@ import styles from '../prototype/prototype.module.css'
 
 type PayNode = Extract<AppV2Node, { type: 'pay' }>
 
-const TITLE_TOKEN = '{{title}}'
 const SAMPLE_TITLE = 'Стрижка'
 const SAMPLE_AMOUNT_RUBLES = 1500
 
@@ -79,6 +84,19 @@ function amountPreview(node: PayNode): { main: string; sample: string | null } |
   return { main: `К оплате: ${pay}`, sample }
 }
 
+function TitleChip() {
+  return (
+    <span
+      className={css.inlineChip}
+      contentEditable={false}
+      data-token="title"
+      aria-label="Переменная: название записи"
+    >
+      Название записи
+    </span>
+  )
+}
+
 function PayDescriptionEditor({
   value,
   onChange,
@@ -86,56 +104,104 @@ function PayDescriptionEditor({
   value: string
   onChange: (next: string) => void
 }) {
-  const hasTitle = value.includes(TITLE_TOKEN)
-  const [before, after] = hasTitle ? (value.split(TITLE_TOKEN) as [string, string]) : [value, '']
+  const editorRef = useRef<HTMLDivElement>(null)
+  const labelId = useId()
+  const hintId = useId()
+  const hasTitle = payDescriptionHasTitle(value)
+
+  useEffect(() => {
+    const root = editorRef.current
+    if (!root) return
+    if (serializePayDescription(root) === value) return
+    root.replaceChildren()
+    for (const part of parsePayDescription(value)) {
+      if (part.type === 'text') root.append(document.createTextNode(part.text))
+      else {
+        const chip = document.createElement('span')
+        chip.className = css.inlineChip ?? ''
+        chip.contentEditable = 'false'
+        chip.dataset.token = 'title'
+        chip.setAttribute('aria-label', 'Переменная: название записи')
+        chip.textContent = 'Название записи'
+        root.append(chip)
+      }
+    }
+  }, [value])
+
+  const emit = () => {
+    const root = editorRef.current
+    if (!root) return
+    onChange(serializePayDescription(root))
+  }
+
+  const insertField = () => {
+    if (hasTitle) return
+    const root = editorRef.current
+    if (!root) {
+      onChange(insertPayTitleToken(value))
+      return
+    }
+    root.focus()
+    const selection = window.getSelection()
+    const chip = document.createElement('span')
+    chip.className = css.inlineChip ?? ''
+    chip.contentEditable = 'false'
+    chip.dataset.token = 'title'
+    chip.setAttribute('aria-label', 'Переменная: название записи')
+    chip.textContent = 'Название записи'
+    if (selection && selection.rangeCount && root.contains(selection.anchorNode)) {
+      const range = selection.getRangeAt(0)
+      range.deleteContents()
+      range.insertNode(chip)
+      range.setStartAfter(chip)
+      range.collapse(true)
+      selection.removeAllRanges()
+      selection.addRange(range)
+    } else {
+      root.append(chip)
+    }
+    onChange(serializePayDescription(root))
+  }
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+  }
 
   return (
     <div className={css.desc}>
-      <span className={css.descLabel}>Описание платежа</span>
-      <div className={css.descField} role="group" aria-label="Описание платежа">
-        <input
-          className={css.descInput}
-          aria-label="Текст до названия записи"
-          value={before}
-          maxLength={200}
-          onChange={event => {
-            const nextBefore = event.target.value
-            onChange(hasTitle ? `${nextBefore}${TITLE_TOKEN}${after}` : nextBefore)
-          }}
-        />
-        {hasTitle ? (
-          <>
-            <span className={css.inlineChip} aria-label="Переменная: название записи">Название записи</span>
-            <input
-              className={css.descInput}
-              aria-label="Текст после названия записи"
-              value={after}
-              maxLength={200}
-              onChange={event => onChange(`${before}${TITLE_TOKEN}${event.target.value}`)}
-            />
-          </>
-        ) : null}
-      </div>
-      <div className={css.descTools}>
-        <Chip
-          tone="info"
-          pressed={hasTitle}
-          onPressed={pressed => {
-            if (pressed) {
-              const base = value.trim() || 'Оплата «'
-              const withOpen = base.endsWith('«') || base.endsWith('"') || base.endsWith('„')
-                ? base
-                : `${base}${base.endsWith(' ') ? '' : ' '}«`
-              onChange(`${withOpen}${TITLE_TOKEN}»`)
-              return
-            }
-            onChange(`${before}${after}`.replace(/\s+/g, ' ').trim() || 'Оплата')
-          }}
+      <span className={css.descLabel} id={labelId}>Описание платежа</span>
+      <div className={css.descField}>
+        <div
+          ref={editorRef}
+          className={css.descEditor}
+          role="textbox"
+          contentEditable
+          suppressContentEditableWarning
+          aria-labelledby={labelId}
+          aria-describedby={hintId}
+          aria-multiline="false"
+          onInput={emit}
+          onBlur={emit}
+          onKeyDown={onKeyDown}
         >
-          Название записи
-        </Chip>
+          {parsePayDescription(value).map((part, index) => (
+            part.type === 'title' ? <TitleChip key={`title-${index}`} /> : <span key={`text-${index}`}>{part.text}</span>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={css.descInsert}
+          disabled={hasTitle}
+          aria-label="Вставить поле"
+          title="Вставить поле"
+          onMouseDown={event => event.preventDefault()}
+          onClick={insertField}
+        >
+          + Поле
+        </button>
       </div>
-      <p className={css.descHint}>Можно вставить название записи в описание платежа.</p>
+      <p className={css.descHint} id={hintId}>Вставьте название записи — оно подставится в платёж.</p>
     </div>
   )
 }
@@ -404,7 +470,7 @@ export function BuilderPayBlock({
     : node.label
 
   return (
-    <div className={css.block}>
+    <div className={css.block} data-editing={editing || undefined}>
       {!charge.ok ? (
         <p className={css.hint} role="status">{charge.error}</p>
       ) : null}
@@ -444,6 +510,7 @@ export function BuilderPayPreview({
   amountKopecks = 150_000,
   shopConnected = true,
   appId = 'app_dev_pay',
+  editing = false,
 }: {
   label?: string
   status: AppPaymentRowStatus | null
@@ -451,11 +518,12 @@ export function BuilderPayPreview({
   amountKopecks?: number
   shopConnected?: boolean
   appId?: string
+  editing?: boolean
 }) {
   const settled = status === 'paid' || status === 'refunded'
   const text = payButtonLabel({ label, status, chargeKopecks, amountKopecks })
   return (
-    <div className={css.block}>
+    <div className={css.block} data-editing={editing || undefined}>
       {!shopConnected ? (
         <p className={css.hint} role="status">
           Магазин ещё не подключён.{' '}

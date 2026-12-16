@@ -3,6 +3,20 @@
   gap: 10px;
   width: 100%;
   min-width: 0;
+  justify-items: stretch;
+}
+
+.block[data-editing='true'] {
+  justify-items: start;
+}
+
+.block > :is(button, a) {
+  width: 100%;
+}
+
+.block[data-editing='true'] > :is(button, a) {
+  width: auto;
+  min-width: 10rem;
 }
 
 .hint {
@@ -79,7 +93,7 @@
 
 .desc {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .descLabel {
@@ -90,50 +104,82 @@
 
 .descField {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 0 6px 0 12px;
   border-radius: 10px;
   background: var(--sc-bg-elevated);
   box-shadow: inset 0 0 0 1px var(--sc-border);
 }
 
-.descInput {
-  flex: 1 1 4rem;
-  min-width: 3rem;
+.descField:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--sc-accent), 0 0 0 4px color-mix(in srgb, var(--sc-accent) 12%, transparent);
+}
+
+.descEditor {
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: 6px 0;
   color: var(--sc-text);
   font: inherit;
   font-size: 14px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
 }
 
-.descInput:focus {
-  outline: none;
+.descEditor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--sc-text-3);
 }
 
 .inlineChip {
   display: inline-flex;
   align-items: center;
+  vertical-align: baseline;
   flex: none;
-  min-height: 26px;
-  padding: 0 10px;
+  margin: 0 2px;
+  min-height: 22px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--sc-accent-soft);
   color: var(--sc-accent-text);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.descInsert {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-accent-text, var(--sc-accent));
+  font: inherit;
   font-size: 12.5px;
   font-weight: 550;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.descTools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.descInsert:hover:not(:disabled) {
+  background: var(--sc-accent-soft);
+}
+
+.descInsert:disabled {
+  color: var(--sc-text-3);
+  cursor: default;
+  opacity: 0.7;
 }
 
 .descHint {

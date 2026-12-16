@@ -152,29 +152,31 @@ function BuilderShell({
         </div>
       </header>
 
-      <div className={proto.workspace} data-editing="true" data-panel="properties">
+      <div className={`${proto.workspace} ${css.builderWorkspace}`} data-editing="true" data-panel="properties">
         <section className={css.canvasPane} data-area="canvas" aria-label="Холст">
           <div className={css.canvasCard}>
             <p className={css.canvasScreen}>Запись</p>
             <RecordFacts status="unpaid" />
-            <div className={css.selectedBlock} data-selected="true">
+            <section className={`${proto.canvasBlock} ${css.paySelect}`} data-kind="pay" data-editing="true" data-selected="true">
+              <span className={proto.blockPick} aria-hidden="true"><span>Оплатить</span></span>
               <BuilderPayPreview
                 status="unpaid"
                 chargeKopecks={previewCharge}
                 amountKopecks={150_000}
                 shopConnected={shopConnected}
                 label={node.label}
+                editing
               />
-            </div>
+            </section>
           </div>
         </section>
 
-        <aside className={proto.properties} data-area="properties" aria-label="Свойства">
+        <aside className={`${proto.properties} ${css.propertiesPane}`} data-area="properties" aria-label="Свойства">
           <div className={proto.panelHeading}>
             <h2>Свойства</h2>
           </div>
 
-          <div className={proto.blocksSection}>
+          <div className={`${proto.blocksSection} ${css.blocksPane}`}>
             <div className={proto.panelHeading}><h2>Блоки</h2></div>
             <ul className={proto.blocksList} aria-label="Блоки экрана">
               {BLOCKS.map(block => (
@@ -195,18 +197,20 @@ function BuilderShell({
             </ul>
           </div>
 
-          <div className={proto.inspectorHeading}>
-            <span className={proto.elementMark}><ProtoIcon name="action" size={18} /></span>
-            <h2>Оплатить</h2>
+          <div className={css.inspectorPane}>
+            <div className={proto.inspectorHeading}>
+              <span className={proto.elementMark}><ProtoIcon name="action" size={18} /></span>
+              <h2>Оплатить</h2>
+            </div>
+            <BuilderPaySettings
+              node={node}
+              table={table}
+              appId="app_dev_pay"
+              paymentsConnected={shopConnected}
+              paymentsAvailable
+              onChange={setNode}
+            />
           </div>
-          <BuilderPaySettings
-            node={node}
-            table={table}
-            appId="app_dev_pay"
-            paymentsConnected={shopConnected}
-            paymentsAvailable
-            onChange={setNode}
-          />
         </aside>
       </div>
     </div>

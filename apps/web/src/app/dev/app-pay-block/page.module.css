@@ -3,6 +3,11 @@
   background: var(--sc-bg-page);
 }
 
+/* Demo has canvas + properties only — not the 3-column studio grid. */
+.builderWorkspace {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) !important;
+}
+
 .canvasPane {
   min-width: 0;
   min-height: 0;
@@ -30,11 +35,14 @@
   font-weight: 500;
 }
 
-.selectedBlock {
-  padding: 10px;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1.5px var(--sc-accent);
-  background: color-mix(in srgb, var(--sc-accent) 6%, transparent);
+/* Selection ring hugs the button (fit-content), same chrome as other blocks. */
+.paySelect {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin: 8px 0 4px;
+  padding: 0;
 }
 
 .recordTitle {
@@ -100,11 +108,35 @@
   display: grid;
   gap: 16px;
   width: min(100%, 560px);
-  margin: 0 auto;
+  margin: 16px auto 24px;
   padding: 12px 16px 28px;
   border-radius: 16px;
   background: var(--sc-bg-elevated);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc-text) 7%, transparent);
+}
+
+/* Blocks stay fully visible; inspector scrolls on its own. */
+.propertiesPane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.blocksPane {
+  flex: none;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+}
+
+.inspectorPane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-bottom: 24px;
 }
 
 @media (max-width: 1099px) {

@@ -47,6 +47,12 @@ export const ID_PREFIX = {
   appPayment: 'apy',
   /** Доменное событие (outbox для сценариев). */
   domainEvent: 'devt',
+  /** Рецепт уведомления. */
+  notificationRecipe: 'nrc',
+  /** Запись в логе отправок. */
+  notificationDelivery: 'ndl',
+  /** Отложенная задача движка уведомлений. */
+  notificationJob: 'njob',
 } as const
 
 export type IdKind = keyof typeof ID_PREFIX

@@ -1,24 +1,14 @@
-import { db, domainEvents } from '@tableapp/db'
-import {
-  newId,
-  type AppPaymentEventPayload,
-  type AppPaymentEventType,
-} from '@tableapp/schema'
+import type { AppPaymentEventPayload, AppPaymentEventType } from '@tableapp/schema'
 import type { Transaction } from '@/lib/db-transaction'
+import { db } from '@tableapp/db'
+import { publishDomainEvent as publish } from '@/lib/notifications/events'
 
-/** Записать доменное событие в outbox (обработчик — PR D). */
+/** Записать доменное событие оплаты в outbox (обработчик — движок уведомлений). */
 export async function publishDomainEvent(
   workspaceId: string,
   type: AppPaymentEventType,
   payload: AppPaymentEventPayload,
   connection: Transaction | typeof db = db,
 ): Promise<string> {
-  const id = newId('domainEvent')
-  await connection.insert(domainEvents).values({
-    id,
-    workspaceId,
-    type,
-    payload,
-  })
-  return id
+  return publish(workspaceId, type, payload, connection)
 }

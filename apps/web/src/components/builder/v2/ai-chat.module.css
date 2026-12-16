@@ -310,6 +310,10 @@
   opacity: 0.6;
 }
 
+.panel .composerBox textarea.composerInput::-webkit-resizer {
+  display: none;
+}
+
 .composerToolbar {
   display: flex;
   align-items: center;

@@ -607,6 +607,7 @@ function AppV2EditorBody({ initialApp, initialRevision, initialPublishedRevision
       open={modal?.type === 'ai-sheet'}
       onClose={() => { setModal(null); setAiOpen(false); setPanel('canvas') }}
       sheet
+      flush
       size="lg"
     >
       {modal?.type === 'ai-sheet' ? (

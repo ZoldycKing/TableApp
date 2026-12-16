@@ -319,7 +319,7 @@ export function BuilderAiChat({
           void send(text)
         }}
       >
-        <div className={styles.composerBox}>
+        <div className={styles.composerBox} data-ai-composer>
           <label className="sr-only" htmlFor="builder-ai-input">Сообщение ИИ</label>
           <textarea
             ref={inputRef}

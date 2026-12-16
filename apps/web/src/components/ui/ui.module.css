@@ -388,6 +388,12 @@
   line-height: 1.4;
 }
 .modalBody { overflow: auto; padding: 16px; min-height: 0; }
+.modal[data-flush='true'] .modalBody {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
 .modalFoot { border-top: 1px solid var(--sc-border-subtle); justify-content: flex-end; align-items: center; }
 .modalFoot:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .modalFoot:has(> :nth-child(2)) > * { width: 100%; min-width: 0; justify-content: center; }
@@ -440,6 +446,10 @@
     overflow: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .modal[data-sheet='true'][data-flush='true'] .modalBody {
+    padding: 0;
+    overflow: hidden;
   }
   @media (prefers-reduced-motion: no-preference) {
     .modal[data-sheet='true'] {

@@ -54,7 +54,7 @@ describe('AppPaymentSettings', () => {
     expect(screen.getByText('Магазин ещё не подключён')).toBeTruthy()
     expect(screen.getAllByText(/Укажите идентификатор магазина/).length).toBe(1)
     expect(screen.getByRole('button', { name: 'Подключить магазин' })).toBeTruthy()
-    expect(screen.getByText(/payment\.succeeded/)).toBeTruthy()
+    expect(screen.queryByText(/payment\.succeeded/)).toBeNull()
     expect(screen.queryByText(/PAYMENTS_/)).toBeNull()
     expect(screen.queryByText(/mock/i)).toBeNull()
   })
@@ -89,6 +89,7 @@ describe('AppPaymentSettings', () => {
     expect(screen.getByText('Передаём')).toBeTruthy()
     expect(screen.getByText('15.03.2026')).toBeTruthy()
     expect(screen.queryByText(/••••/)).toBeNull()
+    expect(screen.getByText(/payment\.succeeded/)).toBeTruthy()
     expect(screen.getByText(/Пока не было ни одного уведомления/)).toBeTruthy()
   })
 
@@ -104,6 +105,14 @@ describe('AppPaymentSettings', () => {
       expect(actions.disconnectAppPaymentShopAction).toHaveBeenCalled()
       expect(screen.getByText('Магазин ещё не подключён')).toBeTruthy()
     })
+  })
+
+  it('в форме показывает URL уведомлений', () => {
+    render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={emptyShop} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Подключить магазин' }))
+    expect(screen.getByText(/api\/app-payments\/yookassa/)).toBeTruthy()
+    expect(screen.getByText(/payment\.succeeded/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Скопировать' })).toBeTruthy()
   })
 
   it('сохраняет магазин после формы', async () => {

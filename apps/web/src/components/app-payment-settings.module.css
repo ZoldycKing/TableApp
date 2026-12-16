@@ -137,10 +137,14 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--sc-radius-sm, 8px);
-  background: color-mix(in srgb, var(--sc-amber) 14%, transparent);
-  color: var(--sc-text-2);
+  background: var(--sc-warning-soft);
+  color: var(--sc-warning-text);
   font-size: 13px;
   line-height: 1.45;
+}
+
+.emptyWide [role='status'] > p {
+  max-width: none;
 }
 
 .webhookBox {

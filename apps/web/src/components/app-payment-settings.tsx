@@ -36,55 +36,50 @@ function connectedAtValue(iso: string | null): string {
   return formatRuDate(iso.slice(0, 10)) || '—'
 }
 
-function WebhookBlock({
+function copyWebhookUrl(url: string, toast: { push: (message: string, tone?: 'ok' | 'bad') => void }) {
+  if (!navigator.clipboard?.writeText) {
+    toast.push('Не удалось скопировать адрес', 'bad')
+    return
+  }
+  void navigator.clipboard.writeText(url).then(
+    () => toast.push('Адрес скопирован', 'ok'),
+    () => toast.push('Не удалось скопировать адрес', 'bad'),
+  )
+}
+
+function WebhookFields({
   url,
-  lastWebhookAt,
   busy,
+  showWarning,
 }: {
-  url: string | null
-  lastWebhookAt: string | null
+  url: string
   busy: boolean
+  showWarning: boolean
 }) {
   const toast = useToast()
-  if (!url) return null
-
-  const onCopy = () => {
-    if (!navigator.clipboard?.writeText) {
-      toast.push('Не удалось скопировать адрес', 'bad')
-      return
-    }
-    void navigator.clipboard.writeText(url).then(
-      () => toast.push('Адрес скопирован', 'ok'),
-      () => toast.push('Не удалось скопировать адрес', 'bad'),
-    )
-  }
-
   return (
-    <section className={css.card} aria-labelledby="pay-webhook-title">
-      <h2 id="pay-webhook-title" className={css.cardTitle}>Уведомления ЮKassa</h2>
+    <div className={css.webhookBox}>
       <p className={css.cardHint}>
         В личном кабинете ЮKassa укажите этот адрес HTTP-уведомлений
         и отметьте события ниже.
       </p>
-      <div className={css.webhookBox}>
-        <div className={css.webhookUrl}>
-          <code>{url}</code>
-          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={onCopy}>
-            Скопировать
-          </Button>
-        </div>
-        <ul className={css.events}>
-          {APP_PAYMENT_WEBHOOK_EVENTS.map(event => (
-            <li key={event}><code>{event}</code></li>
-          ))}
-        </ul>
-        {!lastWebhookAt ? (
-          <p className={css.warn} role="status">
-            Пока не было ни одного уведомления. Проверьте адрес и список событий в кабинете ЮKassa.
-          </p>
-        ) : null}
+      <div className={css.webhookUrl}>
+        <code>{url}</code>
+        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => copyWebhookUrl(url, toast)}>
+          Скопировать
+        </Button>
       </div>
-    </section>
+      <ul className={css.events}>
+        {APP_PAYMENT_WEBHOOK_EVENTS.map(event => (
+          <li key={event}><code>{event}</code></li>
+        ))}
+      </ul>
+      {showWarning ? (
+        <p className={css.warn} role="status">
+          Пока не было ни одного уведомления. Проверьте адрес и список событий в кабинете ЮKassa.
+        </p>
+      ) : null}
+    </div>
   )
 }
 
@@ -243,15 +238,17 @@ function AppPaymentSettingsBody({
           <h2 id="pay-shop-title" className={css.cardTitle}>Магазин ЮKassa</h2>
 
           {!shop.connected ? (
-            <EmptyState
-              title="Магазин ещё не подключён"
-              hint="Укажите идентификатор магазина и секретный ключ из личного кабинета ЮKassa. Ключ хранится на сервере в зашифрованном виде."
-              action={(
-                <Button variant="primary" disabled={!shop.available || busy} onClick={openForm}>
-                  Подключить магазин
-                </Button>
-              )}
-            />
+            <div className={css.emptyWide}>
+              <EmptyState
+                title="Магазин ещё не подключён"
+                hint="Укажите идентификатор магазина и секретный ключ из личного кабинета ЮKassa. Ключ хранится на сервере в зашифрованном виде."
+                action={(
+                  <Button variant="primary" disabled={!shop.available || busy} onClick={openForm}>
+                    Подключить магазин
+                  </Button>
+                )}
+              />
+            </div>
           ) : (
             <>
               <div className={css.actions}>
@@ -296,12 +293,15 @@ function AppPaymentSettingsBody({
           )}
         </section>
 
-        {shop.available ? (
-          <WebhookBlock
-            url={shop.webhookUrl}
-            lastWebhookAt={shop.connected ? shop.lastWebhookAt : null}
-            busy={busy}
-          />
+        {shop.available && shop.connected && shop.webhookUrl ? (
+          <section className={css.card} aria-labelledby="pay-webhook-title">
+            <h2 id="pay-webhook-title" className={css.cardTitle}>Уведомления ЮKassa</h2>
+            <WebhookFields
+              url={shop.webhookUrl}
+              busy={busy}
+              showWarning={!shop.lastWebhookAt}
+            />
+          </section>
         ) : null}
       </div>
 
@@ -359,6 +359,9 @@ function AppPaymentSettingsBody({
             label="Передавать данные для чека 54-ФЗ (если фискализация включена в ЮKassa)"
             disabled={busy || pending}
           />
+          {shop.webhookUrl ? (
+            <WebhookFields url={shop.webhookUrl} busy={busy || pending} showWarning={false} />
+          ) : null}
           {check.status === 'ok' ? <p className={css.check} data-tone="ok">{check.text}</p> : null}
           {check.status === 'error' ? <p className={css.check} data-tone="error" role="alert">{check.text}</p> : null}
         </div>

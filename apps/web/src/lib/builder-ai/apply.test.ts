@@ -10,10 +10,17 @@ const tables: BuilderV2Table[] = [{
   primaryFieldId: 'fld_name',
   fields: [
     { id: 'fld_name', name: 'Имя', type: 'text' },
-    { id: 'fld_phone', name: 'Телефон', type: 'phone' },
     { id: 'fld_mail', name: 'Почта', type: 'email' },
   ],
   views: [],
+}]
+
+const tablesWithPhone: BuilderV2Table[] = [{
+  ...tables[0]!,
+  fields: [
+    ...tables[0]!.fields,
+    { id: 'fld_phone', name: 'Телефон', type: 'phone' },
+  ],
 }]
 
 function blankApp(): AppV2 {
@@ -40,7 +47,7 @@ describe('applyBuilderAiProposal', () => {
 
   it('добавляет экран со списком и формой', () => {
     const app = blankApp()
-    const result = applyBuilderAiProposal(app, tables, {
+    const result = applyBuilderAiProposal(app, tablesWithPhone, {
       kind: 'change',
       summary: 'Клиенты',
       operations: [

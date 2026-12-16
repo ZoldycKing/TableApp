@@ -38,8 +38,27 @@ export function appPaymentsProviderMode(): 'mock' | 'yookassa' {
   return 'yookassa'
 }
 
-/** URL уведомлений для кабинета ЮKassa (без имён env в UI). */
-export function appPaymentsWebhookUrl(): string {
-  const base = (process.env.SITE_URL ?? process.env.APP_URL ?? 'http://127.0.0.1:3000').trim().replace(/\/$/, '')
+/**
+ * Публичный URL уведомлений для кабинета ЮKassa.
+ * Берём SITE_URL / APP_URL / PUBLIC_URL — не host запроса.
+ * В production ЮKassa принимает только https: иначе null (UI покажет подсказку про домен).
+ */
+export function appPaymentsWebhookUrl(): string | null {
+  const base = (
+    process.env.SITE_URL
+    ?? process.env.APP_URL
+    ?? process.env.PUBLIC_URL
+    ?? ''
+  ).trim().replace(/\/$/, '')
+  if (!base) return null
+  let parsed: URL
+  try {
+    parsed = new URL(base)
+  } catch {
+    return null
+  }
+  if (process.env.NODE_ENV === 'production' && parsed.protocol !== 'https:') {
+    return null
+  }
   return `${base}/api/app-payments/yookassa`
 }

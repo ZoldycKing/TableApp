@@ -47,16 +47,25 @@ function copyWebhookUrl(url: string, toast: { push: (message: string, tone?: 'ok
   )
 }
 
+const WEBHOOK_PENDING = 'Адрес уведомлений появится после настройки домена'
+
 function WebhookFields({
   url,
   busy,
   showWarning,
 }: {
-  url: string
+  url: string | null
   busy: boolean
   showWarning: boolean
 }) {
   const toast = useToast()
+  if (!url) {
+    return (
+      <div className={css.webhookBox}>
+        <p className={css.cardHint} role="status">{WEBHOOK_PENDING}</p>
+      </div>
+    )
+  }
   return (
     <div className={css.webhookBox}>
       <p className={css.cardHint}>
@@ -285,7 +294,7 @@ function AppPaymentSettingsBody({
                 <Button variant="secondary" disabled={busy} onClick={openForm}>
                   Изменить
                 </Button>
-                <Button variant="danger" disabled={busy} onClick={() => setDisconnectOpen(true)}>
+                <Button variant="danger-ghost" disabled={busy} onClick={() => setDisconnectOpen(true)}>
                   Отключить
                 </Button>
               </div>
@@ -293,13 +302,13 @@ function AppPaymentSettingsBody({
           )}
         </section>
 
-        {shop.available && shop.connected && shop.webhookUrl ? (
+        {shop.available && shop.connected ? (
           <section className={css.card} aria-labelledby="pay-webhook-title">
             <h2 id="pay-webhook-title" className={css.cardTitle}>Уведомления ЮKassa</h2>
             <WebhookFields
               url={shop.webhookUrl}
               busy={busy}
-              showWarning={!shop.lastWebhookAt}
+              showWarning={Boolean(shop.webhookUrl) && !shop.lastWebhookAt}
             />
           </section>
         ) : null}
@@ -359,9 +368,7 @@ function AppPaymentSettingsBody({
             label="Передавать данные для чека 54-ФЗ (если фискализация включена в ЮKassa)"
             disabled={busy || pending}
           />
-          {shop.webhookUrl ? (
-            <WebhookFields url={shop.webhookUrl} busy={busy || pending} showWarning={false} />
-          ) : null}
+          <WebhookFields url={shop.webhookUrl} busy={busy || pending} showWarning={false} />
           {check.status === 'ok' ? <p className={css.check} data-tone="ok">{check.text}</p> : null}
           {check.status === 'error' ? <p className={css.check} data-tone="error" role="alert">{check.text}</p> : null}
         </div>
@@ -394,11 +401,7 @@ function AppPaymentSettingsBody({
             </Button>
           </div>
         )}
-      >
-        <p className={css.cardHint}>
-          Магазин ЮKassa будет отключён от этого приложения. Уже созданные платежи и статусы в записях останутся.
-        </p>
-      </Modal>
+      />
     </div>
   )
 }

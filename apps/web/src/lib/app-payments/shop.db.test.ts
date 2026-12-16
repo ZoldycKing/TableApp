@@ -10,6 +10,7 @@ if (!process.env.DATABASE_URL && existsSync(env)) process.loadEnvFile(env)
 vi.stubEnv('PAYMENTS_ENABLED', '1')
 vi.stubEnv('APP_PAYMENTS_PROVIDER', 'mock')
 vi.stubEnv('AI_SECRETS_KEY', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef')
+vi.stubEnv('SITE_URL', 'https://example.test')
 vi.stubEnv('NODE_ENV', 'test')
 
 describe.skipIf(!process.env.DATABASE_URL)('app payment shop', () => {

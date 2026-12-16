@@ -5,13 +5,15 @@ import {
 } from '@tableapp/schema'
 import { AppPaymentSettings } from '@/components/app-payment-settings'
 import { AppSettingsShell } from '@/components/app-settings-shell'
-import { appPaymentsWebhookUrl } from '@/lib/app-payments/config'
 import { PRIVATE_PAGE } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Dev · Оплата', ...PRIVATE_PAGE }
 
 const APP_NAME = 'Запись клиентов'
+
+/** Правдоподобный https для скринов (не 127.0.0.1). */
+const DEMO_WEBHOOK = 'https://app.tableapp.ru/api/app-payments/yookassa'
 
 const empty: AppPaymentShopPublic = {
   connected: false,
@@ -23,7 +25,7 @@ const empty: AppPaymentShopPublic = {
   lastCheckAt: null,
   connectedAt: null,
   lastWebhookAt: null,
-  webhookUrl: appPaymentsWebhookUrl(),
+  webhookUrl: DEMO_WEBHOOK,
   available: true,
   reason: null,
 }
@@ -38,7 +40,7 @@ const connected: AppPaymentShopPublic = {
   lastCheckAt: '2026-03-15T10:00:00.000Z',
   connectedAt: '2026-03-15T10:00:00.000Z',
   lastWebhookAt: null,
-  webhookUrl: appPaymentsWebhookUrl(),
+  webhookUrl: DEMO_WEBHOOK,
   available: true,
   reason: null,
 }

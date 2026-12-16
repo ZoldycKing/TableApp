@@ -27,7 +27,7 @@ const emptyShop: AppPaymentShopPublic = {
   lastCheckAt: null,
   connectedAt: null,
   lastWebhookAt: null,
-  webhookUrl: 'http://127.0.0.1:3000/api/app-payments/yookassa',
+  webhookUrl: 'https://app.tableapp.ru/api/app-payments/yookassa',
   available: true,
   reason: null,
 }
@@ -42,7 +42,7 @@ const connectedShop: AppPaymentShopPublic = {
   lastCheckAt: '2026-03-15T12:00:00.000Z',
   connectedAt: '2026-03-15T12:00:00.000Z',
   lastWebhookAt: null,
-  webhookUrl: 'http://127.0.0.1:3000/api/app-payments/yookassa',
+  webhookUrl: 'https://app.tableapp.ru/api/app-payments/yookassa',
   available: true,
   reason: null,
 }
@@ -110,9 +110,19 @@ describe('AppPaymentSettings', () => {
   it('в форме показывает URL уведомлений', () => {
     render(<AppPaymentSettings appId="app_1" appName="Запись клиентов" initial={emptyShop} />)
     fireEvent.click(screen.getByRole('button', { name: 'Подключить магазин' }))
-    expect(screen.getByText(/api\/app-payments\/yookassa/)).toBeTruthy()
+    expect(screen.getByText(/app\.tableapp\.ru\/api\/app-payments\/yookassa/)).toBeTruthy()
     expect(screen.getByText(/payment\.succeeded/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Скопировать' })).toBeTruthy()
+  })
+
+  it('без публичного https показывает подсказку про домен', () => {
+    render(<AppPaymentSettings
+      appId="app_1"
+      appName="Запись клиентов"
+      initial={{ ...connectedShop, webhookUrl: null }}
+    />)
+    expect(screen.getByText('Адрес уведомлений появится после настройки домена')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Скопировать' })).toBeNull()
   })
 
   it('сохраняет магазин после формы', async () => {

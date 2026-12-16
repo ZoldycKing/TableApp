@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import css from './ui.module.css'
 
 /** Product roles share one radius/height per size. `brand` is the black pill for landing/cabinet CTA only. */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'brand'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost' | 'brand'
 
 export function Button({
   children,

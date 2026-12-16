@@ -22,9 +22,24 @@ describe('app payments access config', () => {
     expect(appPaymentsFlagEnabled()).toBe(true)
   })
 
-  it('webhook URL без имён env', async () => {
+  it('webhook URL из публичного базового адреса', async () => {
     vi.stubEnv('SITE_URL', 'https://example.test')
     const { appPaymentsWebhookUrl } = await import('./config')
     expect(appPaymentsWebhookUrl()).toBe('https://example.test/api/app-payments/yookassa')
+  })
+
+  it('в production без https не отдаёт webhook URL', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('SITE_URL', 'http://example.test')
+    const { appPaymentsWebhookUrl } = await import('./config')
+    expect(appPaymentsWebhookUrl()).toBeNull()
+  })
+
+  it('без публичного адреса — null', async () => {
+    vi.stubEnv('SITE_URL', '')
+    vi.stubEnv('APP_URL', '')
+    vi.stubEnv('PUBLIC_URL', '')
+    const { appPaymentsWebhookUrl } = await import('./config')
+    expect(appPaymentsWebhookUrl()).toBeNull()
   })
 })
